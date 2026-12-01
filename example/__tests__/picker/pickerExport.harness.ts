@@ -50,7 +50,7 @@ describe("Picker export validation", () => {
       // The renamed export stages its copy before the gate refuses; pickerGate covers the rest.
       expect(
         (await rejection(Picker.exportFile(source, { suggestedName: "renamed.txt" }))).code,
-      ).toBe("invalidArgument");
+      ).toBe("busy");
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
     } finally {
       await PickerTestHooks.releasePresentation();
