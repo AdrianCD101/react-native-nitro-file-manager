@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "react-native-harnes
 import { File, FileSystem, FileSystemError } from "react-native-nitro-file-manager";
 import type { Directory, FileSystemErrorCode } from "react-native-nitro-file-manager";
 
+import { FileSystemTestHooks } from "../../../test-hooks/testing";
 import { setupCacheRoot } from "../harnessSupport";
 
 async function capture<T>(operation: () => T | Promise<T>): Promise<FileSystemError> {
@@ -180,7 +181,34 @@ describe("errors", () => {
     await expectCode("ioError", () => target.text());
   });
 
-  it.todo("directoryNotEmpty: not reachable while removal is always recursive");
+  it("directoryNotEmpty: a child appears while an overwriting move clears the destination folder", async () => {
+    const source = directory("moved");
+    source.create();
+    await source.createFile("new.txt").writeText("new");
+    const parent = directory("parent");
+    parent.create();
+    const target = parent.createDirectory("moved");
+    await target.createFile("old-a.txt").writeText("old a");
+    await target.createFile("old-b.txt").writeText("old b");
+
+    // The removal lists the folder once; a child added after that is still there at rmdir.
+    FileSystemTestHooks.holdNextMoveAt("during-destination-removal", 10_000);
+    const moving = capture(() => source.move(parent, { overwrite: true }));
+
+    try {
+      await FileSystemTestHooks.awaitMoveHold("during-destination-removal", 5000);
+      await target.createFile("late.txt").writeText("late");
+    } finally {
+      FileSystemTestHooks.releaseMoveHold("during-destination-removal");
+    }
+
+    const error = await moving;
+    expect(error.code).toBe("directoryNotEmpty");
+    expect(error.message).toMatch(/^directoryNotEmpty: .+/);
+    expect(await FileSystem.file(`${source.uri}new.txt`).text()).toBe("new");
+    expect(await FileSystem.file(`${target.uri}late.txt`).text()).toBe("late");
+  });
+
   it("exposes the native message unchanged as the cause", async () => {
     const error = await capture(() => file("missing.txt").text());
 

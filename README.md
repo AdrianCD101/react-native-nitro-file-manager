@@ -638,7 +638,7 @@ before it reaches native code on either platform.
 | `permissionDenied`  | The location is read-only, the platform refused access, or a handle was opened without the needed mode.                                |
 | `notADirectory`     | A `Directory` operation found a file at the location.                                                                                  |
 | `isADirectory`      | A `File` operation found a directory at the location.                                                                                  |
-| `directoryNotEmpty` | Reserved. Removal is always recursive today, so it is never thrown.                                                                    |
+| `directoryNotEmpty` | A folder being removed gained a child meanwhile, such as during `remove()` or an overwriting `move`.                                   |
 | `unsupportedScheme` | The URI scheme, or the requested object kind for it, is not supported (for example watching `content://`).                             |
 | `invalidPath`       | A malformed URI or an invalid entry name, including one containing NUL.                                                                |
 | `invalidArgument`   | A bad option or argument: an out-of-range offset or length, malformed base64, a foreign object.                                        |
@@ -653,7 +653,9 @@ before it reaches native code on either platform.
 | `notForeground`     | Your app is not the foreground app. Retry once `AppState` is `active`.                                                                 |
 | `unknown`           | The failure carried no recognizable code, such as a missing streams polyfill.                                                          |
 
-`FILE_SYSTEM_ERROR_CODES` lists every code in a stable order for validation and exhaustive tests.
+Minor releases may add codes, so give every `switch` on `error.code` a `default` branch, and
+compare codes rather than messages. `FILE_SYSTEM_ERROR_CODES` lists every code this release
+can report, in a stable order, for validation.
 A failed transfer may also set `error.status` (the HTTP status of an `httpError`) and
 `error.resumeData` (see [Resumable downloads](#resumable-downloads)); both are `undefined`
 otherwise.

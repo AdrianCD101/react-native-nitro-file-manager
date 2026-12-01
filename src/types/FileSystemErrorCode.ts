@@ -1,5 +1,6 @@
 /**
- * Every {@linkcode FileSystemErrorCode}, in a stable order, for validation and exhaustive tests.
+ * Every {@linkcode FileSystemErrorCode} this release can report, in a stable order, for
+ * validation, such as checking a code read back from storage. A minor release may add codes.
  * @see {@linkcode FileSystemErrorCode}
  */
 export const FILE_SYSTEM_ERROR_CODES = [
@@ -31,7 +32,9 @@ export const FILE_SYSTEM_ERROR_CODES = [
  * - `alreadyExists`: creation or relocation would replace an entry without `overwrite`.
  * - `permissionDenied`: the location is read-only or the platform refused access.
  * - `notADirectory` / `isADirectory`: the entry at the location is the other kind.
- * - `directoryNotEmpty`: reserved; removal is always recursive today.
+ * - `directoryNotEmpty`: a folder the library was removing still held a child when the OS removed
+ *   it, because something else added one meanwhile: during a directory `remove()`, or a `move`
+ *   that replaces a folder or clears its source. An iOS file provider can report it too.
  * - `unsupportedScheme`: the URI scheme, or the requested object kind for it, is not supported.
  * - `invalidPath`: a malformed URI or an invalid entry name, including one containing NUL.
  * - `invalidArgument`: an out-of-range offset or length, malformed base64, a foreign object, or an impossible relocation.
@@ -47,6 +50,9 @@ export const FILE_SYSTEM_ERROR_CODES = [
  *   it settles.
  * - `notForeground`: the app is not the foreground app; retry once `AppState` is `active`.
  * - `unknown`: the failure carried no recognizable code.
+ *
+ * Minor releases may add codes, so give every `switch` on a code a `default` branch. Compare
+ * codes, never messages: the message after the code is for people and may change.
  *
  * @see {@linkcode FILE_SYSTEM_ERROR_CODES}
  */
