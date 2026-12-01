@@ -110,7 +110,7 @@ class SharingResultFragment : Fragment(), ViewTreeObserver.OnWindowFocusChangeLi
     internal fun forActivity(activity: Activity): SharingResultFragment {
       val manager = activity.fragmentManager
       if (activity.isFinishing || activity.isDestroyed || (Build.VERSION.SDK_INT >= 26 && manager.isStateSaved)) {
-        throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The Activity must be resumed to share")
+        throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The Activity must be resumed to share")
       }
       val existing = manager.findFragmentByTag(TAG)
       if (existing is SharingResultFragment) return existing

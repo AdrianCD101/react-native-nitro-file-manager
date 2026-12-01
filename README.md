@@ -1007,7 +1007,7 @@ try {
 - The app must be in the foreground: otherwise sharing rejects `notForeground`
   (wait for `AppState` `active`). If the app leaves the foreground during preparation,
   for example after Home, the share rejects once and is never shown on return. On
-  Android, `share()` or `open()` called straight after a `Picker` promise settles can
+  Android, `share()` or `openWith()` called straight after a `Picker` promise settles can
   reject the same way, because the chooser is still closing. Pickers and sharing use
   one presentation gate; competing requests reject `busy`. iPad anchoring
   is automatic.
@@ -1065,7 +1065,7 @@ try {
   still match a wildcard viewer, so it does not necessarily produce `noHandler`.
 - **Android.** Local files use a FileProvider URI, so only files in the app's files,
   cache, external files and external cache directories can be opened. Elsewhere,
-  `noBackupDirectory` and secondary volumes included, `open()` rejects
+  `noBackupDirectory` and secondary volumes included, `openWith()` rejects
   `invalidArgument`; a missing file still rejects `notFound` first. `Sharing.share()`
   still works there, because it copies first. Picked content URIs are forwarded with
   read-only grants. `asset://` rejects `unsupportedScheme`; copy an asset to a local

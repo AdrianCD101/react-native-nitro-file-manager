@@ -40,7 +40,8 @@ export class PickerClient {
    * @param options MIME filter, starting directory, and copy-or-open mode; see {@linkcode PickFileOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a malformed MIME type or a foreign
    * `initialDirectory`; `busy` while another chooser, share or open-with session holds the
-   * presentation gate; `notForeground` when the app is not the foreground app.
+   * presentation gate; `notForeground` on Android when the host Activity is in the background.
+   * With no window to present from (iOS), or no Activity (Android), it rejects `unknown`.
    */
   pickFile(options?: PickFileOptions): Promise<File | undefined> {
     return guardAsync(async () => {

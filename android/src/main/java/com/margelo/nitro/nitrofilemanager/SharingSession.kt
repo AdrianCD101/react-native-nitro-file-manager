@@ -32,7 +32,7 @@ internal class SharingSession<Resource : Any>(
     try {
       val activity = SharingPresentationHost.require()
       val owner = SharingResultFragment.forActivity(activity)
-      if (owner.awaitingResult) throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "A share sheet is already open")
+      if (owner.awaitingResult) throw FileSystemException(FileSystemErrorCode.BUSY, "A share sheet is already open")
       if (nextCode > 0xFFFE) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Share request IDs are exhausted; restart the app")
       val code = nextCode++
       val isShare = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
