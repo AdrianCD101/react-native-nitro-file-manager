@@ -49,11 +49,6 @@ export abstract class FileSystemEntry {
     return nativeEntryOf(this).modificationTime;
   }
 
-  /** Creation time in milliseconds since the Unix epoch, or `undefined` when missing or unavailable. Always `undefined` on Android. */
-  get creationTime(): number | undefined {
-    return nativeEntryOf(this).creationTime;
-  }
-
   /** Containing directory URI, or `undefined` at a root or for a generic content document. File/asset directories end in `/`; SAF keeps its document URI. */
   get parentUri(): string | undefined {
     return nativeEntryOf(this).parentUri;

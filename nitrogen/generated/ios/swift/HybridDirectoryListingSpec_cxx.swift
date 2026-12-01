@@ -213,24 +213,6 @@ open class HybridDirectoryListingSpec_cxx {
   }
   
   @inline(__always)
-  public final func creationTime(index: Double) -> bridge.Result_std__optional_double__ {
-    do {
-      let __result = try self.__implementation.creationTime(index: index)
-      let __resultCpp = { () -> bridge.std__optional_double_ in
-        if let __unwrappedValue = __result {
-          return bridge.create_std__optional_double_(__unwrappedValue)
-        } else {
-          return .init()
-        }
-      }()
-      return bridge.create_Result_std__optional_double__(__resultCpp)
-    } catch (let __error) {
-      let __exceptionPtr = __error.toCpp()
-      return bridge.create_Result_std__optional_double__(__exceptionPtr)
-    }
-  }
-  
-  @inline(__always)
   public final func parentUri(index: Double) -> bridge.Result_std__optional_std__string__ {
     do {
       let __result = try self.__implementation.parentUri(index: index)

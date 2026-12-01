@@ -32,9 +32,6 @@ export interface FileSystemEntry extends HybridObject<{ ios: "swift"; android: "
   /** Last modification time in milliseconds since the Unix epoch, or undefined when missing or unavailable. */
   readonly modificationTime: number | undefined;
 
-  /** Creation time in milliseconds since the Unix epoch, or undefined when missing or unavailable. */
-  readonly creationTime: number | undefined;
-
   /** Containing directory URI, or undefined at a root or when the backend cannot expose a parent. File/asset directories end in `/`; SAF keeps its document URI. */
   readonly parentUri: string | undefined;
 

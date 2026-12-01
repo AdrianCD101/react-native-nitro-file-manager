@@ -44,16 +44,13 @@ namespace margelo::nitro::nitrofilemanager {
       jni::local_ref<jni::JString> type = this->getFieldValue(fieldType);
       static const auto fieldModificationTime = clazz->getField<jni::JDouble>("modificationTime");
       jni::local_ref<jni::JDouble> modificationTime = this->getFieldValue(fieldModificationTime);
-      static const auto fieldCreationTime = clazz->getField<jni::JDouble>("creationTime");
-      jni::local_ref<jni::JDouble> creationTime = this->getFieldValue(fieldCreationTime);
       return EntryInfo(
         uri->toStdString(),
         static_cast<bool>(exists),
         static_cast<bool>(isDirectory),
         size != nullptr ? std::make_optional(size->value()) : std::nullopt,
         type != nullptr ? std::make_optional(type->toStdString()) : std::nullopt,
-        modificationTime != nullptr ? std::make_optional(modificationTime->value()) : std::nullopt,
-        creationTime != nullptr ? std::make_optional(creationTime->value()) : std::nullopt
+        modificationTime != nullptr ? std::make_optional(modificationTime->value()) : std::nullopt
       );
     }
 
@@ -63,7 +60,7 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JEntryInfo::javaobject> fromCpp(const EntryInfo& value) {
-      using JSignature = JEntryInfo(jni::alias_ref<jni::JString>, jboolean, jboolean, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>);
+      using JSignature = JEntryInfo(jni::alias_ref<jni::JString>, jboolean, jboolean, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JDouble>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -73,8 +70,7 @@ namespace margelo::nitro::nitrofilemanager {
         value.isDirectory,
         value.size.has_value() ? jni::JDouble::valueOf(value.size.value()) : nullptr,
         value.type.has_value() ? jni::make_jstring(value.type.value()) : nullptr,
-        value.modificationTime.has_value() ? jni::JDouble::valueOf(value.modificationTime.value()) : nullptr,
-        value.creationTime.has_value() ? jni::JDouble::valueOf(value.creationTime.value()) : nullptr
+        value.modificationTime.has_value() ? jni::JDouble::valueOf(value.modificationTime.value()) : nullptr
       );
     }
   };

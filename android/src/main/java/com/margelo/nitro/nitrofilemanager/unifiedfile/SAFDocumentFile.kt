@@ -96,13 +96,13 @@ class SAFDocumentFile private constructor(
   override fun fileMetadata(): EntryMetadata? {
     val row = queryRow(documentOrNull() ?: return null) ?: return null
     if (row.isDirectory) throw FileSystemException(FileSystemErrorCode.IS_A_DIRECTORY, "The document is a directory")
-    return EntryMetadata(size = row.size, modificationTime = row.modified, creationTime = null)
+    return EntryMetadata(size = row.size, modificationTime = row.modified)
   }
 
   override fun directoryMetadata(): EntryMetadata? {
     val row = queryRow(documentOrNull() ?: return null) ?: return null
     if (!row.isDirectory) throw FileSystemException(FileSystemErrorCode.NOT_A_DIRECTORY, "The document is not a directory")
-    return EntryMetadata(size = null, modificationTime = row.modified, creationTime = null)
+    return EntryMetadata(size = null, modificationTime = row.modified)
   }
 
   override fun info(isDirectory: Boolean): EntryInfo {
@@ -116,7 +116,6 @@ class SAFDocumentFile private constructor(
         size = null,
         type = if (isDirectory) null else FileSystemMimeType.fromName(deferredName ?: listedName ?: ""),
         modificationTime = null,
-        creationTime = null,
       )
     }
     if (row.isDirectory != isDirectory) {

@@ -28,7 +28,6 @@ final class HybridFile: HybridFileSpec {
   var exists: Bool { (try? metadata()) != nil }
   var size: Double? { (try? metadata()).map { Double($0.st_size) } }
   var modificationTime: Double? { (try? metadata())?.fileSystemModificationTime }
-  var creationTime: Double? { (try? metadata())?.fileSystemCreationTime }
   var type: String? {
     let value = location.fileType
     if let imported = value.imported { return imported.mimeType }

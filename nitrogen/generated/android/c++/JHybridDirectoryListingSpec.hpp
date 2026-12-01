@@ -60,7 +60,6 @@ namespace margelo::nitro::nitrofilemanager {
     bool exists(double index) override;
     bool isDirectory(double index) override;
     std::optional<double> modificationTime(double index) override;
-    std::optional<double> creationTime(double index) override;
     std::optional<std::string> parentUri(double index) override;
     void create(double index, const std::optional<CreateOptions>& options) override;
     EntryInfo info(double index) override;

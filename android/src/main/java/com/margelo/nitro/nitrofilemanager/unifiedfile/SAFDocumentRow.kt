@@ -25,6 +25,5 @@ internal data class SAFDocumentRow(
     size = if (isDirectory) null else size?.toDouble(),
     type = if (isDirectory) null else mimeType ?: FileSystemMimeType.fromName(fallbackName),
     modificationTime = modified,
-    creationTime = null,
   )
 }

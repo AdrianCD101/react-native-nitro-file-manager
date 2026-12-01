@@ -102,6 +102,12 @@ export const rootFile: File = factory.file("file:///consumer.txt");
 
 export const rootDirectory: Directory = factory.directory("file:///consumer/");
 
+// @ts-expect-error Android has no creation time, so no entry reports one (ADR-0029).
+void file.creationTime;
+
+// @ts-expect-error Metadata snapshots carry no creation time either.
+void file.info().creationTime;
+
 // @ts-expect-error The root has no createFile; FileSystem.file() touches no disk.
 void factory.createFile;
 

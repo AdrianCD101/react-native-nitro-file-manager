@@ -22,7 +22,4 @@ export interface EntryInfo {
 
   /** Last modification time in milliseconds since the Unix epoch; absent when missing or unavailable. */
   readonly modificationTime?: number;
-
-  /** Creation time in milliseconds since the Unix epoch; absent when missing or unavailable. */
-  readonly creationTime?: number;
 }

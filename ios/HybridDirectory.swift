@@ -25,7 +25,6 @@ final class HybridDirectory: HybridDirectorySpec {
   var parentUri: String? { url.path == "/" ? nil : url.deletingLastPathComponent().absoluteString }
   var exists: Bool { (try? info().exists) ?? false }
   var modificationTime: Double? { try? info().modificationTime }
-  var creationTime: Double? { try? info().creationTime }
   var memorySize: Int { snapshot.lease == nil ? 0 : 1024 }
 
   /// Internal (the public wrapper hides it; tests reach it with `nativeEntryOf`): stop

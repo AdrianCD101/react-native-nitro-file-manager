@@ -81,7 +81,6 @@ describe("SAF tree backend", () => {
       expect(file.size).toBe(11);
       expect(file.type).toBe("application/json");
       expect(file.modificationTime).toEqual(expect.any(Number));
-      expect(file.creationTime).toBeUndefined();
       const missing = FileSystem.file(documentUri("missing.txt"));
       expect(missing.exists).toBe(false);
       expect(missing.size).toBeUndefined();

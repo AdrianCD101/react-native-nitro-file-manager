@@ -62,7 +62,6 @@ final class HybridDirectoryListing: HybridDirectoryListingSpec {
   func exists(index: Double) throws -> Bool { try entry(index).exists }
   func isDirectory(index: Double) throws -> Bool { try entry(index).isDirectory }
   func modificationTime(index: Double) throws -> Double? { try entry(index).modificationTime }
-  func creationTime(index: Double) throws -> Double? { try entry(index).creationTime }
   func parentUri(index: Double) throws -> String? { try entry(index).parentUri }
   func create(index: Double, options: CreateOptions?) throws -> Void { try entry(index).create(options: options) }
   func info(index: Double) throws -> EntryInfo { try entry(index).info() }

@@ -171,14 +171,6 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::optional<double> creationTime(double index) override {
-      auto __result = _swiftPart.creationTime(std::forward<decltype(index)>(index));
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-      auto __value = std::move(__result.value());
-      return __value;
-    }
     inline std::optional<std::string> parentUri(double index) override {
       auto __result = _swiftPart.parentUri(std::forward<decltype(index)>(index));
       if (__result.hasError()) [[unlikely]] {

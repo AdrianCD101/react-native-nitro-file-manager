@@ -285,7 +285,6 @@ describe("One wrong provider answer in an Android picked folder", () => {
       const reads: Array<[string, () => Reading, Reading]> = [
         ["exists", () => directory.exists, false],
         ["modificationTime", () => directory.modificationTime, undefined],
-        ["creationTime", () => directory.creationTime, undefined],
       ];
 
       for (const [getter, read, expected] of reads) {
@@ -304,7 +303,6 @@ describe("One wrong provider answer in an Android picked folder", () => {
         ["size", () => file.size, undefined],
         ["type", () => file.type, undefined],
         ["modificationTime", () => file.modificationTime, undefined],
-        ["creationTime", () => file.creationTime, undefined],
       ];
 
       for (const [getter, read, expected] of reads) {

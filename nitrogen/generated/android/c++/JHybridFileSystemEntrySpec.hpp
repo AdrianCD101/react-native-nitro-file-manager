@@ -55,7 +55,6 @@ namespace margelo::nitro::nitrofilemanager {
     bool getExists() override;
     bool getIsDirectory() override;
     std::optional<double> getModificationTime() override;
-    std::optional<double> getCreationTime() override;
     std::optional<std::string> getParentUri() override;
 
   public:

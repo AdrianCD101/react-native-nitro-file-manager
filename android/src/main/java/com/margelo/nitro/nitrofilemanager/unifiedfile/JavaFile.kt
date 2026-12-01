@@ -51,13 +51,13 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
     val value = lstatOrNull("Read file metadata") ?: return null
     requireRegular(value)
     // Linux stat carries no birth time and Os exposes no statx: creation time is unavailable.
-    return EntryMetadata(size = value.st_size, modificationTime = modificationTime(value), creationTime = null)
+    return EntryMetadata(size = value.st_size, modificationTime = modificationTime(value))
   }
 
   override fun directoryMetadata(): EntryMetadata? {
     val value = lstatOrNull("Read directory metadata") ?: return null
     requireDirectory(value)
-    return EntryMetadata(size = null, modificationTime = modificationTime(value), creationTime = null)
+    return EntryMetadata(size = null, modificationTime = modificationTime(value))
   }
 
   override fun setModificationTime(milliseconds: Double) {
@@ -175,7 +175,6 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
         size = if (isDirectory) null else value.st_size.toDouble(),
         type = if (isDirectory) null else FileSystemMimeType.fromName(name),
         modificationTime = modificationTime(value),
-        creationTime = null,
       )
     }
   }

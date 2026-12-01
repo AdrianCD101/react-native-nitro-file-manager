@@ -62,7 +62,6 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
   override val exists: Boolean get() = metadataOrNull() != null
   override val size: Double? get() = metadataOrNull()?.size?.toDouble()
   override val modificationTime: Double? get() = metadataOrNull()?.modificationTime
-  override val creationTime: Double? get() = metadataOrNull()?.creationTime
 
   private fun metadataOrNull() = try {
     file.fileMetadata()

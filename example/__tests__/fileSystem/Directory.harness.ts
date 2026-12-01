@@ -1,4 +1,3 @@
-import { Platform } from "react-native";
 import { describe, it, expect, beforeEach, afterEach } from "react-native-harness";
 import { Directory, File, FileSystem } from "react-native-nitro-file-manager";
 
@@ -7,13 +6,12 @@ import { setupCacheRoot } from "../harnessSupport";
 /**
  * Shared `Directory` suite for both runners.
  *
- * Platform splits: no creation time on Linux; `.md` reports `text/markdown` through
+ * Platform split: `.md` reports `text/markdown` through
  * Android's `MimeTypeMap` and, since iOS 27, through Darwin's UTType as well (earlier
  * Darwin releases reported `text/x-markdown`). A literal NUL
  * in a child name is rejected in JS on both platforms, because the JNI bridge would
  * truncate it before Kotlin saw it.
  */
-const isAndroid = Platform.OS === "android";
 
 async function listedNames(folder: Directory): Promise<Array<string>> {
   return (await folder.list()).map((entry) => entry.basename).sort();
@@ -164,14 +162,12 @@ describe("Directory", () => {
     });
 
     it("reports missing metadata without inventing timestamps", () => {
-      expect(directory.creationTime).toBeUndefined();
       expect(directory.modificationTime).toBeUndefined();
       const info = directory.info();
       expect(info.uri).toBe(directory.uri);
       expect(info.exists).toBe(false);
       expect(info.isDirectory).toBe(true);
       expect(info.size).toBeUndefined();
-      expect(info.creationTime).toBeUndefined();
       expect(info.modificationTime).toBeUndefined();
     });
 
@@ -196,16 +192,9 @@ describe("Directory", () => {
         expect(time).toBeLessThanOrEqual(after);
       }
 
-      // Platform split (see header): no birth time on Linux, so nothing is invented.
-      if (isAndroid) {
-        expect(directory.creationTime).toBeUndefined();
-        expect(info.creationTime).toBeUndefined();
-      } else {
-        for (const time of [directory.creationTime, info.creationTime]) {
-          expect(time).toBeGreaterThanOrEqual(before);
-          expect(time).toBeLessThanOrEqual(after);
-        }
-      }
+      // No platform-only creation time is reported (ADR-0029).
+      expect("creationTime" in directory).toBe(false);
+      expect("creationTime" in info).toBe(false);
     });
 
     it("rejects creation when the parent directory is missing", () => {

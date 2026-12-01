@@ -35,10 +35,7 @@ data class EntryInfo(
   val type: String?,
   @DoNotStrip
   @Keep
-  val modificationTime: Double?,
-  @DoNotStrip
-  @Keep
-  val creationTime: Double?
+  val modificationTime: Double?
 ) {
   /* primary constructor */
 
@@ -51,7 +48,6 @@ data class EntryInfo(
       && Objects.deepEquals(this.size, other.size)
       && Objects.deepEquals(this.type, other.type)
       && Objects.deepEquals(this.modificationTime, other.modificationTime)
-      && Objects.deepEquals(this.creationTime, other.creationTime)
   }
 
   override fun hashCode(): Int {
@@ -61,8 +57,7 @@ data class EntryInfo(
       isDirectory,
       size,
       type,
-      modificationTime,
-      creationTime
+      modificationTime
     ).contentDeepHashCode()
   }
 
@@ -74,8 +69,8 @@ data class EntryInfo(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(uri: String, exists: Boolean, isDirectory: Boolean, size: Double?, type: String?, modificationTime: Double?, creationTime: Double?): EntryInfo {
-      return EntryInfo(uri, exists, isDirectory, size, type, modificationTime, creationTime)
+    private fun fromCpp(uri: String, exists: Boolean, isDirectory: Boolean, size: Double?, type: String?, modificationTime: Double?): EntryInfo {
+      return EntryInfo(uri, exists, isDirectory, size, type, modificationTime)
     }
   }
 }

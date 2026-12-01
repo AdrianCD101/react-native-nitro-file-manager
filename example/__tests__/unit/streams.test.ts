@@ -127,7 +127,6 @@ function memoryFile(initial: Array<number> = []): MemoryFile {
     exists: true,
     isDirectory: false,
     modificationTime: 1,
-    creationTime: undefined,
     parentUri: "file:///root/",
     size: store.bytes.length,
     type: undefined,

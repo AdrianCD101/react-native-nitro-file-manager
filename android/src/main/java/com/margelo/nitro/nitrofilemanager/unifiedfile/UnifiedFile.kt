@@ -54,7 +54,6 @@ interface UnifiedFile {
       size = if (isDirectory) null else value?.size?.toDouble(),
       type = if (isDirectory) null else mimeType,
       modificationTime = value?.modificationTime,
-      creationTime = value?.creationTime,
     )
   }
 

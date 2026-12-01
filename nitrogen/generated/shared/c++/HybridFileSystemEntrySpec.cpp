@@ -19,7 +19,6 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridGetter("exists", &HybridFileSystemEntrySpec::getExists);
       prototype.registerHybridGetter("isDirectory", &HybridFileSystemEntrySpec::getIsDirectory);
       prototype.registerHybridGetter("modificationTime", &HybridFileSystemEntrySpec::getModificationTime);
-      prototype.registerHybridGetter("creationTime", &HybridFileSystemEntrySpec::getCreationTime);
       prototype.registerHybridGetter("parentUri", &HybridFileSystemEntrySpec::getParentUri);
       prototype.registerHybridMethod("create", &HybridFileSystemEntrySpec::create);
       prototype.registerHybridMethod("info", &HybridFileSystemEntrySpec::info);

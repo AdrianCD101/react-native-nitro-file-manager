@@ -114,11 +114,6 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart);
     return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
   }
-  std::optional<double> JHybridFileSystemEntrySpec::getCreationTime() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JDouble>()>("getCreationTime");
-    auto __result = method(_javaPart);
-    return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
-  }
   std::optional<std::string> JHybridFileSystemEntrySpec::getParentUri() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>()>("getParentUri");
     auto __result = method(_javaPart);

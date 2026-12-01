@@ -49,10 +49,6 @@ abstract class HybridFileSystemEntrySpec: HybridObject() {
   
   @get:DoNotStrip
   @get:Keep
-  abstract val creationTime: Double?
-  
-  @get:DoNotStrip
-  @get:Keep
   abstract val parentUri: String?
 
   // Methods

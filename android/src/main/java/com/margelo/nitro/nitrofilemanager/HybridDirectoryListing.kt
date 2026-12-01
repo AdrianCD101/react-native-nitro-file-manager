@@ -48,7 +48,6 @@ class HybridDirectoryListing(children: List<HybridFileSystemEntrySpec>) : Hybrid
   override fun exists(index: Double): Boolean = entry(index).exists
   override fun isDirectory(index: Double): Boolean = entry(index).isDirectory
   override fun modificationTime(index: Double): Double? = entry(index).modificationTime
-  override fun creationTime(index: Double): Double? = entry(index).creationTime
   override fun parentUri(index: Double): String? = entry(index).parentUri
   override fun create(index: Double, options: CreateOptions?): Unit = entry(index).create(options)
   override fun info(index: Double): EntryInfo = entry(index).info()

@@ -19,7 +19,6 @@ public protocol HybridDirectoryListingSpec_protocol: HybridObject {
   func exists(index: Double) throws -> Bool
   func isDirectory(index: Double) throws -> Bool
   func modificationTime(index: Double) throws -> Double?
-  func creationTime(index: Double) throws -> Double?
   func parentUri(index: Double) throws -> String?
   func create(index: Double, options: CreateOptions?) throws -> Void
   func info(index: Double) throws -> EntryInfo

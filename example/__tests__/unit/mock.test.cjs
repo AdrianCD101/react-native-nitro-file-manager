@@ -132,7 +132,6 @@ test("file metadata overrides produce fresh info snapshots", () => {
     exists: true,
     size: 12,
     type: "text/plain",
-    creationTime: 100,
     modificationTime: 200,
   });
 
@@ -149,9 +148,10 @@ test("file metadata overrides produce fresh info snapshots", () => {
     isDirectory: false,
     size: 12,
     type: "text/plain",
-    creationTime: 100,
     modificationTime: 200,
   });
+  expect("creationTime" in snapshot).toBe(false);
+  expect("creationTime" in file).toBe(false);
   expect(file.info()).not.toBe(snapshot);
   snapshot.exists = false;
   expect(file.info().exists).toBe(true);
@@ -160,7 +160,6 @@ test("file metadata overrides produce fresh info snapshots", () => {
     exists: false,
     isDirectory: false,
     size: undefined,
-    creationTime: undefined,
     modificationTime: undefined,
   });
 });
@@ -173,7 +172,6 @@ test("directory metadata supports overrides and trailing-slash basenames", () =>
     basename: "album",
     parentUri: "file:///mock/",
     exists: true,
-    creationTime: 10,
     modificationTime: 20,
   });
 
@@ -183,7 +181,6 @@ test("directory metadata supports overrides and trailing-slash basenames", () =>
     exists: true,
     isDirectory: true,
     size: undefined,
-    creationTime: 10,
     modificationTime: 20,
   });
 });

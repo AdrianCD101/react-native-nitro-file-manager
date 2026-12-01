@@ -21,7 +21,6 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("exists", &HybridDirectoryListingSpec::exists);
       prototype.registerHybridMethod("isDirectory", &HybridDirectoryListingSpec::isDirectory);
       prototype.registerHybridMethod("modificationTime", &HybridDirectoryListingSpec::modificationTime);
-      prototype.registerHybridMethod("creationTime", &HybridDirectoryListingSpec::creationTime);
       prototype.registerHybridMethod("parentUri", &HybridDirectoryListingSpec::parentUri);
       prototype.registerHybridMethod("create", &HybridDirectoryListingSpec::create);
       prototype.registerHybridMethod("info", &HybridDirectoryListingSpec::info);

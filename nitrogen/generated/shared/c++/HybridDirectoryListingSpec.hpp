@@ -104,7 +104,6 @@ namespace margelo::nitro::nitrofilemanager {
       virtual bool exists(double index) = 0;
       virtual bool isDirectory(double index) = 0;
       virtual std::optional<double> modificationTime(double index) = 0;
-      virtual std::optional<double> creationTime(double index) = 0;
       virtual std::optional<std::string> parentUri(double index) = 0;
       virtual void create(double index, const std::optional<CreateOptions>& options) = 0;
       virtual EntryInfo info(double index) = 0;

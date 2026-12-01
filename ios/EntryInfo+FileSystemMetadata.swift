@@ -10,8 +10,7 @@ extension EntryInfo {
       isDirectory: isDirectory,
       size: isDirectory ? nil : metadata.map { Double($0.st_size) },
       type: isDirectory ? nil : type,
-      modificationTime: metadata?.fileSystemModificationTime,
-      creationTime: metadata?.fileSystemCreationTime
+      modificationTime: metadata?.fileSystemModificationTime
     )
   }
 }

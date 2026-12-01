@@ -50,7 +50,6 @@ describe("asset:// backend", () => {
       expect(file.exists).toBe(true);
       expect(file.size).toBeUndefined();
       expect(file.modificationTime).toBeUndefined();
-      expect(file.creationTime).toBeUndefined();
       expect(file.info()).toEqual({
         uri: HELLO_URI,
         exists: true,
@@ -58,7 +57,6 @@ describe("asset:// backend", () => {
         size: undefined,
         type: "text/plain",
         modificationTime: undefined,
-        creationTime: undefined,
       });
     });
 
@@ -125,9 +123,7 @@ describe("asset:// backend", () => {
       expect(rows.find((row) => row.uri === HELLO_URI)?.type).toBe("text/plain");
       expect(rows.find((row) => row.uri === HELLO_URI)?.size).toBeUndefined();
       expect(rows.find((row) => row.isDirectory)?.type).toBeUndefined();
-      expect(
-        rows.every((row) => row.creationTime === undefined && row.modificationTime === undefined),
-      ).toBe(true);
+      expect(rows.every((row) => row.modificationTime === undefined)).toBe(true);
       await expect(
         FileSystem.directory("asset:///harness/missing/").listInfo(),
       ).rejects.toMatchObject({ code: "notFound" });
@@ -456,7 +452,6 @@ describe("content:// backend", () => {
       expect(file.size).toBe(5);
       expect(file.modificationTime).toBeGreaterThanOrEqual(before);
       expect(file.modificationTime).toBeLessThanOrEqual(after);
-      expect(file.creationTime).toBeUndefined();
       const info = file.info();
       expect(info.uri).toBe(file.uri);
       expect(info.exists).toBe(true);
@@ -464,7 +459,6 @@ describe("content:// backend", () => {
       expect(info.size).toBe(5);
       expect(info.type).toBe("text/plain");
       expect(info.modificationTime).toBe(file.modificationTime);
-      expect(info.creationTime).toBeUndefined();
     });
 
     it("lowercases the scheme and otherwise preserves the spelling", async () => {

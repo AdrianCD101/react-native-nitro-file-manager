@@ -25,7 +25,6 @@ export interface DirectoryListing extends HybridObject<{ ios: "swift"; android: 
   exists(index: number): boolean;
   isDirectory(index: number): boolean;
   modificationTime(index: number): number | undefined;
-  creationTime(index: number): number | undefined;
   parentUri(index: number): string | undefined;
   create(index: number, options?: CreateOptions): void;
   info(index: number): EntryInfo;

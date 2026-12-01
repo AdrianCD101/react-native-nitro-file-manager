@@ -1,4 +1,3 @@
-import { Platform } from "react-native";
 import { describe, it, expect, beforeEach, afterEach } from "react-native-harness";
 import { FileSystem } from "react-native-nitro-file-manager";
 import type { Directory, File, HashAlgorithm } from "react-native-nitro-file-manager";
@@ -8,13 +7,9 @@ import { setupCacheRoot } from "../harnessSupport";
 /**
  * Shared `File` suite for both runners.
  *
- * Platform splits: Linux `stat` carries no birth time and `android.system.Os` does
- * not expose `statx`, so Android reports `creationTime` as `undefined` rather than
- * echoing the modification time as Expo does. A literal NUL in a URI or a new name is
- * rejected in JS on both platforms, because the JNI bridge would truncate it before
- * Kotlin saw it.
+ * A literal NUL in a URI or a new name is rejected in JS on both platforms, because
+ * the JNI bridge would truncate it before Kotlin saw it.
  */
-const isAndroid = Platform.OS === "android";
 
 const SAMPLE_BYTES = [0, 1, 127, 128, 255];
 
@@ -102,14 +97,12 @@ describe("File", () => {
 
     it("reports missing metadata without inventing size or timestamps", () => {
       expect(file.size).toBeUndefined();
-      expect(file.creationTime).toBeUndefined();
       expect(file.modificationTime).toBeUndefined();
       const info = file.info();
       expect(info.uri).toBe(file.uri);
       expect(info.exists).toBe(false);
       expect(info.isDirectory).toBe(false);
       expect(info.size).toBeUndefined();
-      expect(info.creationTime).toBeUndefined();
       expect(info.modificationTime).toBeUndefined();
     });
 
@@ -160,16 +153,9 @@ describe("File", () => {
         expect(time).toBeLessThanOrEqual(after);
       }
 
-      // Platform split (see header): no birth time on Linux, so nothing is invented.
-      if (isAndroid) {
-        expect(file.creationTime).toBeUndefined();
-        expect(info.creationTime).toBeUndefined();
-      } else {
-        for (const time of [file.creationTime, info.creationTime]) {
-          expect(time).toBeGreaterThanOrEqual(before);
-          expect(time).toBeLessThanOrEqual(after);
-        }
-      }
+      // No platform-only creation time is reported (ADR-0029).
+      expect("creationTime" in file).toBe(false);
+      expect("creationTime" in info).toBe(false);
     });
 
     it("returns metadata snapshots that do not change with the file", async () => {
@@ -317,7 +303,6 @@ describe("File", () => {
       await file.remove();
       expect(file.exists).toBe(false);
       expect(file.size).toBeUndefined();
-      expect(file.creationTime).toBeUndefined();
       expect(file.modificationTime).toBeUndefined();
       expect(file.info().exists).toBe(false);
       await expect(file.text()).rejects.toThrow(/\bnotFound:/);

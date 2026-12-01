@@ -15,7 +15,6 @@ public protocol HybridFileSystemEntrySpec_protocol: HybridObject {
   var exists: Bool { get }
   var isDirectory: Bool { get }
   var modificationTime: Double? { get }
-  var creationTime: Double? { get }
   var parentUri: String? { get }
 
   // Methods

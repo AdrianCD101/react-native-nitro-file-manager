@@ -49,9 +49,6 @@ export class ListedEntry implements FileSystemEntry {
   get modificationTime(): number | undefined {
     return this.listing.modificationTime(this.index);
   }
-  get creationTime(): number | undefined {
-    return this.listing.creationTime(this.index);
-  }
   get parentUri(): string | undefined {
     return this.listing.parentUri(this.index);
   }

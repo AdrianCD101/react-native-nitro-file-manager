@@ -156,11 +156,6 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart, index);
     return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
   }
-  std::optional<double> JHybridDirectoryListingSpec::creationTime(double index) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JDouble>(double /* index */)>("creationTime");
-    auto __result = method(_javaPart, index);
-    return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
-  }
   std::optional<std::string> JHybridDirectoryListingSpec::parentUri(double index) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>(double /* index */)>("parentUri");
     auto __result = method(_javaPart, index);

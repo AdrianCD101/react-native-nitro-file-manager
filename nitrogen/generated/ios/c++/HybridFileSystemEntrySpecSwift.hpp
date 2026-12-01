@@ -114,10 +114,6 @@ namespace margelo::nitro::nitrofilemanager {
       auto __result = _swiftPart.getModificationTime();
       return __result;
     }
-    inline std::optional<double> getCreationTime() noexcept override {
-      auto __result = _swiftPart.getCreationTime();
-      return __result;
-    }
     inline std::optional<std::string> getParentUri() noexcept override {
       auto __result = _swiftPart.getParentUri();
       return __result;

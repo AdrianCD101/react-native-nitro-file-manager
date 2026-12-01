@@ -148,7 +148,7 @@ describe("SAF listing snapshots and identities", () => {
 
     expect(rows.sort(byUri)).toEqual(expected.sort(byUri));
     expect(rows).toHaveLength(5);
-    expect(rows.every((row) => row.exists && row.creationTime === undefined)).toBe(true);
+    expect(rows.every((row) => row.exists)).toBe(true);
     expect(rows.find((row) => row.uri === documentUri("empty.txt"))?.size).toBe(0);
     expect(rows.find((row) => row.uri === documentUri("unknown-size.bin"))?.size).toBeUndefined();
     expect(rows.find((row) => row.uri === documentUri("mime-png-not-an-image.txt"))?.type).toBe(

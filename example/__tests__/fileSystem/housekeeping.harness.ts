@@ -34,22 +34,6 @@ describe("housekeeping", () => {
       expect(file.modificationTime).toBeLessThanOrEqual(after + 1000);
     });
 
-    it("sets no creation time, except that iOS keeps it no later than the new time", async () => {
-      const file = root.createFile("created.txt");
-      await file.writeText("x");
-      const created = file.creationTime;
-      // Android reports no creation time (ADR 0029).
-      expect(created === undefined).toBe(isAndroid);
-
-      file.touch(Date.now() + 60_000);
-      expect(file.creationTime).toBe(created);
-
-      // The iOS kernel moves the creation time back to a modification time before it.
-      const earlier = Date.UTC(2001, 0, 1);
-      file.touch(earlier);
-      expect(file.creationTime).toBe(isAndroid ? undefined : earlier);
-    });
-
     it("throws notFound for a missing entry and creates nothing", () => {
       const missing = FileSystem.file(`${root.uri}missing.txt`);
       expect(thrown(() => missing.touch()).code).toBe("notFound");

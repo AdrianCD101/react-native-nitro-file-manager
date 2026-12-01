@@ -69,7 +69,7 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
         val size = sizeOf(served, stat)
         val modified = queryLong(DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.toDouble()
           ?: stat?.let { value -> value.st_mtime * 1000.0 }
-        EntryMetadata(size = size, modificationTime = modified, creationTime = null)
+        EntryMetadata(size = size, modificationTime = modified)
       }
     }
   }

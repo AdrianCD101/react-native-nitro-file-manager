@@ -79,7 +79,6 @@ namespace margelo::nitro::nitrofilemanager {
       virtual bool getExists() = 0;
       virtual bool getIsDirectory() = 0;
       virtual std::optional<double> getModificationTime() = 0;
-      virtual std::optional<double> getCreationTime() = 0;
       virtual std::optional<std::string> getParentUri() = 0;
 
     public:

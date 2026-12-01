@@ -4,7 +4,7 @@ import { mockAsync, mockCancellableAsync, mockSync } from "./mockMethod";
 
 export type EntryMetadata = Pick<
   FileSystemEntry,
-  "basename" | "exists" | "modificationTime" | "creationTime" | "parentUri"
+  "basename" | "exists" | "modificationTime" | "parentUri"
 >;
 
 export function createMockEntry(
@@ -18,7 +18,6 @@ export function createMockEntry(
     basename: overrides.basename ?? uri.replace(/\/+$/, "").split("/").pop() ?? "",
     exists: overrides.exists ?? false,
     modificationTime: overrides.modificationTime,
-    creationTime: overrides.creationTime,
     parentUri: overrides.parentUri,
     create: mockSync<FileSystemEntry["create"]>("FileSystemEntry.create"),
     info: jest.fn<EntryInfo, []>(() => ({
@@ -28,7 +27,6 @@ export function createMockEntry(
       size: !entry.isDirectory && entry.exists ? entry.size : undefined,
       type: !entry.isDirectory ? entry.type : undefined,
       modificationTime: entry.modificationTime,
-      creationTime: entry.creationTime,
     })),
     remove: mockAsync<FileSystemEntry["remove"]>("FileSystemEntry.remove"),
     copy: mockCancellableAsync<FileSystemEntry["copy"]>(

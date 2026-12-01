@@ -59,10 +59,6 @@ abstract class HybridDirectoryListingSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
-  abstract fun creationTime(index: Double): Double?
-  
-  @DoNotStrip
-  @Keep
   abstract fun parentUri(index: Double): String?
   
   @DoNotStrip

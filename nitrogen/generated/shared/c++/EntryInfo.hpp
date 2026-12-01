@@ -46,11 +46,10 @@ namespace margelo::nitro::nitrofilemanager {
     std::optional<double> size     SWIFT_PRIVATE;
     std::optional<std::string> type     SWIFT_PRIVATE;
     std::optional<double> modificationTime     SWIFT_PRIVATE;
-    std::optional<double> creationTime     SWIFT_PRIVATE;
 
   public:
     EntryInfo() = default;
-    explicit EntryInfo(std::string uri, bool exists, bool isDirectory, std::optional<double> size, std::optional<std::string> type, std::optional<double> modificationTime, std::optional<double> creationTime): uri(uri), exists(exists), isDirectory(isDirectory), size(size), type(type), modificationTime(modificationTime), creationTime(creationTime) {}
+    explicit EntryInfo(std::string uri, bool exists, bool isDirectory, std::optional<double> size, std::optional<std::string> type, std::optional<double> modificationTime): uri(uri), exists(exists), isDirectory(isDirectory), size(size), type(type), modificationTime(modificationTime) {}
 
   public:
     friend bool operator==(const EntryInfo& lhs, const EntryInfo& rhs) = default;
@@ -71,8 +70,7 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "isDirectory"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "size"))),
         JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "type"))),
-        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "modificationTime"))),
-        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "creationTime")))
+        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "modificationTime")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::EntryInfo& arg) {
@@ -83,7 +81,6 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "size"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.size));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "type"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.type));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "modificationTime"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.modificationTime));
-      obj.setProperty(runtime, PropNameIDCache::get(runtime, "creationTime"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.creationTime));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -100,7 +97,6 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "size")))) return false;
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "type")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "modificationTime")))) return false;
-      if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "creationTime")))) return false;
       return true;
     }
   };

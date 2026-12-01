@@ -52,7 +52,6 @@ class HybridDirectory private constructor(private val location: FileSystemLocati
   // Generated properties cannot throw: unavailable metadata reads as undefined.
   override val exists: Boolean get() = metadataOrNull() != null
   override val modificationTime: Double? get() = metadataOrNull()?.modificationTime
-  override val creationTime: Double? get() = metadataOrNull()?.creationTime
 
   private fun metadataOrNull() = try {
     file.directoryMetadata()

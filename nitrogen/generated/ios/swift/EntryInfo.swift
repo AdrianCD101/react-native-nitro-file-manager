@@ -18,7 +18,7 @@ public extension EntryInfo {
   /**
    * Create a new instance of `EntryInfo`.
    */
-  init(uri: String, exists: Bool, isDirectory: Bool, size: Double?, type: String?, modificationTime: Double?, creationTime: Double?) {
+  init(uri: String, exists: Bool, isDirectory: Bool, size: Double?, type: String?, modificationTime: Double?) {
     self.init(std.string(uri), exists, isDirectory, { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = size {
         return bridge.create_std__optional_double_(__unwrappedValue)
@@ -33,12 +33,6 @@ public extension EntryInfo {
       }
     }(), { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = modificationTime {
-        return bridge.create_std__optional_double_(__unwrappedValue)
-      } else {
-        return .init()
-      }
-    }(), { () -> bridge.std__optional_double_ in
-      if let __unwrappedValue = creationTime {
         return bridge.create_std__optional_double_(__unwrappedValue)
       } else {
         return .init()
@@ -90,18 +84,6 @@ public extension EntryInfo {
     return { () -> Double? in
       if bridge.has_value_std__optional_double_(self.__modificationTime) {
         let __unwrapped = bridge.get_std__optional_double_(self.__modificationTime)
-        return __unwrapped
-      } else {
-        return nil
-      }
-    }()
-  }
-  
-  @inline(__always)
-  var creationTime: Double? {
-    return { () -> Double? in
-      if bridge.has_value_std__optional_double_(self.__creationTime) {
-        let __unwrapped = bridge.get_std__optional_double_(self.__creationTime)
         return __unwrapped
       } else {
         return nil

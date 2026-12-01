@@ -37,13 +37,13 @@ class AssetFile(val location: FileUri) : UnifiedFile {
   override fun fileMetadata(): EntryMetadata? = when (probe()) {
     AssetFileProbe.MISSING -> null
     AssetFileProbe.DIRECTORY -> throw FileSystemException(FileSystemErrorCode.IS_A_DIRECTORY, "Expected a regular file")
-    AssetFileProbe.FILE -> EntryMetadata(size = length(), modificationTime = null, creationTime = null)
+    AssetFileProbe.FILE -> EntryMetadata(size = length(), modificationTime = null)
   }
 
   override fun directoryMetadata(): EntryMetadata? = when (probe()) {
     AssetFileProbe.MISSING -> null
     AssetFileProbe.FILE -> throw FileSystemException(FileSystemErrorCode.NOT_A_DIRECTORY, "Expected a directory")
-    AssetFileProbe.DIRECTORY -> EntryMetadata(size = null, modificationTime = null, creationTime = null)
+    AssetFileProbe.DIRECTORY -> EntryMetadata(size = null, modificationTime = null)
   }
 
   override fun existingKind(): EntryKind = when (probe()) {

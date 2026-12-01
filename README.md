@@ -133,7 +133,7 @@ try {
 `FileSystem.entry(uri)` stats an existing location and returns a `File` or a `Directory`.
 `FileSystem.findEntry(uri)` returns the same objects, or `undefined` when the entry or a parent
 is missing. Invalid URIs, denied access, and unsupported entry kinds still throw.
-Metadata is live: `exists`, `size`, `type`, `modificationTime`, `creationTime`, `basename`,
+Metadata is live: `exists`, `size`, `type`, `modificationTime`, `basename`,
 `parentUri` and `uri` read the current state on each access, and `info()` returns the same fields
 as a plain snapshot.
 
@@ -160,8 +160,8 @@ const bytes = await file.bytes(); // ArrayBuffer
   [file handle](#file-handles) or a [stream](#streams).
 - `type` is the MIME type from the extension or the storage provider, or `undefined` when unknown.
   A picker-imported copy keeps its source MIME snapshot until it is moved or renamed.
-- `creationTime` is always `undefined` on Android. `touch()` keeps whole seconds there. On iOS,
-  `touch()` to a time before the creation time moves the creation time back to it.
+- There is no creation time: Android cannot read one, so neither platform reports it.
+  `touch()` keeps whole seconds on Android.
 - Await each mutation before starting another operation on the same location, including through
   another object for the same URI.
 
@@ -1527,7 +1527,7 @@ try {
   `IllegalArgumentException`. Any other failed answer rejects, `permissionDenied` for a refusal
   and `ioError` otherwise: `info()` throws rather than returning `exists: false`, and
   `remove({ idempotent: true })` rejects rather than resolving. `exists` reads `false` and
-  `size`, `type`, `modificationTime` and `creationTime` read `undefined`, as on iOS, so
+  `size`, `type` and `modificationTime` read `undefined`, as on iOS, so
   `info()` is the call that tells a failure from a missing entry. A folder the provider is still
   loading, such as a cloud folder that is not cached yet, rejects `ioError` for `list()`,
   `listInfo()` and any call that finds a child by name. The library does not wait, so call

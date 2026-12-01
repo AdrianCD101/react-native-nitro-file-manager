@@ -122,7 +122,6 @@ function fakeEntry(uri: string, isDirectory: boolean): jest.Mocked<FileSystemEnt
     exists: true,
     isDirectory,
     modificationTime: 1,
-    creationTime: undefined,
     parentUri: "file:///root/",
     create: stub<FileSystemEntrySpec["create"]>(() => {}),
     info: stub<FileSystemEntrySpec["info"]>(() => ({
@@ -131,7 +130,6 @@ function fakeEntry(uri: string, isDirectory: boolean): jest.Mocked<FileSystemEnt
       isDirectory,
       size: undefined,
       modificationTime: 1,
-      creationTime: undefined,
     })),
     remove: stub<FileSystemEntrySpec["remove"]>(async () => {}),
     copy: stub<FileSystemEntrySpec["copy"]>(async () => {}),
@@ -569,7 +567,6 @@ function fakeListing(entries: Array<FileSystemEntrySpec>): DirectoryListing {
     exists: unavailable,
     isDirectory: unavailable,
     modificationTime: unavailable,
-    creationTime: unavailable,
     parentUri: unavailable,
     create: unavailable,
     info: unavailable,
@@ -685,7 +682,7 @@ describe("File", () => {
     expect(file.size).toBe(4);
     expect(file.type).toBe("text/plain");
     expect(file.modificationTime).toBe(1);
-    expect(file.creationTime).toBeUndefined();
+    expect("creationTime" in file).toBe(false);
     expect(file.parentUri).toBe("file:///root/");
     expect(file.info()).toEqual(native.info());
   });
