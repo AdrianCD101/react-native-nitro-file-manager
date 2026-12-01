@@ -39,20 +39,19 @@ export class FileSystemError extends Error {
    * Create an error whose message is `"<code>: <detail>"`.
    * @param code The failure category.
    * @param detail The human-readable message, without the code prefix.
-   * @param cause The underlying error, if any.
-   * @param transfer The HTTP status and resume data of a failed transfer, if any.
+   * @param options The underlying `cause`, as `new Error(message, { cause })` takes it, and a
+   * failed transfer's HTTP `status` and `resumeData`.
    */
   constructor(
     code: FileSystemErrorCode,
     detail: string,
-    cause?: unknown,
-    transfer?: { status?: number; resumeData?: string },
+    options?: { cause?: unknown; status?: number; resumeData?: string },
   ) {
     super(`${code}: ${detail}`);
     this.name = "FileSystemError";
     this.code = code;
-    this.cause = cause;
-    this.status = transfer?.status;
-    this.resumeData = transfer?.resumeData;
+    this.cause = options?.cause;
+    this.status = options?.status;
+    this.resumeData = options?.resumeData;
   }
 }

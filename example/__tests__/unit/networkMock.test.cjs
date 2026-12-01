@@ -91,7 +91,7 @@ test("replayTransfer stops progress and rejects cancelled when aborted mid-trans
 });
 
 test("replayTransfer rejects with a configured error after the progress", async () => {
-  const error = new FileSystemError("networkError", "Connection lost", undefined, {
+  const error = new FileSystemError("networkError", "Connection lost", {
     resumeData: "resume-me",
   });
 
@@ -159,7 +159,7 @@ test("replayTransfer plays a background download and an attach: progress, then t
   expect(result).toBe(file);
   expect(started).toEqual(progress);
 
-  const error = new FileSystemError("httpError", "HTTP 404", undefined, { status: 404 });
+  const error = new FileSystemError("httpError", "HTTP 404", { status: 404 });
   Network.attachBackgroundDownload.mockImplementation((_id, options) =>
     replayTransfer(options, { progress: [{ bytesDone: 1 }], error }),
   );

@@ -31,16 +31,14 @@ export function toFileSystemError(
       : FILE_SYSTEM_ERROR_CODES.find((candidate) => candidate === match[1]);
 
   if (match === null || code === undefined) {
-    return new FileSystemError("unknown", message, cause, transfer);
+    return new FileSystemError("unknown", message, { ...transfer, cause });
   }
 
   const detail = message.slice(match.index + match[0].length);
   const lineEnd = detail.indexOf("\n");
 
-  return new FileSystemError(
-    code,
-    lineEnd === -1 ? detail : detail.slice(0, lineEnd),
+  return new FileSystemError(code, lineEnd === -1 ? detail : detail.slice(0, lineEnd), {
+    ...transfer,
     cause,
-    transfer,
-  );
+  });
 }

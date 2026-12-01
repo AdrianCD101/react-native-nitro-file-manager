@@ -1640,6 +1640,9 @@ Configure `persist` with `mockResolvedValue(token)`, `restore` with
 `mockResolvedValue(entry)`, and `forget` with `mockResolvedValue(undefined)`.
 Use `mockRejectedValue(new FileSystemError(...))` for failures, including aborts;
 the mock does not simulate chooser cancellation, imports, registrations, or grants.
+The constructor is `new FileSystemError(code, detail, options?)`, where the optional
+`options` take a `cause`, as `new Error(message, { cause })` does, and a failed transfer's
+`status` and `resumeData`: `new FileSystemError('httpError', 'HTTP 404', { status: 404 })`.
 The builders return plain objects with the same shape as the classes, so narrow
 listings with `isDirectory` rather than
 `instanceof`. TypeScript consumers need Jest types in their test project

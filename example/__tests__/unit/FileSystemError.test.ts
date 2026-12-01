@@ -5,13 +5,35 @@ import { FILE_SYSTEM_ERROR_CODES } from "../../../src/types/FileSystemErrorCode"
 describe("FileSystemError", () => {
   it("formats the message as code and detail and keeps the cause", () => {
     const cause = new Error("disk on fire");
-    const error = new FileSystemError("ioError", "Read file: disk on fire", cause);
+    const error = new FileSystemError("ioError", "Read file: disk on fire", { cause });
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("FileSystemError");
     expect(error.code).toBe("ioError");
     expect(error.message).toBe("ioError: Read file: disk on fire");
     expect(error.cause).toBe(cause);
     expect(new FileSystemError("notFound", "x").cause).toBeUndefined();
+  });
+
+  it("takes the cause, status and resume data in one options object, like Error", () => {
+    const cause = new Error("socket closed");
+
+    const error = new FileSystemError("httpError", "HTTP 404", {
+      cause,
+      status: 404,
+      resumeData: "resume-me",
+    });
+
+    expect(error.cause).toBe(cause);
+    expect(error.status).toBe(404);
+    expect(error.resumeData).toBe("resume-me");
+
+    const plain = new FileSystemError("notFound", "x", {});
+
+    expect([plain.cause, plain.status, plain.resumeData]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 

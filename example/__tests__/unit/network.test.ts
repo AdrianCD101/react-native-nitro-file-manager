@@ -180,7 +180,7 @@ async function rejection(promise: Promise<unknown>): Promise<FileSystemError> {
 
 describe("FileSystemError transfer details", () => {
   it("carries the status and resume data it is given, and none by default", () => {
-    const error = new FileSystemError("httpError", "HTTP 403", undefined, {
+    const error = new FileSystemError("httpError", "HTTP 403", {
       status: 403,
       resumeData: "opaque",
     });
