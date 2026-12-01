@@ -221,7 +221,7 @@ export const registrationChecks = {
     const listed = (await restored.list()).find((child) => child.basename === "a.txt");
     check(listed !== undefined && !listed.isDirectory, "Expected a listed file.");
     const byUri = FileSystem.file(listed.uri);
-    const handle = listed.open("readWrite");
+    const handle = listed.open("read-write");
     const lines = [state.uri, `B: ${b}`];
 
     try {

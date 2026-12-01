@@ -306,7 +306,7 @@ describe("AS-14 / SH13: a held preparation released by the app moving to the bac
       expect(settlement.code).toBe(NO_FOREGROUND_CODE);
       expect(settlement.message).toContain(NO_FOREGROUND_MESSAGE);
       expect(share.counter.settlements).toBe(1);
-      expect(await settledCode(Sharing.open(file))).toBe(NO_FOREGROUND_CODE);
+      expect(await settledCode(Sharing.openWith(file))).toBe(NO_FOREGROUND_CODE);
       expect(await batchIds()).toEqual(before);
       expect(SharingTestHooks.sharePresentationAttempts).toBe(0);
       expect(SharingTestHooks.openInPresentationAttempts).toBe(0);

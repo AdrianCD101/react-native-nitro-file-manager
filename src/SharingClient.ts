@@ -12,7 +12,7 @@ import type { ShareResult } from "./types/ShareResult";
 
 /**
  * Outbound system handoffs, exposed as the `Sharing` root. Share prepared copies
- * with {@linkcode SharingClient.share}, or open originals with {@linkcode SharingClient.open}.
+ * with {@linkcode SharingClient.share}, or open originals with {@linkcode SharingClient.openWith}.
  * @see {@linkcode SharingClient.share}
  */
 export class SharingClient {
@@ -47,7 +47,7 @@ export class SharingClient {
    * foreground app (wait for `AppState` `active`, then retry).
    * Other access and presentation failures retain their filesystem error codes.
    */
-  open(file: File): Promise<ShareResult> {
+  openWith(file: File): Promise<ShareResult> {
     return guardAsync(() => nativeOf(this).open(entryReference(nativeFileOf(file))));
   }
 

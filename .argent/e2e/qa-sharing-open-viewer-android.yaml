@@ -1,6 +1,6 @@
 version: 1
 steps:
-  - echo: "AS-18 (Android). One OS fact (ADR-0025): Sharing.open hands the owned 347-byte PDF to
+  - echo: "AS-18 (Android). One OS fact (ADR-0025): Sharing.openWith hands the owned 347-byte PDF to
       the sole installed viewer with no chooser, and the result reaches the library as
       handed-off. What the viewer shows is not checked (ADR-0011); the test only waits for
       the example to leave the front, then returns with Back."

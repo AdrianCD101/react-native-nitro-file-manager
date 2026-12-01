@@ -39,14 +39,14 @@ namespace margelo::nitro::nitrofilemanager {
    */
   struct ShareProgress final {
   public:
-    double bytesCopied     SWIFT_PRIVATE;
+    double bytesDone     SWIFT_PRIVATE;
     std::optional<double> totalBytes     SWIFT_PRIVATE;
-    double filesCopied     SWIFT_PRIVATE;
+    double filesDone     SWIFT_PRIVATE;
     double totalFiles     SWIFT_PRIVATE;
 
   public:
     ShareProgress() = default;
-    explicit ShareProgress(double bytesCopied, std::optional<double> totalBytes, double filesCopied, double totalFiles): bytesCopied(bytesCopied), totalBytes(totalBytes), filesCopied(filesCopied), totalFiles(totalFiles) {}
+    explicit ShareProgress(double bytesDone, std::optional<double> totalBytes, double filesDone, double totalFiles): bytesDone(bytesDone), totalBytes(totalBytes), filesDone(filesDone), totalFiles(totalFiles) {}
 
   public:
     friend bool operator==(const ShareProgress& lhs, const ShareProgress& rhs) = default;
@@ -62,17 +62,17 @@ namespace margelo::nitro {
     static inline margelo::nitro::nitrofilemanager::ShareProgress fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
       jsi::Object obj = arg.asObject(runtime);
       return margelo::nitro::nitrofilemanager::ShareProgress(
-        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bytesCopied"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bytesDone"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "totalBytes"))),
-        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "filesCopied"))),
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "filesDone"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "totalFiles")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::ShareProgress& arg) {
       jsi::Object obj(runtime);
-      obj.setProperty(runtime, PropNameIDCache::get(runtime, "bytesCopied"), JSIConverter<double>::toJSI(runtime, arg.bytesCopied));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "bytesDone"), JSIConverter<double>::toJSI(runtime, arg.bytesDone));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "totalBytes"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.totalBytes));
-      obj.setProperty(runtime, PropNameIDCache::get(runtime, "filesCopied"), JSIConverter<double>::toJSI(runtime, arg.filesCopied));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "filesDone"), JSIConverter<double>::toJSI(runtime, arg.filesDone));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "totalFiles"), JSIConverter<double>::toJSI(runtime, arg.totalFiles));
       return obj;
     }
@@ -84,9 +84,9 @@ namespace margelo::nitro {
       if (!nitro::isPlainObject(runtime, obj)) {
         return false;
       }
-      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bytesCopied")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bytesDone")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "totalBytes")))) return false;
-      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "filesCopied")))) return false;
+      if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "filesDone")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "totalFiles")))) return false;
       return true;
     }

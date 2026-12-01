@@ -195,7 +195,7 @@ describe("Unicode paths", () => {
     const file = directory.createFile(NAMES.emoji);
     // UTF-8 for the earth emoji followed by a newline.
     const bytes = new Uint8Array([0xf0, 0x9f, 0x8c, 0x8d, 0x0a]);
-    const handle = file.open("readWrite");
+    const handle = file.open("read-write");
 
     try {
       handle.writeBytes(bytes.buffer);

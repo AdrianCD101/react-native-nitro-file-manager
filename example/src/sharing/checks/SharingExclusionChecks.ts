@@ -21,7 +21,7 @@ import { messageOf, wait } from "../../driverSupport";
  *   Back.
  *
  * - **open-share**, **open-open**, **open-picker**, **picker-open** (AS-21, shared presentation
- *   ownership): the same pattern with `Sharing.open` of the owned fixture as the first UI or as
+ *   ownership): the same pattern with `Sharing.openWith` of the owned fixture as the first UI or as
  *   the competitor. Each later scenario's first UI presenting normally after the previous one was
  *   dismissed is the "dismissal followed by a successful new presentation" evidence.
  *
@@ -150,7 +150,7 @@ const emptyRecord = (scenario: ExclusionScenario, entry: number): ExclusionRecor
 });
 
 const openFixture = async (): Promise<string> =>
-  describeShareResult(await Sharing.open(fixtureFile()));
+  describeShareResult(await Sharing.openWith(fixtureFile()));
 
 const shareFixture = async (): Promise<string> =>
   describeShareResult(await Sharing.share(fixtureFile(), {}));

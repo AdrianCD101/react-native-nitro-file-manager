@@ -608,7 +608,7 @@ export class SharingSourceChecks {
     });
 
     const onProgress = (progress: ShareProgress) => {
-      if (observed.completeAt !== undefined || progress.filesCopied !== progress.totalFiles) {
+      if (observed.completeAt !== undefined || progress.filesDone !== progress.totalFiles) {
         return;
       }
 

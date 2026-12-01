@@ -111,7 +111,7 @@ type OpenInPresentationObserver = {
 };
 
 /**
- * Install before calling Sharing.open; stop as soon as its promise settles. Android pauses
+ * Install before calling Sharing.openWith; stop as soon as its promise settles. Android pauses
  * timers under its chooser but still delivers AppState changes, so capture on both signals.
  * A post-dismissal reading cannot satisfy the pending-presentation control.
  */

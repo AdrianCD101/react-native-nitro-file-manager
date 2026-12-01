@@ -23,6 +23,6 @@ final class SharingProgressReporter {
     let now = ProcessInfo.processInfo.systemUptime
     guard final || now - last >= 0.1 else { return }
     last = now
-    notify?(ShareProgress(bytesCopied: bytes, totalBytes: total, filesCopied: Double(files), totalFiles: Double(count)))
+    notify?(ShareProgress(bytesDone: bytes, totalBytes: total, filesDone: Double(files), totalFiles: Double(count)))
   }
 }

@@ -19,7 +19,7 @@ import { messageOf, wait } from "../../driverSupport";
  *
  * - **share**: `Sharing.share`, fired unawaited; the flow recreates the host with the sheet up,
  *   then dismisses the sheet with Back. Expected: one `dismissed` settlement.
- * - **open**: `Sharing.open` of the fixture (two VIEW handlers, so the chooser always shows);
+ * - **open**: `Sharing.openWith` of the fixture (two VIEW handlers, so the chooser always shows);
  *   the flow recreates the host, then picks HTML Viewer. Expected: one `handed-off` settlement
  *   and a viewer that reads the original.
  * - **followup**: a plain `Sharing.share` after the recreation. It must present and settle once
@@ -307,7 +307,9 @@ export class SharingRecreationChecks {
     };
 
     const request: Promise<ShareResult> =
-      kind === "share" ? Sharing.share(fixtureFile(), { onProgress }) : Sharing.open(fixtureFile());
+      kind === "share"
+        ? Sharing.share(fixtureFile(), { onProgress })
+        : Sharing.openWith(fixtureFile());
 
     const settle = async (patch: Partial<RecreationRecord>) => {
       // Mark settled first so a late progress event is counted even while the checks below run.

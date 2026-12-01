@@ -77,9 +77,9 @@ function observe(files: Array<File>, signal: AbortSignal): Observed {
         signal,
         onProgress: (progress) => {
           events.push({
-            bytesCopied: progress.bytesCopied,
+            bytesDone: progress.bytesDone,
             totalBytes: progress.totalBytes,
-            filesCopied: progress.filesCopied,
+            filesDone: progress.filesDone,
             totalFiles: progress.totalFiles,
             at: Date.now() - start,
           });
@@ -113,8 +113,8 @@ function expectTotals(events: ReadonlyArray<ProgressEvent>, expected: ProgressEx
   expect(summary.throttled).toBe(true);
 
   for (const event of events) {
-    expect(event.bytesCopied).toBeLessThanOrEqual(expected.bytes);
-    expect(event.filesCopied).toBeLessThanOrEqual(expected.files);
+    expect(event.bytesDone).toBeLessThanOrEqual(expected.bytes);
+    expect(event.filesDone).toBeLessThanOrEqual(expected.files);
   }
 
   return summary;
@@ -189,8 +189,8 @@ export async function declinedAtPresentation(batch: Batch): Promise<void> {
   );
   expect(summary.unchangedAfterComplete).toBe(true);
   const last = before.at(-1);
-  expect(last?.filesCopied).toBe(batch.expected.files);
-  expect(last?.bytesCopied).toBe(batch.expected.bytes);
+  expect(last?.filesDone).toBe(batch.expected.files);
+  expect(last?.bytesDone).toBe(batch.expected.bytes);
 
   await waitUntil(
     async () =>

@@ -31,7 +31,7 @@ import type { ProgressEvent, ProgressExpectation, ProgressSummary } from "./prog
  * - **unknown-pipe** (Android only, SH3): the zero-byte file plus a `pipe-` document from the
  *   Harness content provider. The provider reports no size and streams the bytes through a
  *   pipe, so `totalBytes` must stay undefined in every event although the zero-byte file's size
- *   is known, and the pipe's bytes must still be counted (`bytesCopied` reaches the pipe size).
+ *   is known, and the pipe's bytes must still be counted (`bytesDone` reaches the pipe size).
  *
  * Scenario (AS-1): **saved-large** shares a 4 MiB sample with a known sha256 alone, deletes the
  * original once the sheet is up, and Verify saved copy reads it back (`kind: large`).
@@ -505,9 +505,9 @@ export class SharingProgressChecks {
 
     const onProgress = (progress: ShareProgress) => {
       events.push({
-        bytesCopied: progress.bytesCopied,
+        bytesDone: progress.bytesDone,
         totalBytes: progress.totalBytes,
-        filesCopied: progress.filesCopied,
+        filesDone: progress.filesDone,
         totalFiles: progress.totalFiles,
         at: Date.now() - start,
       });
@@ -515,7 +515,7 @@ export class SharingProgressChecks {
       if (
         plan.onComplete !== undefined &&
         observed.removal === undefined &&
-        progress.filesCopied === progress.totalFiles
+        progress.filesDone === progress.totalFiles
       ) {
         observed.removal = plan.onComplete(start);
       }

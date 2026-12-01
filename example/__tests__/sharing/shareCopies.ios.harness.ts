@@ -98,7 +98,7 @@ describe("AS-1 / AS-5 (iOS): staged share copies without a share sheet", () => {
     await report.writeText(AS1_REPORT);
     const empty = root.createFile("as1-empty.txt");
     await empty.writeText("");
-    const reported: Array<{ filesCopied: number; totalFiles: number }> = [];
+    const reported: Array<{ filesDone: number; totalFiles: number }> = [];
 
     SharingTestHooks.failNextActivityCompletion();
     SharingTestHooks.holdNextShare("after-presentation", HOLD_TIMEOUT);
@@ -106,7 +106,7 @@ describe("AS-1 / AS-5 (iOS): staged share copies without a share sheet", () => {
     const pending = settle(
       Sharing.share([report, empty], {
         onProgress: (progress) => {
-          reported.push({ filesCopied: progress.filesCopied, totalFiles: progress.totalFiles });
+          reported.push({ filesDone: progress.filesDone, totalFiles: progress.totalFiles });
         },
       }),
     );
@@ -119,7 +119,7 @@ describe("AS-1 / AS-5 (iOS): staged share copies without a share sheet", () => {
       id = held.batchId ?? "";
       expect(id.length).toBeGreaterThan(0);
       // The complete report came before the presentation the share is parked behind.
-      await waitUntil(() => reported.at(-1)?.filesCopied === 2, 5000);
+      await waitUntil(() => reported.at(-1)?.filesDone === 2, 5000);
       expect(reported.at(-1)?.totalFiles).toBe(2);
 
       await report.remove();

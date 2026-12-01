@@ -49,9 +49,9 @@ describe("Sharing progress during preparation", () => {
         signal: controller.signal,
         onProgress: (progress) => {
           events.push({
-            bytesCopied: progress.bytesCopied,
+            bytesDone: progress.bytesDone,
             totalBytes: progress.totalBytes,
-            filesCopied: progress.filesCopied,
+            filesDone: progress.filesDone,
             totalFiles: progress.totalFiles,
             at: Date.now() - start,
           });

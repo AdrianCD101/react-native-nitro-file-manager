@@ -29,7 +29,7 @@ cd ios && pod install
 
 Both platforms autolink; there is nothing to register by hand. The Android library manifest
 contributes two non-exported `FileProvider` entries and a `<queries>` element, used by
-`File.contentUri()`, `Sharing.share()` and `Sharing.open()`. Apps that call `Gallery.save` add an
+`File.contentUri()`, `Sharing.share()` and `Sharing.openWith()`. Apps that call `Gallery.save` add an
 iOS usage description (see [Gallery](#gallery)); apps that use App Groups list them in Info.plist
 (see [iOS shared containers](#ios-shared-containers)).
 
@@ -196,7 +196,7 @@ const digest = await file.hash("sha256", {
 ### File handles
 
 `file.open(mode?)` returns a `FileHandle` for incremental, synchronous byte access. Modes are
-`'read'` (the default), `'write'`, `'readWrite'`, `'append'` and `'truncate'`. Opening never
+`'read'` (the default), `'write'`, `'read-write'`, `'append'` and `'truncate'`. Opening never
 creates a file, so a missing file throws `notFound`. `truncate` clears existing contents on
 open and permits writes starting at byte zero; reading throws `permissionDenied`. The first
 three modes preserve existing contents and start at byte zero. `append` preserves contents,
@@ -645,7 +645,7 @@ before it reaches native code on either platform.
 | `handleClosed`      | A byte operation on a closed `FileHandle`.                                                                                             |
 | `ioError`           | The operation started but the platform reported a failure, including invalid UTF-8 and undecodable media.                              |
 | `cancelled`         | An `AbortSignal` cancelled the operation. Normal chooser dismissal resolves instead.                                                   |
-| `noHandler`         | No installed app can open the file passed to `Sharing.open`.                                                                           |
+| `noHandler`         | No installed app can open the file passed to `Sharing.openWith`.                                                                       |
 | `httpError`         | A download got a reply outside 2xx. `error.status` holds the status.                                                                   |
 | `networkError`      | A transfer could not reach the server, or the connection failed mid-transfer.                                                          |
 | `unsupported`       | This device cannot do it, such as a background download or upload below Android 14, or a publish or gallery save below Android API 29. |
@@ -971,8 +971,8 @@ const controller = new AbortController();
 try {
   await Sharing.share([photo, receipt], {
     signal: controller.signal,
-    onProgress: ({ bytesCopied, totalBytes, filesCopied, totalFiles }) => {
-      updatePreparation({ bytesCopied, totalBytes, filesCopied, totalFiles });
+    onProgress: ({ bytesDone, totalBytes, filesDone, totalFiles }) => {
+      updatePreparation({ bytesDone, totalBytes, filesDone, totalFiles });
     },
   });
 } catch (error) {
@@ -1000,7 +1000,7 @@ try {
   binary type, and on Android a batch of mixed types is sent as `*/*`.
 - Progress is preparation-only, approximately every 100 ms plus a final update.
   `totalBytes` is a source-metadata estimate, or `undefined` when any size is unknown.
-  `filesCopied` counts completed attachments. There is no artificial size/count cap.
+  `filesDone` counts completed attachments. There is no artificial size/count cap.
 - The app must be in the foreground: otherwise sharing rejects `notForeground`
   (wait for `AppState` `active`). If the app leaves the foreground during preparation,
   for example after Home, the share rejects once and is never shown on return. On
@@ -1027,14 +1027,14 @@ the `/mock` entry; `createMockSharing()` returns independent strict mocks.
 
 ### Open a file in another app
 
-`Sharing.open(file): Promise<ShareResult>` presents the system's available file-opening
+`Sharing.openWith(file): Promise<ShareResult>` presents the system's available file-opening
 apps for one existing file. It returns `handed-off` or `dismissed`, just like `share()`.
 
 ```ts
 import { FileSystemError, Sharing } from "react-native-nitro-file-manager";
 
 try {
-  const result = await Sharing.open(report);
+  const result = await Sharing.openWith(report);
   console.log(result.outcome, result.activity);
   // Keep report available: handoff does not mean the recipient has finished reading.
 } catch (error) {
@@ -1072,7 +1072,7 @@ try {
   Choosing an action extension such as Save to Files reports `dismissed`, even though
   the extension saved the file: iOS only reports sending to apps.
 
-For consumer tests, configure `Sharing.open.mockResolvedValue({ outcome: 'dismissed' })`
+For consumer tests, configure `Sharing.openWith.mockResolvedValue({ outcome: 'dismissed' })`
 or a handoff result. `open` and `share` mocks are independent and strict by default.
 
 ## Gallery

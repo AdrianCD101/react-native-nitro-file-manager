@@ -14,10 +14,10 @@ import { messageOf } from "../../driverSupport";
  * - `open-with.zip`: a valid empty ZIP (end-of-central-directory record only), 22 bytes,
  *   native MIME `application/zip`. On the Pixel_10 / API 37 emulator no installed
  *   activity handles `VIEW` for that content URI and type (checked with
- *   `cmd package query-activities` in the report), so `Sharing.open` must reject
+ *   `cmd package query-activities` in the report), so `Sharing.openWith` must reject
  *   `noHandler` without presenting anything.
  * - `open-with.html`: `<!doctype html><title>Open with</title><h1>Open with owned HTML 20260918</h1>`,
- *   73 bytes, which Chrome and HTML Viewer both handle, so `Sharing.open` presents the
+ *   73 bytes, which Chrome and HTML Viewer both handle, so `Sharing.openWith` presents the
  *   system chooser and resolves with the chosen component.
  *
  * Each run renders per-request, testID-labelled rows prefixed `<kind>/<entry>` so a
@@ -152,7 +152,7 @@ export class SharingOpenChecks {
     let activity = "none";
 
     try {
-      const outcome = await Sharing.open(file);
+      const outcome = await Sharing.openWith(file);
       settlements += 1;
       result = outcome.outcome;
       activity = outcome.activity ?? "none";

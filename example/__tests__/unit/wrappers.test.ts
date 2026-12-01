@@ -305,9 +305,9 @@ describe("Sharing wrapper", () => {
     const file = File.fromNative(source);
     const handedOff = { outcome: "handed-off" as const, activity: "com.example.Reader" };
     native.open.mockResolvedValueOnce(handedOff);
-    expect(await sharing.open(file)).toBe(handedOff);
+    expect(await sharing.openWith(file)).toBe(handedOff);
     expect(native.open).toHaveBeenLastCalledWith({ entry: source });
-    expect(await sharing.open(file)).toEqual({ outcome: "dismissed", activity: undefined });
+    expect(await sharing.openWith(file)).toEqual({ outcome: "dismissed", activity: undefined });
     expect(native.createOperation).not.toHaveBeenCalled();
     expect(native.share).not.toHaveBeenCalled();
     expect(source.copy).not.toHaveBeenCalled();
@@ -322,7 +322,7 @@ describe("Sharing wrapper", () => {
     Object.assign(inputs, { 3: Directory.fromNative(fakeDirectory("file:///dir/")) });
 
     for (const input of inputs) {
-      expect(await codeOf(sharing.open(input))).toBe("invalidArgument");
+      expect(await codeOf(sharing.openWith(input))).toBe("invalidArgument");
     }
 
     expect(native.open).not.toHaveBeenCalled();
@@ -340,7 +340,7 @@ describe("Sharing wrapper", () => {
     native.open.mockRejectedValueOnce(nativeFailure(code));
     expect(
       await codeOf(
-        SharingClient.fromNative(native).open(File.fromNative(fakeFile("file:///report.pdf"))),
+        SharingClient.fromNative(native).openWith(File.fromNative(fakeFile("file:///report.pdf"))),
       ),
     ).toBe(code);
   });
@@ -351,7 +351,7 @@ describe("Sharing wrapper", () => {
       throw nativeFailure("noHandler");
     });
 
-    const pending = SharingClient.fromNative(native).open(
+    const pending = SharingClient.fromNative(native).openWith(
       File.fromNative(fakeFile("file:///report.pdf")),
     );
 
@@ -460,7 +460,7 @@ describe("Sharing wrapper", () => {
     const native = fakeSharing();
     const progress = jest.fn();
     native.share.mockImplementation(async (_operation, _files, notify) => {
-      notify?.({ bytesCopied: 42, totalBytes: undefined, filesCopied: 1, totalFiles: 2 });
+      notify?.({ bytesDone: 42, totalBytes: undefined, filesDone: 1, totalFiles: 2 });
 
       return { outcome: "dismissed", activity: undefined };
     });
@@ -470,13 +470,13 @@ describe("Sharing wrapper", () => {
       onProgress: progress,
     });
     expect(progress).toHaveBeenCalledWith({
-      bytesCopied: 42,
+      bytesDone: 42,
       totalBytes: undefined,
-      filesCopied: 1,
+      filesDone: 1,
       totalFiles: 2,
     });
     const notify = native.share.mock.calls[0][2];
-    notify?.({ bytesCopied: 99, totalBytes: undefined, filesCopied: 2, totalFiles: 2 });
+    notify?.({ bytesDone: 99, totalBytes: undefined, filesDone: 2, totalFiles: 2 });
     expect(progress).toHaveBeenCalledTimes(1);
     expectDetached();
   });
@@ -781,9 +781,9 @@ describe("File", () => {
   it("wraps the handle returned by open", () => {
     const native = fakeFile("file:///root/a.txt");
     const file = File.fromNative(native);
-    const handle = file.open("readWrite");
+    const handle = file.open("read-write");
     expect(handle).toBeInstanceOf(FileHandle);
-    expect(native.open).toHaveBeenCalledWith("readWrite");
+    expect(native.open).toHaveBeenCalledWith("read-write");
     native.open.mockImplementation(() => {
       throw nativeFailure("notFound");
     });

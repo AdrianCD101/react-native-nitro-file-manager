@@ -31,18 +31,18 @@ namespace margelo::nitro::nitrofilemanager {
     [[nodiscard]]
     ShareProgress toCpp() const {
       static const auto clazz = javaClassStatic();
-      static const auto fieldBytesCopied = clazz->getField<double>("bytesCopied");
-      double bytesCopied = this->getFieldValue(fieldBytesCopied);
+      static const auto fieldBytesDone = clazz->getField<double>("bytesDone");
+      double bytesDone = this->getFieldValue(fieldBytesDone);
       static const auto fieldTotalBytes = clazz->getField<jni::JDouble>("totalBytes");
       jni::local_ref<jni::JDouble> totalBytes = this->getFieldValue(fieldTotalBytes);
-      static const auto fieldFilesCopied = clazz->getField<double>("filesCopied");
-      double filesCopied = this->getFieldValue(fieldFilesCopied);
+      static const auto fieldFilesDone = clazz->getField<double>("filesDone");
+      double filesDone = this->getFieldValue(fieldFilesDone);
       static const auto fieldTotalFiles = clazz->getField<double>("totalFiles");
       double totalFiles = this->getFieldValue(fieldTotalFiles);
       return ShareProgress(
-        bytesCopied,
+        bytesDone,
         totalBytes != nullptr ? std::make_optional(totalBytes->value()) : std::nullopt,
-        filesCopied,
+        filesDone,
         totalFiles
       );
     }
@@ -58,9 +58,9 @@ namespace margelo::nitro::nitrofilemanager {
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
         clazz,
-        value.bytesCopied,
+        value.bytesDone,
         value.totalBytes.has_value() ? jni::JDouble::valueOf(value.totalBytes.value()) : nullptr,
-        value.filesCopied,
+        value.filesDone,
         value.totalFiles
       );
     }

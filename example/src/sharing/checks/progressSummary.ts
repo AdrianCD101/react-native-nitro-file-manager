@@ -6,9 +6,9 @@
 
 /** One `onProgress` event plus its arrival time in ms since `Sharing.share` was called. */
 export type ProgressEvent = {
-  bytesCopied: number;
+  bytesDone: number;
   totalBytes: number | undefined;
-  filesCopied: number;
+  filesDone: number;
   totalFiles: number;
   at: number;
 };
@@ -46,14 +46,14 @@ export type ProgressSummary = {
   completeAt: number | undefined;
   /** No event after the first complete one changes any value. */
   unchangedAfterComplete: boolean;
-  /** Distinct consecutive `filesCopied` values, for example `0>1>2>3`. Observation only. */
+  /** Distinct consecutive `filesDone` values, for example `0>1>2>3`. Observation only. */
   filesSequence: string;
 };
 
 const sameProgress = (a: ProgressEvent, b: ProgressEvent) =>
-  a.bytesCopied === b.bytesCopied &&
+  a.bytesDone === b.bytesDone &&
   a.totalBytes === b.totalBytes &&
-  a.filesCopied === b.filesCopied &&
+  a.filesDone === b.filesDone &&
   a.totalFiles === b.totalFiles;
 
 const totalBytesText = (value: number | undefined) =>
@@ -75,11 +75,11 @@ export function summarizeProgress(
       continue;
     }
 
-    if (current.bytesCopied < previous.bytesCopied) {
+    if (current.bytesDone < previous.bytesDone) {
       bytesMonotonic = false;
     }
 
-    if (current.filesCopied < previous.filesCopied) {
+    if (current.filesDone < previous.filesDone) {
       filesMonotonic = false;
     }
   }
@@ -92,8 +92,8 @@ export function summarizeProgress(
   const completeIndex = events.findIndex(
     (event) =>
       event.totalFiles === expected.files &&
-      event.filesCopied === expected.files &&
-      event.bytesCopied === expected.bytes,
+      event.filesDone === expected.files &&
+      event.bytesDone === expected.bytes,
   );
 
   const complete = events[completeIndex];
@@ -101,8 +101,8 @@ export function summarizeProgress(
   const sequence: Array<number> = [];
 
   for (const event of events) {
-    if (sequence.at(-1) !== event.filesCopied) {
-      sequence.push(event.filesCopied);
+    if (sequence.at(-1) !== event.filesDone) {
+      sequence.push(event.filesDone);
     }
   }
 

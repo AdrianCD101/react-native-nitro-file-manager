@@ -16,7 +16,7 @@ describe("Open with Android assets", () => {
   it("rejects assets without staging or presenting and leaves the asset readable", async () => {
     const asset = FileSystem.file("asset:///harness/hello.txt");
     const before = await asset.text();
-    await expect(Sharing.open(asset)).rejects.toMatchObject({ code: "unsupportedScheme" });
+    await expect(Sharing.openWith(asset)).rejects.toMatchObject({ code: "unsupportedScheme" });
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
     expect(await asset.text()).toBe(before);
   });

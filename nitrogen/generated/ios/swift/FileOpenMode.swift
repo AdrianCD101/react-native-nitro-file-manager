@@ -21,8 +21,8 @@ public extension FileOpenMode {
         self = .read
       case "write":
         self = .write
-      case "readWrite":
-        self = .readwrite
+      case "read-write":
+        self = .readWrite
       case "append":
         self = .append
       case "truncate":
@@ -41,8 +41,8 @@ public extension FileOpenMode {
         return "read"
       case .write:
         return "write"
-      case .readwrite:
-        return "readWrite"
+      case .readWrite:
+        return "read-write"
       case .append:
         return "append"
       case .truncate:

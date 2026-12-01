@@ -44,8 +44,8 @@ describe("Open with preflight and presentation ownership", () => {
 
   it("rejects missing files and releases the gate for the next request", async () => {
     const missing = FileSystem.file(`${root.uri}missing.pdf`);
-    expect(await rejection(Sharing.open(missing))).toBe("notFound");
-    expect(await rejection(Sharing.open(missing))).toBe("notFound");
+    expect(await rejection(Sharing.openWith(missing))).toBe("notFound");
+    expect(await rejection(Sharing.openWith(missing))).toBe("notFound");
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
     expect(await file.text()).toBe("Keep the original available");
   });
@@ -58,7 +58,7 @@ describe("Open with preflight and presentation ownership", () => {
 
     try {
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
-      expect(await rejection(Sharing.open(file))).toBe("busy");
+      expect(await rejection(Sharing.openWith(file))).toBe("busy");
       // Refused before presentation: no Open In menu was attempted.
       expect(SharingTestHooks.openInPresentationAttempts).toBe(openAttempts);
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
@@ -68,7 +68,7 @@ describe("Open with preflight and presentation ownership", () => {
       expect(await PickerTestHooks.hasPresentation()).toBe(false);
     }
 
-    expect(await rejection(Sharing.open(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(
+    expect(await rejection(Sharing.openWith(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(
       "notFound",
     );
   });
@@ -78,7 +78,7 @@ describe("Open with preflight and presentation ownership", () => {
     // rejects before presentation records nothing, and clearing leaves an empty log.
     SharingTestHooks.clearOpenInCallbacks();
     expect(SharingTestHooks.openInCallbacks()).toEqual([]);
-    expect(await rejection(Sharing.open(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(
+    expect(await rejection(Sharing.openWith(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(
       "notFound",
     );
     expect(SharingTestHooks.openInCallbacks()).toEqual([]);

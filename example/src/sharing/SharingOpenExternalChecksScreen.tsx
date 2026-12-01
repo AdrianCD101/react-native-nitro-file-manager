@@ -127,8 +127,8 @@ export function SharingOpenExternalChecksScreen(): React.JSX.Element {
       meta={isRunning ? "working…" : "fixture owned"}
       description={
         ANDROID
-          ? "Seeded Download folder through DocumentsUI, then Sharing.open in the image viewer."
-          : "Preview's folder through Files, then Sharing.open in Preview."
+          ? "Seeded Download folder through DocumentsUI, then Sharing.openWith in the image viewer."
+          : "Preview's folder through Files, then Sharing.openWith in Preview."
       }
       header={header}
     >

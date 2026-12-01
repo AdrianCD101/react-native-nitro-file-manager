@@ -1,6 +1,6 @@
 # Android content URIs cover the app's own storage
 
-On Android the `FileProvider` behind `File.contentUri()` and `Sharing.open()` maps four roots: the
+On Android the `FileProvider` behind `File.contentUri()` and `Sharing.openWith()` maps four roots: the
 app's files, cache, external files and external cache directories (decided 2026-12-01, before the
 first release). A `file://` file anywhere else, `noBackupDirectory` included, rejects
 `invalidArgument`. It used to map `<root-path path="/">`, which Android's security guidance names as
@@ -35,7 +35,7 @@ app. Narrowing after 1.0 would be a breaking change. Widening would not.
   that the file reads back through that URI. It asserts that `contentUri()` on an existing file in
   `noBackupDirectory` throws `invalidArgument` with FileProvider's refusal naming the file, and
   leaves the file as it was (`example/__tests__/fileSystem/housekeeping.android.harness.ts`).
-- Android Harness asserts that `Sharing.open()` rejects a missing file in `noBackupDirectory` with
+- Android Harness asserts that `Sharing.openWith()` rejects a missing file in `noBackupDirectory` with
   `notFound`, and an existing one with `invalidArgument` naming the file, with no presentation
   pending before the call (`example/__tests__/sharing/openProviderRoots.android.harness.ts`).
 - Jest asserts that the provider paths are exactly the four roots, each with `path="."`, because

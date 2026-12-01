@@ -250,7 +250,7 @@ export class SharingDuplicateChecks {
     const last = events.at(-1);
 
     const complete = events.some(
-      (event) => event.filesCopied === EXPECTED_FILES && event.bytesCopied === EXPECTED_BYTES,
+      (event) => event.filesDone === EXPECTED_FILES && event.bytesDone === EXPECTED_BYTES,
     );
 
     const checks: Array<DuplicateCheck> = [

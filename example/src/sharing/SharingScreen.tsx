@@ -108,7 +108,7 @@ export function SharingSection(): React.JSX.Element {
           return "Choose one PDF or image first.";
         }
 
-        const result = await Sharing.open(file);
+        const result = await Sharing.openWith(file);
 
         return `${describeResult(result)}: ${file.basename}. Original retained; recipient reads may continue.`;
       }),
@@ -121,7 +121,7 @@ export function SharingSection(): React.JSX.Element {
         }
 
         const results = await Promise.allSettled([
-          Sharing.open(file),
+          Sharing.openWith(file),
           Sharing.share(file, { signal }),
         ]);
 
@@ -176,7 +176,7 @@ export function SharingSection(): React.JSX.Element {
       </View>
       {progress !== undefined && (
         <Text style={styles.note}>
-          {progress.bytesCopied} / {progress.totalBytes ?? "?"} bytes; {progress.filesCopied} /{" "}
+          {progress.bytesDone} / {progress.totalBytes ?? "?"} bytes; {progress.filesDone} /{" "}
           {progress.totalFiles} files prepared
         </Text>
       )}

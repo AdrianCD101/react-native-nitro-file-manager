@@ -3,7 +3,7 @@ import type { OpenInCallback } from "../../../../test-hooks/testing";
 /**
  * Driver-owned verdict for AS-18's iOS callback-order clause. Pure so it can be unit
  * tested: it takes the callbacks `SharingTestHooks.openInCallbacks()` recorded for one
- * `Sharing.open` call and the outcome that call was expected to settle with.
+ * `Sharing.openWith` call and the outcome that call was expected to settle with.
  *
  * A handoff must record exactly `will-begin-sending` (with an application) then
  * `did-dismiss` while sending, then `did-end-sending`, every one with the session still

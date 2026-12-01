@@ -31,7 +31,7 @@ namespace margelo::nitro::nitrofilemanager {
   enum class FileOpenMode {
     READ      SWIFT_NAME(read) = 0,
     WRITE      SWIFT_NAME(write) = 1,
-    READWRITE      SWIFT_NAME(readwrite) = 2,
+    READ_WRITE      SWIFT_NAME(readWrite) = 2,
     APPEND      SWIFT_NAME(append) = 3,
     TRUNCATE      SWIFT_NAME(truncate) = 4,
   } CLOSED_ENUM;
@@ -48,7 +48,7 @@ namespace margelo::nitro {
       switch (hashString(unionValue.c_str(), unionValue.size())) {
         case hashString("read"): return margelo::nitro::nitrofilemanager::FileOpenMode::READ;
         case hashString("write"): return margelo::nitro::nitrofilemanager::FileOpenMode::WRITE;
-        case hashString("readWrite"): return margelo::nitro::nitrofilemanager::FileOpenMode::READWRITE;
+        case hashString("read-write"): return margelo::nitro::nitrofilemanager::FileOpenMode::READ_WRITE;
         case hashString("append"): return margelo::nitro::nitrofilemanager::FileOpenMode::APPEND;
         case hashString("truncate"): return margelo::nitro::nitrofilemanager::FileOpenMode::TRUNCATE;
         default: [[unlikely]]
@@ -59,7 +59,7 @@ namespace margelo::nitro {
       switch (arg) {
         case margelo::nitro::nitrofilemanager::FileOpenMode::READ: return JSIConverter<std::string>::toJSI(runtime, "read");
         case margelo::nitro::nitrofilemanager::FileOpenMode::WRITE: return JSIConverter<std::string>::toJSI(runtime, "write");
-        case margelo::nitro::nitrofilemanager::FileOpenMode::READWRITE: return JSIConverter<std::string>::toJSI(runtime, "readWrite");
+        case margelo::nitro::nitrofilemanager::FileOpenMode::READ_WRITE: return JSIConverter<std::string>::toJSI(runtime, "read-write");
         case margelo::nitro::nitrofilemanager::FileOpenMode::APPEND: return JSIConverter<std::string>::toJSI(runtime, "append");
         case margelo::nitro::nitrofilemanager::FileOpenMode::TRUNCATE: return JSIConverter<std::string>::toJSI(runtime, "truncate");
         default: [[unlikely]]
@@ -75,7 +75,7 @@ namespace margelo::nitro {
       switch (hashString(unionValue.c_str(), unionValue.size())) {
         case hashString("read"):
         case hashString("write"):
-        case hashString("readWrite"):
+        case hashString("read-write"):
         case hashString("append"):
         case hashString("truncate"):
           return true;

@@ -5,7 +5,7 @@ import type { OpenInCallbackKind } from "./OpenInCallbackKind";
  * `SharingTestHooks.openInCallbacks()`. iOS only; Android records nothing.
  */
 export interface OpenInCallback {
-  /** The open-in request the callback belongs to. One `Sharing.open` call has one token. */
+  /** The open-in request the callback belongs to. One `Sharing.openWith` call has one token. */
   token: string;
   callback: OpenInCallbackKind;
   /** The application bundle id UIKit reported with `will-begin-sending`, when it gave one. */

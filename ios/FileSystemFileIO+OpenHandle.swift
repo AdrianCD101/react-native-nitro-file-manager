@@ -14,7 +14,7 @@ extension FileSystemFileIO {
     switch mode {
     case .read: access = O_RDONLY
     case .write, .truncate: access = O_WRONLY
-    case .readwrite: access = O_RDWR
+    case .readWrite: access = O_RDWR
     case .append: access = O_WRONLY | O_APPEND
     }
     let descriptor = try FileSystemDirectIO.openFile(url, flags: access)

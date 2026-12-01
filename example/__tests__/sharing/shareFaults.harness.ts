@@ -38,7 +38,7 @@ async function share(files: Array<File>) {
   try {
     await Sharing.share(files, {
       onProgress: (report) => {
-        progress.push(report.bytesCopied);
+        progress.push(report.bytesDone);
       },
     });
     outcome = "fulfilled";

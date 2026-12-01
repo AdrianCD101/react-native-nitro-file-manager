@@ -18,7 +18,7 @@ import { messageOf } from "../../driverSupport";
  * - **share-rotate**: `Sharing.share` of the owned fixture; the flow rotates to landscape and back
  *   while the share sheet is up, then dismisses it with Back.
  * - **share-home**: `Sharing.share`; the flow presses Home, brings the app back, then dismisses.
- * - **open-rotate-handoff**: `Sharing.open` of the same fixture (two installed VIEW handlers, so
+ * - **open-rotate-handoff**: `Sharing.openWith` of the same fixture (two installed VIEW handlers, so
  *   the chooser always shows); the flow rotates and back, then picks a viewer (handoff), then
  *   returns with Back.
  * - **share-followup**: a plain `Sharing.share` of the same source after each scenario. It must
@@ -253,7 +253,9 @@ export class SharingLifecycleChecks {
     };
 
     const request: Promise<ShareResult> =
-      kind === "share" ? Sharing.share(fixtureFile(), { onProgress }) : Sharing.open(fixtureFile());
+      kind === "share"
+        ? Sharing.share(fixtureFile(), { onProgress })
+        : Sharing.openWith(fixtureFile());
 
     const settle = async (patch: Partial<LifecycleRecord>) => {
       // Mark settled first so a late progress event is counted even while the checks below run.

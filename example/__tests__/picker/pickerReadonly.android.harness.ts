@@ -54,7 +54,7 @@ describe("AP-6: read-only provider refuses mutation (Android)", () => {
     expect((await rejection(picked.writeText("replaced\n"))).code).toBe("permissionDenied");
     expect((await rejection(picked.rename("free.txt"))).code).toBe("permissionDenied");
     expect((await rejection(picked.remove())).code).toBe("permissionDenied");
-    expect(thrown(() => picked.open("readWrite")).code).toBe("permissionDenied");
+    expect(thrown(() => picked.open("read-write")).code).toBe("permissionDenied");
 
     // Independent readback: nothing changed and the original is still there.
     const original = FileSystem.file(`${BACKING}readonly-locked.txt`);

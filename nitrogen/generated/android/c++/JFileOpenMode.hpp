@@ -48,9 +48,9 @@ namespace margelo::nitro::nitrofilemanager {
         case FileOpenMode::WRITE:
           static const auto fieldWRITE = clazz->getStaticField<JFileOpenMode>("WRITE");
           return clazz->getStaticFieldValue(fieldWRITE);
-        case FileOpenMode::READWRITE:
-          static const auto fieldREADWRITE = clazz->getStaticField<JFileOpenMode>("READWRITE");
-          return clazz->getStaticFieldValue(fieldREADWRITE);
+        case FileOpenMode::READ_WRITE:
+          static const auto fieldREAD_WRITE = clazz->getStaticField<JFileOpenMode>("READ_WRITE");
+          return clazz->getStaticFieldValue(fieldREAD_WRITE);
         case FileOpenMode::APPEND:
           static const auto fieldAPPEND = clazz->getStaticField<JFileOpenMode>("APPEND");
           return clazz->getStaticFieldValue(fieldAPPEND);

@@ -1,6 +1,6 @@
 /**
  * Test-only. One `UIDocumentInteractionController` delegate callback observed by an
- * iOS open-in session (`Sharing.open`).
+ * iOS open-in session (`Sharing.openWith`).
  *
  * - `will-begin-sending`: the user chose an application; the session reports `handed-off`.
  * - `did-end-sending`: UIKit finished sending; native ownership of the original ends.

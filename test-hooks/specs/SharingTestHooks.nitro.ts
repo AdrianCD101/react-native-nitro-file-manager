@@ -111,7 +111,7 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
 
   /**
    * iOS only: every open-in delegate callback recorded since the last
-   * `clearOpenInCallbacks()`, in arrival order, across every `Sharing.open` session.
+   * `clearOpenInCallbacks()`, in arrival order, across every `Sharing.openWith` session.
    * Android has no open-in delegate and always returns an empty list.
    */
   openInCallbacks(): Array<OpenInCallback>;
@@ -151,7 +151,7 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   /**
    * Native share-sheet presentation attempts since the last `reset()`. Incremented
    * immediately before asking the system to present, including attempts it refuses.
-   * Counts `Sharing.share` only, never `Sharing.open`; dismissal does not clear it.
+   * Counts `Sharing.share` only, never `Sharing.openWith`; dismissal does not clear it.
    * Process-local, shared across hook instances, and not persisted. Hook disposal
    * resets it (including iOS runtime teardown); Android also resets it when a
    * replacement runtime creates its `Sharing` or `SharingTestHooks` root.
@@ -160,9 +160,9 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly sharePresentationAttempts: number;
 
   /**
-   * Open In (`Sharing.open`) presentation attempts since the last `reset()`. Incremented
+   * Open In (`Sharing.openWith`) presentation attempts since the last `reset()`. Incremented
    * immediately before asking the system to present the open-in menu (iOS) or start the
-   * viewer chooser (Android), including attempts it refuses. Counts `Sharing.open` only,
+   * viewer chooser (Android), including attempts it refuses. Counts `Sharing.openWith` only,
    * never `Sharing.share`. Same lifetime rules as `sharePresentationAttempts`.
    */
   readonly openInPresentationAttempts: number;
@@ -200,7 +200,7 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly sweepFailureArmed: boolean;
 
   /**
-   * What the library handed the OS for the last `Sharing.share` or `Sharing.open`
+   * What the library handed the OS for the last `Sharing.share` or `Sharing.openWith`
    * presentation, or undefined since the last `reset()`. Captured at the point the
    * presentation counters increment (after the `before-presentation` hold, after the
    * commit), so a request that never reaches presentation records nothing. Record only:
@@ -221,7 +221,7 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly sharePresentationDeclineArmed: boolean;
 
   /**
-   * iOS only: the next `Sharing.open` records its presentation and increments
+   * iOS only: the next `Sharing.openWith` records its presentation and increments
    * `openInPresentationAttempts` as usual, then behaves as if
    * `UIDocumentInteractionController.presentOpenInMenu` returned `false`: no menu is shown,
    * the session and reservation are released and the open rejects `noHandler`. Consumed

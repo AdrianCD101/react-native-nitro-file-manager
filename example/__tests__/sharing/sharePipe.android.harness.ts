@@ -98,7 +98,7 @@ describe("Sharing a pipe-backed content source of unknown length (Android provid
       for (const event of events) {
         expect(event.totalBytes).toBeUndefined();
         expect(event.totalFiles).toBe(1);
-        expect(event.bytesCopied).toBeLessThanOrEqual(PIPE_TEXT.length);
+        expect(event.bytesDone).toBeLessThanOrEqual(PIPE_TEXT.length);
       }
 
       controller.abort();

@@ -41,7 +41,7 @@ export const FILE_SYSTEM_ERROR_CODES = [
  * - `handleClosed`: a byte operation on a closed `FileHandle`.
  * - `ioError`: the operation started but the platform reported a failure, including invalid UTF-8.
  * - `cancelled`: an operation was aborted or its native runtime/host ended. Normal chooser dismissal resolves.
- * - `noHandler`: no installed app can open the file requested with `Sharing.open`.
+ * - `noHandler`: no installed app can open the file requested with `Sharing.openWith`.
  * - `httpError`: a download got a reply outside 2xx; `FileSystemError.status` holds its status.
  * - `networkError`: a transfer could not reach the server, or the connection failed mid-transfer.
  * - `unsupported`: this device cannot do it, such as a background download below Android 14 or a
@@ -50,6 +50,9 @@ export const FILE_SYSTEM_ERROR_CODES = [
  *   it settles.
  * - `notForeground`: the app is not the foreground app; retry once `AppState` is `active`.
  * - `unknown`: the failure carried no recognizable code.
+ *
+ * The codes are camelCase identifiers for comparing in code, unlike the kebab-case option values
+ * elsewhere in the API, such as `'read-write'`. Each code also prefixes the error's message.
  *
  * Minor releases may add codes, so give every `switch` on a code a `default` branch. Compare
  * codes, never messages: the message after the code is for people and may change.

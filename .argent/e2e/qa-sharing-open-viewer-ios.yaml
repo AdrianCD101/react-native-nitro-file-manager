@@ -1,6 +1,6 @@
 version: 1
 steps:
-  - echo: "AS-18 (iOS). One OS fact (ADR-0025): Sharing.open presents the real Open In menu,
+  - echo: "AS-18 (iOS). One OS fact (ADR-0025): Sharing.openWith presents the real Open In menu,
       choosing Preview hands the owned 590-byte PDF off, and iOS calls the open-in delegate in
       the order will-begin-sending > did-dismiss(sending=true) > did-end-sending. What Preview
       shows is not checked (ADR-0011). Cleanup at the end removes the owned fixture folder."
@@ -16,7 +16,7 @@ steps:
   - await: { visible: { id: open-viewer-check-ios-callbacks }, timeout: 20000 }
   - await: { idle: true }
   - await: { visible: { text: 'open-viewer fixtures ready: true' }, timeout: 20000 }
-  - echo: 'Open the owned PDF; the driver clears the callback log, then Sharing.open presents the Open In menu (caption "PDF Document").'
+  - echo: 'Open the owned PDF; the driver clears the callback log, then Sharing.openWith presents the Open In menu (caption "PDF Document").'
   - tap: { id: open-viewer-check-ios-pdf }
   # The Open In menu is out of process: raw accessibility waits, and a coordinate tap on its
   # Preview cell (ADR-0025). describe on the iPhone 18 Pro (iOS 27.2, portrait) puts the cell

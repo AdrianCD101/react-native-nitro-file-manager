@@ -2,7 +2,7 @@ import type { SharePresentationItem } from "./SharePresentationItem";
 import type { SharePresentationKind } from "./SharePresentationKind";
 
 /**
- * Test-only. What the library handed the OS for one `Sharing.share` or `Sharing.open`
+ * Test-only. What the library handed the OS for one `Sharing.share` or `Sharing.openWith`
  * request, captured where the presentation counters increment, so it is recorded even
  * when the OS then refuses or is told to decline. Read through
  * `SharingTestHooks.lastSharePresentation`.

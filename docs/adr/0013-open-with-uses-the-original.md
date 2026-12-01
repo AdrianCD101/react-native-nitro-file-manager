@@ -1,6 +1,6 @@
 # "Open with" uses the original file
 
-`Sharing.open()` hands the original file to the other app. It makes no copy, unlike `share()`. The caller must keep the file in place for as long as the other app may need it, even after the Promise resolves (decided 2026-09-18). The library keeping its access does not stop the file from being deleted, changed or revoked. The reason was not recorded.
+`Sharing.openWith()` hands the original file to the other app. It makes no copy, unlike `share()`. The caller must keep the file in place for as long as the other app may need it, even after the Promise resolves (decided 2026-09-18). The library keeping its access does not stop the file from being deleted, changed or revoked. The reason was not recorded.
 
 ## Proof
 

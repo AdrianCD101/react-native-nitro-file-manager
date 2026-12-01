@@ -18,19 +18,19 @@ public extension ShareProgress {
   /**
    * Create a new instance of `ShareProgress`.
    */
-  init(bytesCopied: Double, totalBytes: Double?, filesCopied: Double, totalFiles: Double) {
-    self.init(bytesCopied, { () -> bridge.std__optional_double_ in
+  init(bytesDone: Double, totalBytes: Double?, filesDone: Double, totalFiles: Double) {
+    self.init(bytesDone, { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = totalBytes {
         return bridge.create_std__optional_double_(__unwrappedValue)
       } else {
         return .init()
       }
-    }(), filesCopied, totalFiles)
+    }(), filesDone, totalFiles)
   }
 
   @inline(__always)
-  var bytesCopied: Double {
-    return self.__bytesCopied
+  var bytesDone: Double {
+    return self.__bytesDone
   }
   
   @inline(__always)
@@ -46,8 +46,8 @@ public extension ShareProgress {
   }
   
   @inline(__always)
-  var filesCopied: Double {
-    return self.__filesCopied
+  var filesDone: Double {
+    return self.__filesDone
   }
   
   @inline(__always)

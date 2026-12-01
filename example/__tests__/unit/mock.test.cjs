@@ -71,23 +71,25 @@ test("open-with mocks are strict, independent and preserve outcomes and errors",
   const first = consumer.createMockSharing();
   const second = consumer.createMockSharing();
   const file = createMockFile("file:///report.pdf");
-  expect(first.open).not.toBe(second.open);
-  await expect(first.open(file)).rejects.toThrow("Sharing.open is not configured");
-  first.open.mockResolvedValueOnce({ outcome: "handed-off", activity: "com.example.Reader" });
-  await expect(first.open(file)).resolves.toEqual({
+  expect(first.openWith).not.toBe(second.openWith);
+  await expect(first.openWith(file)).rejects.toThrow("Sharing.openWith is not configured");
+  first.openWith.mockResolvedValueOnce({ outcome: "handed-off", activity: "com.example.Reader" });
+  await expect(first.openWith(file)).resolves.toEqual({
     outcome: "handed-off",
     activity: "com.example.Reader",
   });
-  expect(first.open).toHaveBeenLastCalledWith(file);
-  first.open.mockResolvedValueOnce({ outcome: "dismissed" });
-  await expect(first.open(file)).resolves.toEqual({ outcome: "dismissed" });
+  expect(first.openWith).toHaveBeenLastCalledWith(file);
+  first.openWith.mockResolvedValueOnce({ outcome: "dismissed" });
+  await expect(first.openWith(file)).resolves.toEqual({ outcome: "dismissed" });
   const error = new FileSystemError("noHandler", "No installed app can open this file");
-  first.open.mockRejectedValueOnce(error);
-  await expect(first.open(file)).rejects.toBe(error);
-  expect(second.open).not.toHaveBeenCalled();
+  first.openWith.mockRejectedValueOnce(error);
+  await expect(first.openWith(file)).rejects.toBe(error);
+  expect(second.openWith).not.toHaveBeenCalled();
   expect(first.share).not.toHaveBeenCalled();
   Object.assign(consumer.Sharing, consumer.createMockSharing());
-  await expect(consumer.Sharing.open(file)).rejects.toThrow("Sharing.open is not configured");
+  await expect(consumer.Sharing.openWith(file)).rejects.toThrow(
+    "Sharing.openWith is not configured",
+  );
 });
 
 test("creates independent roots and fresh file and directory objects for the same URI", () => {
@@ -250,7 +252,7 @@ test("records a Uint8Array passed to File.writeBytes and FileHandle.writeBytes a
 });
 
 test("records a configured FileHandle.truncate without simulating the new size", () => {
-  const handle = createMockFileHandle({ mode: "readWrite" });
+  const handle = createMockFileHandle({ mode: "read-write" });
   handle.getSize.mockReturnValue(10);
   handle.truncate.mockImplementation(() => {});
   expect(handle.truncate(4)).toBeUndefined();

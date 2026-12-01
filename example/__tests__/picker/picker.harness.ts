@@ -225,7 +225,7 @@ describe("Picker saved access in the sandbox", () => {
       throw new Error("expected a listed File");
     }
 
-    const handle = child.open("readWrite");
+    const handle = child.open("read-write");
 
     try {
       await Picker.forget(token);
@@ -261,7 +261,7 @@ describe("Picker saved access in the sandbox", () => {
     await created.writeText("created");
     const byUri = FileSystem.file(original.uri);
     const readHandle = original.open("read");
-    const writeHandle = created.open("readWrite");
+    const writeHandle = created.open("read-write");
 
     try {
       await Picker.forget(token);

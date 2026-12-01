@@ -12,7 +12,7 @@ import { OPEN_VIEWER_FIXTURES } from "./SharingOpenViewerChecks";
 
 /**
  * AS-18 external source on iOS: a real Files pick
- * of a file in another app's storage, opened with `Sharing.open` in Preview, with the picked
+ * of a file in another app's storage, opened with `Sharing.openWith` in Preview, with the picked
  * access retained through the handoff and after it.
  *
  * Preview's folder is picked once through Files (the AG-7 walk). Through that scoped access the
@@ -24,7 +24,7 @@ import { OPEN_VIEWER_FIXTURES } from "./SharingOpenViewerChecks";
  * Android runs the same steps against the seeded
  * `Download/nfm-ext-provider/` of the system ExternalStorageProvider (`externalProvider.ts`):
  * a DocumentsUI tree pick, the owned subfolder written through that grant, a DocumentsUI file
- * pick pinned there, then `Sharing.open` to the sole installed image viewer. Android has no
+ * pick pinned there, then `Sharing.openWith` to the sole installed image viewer. Android has no
  * open-in delegate, so the callback verdict is iOS-only; the gate is polled after return
  * because Android releases it only when the host regains focus.
  */
@@ -71,7 +71,7 @@ const FOCUS_SETTLE_MS = 750;
 
 /**
  * Android: a DocumentsUI result reaches JS before the host Activity is resumed and focused, and
- * `Sharing.open` refuses a host that is not in the foreground (`notForeground`; seen on the first
+ * `Sharing.openWith` refuses a host that is not in the foreground (`notForeground`; seen on the first
  * recording take, September 29, 2026). A person would tap again after the chooser closes;
  * the driver waits for `AppState` to be `active`, then a settle margin for window focus.
  */
@@ -252,7 +252,7 @@ export class SharingOpenExternalChecks {
       let activity = "none";
 
       try {
-        const result = await Sharing.open(file);
+        const result = await Sharing.openWith(file);
         settlements += 1;
         outcome = result.outcome;
         activity = result.activity ?? "none";

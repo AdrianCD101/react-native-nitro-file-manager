@@ -13,7 +13,7 @@ const manifest = readFileSync(
   "utf8",
 );
 
-/** The FileProvider paths behind `File.contentUri()` and `Sharing.open()` (ADR-0039). */
+/** The FileProvider paths behind `File.contentUri()` and `Sharing.openWith()` (ADR-0039). */
 const providerPaths = readFileSync(
   join(__dirname, "../../../android/src/main/res/xml/nitro_file_manager_provider_paths.xml"),
   "utf8",
@@ -57,7 +57,7 @@ describe("The library's Android manifest", () => {
     expect([...manifest.matchAll(/<service/g)].length).toBe(1);
   });
 
-  it("serves File.contentUri() and Sharing.open() from the app's own storage only", () => {
+  it("serves File.contentUri() and Sharing.openWith() from the app's own storage only", () => {
     // FileProvider skips a tag it does not know, so a misspelt root would fail only at runtime.
     expect(providerRoots()).toEqual([
       { tag: "files-path", name: "files", path: "." },

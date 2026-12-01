@@ -7,7 +7,7 @@ import { expectBalancedLifetime, setupBalancedLifetimeCheck } from "./sharingLif
 const FIXTURE = "harness-open-provider-roots";
 
 /**
- * Android only: `Sharing.open` hands a `file://` file over through the FileProvider, which maps the
+ * Android only: `Sharing.openWith` hands a `file://` file over through the FileProvider, which maps the
  * app's files, cache, external files and external cache directories (ADR-0039). A file in
  * `noBackupDirectory` has no URI there. Two tests, so the subject has its own file (ADR-0019).
  */
@@ -18,7 +18,7 @@ describe("Open with a file outside the FileProvider roots", () => {
     const missing = FileSystem.file(`${FileSystem.noBackupDirectory}${FIXTURE}-missing.txt`);
     await missing.remove({ idempotent: true });
 
-    expect((await rejection(Sharing.open(missing))).code).toBe("notFound");
+    expect((await rejection(Sharing.openWith(missing))).code).toBe("notFound");
   });
 
   it("rejects an existing no-backup file invalidArgument without presenting", async () => {
@@ -32,7 +32,7 @@ describe("Open with a file outside the FileProvider roots", () => {
       // No competing presentation, so an invalidArgument below is the provider's refusal.
       await expectBalancedLifetime();
 
-      const error = await rejection(Sharing.open(file));
+      const error = await rejection(Sharing.openWith(file));
       expect(error.code).toBe("invalidArgument");
       // FileProvider's refusal names the file; the gate and host refusals do not.
       expect(error.message).toContain(`${FIXTURE}/held.txt`);

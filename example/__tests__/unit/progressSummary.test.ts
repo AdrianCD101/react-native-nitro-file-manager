@@ -2,12 +2,12 @@ import { summarizeProgress } from "../../src/sharing/checks/progressSummary";
 import type { ProgressEvent } from "../../src/sharing/checks/progressSummary";
 
 const event = (
-  bytesCopied: number,
-  filesCopied: number,
+  bytesDone: number,
+  filesDone: number,
   at: number,
   totalBytes: number | undefined = 300,
   totalFiles = 3,
-): ProgressEvent => ({ bytesCopied, totalBytes, filesCopied, totalFiles, at });
+): ProgressEvent => ({ bytesDone, totalBytes, filesDone, totalFiles, at });
 
 describe("summarizeProgress", () => {
   const expected = { files: 3, bytes: 300, totalBytes: 300 };
@@ -58,9 +58,9 @@ describe("summarizeProgress", () => {
 
     // Built literally: a default parameter would replace an explicit undefined total.
     const unsized: ProgressEvent = {
-      bytesCopied: 300,
+      bytesDone: 300,
       totalBytes: undefined,
-      filesCopied: 3,
+      filesDone: 3,
       totalFiles: 3,
       at: 0,
     };

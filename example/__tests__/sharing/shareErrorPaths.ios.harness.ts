@@ -77,7 +77,7 @@ describe("iOS error-path seams", () => {
   it("AS-20: a refused open-in menu rejects noHandler once and holds no session, lease or reservation", async () => {
     SharingTestHooks.failNextOpenInPresentation();
 
-    const result = await settle(Sharing.open(file));
+    const result = await settle(Sharing.openWith(file));
 
     expect(result.outcome).toBe("noHandler");
     expect(result.settlements).toBe(1);
@@ -100,14 +100,14 @@ describe("iOS error-path seams", () => {
 
   it("AS-20 recovery: the arm is consumed once and the next open runs the whole path again", async () => {
     SharingTestHooks.failNextOpenInPresentation();
-    expect((await settle(Sharing.open(file))).outcome).toBe("noHandler");
+    expect((await settle(Sharing.openWith(file))).outcome).toBe("noHandler");
     expect(SharingTestHooks.openInPresentationFailureArmed).toBe(false);
     await expectBalancedLifetime();
 
     // The follow-up is refused only because it is armed again: the first refusal left no
     // reservation, session or lease that could block it, and it reaches presentation.
     SharingTestHooks.failNextOpenInPresentation();
-    const next = await settle(Sharing.open(file));
+    const next = await settle(Sharing.openWith(file));
     expect(next.outcome).toBe("noHandler");
     expect(next.settlements).toBe(1);
     expect(SharingTestHooks.openInPresentationAttempts).toBe(2);

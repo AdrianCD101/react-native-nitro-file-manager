@@ -217,7 +217,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
     val access = when (mode) {
       FileOpenMode.READ -> OsConstants.O_RDONLY
       FileOpenMode.WRITE, FileOpenMode.TRUNCATE -> OsConstants.O_WRONLY
-      FileOpenMode.READWRITE -> OsConstants.O_RDWR
+      FileOpenMode.READ_WRITE -> OsConstants.O_RDWR
       FileOpenMode.APPEND -> OsConstants.O_WRONLY or OsConstants.O_APPEND
     }
     val descriptor = openRegular("Open file", access)

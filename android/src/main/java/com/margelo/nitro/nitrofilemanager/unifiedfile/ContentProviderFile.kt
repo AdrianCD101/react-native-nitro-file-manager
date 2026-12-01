@@ -172,7 +172,7 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
   }
 
   /**
-   * `write` and `readWrite` both open `rw`: the only nontruncating write mode a
+   * `write` and `read-write` both open `rw`: the only nontruncating write mode a
    * provider understands, since `w` truncates under `ParcelFileDescriptor.parseMode`.
    * `truncate` uses explicit `wt` after checking that the document exists.
    * The handle enforces the requested direction.
@@ -181,7 +181,7 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
     if (mode == FileOpenMode.TRUNCATE && !documentExists()) throw missing("Open document")
     val providerMode = when (mode) {
       FileOpenMode.READ -> "r"
-      FileOpenMode.WRITE, FileOpenMode.READWRITE -> "rw"
+      FileOpenMode.WRITE, FileOpenMode.READ_WRITE -> "rw"
       FileOpenMode.APPEND -> "wa"
       FileOpenMode.TRUNCATE -> "wt"
     }

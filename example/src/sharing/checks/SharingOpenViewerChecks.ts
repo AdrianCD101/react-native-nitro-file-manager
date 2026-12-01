@@ -28,7 +28,7 @@ import type { OpenInIdleSample, OpenInPresentationTrace } from "./openInPresenta
  * - `open-viewer.png`: the shared 32×32 blue PNG fixture, `image/png`. Same single-handler
  *   auto-launch behavior as the PDF (AS-18).
  * - `open-viewer.html`: HTML with more than one installed VIEW handler (Chrome and HTML
- *   Viewer), so `Sharing.open` presents the system chooser. This is the fixture used for the
+ *   Viewer), so `Sharing.openWith` presents the system chooser. This is the fixture used for the
  *   AS-19 dismiss/reopen path, since the PDF and PNG never show a chooser to dismiss.
  *
  * Each run renders per-request, testID-labelled rows prefixed `<kind>/<entry>` so a recorded
@@ -317,7 +317,7 @@ export class SharingOpenViewerChecks {
     }
 
     try {
-      const outcome = await Sharing.open(file);
+      const outcome = await Sharing.openWith(file);
       settlements += 1;
       result = outcome.outcome;
       activity = outcome.activity ?? "none";
