@@ -1,0 +1,363 @@
+import { Platform } from "react-native";
+import { describe, expect, it } from "react-native-harness";
+import { FileSystem, Network } from "react-native-nitro-file-manager";
+import type {
+  ByteProgress,
+  Directory,
+  File,
+  FileSystemError,
+} from "react-native-nitro-file-manager";
+
+import { rejection, setupCacheRoot } from "../harnessSupport";
+import {
+  abortedSignal,
+  BASE,
+  digestOf,
+  expectFixture,
+  namesIn,
+  partialsIn,
+  recordId,
+  recorded,
+  stopTransfer,
+} from "./networkHarnessSupport";
+
+const SIZE = 2 * 1024 * 1024;
+
+/** Where the fixture server closes a connection mid-body. */
+const DROP_AFTER = 300_000;
+
+/** Stop a resumable download after its first chunk; return its error and the partial file. */
+async function stopResumable(
+  url: string,
+  destination: File | Directory,
+  folder: Directory,
+  overwrite = false,
+): Promise<{ error: FileSystemError; resumeData: string; partial: File }> {
+  const error = await stopTransfer((signal) =>
+    Network.download(url, destination, { resumable: true, overwrite, signal }),
+  );
+
+  expect(error.code).toBe("cancelled");
+  const resumeData = error.resumeData;
+  expect(resumeData).toEqual(expect.any(String));
+  const partials = await partialsIn(folder);
+  expect(partials.length).toBe(1);
+  const partial = partials[0];
+
+  if (resumeData === undefined || partial === undefined) {
+    throw new Error("expected resume data and one partial file");
+  }
+
+  return { error, resumeData, partial };
+}
+
+describe("Network resumable downloads", () => {
+  const root = setupCacheRoot("harness-resume");
+  let sequence = 0;
+
+  function nextDirectory(): Directory {
+    sequence += 1;
+    const directory = root.createDirectory(`dir-${sequence}`);
+
+    return directory;
+  }
+
+  it("keeps the partial file after an abort and resumes to a matching digest", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const id = recordId("resume");
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}?record=${id}`,
+      destination,
+      folder,
+    );
+
+    const kept = partial.size ?? 0;
+    expect(kept).toBeGreaterThan(0);
+    expect(destination.exists).toBe(false);
+
+    const updates: Array<ByteProgress> = [];
+
+    const file = await Network.resumeDownload(resumeData, {
+      onProgress: (progress) => updates.push(progress),
+    });
+
+    expect(file.uri).toBe(destination.uri);
+    await expectFixture(destination, SIZE);
+    expect(await partialsIn(folder)).toEqual([]);
+    // Progress counts the bytes the partial file already had.
+    expect(updates[0]?.bytesDone).toBeGreaterThanOrEqual(kept);
+    expect(updates.at(-1)?.bytesDone).toBe(SIZE);
+
+    for (const update of updates) {
+      expect(update.totalBytes).toBe(SIZE);
+    }
+
+    const requests = await recorded(id);
+    expect(requests.length).toBe(2);
+    expect(requests[1]?.headers.range).toBe(`bytes=${kept}-`);
+    expect(requests[1]?.headers["if-range"]).toBe(`"fixture-${SIZE}-v0"`);
+    expect(requests[1]?.status).toBe(206);
+  });
+
+  it("sends Last-Modified in If-Range when the reply had no ETag", async () => {
+    const folder = nextDirectory();
+    const id = recordId("last-modified");
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}?validator=last-modified&record=${id}`,
+      FileSystem.createFile(`${folder.uri}a.bin`),
+      folder,
+    );
+
+    const kept = partial.size ?? 0;
+    await Network.resumeDownload(resumeData);
+    const requests = await recorded(id);
+    expect(requests[1]?.headers.range).toBe(`bytes=${kept}-`);
+    expect(requests[1]?.headers["if-range"]).toBe(new Date(Date.UTC(2026, 8, 1)).toUTCString());
+    expect(requests[1]?.status).toBe(206);
+    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+  });
+
+  it("starts over when the first reply had no validator", async () => {
+    const folder = nextDirectory();
+    const id = recordId("no-validator");
+
+    const { resumeData } = await stopResumable(
+      `${BASE}/fixture/${SIZE}?validator=none&record=${id}`,
+      FileSystem.createFile(`${folder.uri}a.bin`),
+      folder,
+    );
+
+    await Network.resumeDownload(resumeData);
+    const requests = await recorded(id);
+    expect(requests[1]?.headers.range).toBeUndefined();
+    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
+  });
+
+  it("starts over when the server ignores ranges", async () => {
+    const folder = nextDirectory();
+
+    const { resumeData } = await stopResumable(
+      `${BASE}/fixture/${SIZE}?noRange=1`,
+      FileSystem.createFile(`${folder.uri}a.bin`),
+      folder,
+    );
+
+    await Network.resumeDownload(resumeData);
+    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
+  });
+
+  it("starts over when the partial file is gone", async () => {
+    const folder = nextDirectory();
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      FileSystem.createFile(`${folder.uri}a.bin`),
+      folder,
+    );
+
+    await partial.remove();
+    await Network.resumeDownload(resumeData);
+    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
+  });
+
+  it("gives networkError with resume data when the connection drops, and continues from a new URL", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+
+    const error = await rejection(
+      Network.download(`${BASE}/fixture/${SIZE}?dropAfter=${DROP_AFTER}`, destination, {
+        resumable: true,
+      }),
+    );
+
+    expect(error.code).toBe("networkError");
+    expect(error.resumeData).toEqual(expect.any(String));
+    const [partial] = await partialsIn(folder);
+    // Read before resuming: the resume installs the partial file, after which its size reads undefined.
+    const kept = partial?.size ?? 0;
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThanOrEqual(DROP_AFTER);
+    const id = recordId("resigned");
+
+    await Network.resumeDownload(error.resumeData ?? "", {
+      url: `${BASE}/resigned/${SIZE}?record=${id}`,
+    });
+
+    const requests = await recorded(id);
+    expect(requests[0]?.headers.range).toBe(`bytes=${kept}-`);
+    expect(requests[0]?.status).toBe(206);
+    await expectFixture(destination, SIZE);
+  });
+
+  it("starts over from a new URL whose validator changed and matches the new digest", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const { resumeData } = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
+    const id = recordId("changed");
+
+    await Network.resumeDownload(resumeData, {
+      url: `${BASE}/fixture/${SIZE}?version=1&record=${id}`,
+    });
+
+    const requests = await recorded(id);
+    expect(requests[0]?.status).toBe(200);
+    await expectFixture(destination, SIZE, 1);
+    expect(await destination.hash("sha256")).toBe(await digestOf(SIZE, "version=1"));
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
+  });
+
+  it("keeps the partial file unchanged and gives resume data again after a 403", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      destination,
+      folder,
+    );
+
+    const size = partial.size;
+    const digest = await partial.hash("sha256");
+
+    const error = await rejection(
+      Network.resumeDownload(resumeData, { url: `${BASE}/status/403` }),
+    );
+
+    expect(error.code).toBe("httpError");
+    expect(error.status).toBe(403);
+    expect(error.resumeData).toEqual(expect.any(String));
+    const [kept] = await partialsIn(folder);
+    expect(kept?.uri).toBe(partial.uri);
+    expect(kept?.size).toBe(size);
+    expect(await kept?.hash("sha256")).toBe(digest);
+    expect(destination.exists).toBe(false);
+    await Network.resumeDownload(error.resumeData ?? "", { url: `${BASE}/fixture/${SIZE}` });
+    await expectFixture(destination, SIZE);
+  });
+
+  it("can stop a resumed download and resume again", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const first = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
+
+    const second = await stopTransfer((signal) =>
+      Network.resumeDownload(first.resumeData, { signal }),
+    );
+
+    expect(second.code).toBe("cancelled");
+    expect(second.resumeData).toEqual(expect.any(String));
+    expect((await partialsIn(folder)).length).toBe(1);
+    await Network.resumeDownload(second.resumeData ?? "");
+    await expectFixture(destination, SIZE);
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
+  });
+
+  it("resumes into a Directory destination under the name the first reply gave", async () => {
+    const folder = nextDirectory();
+
+    const { resumeData } = await stopResumable(
+      `${BASE}/fixture/${SIZE}/report.bin`,
+      folder,
+      folder,
+    );
+
+    const file = await Network.resumeDownload(resumeData);
+    expect(file.basename).toBe("report.bin");
+    expect(file.parentUri).toBe(folder.uri);
+    await expectFixture(file, SIZE);
+    expect(await namesIn(folder)).toEqual(["report.bin"]);
+  });
+
+  it("keeps overwrite from the original download and the old file until the swap", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    await destination.writeText("old");
+
+    const { resumeData } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      destination,
+      folder,
+      true,
+    );
+
+    expect(await destination.text()).toBe("old");
+    await Network.resumeDownload(resumeData);
+    await expectFixture(destination, SIZE);
+  });
+
+  it("discards the partial file, and a second discard does nothing", async () => {
+    const folder = nextDirectory();
+
+    const { resumeData } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      FileSystem.createFile(`${folder.uri}a.bin`),
+      folder,
+    );
+
+    await Network.discardResumeData(resumeData);
+    expect(await namesIn(folder)).toEqual([]);
+    await Network.discardResumeData(resumeData);
+    expect(await namesIn(folder)).toEqual([]);
+  });
+
+  it("does nothing when resume data is discarded after the download was resumed", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const { resumeData } = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
+    await Network.resumeDownload(resumeData);
+    await Network.discardResumeData(resumeData);
+    await expectFixture(destination, SIZE);
+  });
+
+  it("rejects invalidArgument for malformed resume data or resume data from the other platform", async () => {
+    const other = Platform.OS === "ios" ? "android" : "ios";
+
+    for (const data of [
+      "",
+      "not base64!",
+      btoa("[]"),
+      btoa(JSON.stringify({ v: 1, platform: other })),
+    ]) {
+      expect((await rejection(Network.resumeDownload(data))).code).toBe("invalidArgument");
+      expect((await rejection(Network.discardResumeData(data))).code).toBe("invalidArgument");
+    }
+  });
+
+  it("starts nothing for an aborted signal and keeps the partial file", async () => {
+    const folder = nextDirectory();
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      FileSystem.createFile(`${folder.uri}a.bin`),
+      folder,
+    );
+
+    const size = partial.size;
+
+    const error = await rejection(Network.resumeDownload(resumeData, { signal: abortedSignal() }));
+
+    expect(error.code).toBe("cancelled");
+    expect((await partialsIn(folder))[0]?.size).toBe(size);
+    await Network.discardResumeData(resumeData);
+  });
+
+  it("has no resume data and no partial file when a download without resumable is stopped", async () => {
+    const folder = nextDirectory();
+
+    const error = await stopTransfer((signal) =>
+      Network.download(`${BASE}/fixture/${SIZE}`, FileSystem.createFile(`${folder.uri}a.bin`), {
+        signal,
+      }),
+    );
+
+    expect(error.code).toBe("cancelled");
+    expect(error.resumeData).toBeUndefined();
+    expect(await namesIn(folder)).toEqual([]);
+  });
+});

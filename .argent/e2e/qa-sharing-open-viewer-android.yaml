@@ -1,0 +1,31 @@
+version: 1
+steps:
+  - echo: "AS-18 (Android). One OS fact (ADR-0025): Sharing.open hands the owned 347-byte PDF to
+      the sole installed viewer with no chooser, and the result reaches the library as
+      handed-off. What the viewer shows is not checked (ADR-0011); the test only waits for
+      the example to leave the front, then returns with Back."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Sharing }
+  - await: { visible: { id: screen-Sharing }, timeout: 20000 }
+  - await: { idle: true }
+  # The Sharing screen lists 15 driver links; the AS-18 link sits below the fold.
+  - scroll-to: { target: { id: nav-SharingOpenViewerChecks } }
+  - tap: { id: nav-SharingOpenViewerChecks }
+  - await: { visible: { id: screen-SharingOpenViewerChecks }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: 'pdf size: 347 type: application/pdf' } }
+  - await: { visible: { text: 'open-viewer fixtures ready: true' }, timeout: 20000 }
+  - echo: "Tap Open check: PDF (auto viewer); expect the example to leave the front as the
+      viewer starts"
+  - tap: { text: 'Open check: PDF (auto viewer)' }
+  - await: { hidden: { id: screen-SharingOpenViewerChecks }, timeout: 15000 }
+  - await: { idle: true }
+  - echo: The viewer is in front. Press Back to return; the OS fact is the pdf/1 result row
+  - tool: button
+    args: { button: back }
+  - await: { visible: { id: screen-SharingOpenViewerChecks }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: 'pdf/1 result: handed-off' } }
+  - await: { visible: { text: 'pdf/1 result: handed-off' }, timeout: 20000 }

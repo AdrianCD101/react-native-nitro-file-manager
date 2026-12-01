@@ -1,0 +1,64 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["nitrofilemanager"],
+  "ios": {
+    "iosModuleName": "NitroFileManager"
+  },
+  "android": {
+    "androidNamespace": ["nitrofilemanager"],
+    "androidCxxLibName": "NitroFileManager"
+  },
+  "autolinking": {
+    "Gallery": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridGallery"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridGallery"
+      }
+    },
+    "FileSystemFactory": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridFileSystemFactory"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridFileSystemFactory"
+      }
+    },
+    "Sharing": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridSharing"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridSharing"
+      }
+    },
+    "Picker": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPicker"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridPicker"
+      }
+    },
+    "Network": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridNetwork"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridNetwork"
+      }
+    }
+  },
+  "ignorePaths": ["**/node_modules"]
+}

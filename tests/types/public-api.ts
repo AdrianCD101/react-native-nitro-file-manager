@@ -1,0 +1,185 @@
+// Exercise the actual published declarations after `bun run build`.
+import {
+  File,
+  Directory,
+  FileHandle,
+  FileSystemFactory,
+  PickerClient,
+  SharingClient,
+  GalleryClient,
+  NetworkClient,
+  WatchSubscription,
+} from "../../lib/typescript/module/src/index";
+import type { PickerRegistration } from "../../lib/typescript/module/src/index";
+import {
+  createMockFile,
+  createMockDirectory,
+  createMockFileHandle,
+  createMockPicker,
+  createMockSharing,
+  createMockGallery,
+  createMockNetwork,
+  createMockWatchSubscription,
+  FileSystem,
+} from "../../lib/typescript/module/src/mock/index";
+
+declare const native: never;
+
+// @ts-expect-error Files are obtained from FileSystem, directories, or Picker.
+new File();
+
+// @ts-expect-error Native specs cannot be passed through the public API.
+new File(native);
+
+// @ts-expect-error Direct construction is internal.
+new Directory(native);
+
+// @ts-expect-error Direct construction is internal.
+new FileHandle(native);
+
+// @ts-expect-error Direct construction is internal.
+new FileSystemFactory(native);
+
+// @ts-expect-error Direct construction is internal.
+new PickerClient();
+
+// @ts-expect-error Native specs cannot be passed through the public API.
+new PickerClient(native);
+
+// @ts-expect-error Direct construction is internal.
+new SharingClient(native);
+
+// @ts-expect-error Direct construction is internal.
+new GalleryClient(native);
+
+// @ts-expect-error Direct construction is internal.
+new NetworkClient(native);
+
+// @ts-expect-error Direct construction is internal.
+new WatchSubscription(native, () => {});
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void File.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void Directory.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void FileHandle.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void FileSystemFactory.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void PickerClient.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void SharingClient.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void GalleryClient.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void NetworkClient.fromNative;
+
+// @ts-expect-error Internal factories must be stripped from published declarations.
+void WatchSubscription.fromNative;
+
+// @ts-expect-error A native constructor parameter must not be extractable.
+export type NativeFile = ConstructorParameters<typeof File>[0];
+
+// Private constructors must not add private instance fields that prohibit structural mocks.
+export const file: File = createMockFile("file:///consumer.txt");
+
+export const directory: Directory = createMockDirectory("file:///consumer/");
+
+export const handle: FileHandle = createMockFileHandle();
+
+export const factory: FileSystemFactory = FileSystem;
+
+export const picker: PickerClient = createMockPicker();
+
+export const sharing: SharingClient = createMockSharing();
+
+export const gallery: GalleryClient = createMockGallery();
+
+export const network: NetworkClient = createMockNetwork();
+
+export const watcher: WatchSubscription = createMockWatchSubscription(() => {});
+
+export const registrations: Promise<Array<PickerRegistration>> = picker.listRegistrations();
+
+// The background download surface: a required id, a plain record, and a writable flag on the mock.
+export const backgroundFile: Promise<File> = network.backgroundDownload("https://x.test/a", file, {
+  id: "a",
+});
+
+// @ts-expect-error A background download needs an id.
+void network.backgroundDownload("https://x.test/a", file, {});
+
+// @ts-expect-error A background download has no resumable option.
+void network.backgroundDownload("https://x.test/a", file, { id: "a", resumable: true });
+
+export const attached: Promise<File> = network.attachBackgroundDownload("a");
+
+export const pendingStates: Promise<Array<"active" | "completed" | "failed">> = network
+  .pendingBackgroundDownloads()
+  .then((records) => records.map((record) => record.state));
+
+// @ts-expect-error The flag is read-only on the real root.
+network.supportsBackgroundDownloads = false;
+
+createMockNetwork().supportsBackgroundDownloads = false;
+
+// The background upload surface: a required id, a reply without a body, and a writable flag on
+// the mock.
+export const backgroundReply: Promise<{ status: number; headers: Record<string, string> }> =
+  network.backgroundUpload(file, "https://x.test/u", {
+    id: "a",
+    method: "PUT",
+    body: { type: "multipart", fields: { album: "a" } },
+    allowMetered: false,
+  });
+
+// @ts-expect-error A background upload needs an id.
+void network.backgroundUpload(file, "https://x.test/u", {});
+
+type BackgroundUploadReply = Awaited<ReturnType<NetworkClient["attachBackgroundUpload"]>>;
+
+// @ts-expect-error A background upload's reply has no body.
+export const replyWithBody: BackgroundUploadReply = { status: 200, headers: {}, body: "" };
+
+export const uploadStates: Promise<Array<"active" | "completed" | "failed">> = network
+  .pendingBackgroundUploads()
+  .then((records) => records.map((record) => record.state));
+
+// @ts-expect-error The flag is read-only on the real root.
+network.supportsBackgroundUploads = false;
+
+createMockNetwork().supportsBackgroundUploads = false;
+
+// Byte writes take views as well as buffers, on the public classes and on their mocks.
+export async function writeViews(view: Uint8Array): Promise<void> {
+  handle.writeBytes(view);
+  createMockFileHandle().writeBytes(new DataView(view.buffer, 1));
+  await file.writeBytes(view.subarray(1), { append: true });
+  await createMockFile("file:///consumer.bin").writeBytes(view);
+}
+
+// Handles set the file length in place, on the public class and on its mock.
+export function truncateTo(size: number): void {
+  handle.truncate(size);
+  createMockFileHandle().truncate.mockImplementation(() => {});
+}
+
+export function read(entry: File | Directory): Promise<string> | undefined {
+  if (entry instanceof File) {
+    return entry.text();
+  }
+
+  if (entry instanceof Directory) {
+    return undefined;
+  }
+
+  return undefined;
+}

@@ -1,0 +1,8 @@
+# The file-type filter is strict
+
+When `types` is given, a picked file must have a known, specific MIME type that matches it. An unknown or generic type fails with `invalidArgument`, and so does a filter the platform cannot apply. The type comes from source, provider or OS metadata, never from reading the file content, and the filter is never quietly widened. The reason was not recorded when this was decided (picker interview, 2026-09-10).
+
+## Proof
+
+- Harness asserts that a pick whose type is absent, generic or mismatching rejects `invalidArgument` under `types` (`example/__tests__/picker/pickerMimeFilter.harness.ts`), and on iOS that a filter the platform cannot represent rejects `invalidArgument` (`example/__tests__/picker/picker.ios.harness.ts`).
+- Android validates the MIME filters and passes accepted strings directly as the intent type or `EXTRA_MIME_TYPES`. It has no MIME-to-platform-type conversion step that can fail like the iOS case (`PickerMimeType.kt`, `PickerIntents.kt`).

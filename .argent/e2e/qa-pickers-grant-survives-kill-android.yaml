@@ -1,0 +1,62 @@
+version: 1
+steps:
+  - echo: "AP-13 kill leg (Android). One OS fact (ADR-0025): the persistable grant taken on a
+      real DocumentsUI pick is still held after the OS ends the process. Pick Harness
+      ap13-report.txt in open mode, persist it, relaunch, restore. Token and forget rules live
+      in Harness. Cleanup at the end lets an immediate repeat start clean."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Pickers }, timeout: 30000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerGrantKill } }
+  - await: { visible: { id: nav-PickerGrantKill } }
+  - tap: { id: nav-PickerGrantKill }
+  - await: { visible: { id: screen-PickerGrantKill } }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned } }
+  - tap: { id: ap13-reset }
+  - await: { visible: { text: 'ap13 baseline: ok' } }
+  - tap: { id: ap13-persist }
+  - await: { visible: { id: 'com.google.android.documentsui:id/drawer_layout' }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show roots }
+  - await: { visible: { id: 'com.google.android.documentsui:id/roots_list' } }
+  - await: { idle: true }
+  # When DocumentsUI opens at Recent, its "Browse files in other apps" Harness shortcut also
+  # falls inside roots_list (frame containment). Anchor after the drawer's Downloads root, which
+  # every device has, so only the drawer's Harness root matches.
+  - tap:
+      text: Harness
+      within: { id: 'com.google.android.documentsui:id/roots_list' }
+      after: { text: Downloads, within: { id: 'com.google.android.documentsui:id/roots_list' } }
+  - await: { visible: { id: 'android:id/title', text: ap13-qa } }
+  - await: { idle: true }
+  - tap: { id: 'android:id/title', text: ap13-qa }
+  - await: { visible: { id: 'android:id/title', text: ap13-report.txt } }
+  - await: { visible: { id: 'com.google.android.documentsui:id/breadcrumb_text', text: ap13-qa } }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: 'android:id/title', text: ap13-report.txt }
+  - await: { visible: { text: 'ap13 persist: ok' }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Two tokens persisted with the system grant held. Kill and relaunch the process; return to AP-13 without a new run.
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Pickers }, timeout: 30000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerGrantKill } }
+  - await: { visible: { id: nav-PickerGrantKill } }
+  - tap: { id: nav-PickerGrantKill }
+  - await: { visible: { id: screen-PickerGrantKill } }
+  - await: { idle: true }
+  - await: { visible: { text: 'ap13 ready: persisted' } }
+  - await: { visible: { id: ap13-verify } }
+  - echo: Restore after the kill. The OS fact is the system grant line
+  - tap: { id: ap13-verify }
+  - await: { visible: { text: 'ap13 after kill: ok' }, timeout: 20000 }
+  - await: { visible: { text: 'system grant after kill: true' } }
+  - tap: { id: ap13-cleanup }
+  - await: { visible: { text: 'ap13 cleanup: ok' } }

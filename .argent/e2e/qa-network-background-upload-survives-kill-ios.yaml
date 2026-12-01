@@ -1,0 +1,51 @@
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: "AN-2 (iOS). One OS fact (ADR-0025): a background upload started in the app is finished
+      by the system after the app's process has ended, and an attach on the next launch resolves
+      with the reply's status and headers. The process is ended by SIGKILL, as the system ends
+      it under memory pressure, not by a swipe in the app switcher, which is a user stop. The
+      system carried the upload on, the library did not send it again: the fixture server saw
+      exactly one request, both while the app has no process and after the next launch's attach,
+      which also shows that the launch found the finished transfer. Snapshot, record, resend and cancel rules live in Harness.
+      Cleanup at the end lets an immediate repeat start clean."
+  - script: { path: ../scripts/network-fixture-start-ios.mjs, timeout: 30000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkBackgroundUpload }
+  - await: { visible: { id: screen-NetworkBackgroundUpload }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned } }
+  - tap: { id: an2-reset }
+  - await: { visible: { text: 'an2 baseline: ok' }, timeout: 30000 }
+  - tap: { id: an2-start }
+  - await: { visible: { text: 'an2 start: ok' }, timeout: 60000 }
+  - echo: The upload is running and its record is active. End the process with SIGKILL, then wait
+      until the fixture server received the whole body while the app has no screen.
+  - script: { path: ../scripts/ios-kill-app-process.mjs, timeout: 30000 }
+  - script: { path: ../scripts/network-fixture-await-uploaded-ios.mjs, timeout: 300000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkBackgroundUpload }
+  - await: { visible: { id: screen-NetworkBackgroundUpload }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'an2 ready: started' } }
+  - echo: Attach in the new process. The OS fact is the after-kill verdict
+  - tap: { id: an2-attach }
+  - await: { visible: { text: 'an2 after kill: ok' }, timeout: 60000 }
+  - tap: { id: an2-cleanup }
+  - await: { visible: { text: 'an2 cleanup: ok' }, timeout: 20000 }
+  - script: { path: ../scripts/network-fixture-stop-ios.mjs }

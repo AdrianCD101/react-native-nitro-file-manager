@@ -1,0 +1,44 @@
+version: 1
+steps:
+  - echo: "AP-2 (Android). One OS fact (ADR-0025): pickFile presents the real DocumentsUI
+      chooser, and the report.txt chosen in the example's Harness provider comes back
+      imported. Android ignores an initialDirectory the user has not picked before, so the
+      test browses Harness > ap2. Library checks (settlements, staging, hashes, cleanup) live
+      in pickerImport.harness.ts. The driver seeds ap2/report.txt on mount and removes it on
+      unmount."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: screen-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-PickerImport }
+  - await: { visible: { id: screen-PickerImport }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: 'ap2 fixture ready: true' } }
+  - await: { visible: { text: 'ap2 fixture ready: true' }, timeout: 20000 }
+  - echo: 'Tap Import check: default mode (pickFile, mode omitted); expect DocumentsUI to open'
+  - tap: { text: 'Import check: default mode' }
+  - await: { visible: { id: 'com.google.android.documentsui:id/drawer_layout' }, timeout: 15000 }
+  - await: { idle: true }
+  - echo: DocumentsUI open (it restores its last location, so navigate explicitly). Open the
+      roots drawer, choose Harness, open ap2, select report.txt
+  - tap: { text: Show roots }
+  - await: { visible: { id: 'com.google.android.documentsui:id/roots_list' } }
+  - await: { idle: true }
+  # When DocumentsUI opens at Recent, its "Browse files in other apps" Harness shortcut also
+  # falls inside roots_list (frame containment). Anchor after the drawer's Downloads root, which
+  # every device has, so only the drawer's Harness root matches.
+  - tap:
+      text: Harness
+      within: { id: 'com.google.android.documentsui:id/roots_list' }
+      after: { text: Downloads, within: { id: 'com.google.android.documentsui:id/roots_list' } }
+  - await: { visible: { id: 'android:id/title', text: ap2 } }
+  - await: { idle: true }
+  - tap: { id: 'android:id/title', text: ap2 }
+  - await: { visible: { id: 'android:id/title', text: report.txt } }
+  - await: { idle: true }
+  - tap: { id: 'android:id/title', text: report.txt }
+  - echo: Back in the example app. The OS fact is the default/1 result row
+  - scroll-to: { target: { text: 'default/1 result: imported' } }
+  - await: { visible: { text: 'default/1 result: imported' }, timeout: 20000 }

@@ -1,0 +1,51 @@
+version: 1
+steps:
+  - echo: "AG-3 grant (iOS). One OS fact (ADR-0025): Gallery.save raises the real
+      Photos add-only prompt, and Allow lets the save finish. The test resets
+      the Photos permission itself, so every run starts at not-yet-asked."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Gallery }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Reset the Photos permission to not-yet-asked, then relaunch, since the
+      reset can end the app
+  - tool: settings-permissions
+    args:
+      action: reset
+      permission: photos
+      bundleId: com.nitrofilemanagerexample
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Gallery }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Home. Open Gallery; expect the AG-3 driver link
+  # In-app taps were captured as points; each was taken from the describe centre of
+  # the element whose id the tap now names.
+  - tap: { id: nav-Gallery }
+  - await: { visible: { id: nav-GalleryPermission }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Gallery. Open the AG-3 driver; expect its grant-path save button and
+      the fixture row
+  - tap: { id: nav-GalleryPermission }
+  - await: { visible: { id: ag3-save-grant }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: "ag3 fixture MIME: image/png" }, timeout: 10000 }
+  - echo: Tap the grant-path save; expect the real Photos prompt with Allow
+  - tap: { id: ag3-save-grant }
+  # The Photos prompt is a system alert the runner cannot see: a raw accessibility
+  # wait, then a coordinate tap (ADR-0025). describe on the iPhone 18 Pro (iOS 27.2,
+  # portrait) puts Allow at (0.684, 0.644). The saved verdict below is the hard check.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Allow
+        role: Button
+      timeoutMs: 10000
+  - echo: The prompt is a system alert the runner cannot see; tap Allow at its
+      describe position (ADR-0025). Expect the saved verdict
+  - tool: gesture-tap
+    args: { x: 0.684, y: 0.644 }
+    delayMs: 500
+  - await: { visible: { text: "ag3-grant outcome: saved" }, timeout: 10000 }
+  - echo: Saved. Clean up the AG-3 source fixtures so a repeat run starts clean
+  - tap: { id: ag3-cleanup }
+  - await: { visible: { text: "ag3 cleanup sources absent: true" }, timeout: 10000 }

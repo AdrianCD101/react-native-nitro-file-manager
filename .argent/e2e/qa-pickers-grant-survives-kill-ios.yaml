@@ -1,0 +1,53 @@
+version: 1
+steps:
+  - echo: "AP-13 kill leg (iOS). One OS fact (ADR-0025): access saved from a real Files pick
+      still opens the file after the OS ends the process. Fresh launch, new run baseline, pick
+      ap13-report.txt through Files and persist it, relaunch, then restore and read it. Token
+      and forget rules live in Harness. Cleanup at the end lets an immediate repeat start clean."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerGrantKill } }
+  - await: { visible: { id: nav-PickerGrantKill } }
+  - tap: { id: nav-PickerGrantKill }
+  - await: { visible: { id: ap13-reset } }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned } }
+  - tap: { id: ap13-reset }
+  - await: { visible: { text: 'ap13 baseline: ok' } }
+  - tap: { id: ap13-persist }
+  # The Files picker is out of process and the runner cannot see it: raw accessibility waits
+  # and a coordinate tap (ADR-0025). describe on the iPhone 18 Pro (iOS 27.2, portrait) puts
+  # the single cell's thumbnail centre at (0.176, 0.275); 'ap13 persist: ok' is the hard check.
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: 'ap13-report, txt' }, timeoutMs: 15000 }
+  - tool: await-screen-idle
+    args: { timeoutMs: 10000 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: 'ap13-report, txt' } }
+  - echo: Files shows ap13-report.txt. Tap its thumbnail; expect the persist verdict
+  - tool: gesture-tap
+    args: { x: 0.176, y: 0.275 }
+  - await: { visible: { text: 'ap13 persist: ok' }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Access persisted. Relaunch the process and return to AP-13 without a new run.
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerGrantKill } }
+  - await: { visible: { id: nav-PickerGrantKill } }
+  - tap: { id: nav-PickerGrantKill }
+  - await: { visible: { text: 'ap13 ready: persisted' } }
+  - await: { visible: { id: ap13-verify } }
+  - await: { idle: true }
+  - echo: Restore the saved access and read the file; the OS fact is the after-kill verdict
+  - tap: { id: ap13-verify }
+  - await: { visible: { text: 'ap13 after kill: ok' }, timeout: 20000 }
+  - tap: { id: ap13-cleanup }
+  - await: { visible: { text: 'ap13 cleanup: ok' } }

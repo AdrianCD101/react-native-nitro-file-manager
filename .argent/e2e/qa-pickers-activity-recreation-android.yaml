@@ -1,0 +1,66 @@
+version: 1
+steps:
+  - echo: "AP-20 (Android). One OS fact (ADR-0025): when Android recreates the host Activity
+      (font_scale, outside configChanges) while DocumentsUI is up, the file chosen there still
+      reaches the library. The verify script fails unless the host window changed. Abort,
+      dismissal and gate rules live in Harness. Font scale is normalized first and restored last."
+  - script: { path: ../scripts/android-font-scale-reset.mjs }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: screen-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  # The Pickers screen now lists more driver links; scroll straight to the AP-20 link.
+  - scroll-to: { target: { id: nav-PickerRecreation } }
+  - await: { visible: { id: nav-PickerRecreation } }
+  - tap: { id: nav-PickerRecreation }
+  - await: { visible: { id: screen-PickerRecreation }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'ap20 latest: none' } }
+  - await: { visible: { text: fixture owned } }
+  - echo: "Baseline proven. Tap Pick then select; DocumentsUI opens; Show roots, Harness, ap20-qa;
+      recreate the host with the script while the file is on screen; then pick ap20-report.txt."
+  - tap: { id: ap20-select-run }
+  - await: { visible: { id: 'com.google.android.documentsui:id/drawer_layout' }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show roots }
+  - await: { visible: { id: 'com.google.android.documentsui:id/roots_list' } }
+  - await: { idle: true }
+  # When DocumentsUI opens at Recent, its "Browse files in other apps" Harness shortcut also
+  # falls inside roots_list (frame containment). Anchor after the drawer's Downloads root, which
+  # every device has, so only the drawer's Harness root matches.
+  - tap:
+      text: Harness
+      within: { id: 'com.google.android.documentsui:id/roots_list' }
+      after: { text: Downloads, within: { id: 'com.google.android.documentsui:id/roots_list' } }
+  - await: { visible: { id: 'android:id/title', text: ap20-qa } }
+  - await: { idle: true }
+  - tap: { id: 'android:id/title', text: ap20-qa }
+  - await: { visible: { id: 'android:id/title', text: ap20-report.txt } }
+  - await: { visible: { id: 'com.google.android.documentsui:id/breadcrumb_text', text: ap20-qa } }
+  - await: { idle: true }
+  - echo: "ap20-report.txt is on screen. Script: mark the host window and raise font_scale to 1.15
+      while the host is stopped behind the chooser. Then select the file and verify the host
+      window was replaced."
+  - script: { path: ../scripts/android-recreate-mark-up.mjs }
+  - await: { visible: { id: 'android:id/title', text: ap20-report.txt }, timeout: 10000 }
+  - await: { idle: true, stableFor: 800 }
+  - tap: { id: 'android:id/title', text: ap20-report.txt }
+  - script: { path: ../scripts/android-recreate-verify.mjs }
+  - await: { visible: { id: screen-Home }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: screen-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerRecreation } }
+  - await: { visible: { id: nav-PickerRecreation } }
+  - tap: { id: nav-PickerRecreation }
+  - await: { visible: { id: screen-PickerRecreation }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: The OS fact is the select/1 verdict after the recreation
+  - await: { visible: { text: 'ap20 latest: select/1 ok' }, timeout: 15000 }
+  - echo: "Cleanup: restore font_scale 1.0 (a last recreation with nothing pending) and expect Home."
+  - script: { path: ../scripts/android-font-scale-reset.mjs }
+  - await: { visible: { id: screen-Home }, timeout: 20000 }
+  - await: { idle: true }

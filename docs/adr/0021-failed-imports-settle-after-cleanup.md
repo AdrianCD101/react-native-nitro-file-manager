@@ -1,0 +1,15 @@
+# Failed and cancelled imports settle after cleanup
+
+A copy-mode import that fails reports its error only after its request-owned staging is removed. Before, the error came first and cleanup followed on the worker, so a caller that retried straight away, or a test that looked straight away, could still find the failed request's files. The failure is still decided first, so an abort during cleanup cannot replace it. This is the rule ADR 0017 set for file requests.
+
+A cancellation follows the same rule once the import has started copying: the abort is accepted at once, the worker stops at its next check, removes its staging and then rejects `cancelled`. A cancellation before that point, while the chooser is on screen and nothing is staged, still rejects at once.
+
+## Consequences
+
+- If cleanup fails, the import still rejects with its own error, and the staging stays as the record the next import sweeps.
+- A blocked provider open (Android) or file coordination (iOS) is cancelled, so the worker unwinds promptly. A provider that stalls in the middle of a read and ignores cancellation delays the `cancelled` answer until the read returns, as for file requests (ADR 0017).
+- The `beforeCleanup` hold parks before the caller hears of the failure. An abort wakes a pick parked at `beforeCopy` or `beforeCommit`, as a running copy notices it at its next check.
+
+## Proof
+
+- Harness asserts that a failed import settles only after its staging is empty, that a cancel after copying rejects `cancelled` with staging empty, and that a cancel with the chooser up rejects while the hold is still parked (`example/__tests__/picker/pickerHolds.harness.ts`, `example/__tests__/picker/pickerImport.harness.ts`, `example/__tests__/picker/picker.android.harness.ts`). It also asserts that a failing cleanup keeps the import's error and that the next import sweeps the leftover (`example/__tests__/picker/pickerFaults.harness.ts`).

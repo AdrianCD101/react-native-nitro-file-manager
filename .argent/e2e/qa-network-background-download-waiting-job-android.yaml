@@ -1,0 +1,55 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - echo: "AN-1 waiting job (Android). One OS fact (ADR-0025): a transfer job that Android left
+      waiting after the app's process was killed runs to its end once the app is opened.
+      The process is ended by SIGKILL from the app's own uid with the app in the background, as
+      the low-memory killer ends it. Android then may hold the job, registered and ready, until
+      something prompts it to check its jobs. The script confirms that it did: no request reaches
+      the fixture server for 60 s, and the job is still registered, ready and not running, so the
+      library has nothing to schedule again at launch. A run where Android starts the job again by
+      itself stops at that script as INCONCLUSIVE, not failed; the AN-1 kill test covers that path.
+      Then the app is opened and the attach waits for the job. An attach that never resolves means
+      the launch did not start the job. Cleanup at the end lets an immediate repeat start clean."
+  - script: { path: ../scripts/network-fixture-start-android.mjs, timeout: 30000 }
+  - script: { path: ../scripts/android-grant-notifications.mjs }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkBackgroundDownload }
+  - await: { visible: { id: screen-NetworkBackgroundDownload }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned } }
+  - tap: { id: an1-reset }
+  - await: { visible: { text: 'an1 baseline: ok' }, timeout: 20000 }
+  - tap: { id: an1-start }
+  - await: { visible: { text: 'an1 start: ok' }, timeout: 40000 }
+  - echo: The download is running and its record is active. End the process with SIGKILL, then
+      confirm that Android left the job waiting.
+  - script: { path: ../scripts/android-kill-app-process.mjs, timeout: 30000 }
+  - script: { path: ../scripts/android-expect-waiting-download-job.mjs, timeout: 120000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkBackgroundDownload }
+  - await: { visible: { id: screen-NetworkBackgroundDownload }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'an1 ready: started' } }
+  - echo: Attach in the new process and wait for the job Android held. The OS fact is the
+      after-wait verdict
+  - tap: { id: an1-attach-waiting }
+  - await: { visible: { text: 'an1 after wait: ok' }, timeout: 180000 }
+  - tap: { id: an1-cleanup }
+  - await: { visible: { text: 'an1 cleanup: ok' }, timeout: 20000 }
+  - script: { path: ../scripts/network-fixture-stop-android.mjs }

@@ -1,0 +1,28 @@
+// oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc links.
+import type { NetworkClient } from "../NetworkClient";
+import type { ByteProgress } from "./ByteProgress";
+// oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc links.
+import type { DownloadOptions } from "./DownloadOptions";
+
+/**
+ * Options for {@linkcode NetworkClient.resumeDownload}. A resumed download keeps the destination
+ * and `overwrite` of the download that made the resume data, and is always resumable.
+ * @see {@linkcode DownloadOptions}
+ */
+export interface ResumeDownloadOptions {
+  /**
+   * A new URL for the same file, such as a re-signed one. When the file behind it has changed,
+   * the download starts over.
+   * @default the original URL
+   */
+  url?: string;
+  /** Request headers. @default the original request's headers */
+  headers?: Record<string, string>;
+  /** As {@linkcode DownloadOptions.signal}. An abort keeps the partial file and its resume data again. */
+  signal?: AbortSignal;
+  /**
+   * As {@linkcode DownloadOptions.onProgress}. `bytesDone` counts the bytes already in the
+   * partial file, unless the download starts over.
+   */
+  onProgress?: (progress: ByteProgress) => void;
+}

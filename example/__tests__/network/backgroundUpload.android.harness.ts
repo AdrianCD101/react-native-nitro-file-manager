@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, it } from "react-native-harness";
+import { FileSystem, Network } from "react-native-nitro-file-manager";
+import type { File } from "react-native-nitro-file-manager";
+
+import { NetworkTestHooks } from "../../../test-hooks/testing";
+import { rejection, setupCacheRoot } from "../harnessSupport";
+import { backgroundId, eventually } from "./backgroundDownloadSupport";
+import {
+  parkedUpload,
+  parkedUploadWithNoWaiter,
+  pattern,
+  releaseUploadHolds,
+  snapshots,
+  storedUpload,
+  uploadRecordOf,
+  uploadRequests,
+  uploadSummary,
+} from "./backgroundUploadSupport";
+import { BASE, CLOSED, recordId } from "./networkHarnessSupport";
+
+const SIZE = 2 * 1024 * 1024;
+
+/** Where the fixture server closes every connection, before the end of the body. */
+const DROP_AFTER = 65_536;
+
+/** A body that fits in the sockets' buffers whole. */
+const SMALL_SIZE = 4096;
+
+/** Where the fixture server closes every connection to the small body. */
+const SMALL_DROP_AFTER = 1024;
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+describe("Network background uploads (Android)", () => {
+  const root = setupCacheRoot("harness-background-upload-android");
+  let sequence = 0;
+
+  async function source(length: number): Promise<File> {
+    sequence += 1;
+    const file = FileSystem.createFile(`${root.uri}${sequence}.bin`);
+    await file.writeBytes(pattern(length, sequence));
+
+    return file;
+  }
+
+  beforeEach(async () => {
+    await NetworkTestHooks.resetBackgroundUploads();
+  });
+
+  afterEach(async () => {
+    await NetworkTestHooks.resetBackgroundUploads();
+  });
+
+  // Connection failures are judged by progress
+
+  it("fails networkError after two requests when the server drops every request at the same byte, with no snapshot left", async () => {
+    const id = backgroundId("same-byte");
+    const record = recordId("same-byte");
+
+    // A body small enough that each attempt hands all of it to the socket before the server,
+    // which reads past the drop point first, can close. The first attempt counts the whole body
+    // as sent, so no later attempt can count more, and the second ends the upload.
+    const error = await rejection(
+      Network.backgroundUpload(
+        await source(SMALL_SIZE),
+        `${BASE}/upload?record=${record}&dropAfter=${SMALL_DROP_AFTER}`,
+        { id },
+      ),
+    );
+
+    expect(error.code).toBe("networkError");
+    const requests = await uploadRequests(record);
+    expect(requests.length).toBe(2);
+
+    for (const request of requests) {
+      expect(request.dropped).toBe(true);
+    }
+
+    expect(await uploadRecordOf(id)).toBeUndefined();
+    expect(await snapshots()).toBe(0);
+  });
+
+  it("fails networkError when nothing listens, and leaves no record or snapshot", async () => {
+    const id = backgroundId("refused");
+
+    const error = await rejection(
+      Network.backgroundUpload(await source(4096), `${CLOSED}/upload`, { id }),
+    );
+
+    expect(error.code).toBe("networkError");
+    expect(await uploadRecordOf(id)).toBeUndefined();
+    expect(await snapshots()).toBe(0);
+  });
+
+  it("stores networkError once no JS waits, when an attempt gets no further", async () => {
+    const id = backgroundId("same-byte-stored");
+
+    await parkedUploadWithNoWaiter(id, async () =>
+      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?dropAfter=${DROP_AFTER}`, {
+        id,
+      }),
+    );
+
+    releaseUploadHolds();
+    await storedUpload(id, "failed");
+    expect(await snapshots()).toBe(0);
+    expect((await rejection(Network.attachBackgroundUpload(id))).code).toBe("networkError");
+    expect(await uploadRecordOf(id)).toBeUndefined();
+  });
+
+  // Stops from outside
+
+  it("sends an active record that lost its job again when the foreground app next uses Network", async () => {
+    const id = backgroundId("lost-job");
+    const record = recordId("lost-job");
+    const file = await source(SIZE);
+
+    const pending = Network.backgroundUpload(file, `${BASE}/upload?record=${record}&slow=20`, {
+      id,
+    });
+
+    pending.catch(() => {});
+    await eventually(
+      () => uploadRequests(record),
+      (requests) => (requests[0]?.bytes ?? 0) > 0,
+    );
+
+    // While the app is not the foreground app, nothing schedules the job again.
+    NetworkTestHooks.simulateBackgroundApp(true);
+
+    try {
+      await NetworkTestHooks.dropBackgroundUploadTransfer(id);
+      expect((await uploadRecordOf(id))?.state).toBe("active");
+      await sleep(500);
+      expect((await uploadRecordOf(id))?.state).toBe("active");
+      expect((await uploadRequests(record)).length).toBe(1);
+      expect(await snapshots()).toBe(1);
+    } finally {
+      NetworkTestHooks.simulateBackgroundApp(false);
+    }
+
+    // Back in the foreground, the next use of Network schedules it, and the start promise that
+    // was waiting all along resolves.
+    expect((await Network.attachBackgroundUpload(id)).status).toBe(200);
+    expect((await pending).status).toBe(200);
+    const requests = await uploadRequests(record);
+    expect(requests.length).toBe(2);
+    expect(requests[1]?.finished).toBe(true);
+    expect(requests[1]?.bytes).toBe(SIZE);
+    expect((await uploadSummary(record)).sha256).toBe(await file.hash("sha256"));
+    expect(await uploadRecordOf(id)).toBeUndefined();
+    expect(await snapshots()).toBe(0);
+  });
+
+  // The notification's Cancel
+
+  it("keeps a failed record with cancelled after the notification's Cancel with no JS waiting", async () => {
+    const id = backgroundId("notification-cancel");
+
+    await parkedUploadWithNoWaiter(id, async () =>
+      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=20`, { id }),
+    );
+
+    const pressed = NetworkTestHooks.pressBackgroundUploadCancel(id);
+    releaseUploadHolds();
+    await pressed;
+    expect((await uploadRecordOf(id))?.state).toBe("failed");
+    expect(await snapshots()).toBe(0);
+    expect((await rejection(Network.attachBackgroundUpload(id))).code).toBe("cancelled");
+    expect(await uploadRecordOf(id)).toBeUndefined();
+    expect((await rejection(Network.attachBackgroundUpload(id))).code).toBe("notFound");
+  });
+
+  it("rejects the waiting promise cancelled after the notification's Cancel, and keeps no record or snapshot", async () => {
+    const id = backgroundId("notification-cancel-waiting");
+
+    const { upload: pending } = await parkedUpload("after-first-chunk", async () =>
+      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=20`, { id }),
+    );
+
+    const pressed = NetworkTestHooks.pressBackgroundUploadCancel(id);
+    releaseUploadHolds();
+    expect((await rejection(pending)).code).toBe("cancelled");
+    await pressed;
+    expect(await uploadRecordOf(id)).toBeUndefined();
+    expect(await snapshots()).toBe(0);
+  });
+});

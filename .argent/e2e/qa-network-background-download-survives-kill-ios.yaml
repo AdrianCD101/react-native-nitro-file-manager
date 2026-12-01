@@ -1,0 +1,52 @@
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: "AN-1 (iOS). One OS fact (ADR-0025): a background download started in the app is finished
+      by the system after the app's process has ended, and an attach on the next launch resolves
+      with the file. The process is ended by SIGKILL, as the system ends it under memory
+      pressure. Not a swipe in the app switcher: that is a user stop, which Apple documents as
+      cancelling the transfer (the iOS 27.2 simulator let it finish; ADR-0032). The system
+      carried the download on, the library did not start it again: the fixture server saw one
+      request, and the script waits until that request was served to its end while the app has
+      no process. Record, cancel and placement rules live in Harness.
+      Cleanup at the end lets an immediate repeat start clean."
+  - script: { path: ../scripts/network-fixture-start-ios.mjs, timeout: 30000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkBackgroundDownload }
+  - await: { visible: { id: screen-NetworkBackgroundDownload }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned } }
+  - tap: { id: an1-reset }
+  - await: { visible: { text: 'an1 baseline: ok' }, timeout: 20000 }
+  - tap: { id: an1-start }
+  - await: { visible: { text: 'an1 start: ok' }, timeout: 40000 }
+  - echo: The download is running and its record is active. End the process with SIGKILL, then wait
+      until the fixture server served the body to its end while the app has no screen.
+  - script: { path: ../scripts/ios-kill-app-process.mjs, timeout: 30000 }
+  - script: { path: ../scripts/network-fixture-await-served-ios.mjs, timeout: 300000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkBackgroundDownload }
+  - await: { visible: { id: screen-NetworkBackgroundDownload }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'an1 ready: started' } }
+  - echo: Attach in the new process. The OS fact is the after-kill verdict
+  - tap: { id: an1-attach }
+  - await: { visible: { text: 'an1 after kill: ok' }, timeout: 60000 }
+  - tap: { id: an1-cleanup }
+  - await: { visible: { text: 'an1 cleanup: ok' }, timeout: 20000 }
+  - script: { path: ../scripts/network-fixture-stop-ios.mjs }

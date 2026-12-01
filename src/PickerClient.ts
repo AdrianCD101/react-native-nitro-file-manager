@@ -1,0 +1,276 @@
+import { Directory } from "./Directory";
+import { FileSystemError } from "./errors/FileSystemError";
+import { File } from "./File";
+import type { FileSystemEntry } from "./FileSystemEntry";
+import { guardAsync } from "./internal/guard";
+import { entryReference } from "./internal/listedEntries";
+import { nativeEntryOf } from "./internal/nativeEntries";
+import { nativeFileOf } from "./internal/nativeFiles";
+import { readSlot } from "./internal/readSlot";
+import type { Directory as DirectorySpec } from "./specs/Directory.nitro";
+import type { File as FileSpec } from "./specs/File.nitro";
+import type { Picker as PickerSpec } from "./specs/Picker.nitro";
+import type { PickerOperation } from "./specs/PickerOperation.nitro";
+import type { ExportFileOptions } from "./types/ExportFileOptions";
+import type { ExportFileRequest } from "./types/ExportFileRequest";
+import type { PickDirectoryOptions } from "./types/PickDirectoryOptions";
+import type { PickDirectoryRequest } from "./types/PickDirectoryRequest";
+import type { PickerRegistration } from "./types/PickerRegistration";
+import type { PickFileOptions } from "./types/PickFileOptions";
+import type { PickFileRequest } from "./types/PickFileRequest";
+
+/**
+ * The system document picker, exposed as the `Picker` root. One chooser can be
+ * open at a time. Dismissing a chooser is a normal outcome: single picks resolve
+ * `undefined` and {@linkcode PickerClient.pickFiles} resolves `[]`. Failures are
+ * `FileSystemError`s and options are validated before any UI appears.
+ */
+export class PickerClient {
+  /** @internal */
+  static fromNative(native: PickerSpec): PickerClient {
+    return new PickerClient(native);
+  }
+
+  private constructor(native: PickerSpec) {
+    Object.defineProperty(this, NATIVE_PICKER, { value: native });
+  }
+
+  /**
+   * Let the user choose one file.
+   * @param options MIME filter, starting directory, and copy-or-open mode; see {@linkcode PickFileOptions}.
+   * @throws {FileSystemError} Rejects `invalidArgument` for a malformed MIME type, a foreign
+   * `initialDirectory`, or when a picker is already open.
+   */
+  pickFile(options?: PickFileOptions): Promise<File | undefined> {
+    return guardAsync(async () => {
+      const request = toFileRequest(options);
+      const native = nativeOf(this);
+
+      const picked = await runPick(native, options?.signal, (operation) =>
+        native.pickFile(operation, request),
+      );
+
+      return picked === undefined ? undefined : File.fromNative(picked);
+    });
+  }
+
+  /**
+   * Let the user choose any number of files.
+   * @param options See {@linkcode PickFileOptions}.
+   * @throws {FileSystemError} As {@linkcode PickerClient.pickFile}.
+   */
+  pickFiles(options?: PickFileOptions): Promise<Array<File>> {
+    return guardAsync(async () => {
+      const request = toFileRequest(options);
+      const native = nativeOf(this);
+
+      const picked = await runPick(native, options?.signal, (operation) =>
+        native.pickFiles(operation, request),
+      );
+
+      return picked.map((file) => File.fromNative(file));
+    });
+  }
+
+  /**
+   * Let the user grant a directory. It is opened in place: on iOS under security
+   * scope, on Android as a Storage Access Framework tree. Use `Picker.persist`
+   * to establish and save access across launches on either platform.
+   * @param options See {@linkcode PickDirectoryOptions}.
+   * @throws {FileSystemError} Rejects `invalidArgument` for a foreign `initialDirectory` or when a picker is already open.
+   */
+  pickDirectory(options?: PickDirectoryOptions): Promise<Directory | undefined> {
+    return guardAsync(async () => {
+      const request = toDirectoryRequest(options);
+      const native = nativeOf(this);
+
+      const picked = await runPick(native, options?.signal, (operation) =>
+        native.pickDirectory(operation, request),
+      );
+
+      return picked === undefined ? undefined : Directory.fromNative(picked);
+    });
+  }
+
+  /**
+   * Let the user choose where a copy of `file` is written, through the system
+   * "save to" chooser. Always a copy: the source stays where it is. The result is
+   * the destination opened in place, so later writes reach the chosen location and
+   * `Picker.persist` can keep access across launches. Dismissal resolves `undefined`.
+   * @param options Proposed filename, starting directory, and cancellation; see {@linkcode ExportFileOptions}.
+   * @throws {FileSystemError} Rejects `invalidArgument` for a foreign or directory entry, an
+   * unusable `suggestedName`, a foreign `initialDirectory`, or when a picker is already open;
+   * `notFound` when the source does not exist; `cancelled` on abort.
+   */
+  exportFile(file: File, options?: ExportFileOptions): Promise<File | undefined> {
+    return guardAsync(async () => {
+      const source = entryReference(nativeFileOf(file));
+      const request = toExportRequest(options);
+      const native = nativeOf(this);
+
+      const exported = await runPick(native, options?.signal, (operation) =>
+        native.exportFile(operation, source, request),
+      );
+
+      return exported === undefined ? undefined : File.fromNative(exported);
+    });
+  }
+
+  /**
+   * Establish durable access and save an independent registration for `entry`.
+   * Store the opaque token for {@linkcode PickerClient.restore}; release that
+   * registration with {@linkcode PickerClient.forget}. Success verifies current
+   * access, not immunity from later deletion or permission revocation. Registering
+   * a cache file does not preserve its contents against OS cache eviction.
+   * @throws {FileSystemError} `invalidArgument` for a foreign entry, `notFound` for
+   * a missing source, or `permissionDenied` when durable access cannot be established.
+   */
+  persist(entry: FileSystemEntry): Promise<string> {
+    return guardAsync(() => nativeOf(this).persist(entryReference(nativeEntryOf(entry))));
+  }
+
+  /**
+   * Discover every committed registration, including tokens lost before the app
+   * saved them. Each `persist` call remains a separate record. Order is unspecified.
+   * Reads stored metadata without opening sources or verifying current access;
+   * unavailable sources remain listed so they can be retried or forgotten.
+   * Basenames are snapshots from `persist`, not current provider metadata.
+   * @throws {FileSystemError} A storage error if the registry cannot be read.
+   */
+  listRegistrations(): Promise<Array<PickerRegistration>> {
+    return guardAsync(() => nativeOf(this).listRegistrations());
+  }
+
+  /**
+   * Restore a registration as a usable {@linkcode File} or {@linkcode Directory}.
+   * Narrow with `isDirectory`. Failure leaves the registration saved for retry.
+   * @throws {FileSystemError} `notFound` for a forgotten/missing registration or source,
+   * `invalidArgument` for malformed/incompatible tokens, or `permissionDenied` for revoked access.
+   */
+  restore(token: string): Promise<File | Directory> {
+    return guardAsync(async () => {
+      const entry = await nativeOf(this).restore(token);
+
+      // SAFETY: native returns a concrete directory or file object typed as the base entry.
+      return entry.isDirectory
+        ? Directory.fromNative(entry as DirectorySpec)
+        : File.fromNative(entry as FileSpec);
+    });
+  }
+
+  /**
+   * Durably invalidate one saved registration. Repeated calls with the same valid
+   * token succeed. Other registrations and existing entries/handles keep access;
+   * native grant release waits for their lifetimes to end. The source is not deleted.
+   * @throws {FileSystemError} `invalidArgument` for malformed/incompatible tokens,
+   * or a storage error if the registration cannot be durably forgotten.
+   */
+  forget(token: string): Promise<void> {
+    return guardAsync(() => nativeOf(this).forget(token));
+  }
+}
+
+/** Native chooses cancellation versus committed success; never race its Promise in JS. */
+async function runPick<T>(
+  native: PickerSpec,
+  signal: AbortSignal | undefined,
+  start: (operation: PickerOperation) => Promise<T>,
+): Promise<T> {
+  if (signal?.aborted) {
+    throw new FileSystemError("cancelled", "The picker was cancelled");
+  }
+
+  const operation = native.createOperation();
+  const cancel = () => operation.cancel();
+  signal?.addEventListener("abort", cancel);
+
+  try {
+    if (signal?.aborted) {
+      cancel();
+    }
+
+    return await start(operation);
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+function toFileRequest(options: PickFileOptions | undefined): PickFileRequest | undefined {
+  if (options === undefined) {
+    return undefined;
+  }
+
+  return {
+    types: options.types,
+    mode: options.mode,
+    initialDirectory:
+      options.initialDirectory === undefined
+        ? undefined
+        : entryReference(nativeEntryOf(options.initialDirectory)),
+  };
+}
+
+function toDirectoryRequest(
+  options: PickDirectoryOptions | undefined,
+): PickDirectoryRequest | undefined {
+  if (options === undefined) {
+    return undefined;
+  }
+
+  return {
+    initialDirectory:
+      options.initialDirectory === undefined
+        ? undefined
+        : entryReference(nativeEntryOf(options.initialDirectory)),
+  };
+}
+
+function toExportRequest(options: ExportFileOptions | undefined): ExportFileRequest | undefined {
+  if (options === undefined) {
+    return undefined;
+  }
+
+  if (options.suggestedName !== undefined) {
+    requireEntryName(options.suggestedName);
+  }
+
+  return {
+    suggestedName: options.suggestedName,
+    initialDirectory:
+      options.initialDirectory === undefined
+        ? undefined
+        : entryReference(nativeEntryOf(options.initialDirectory)),
+  };
+}
+
+/** Native validates again; rejecting here keeps an unusable name from reaching the chooser at all. */
+function requireEntryName(name: string): void {
+  const hasControlCharacter = Array.from(name).some((character) => {
+    const code = character.charCodeAt(0);
+
+    return code < 32 || code === 127;
+  });
+
+  if (name === "" || name === "." || name === ".." || name.includes("/") || hasControlCharacter) {
+    throw new FileSystemError(
+      "invalidArgument",
+      "suggestedName must be a single filename without separators or control characters",
+    );
+  }
+}
+
+/** Kept off the class so the public type has no private members and the Jest mock can be a plain object. */
+const NATIVE_PICKER = Symbol("nativePicker");
+
+type Attached = { readonly [NATIVE_PICKER]?: PickerSpec };
+
+function nativeOf(picker: PickerClient): PickerSpec {
+  // SAFETY: only the constructor defines the symbol, always with a PickerSpec; foreign objects and copies read undefined.
+  const native = readSlot(picker as Attached, NATIVE_PICKER);
+
+  if (native === undefined) {
+    throw new TypeError("Expected the Picker exported by react-native-nitro-file-manager");
+  }
+
+  return native;
+}

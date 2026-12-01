@@ -1,0 +1,283 @@
+import { afterAll, beforeAll, describe, expect, it } from "react-native-harness";
+import { FileSystem, FileSystemError, Gallery } from "react-native-nitro-file-manager";
+import type { Directory, File } from "react-native-nitro-file-manager";
+import { GalleryTestHooks } from "react-native-nitro-file-manager/src/testing";
+
+import { galleryFixtures } from "../../src/gallery/checks/galleryFixtures";
+import { setupCacheRoot } from "../harnessSupport";
+
+describe("Gallery PhotoKit readback", () => {
+  // The test seam needs read/write Photos authorization the harness cannot grant itself; the
+  // QA flows run this suite with access granted as test setup, and without it the suite skips.
+  // Deletion shows a system alert, so the assets the two save tests create stay in Photos
+  // (identified as 32x32 blue).
+  if (GalleryTestHooks.readAuthorization !== "authorized") {
+    it.todo("needs read/write Photos authorization, granted before the run");
+
+    return;
+  }
+
+  const root = setupCacheRoot("harness-gallery-photos");
+
+  it("reports an unknown identifier as absent without rejecting", async () => {
+    const inspection = await GalleryTestHooks.inspectAsset(
+      "00000000-0000-0000-0000-000000000000/L0/001",
+    );
+
+    expect(inspection.found).toBe(false);
+    expect(inspection.mediaKind).toBe("other");
+    expect(inspection.decodable).toBe(false);
+    expect(await GalleryTestHooks.deleteAssets([])).toBe(0);
+  });
+
+  it("finds a saved image as a decodable 32x32 image", async () => {
+    const source = root.createFile(galleryFixtures.image.name);
+    await source.writeBase64(galleryFixtures.image.base64);
+    const inspection = await GalleryTestHooks.inspectAsset(await Gallery.save(source));
+    expect(inspection).toMatchObject({
+      found: true,
+      mediaKind: "image",
+      pixelWidth: 32,
+      pixelHeight: 32,
+      durationSeconds: 0,
+      decodable: true,
+    });
+  });
+
+  it("finds a saved video as a playable one-second 32x32 video", async () => {
+    const source = root.createFile(galleryFixtures.video.name);
+    await source.writeBase64(galleryFixtures.video.base64);
+    const inspection = await GalleryTestHooks.inspectAsset(await Gallery.save(source));
+    expect(inspection).toMatchObject({
+      found: true,
+      mediaKind: "video",
+      pixelWidth: 32,
+      pixelHeight: 32,
+      decodable: true,
+    });
+    expect(Math.abs(inspection.durationSeconds - 1)).toBeLessThanOrEqual(0.25);
+  });
+});
+
+type FixtureKind = keyof typeof galleryFixtures;
+
+/** Every fixture is a 32x32 render; the video lasts one second. */
+const FIXTURE_PIXELS = 32;
+
+const FIXTURE_VIDEO_SECONDS = 1;
+
+const DURATION_TOLERANCE = 0.25;
+
+/** AG-8 source: image/png by extension, bytes no image decoder accepts. */
+const CORRUPT_PNG_NAME = "ag8-corrupt.png";
+
+const CORRUPT_PNG_TEXT = "AG-8: image/png MIME with bytes that are not a PNG.";
+
+interface Settlement {
+  identifier: string;
+  outcome: string;
+  settlements: number;
+}
+
+/** Awaits the save and counts every settlement callback it delivers. */
+async function settle(request: Promise<string>): Promise<Settlement> {
+  let settlements = 0;
+  let outcome = "";
+  let identifier = "";
+
+  await request.then(
+    (value) => {
+      settlements += 1;
+      outcome = "fulfilled";
+      identifier = value;
+    },
+    (cause: unknown) => {
+      settlements += 1;
+      outcome = cause instanceof FileSystemError ? cause.code : String(cause);
+    },
+  );
+
+  return { identifier, outcome, settlements };
+}
+
+/**
+ * What PhotoKit must report for a copy of the named fixture. The seam hands back metadata and
+ * decodability, not bytes, so on iOS "bytes match" means the fixture's 32x32 render decodes
+ * with the right kind and, for the video, its one-second duration.
+ */
+async function expectCopyOfFixture(identifier: string, kind: FixtureKind): Promise<void> {
+  const inspection = await GalleryTestHooks.inspectAsset(identifier);
+
+  expect(inspection).toMatchObject({
+    found: true,
+    mediaKind: kind,
+    pixelWidth: FIXTURE_PIXELS,
+    pixelHeight: FIXTURE_PIXELS,
+    decodable: true,
+  });
+
+  if (kind === "image") {
+    expect(inspection.durationSeconds).toBe(0);
+  } else {
+    expect(Math.abs(inspection.durationSeconds - FIXTURE_VIDEO_SECONDS)).toBeLessThanOrEqual(
+      DURATION_TOLERANCE,
+    );
+  }
+}
+
+/** Writes the named fixture into the directory and checks the bytes landed as the constant says. */
+async function writeFixture(directory: Directory, kind: FixtureKind): Promise<File> {
+  const fixture = galleryFixtures[kind];
+  const file = directory.createFile(fixture.name);
+  await file.writeBase64(fixture.base64);
+  expect(file.type).toBe(fixture.mime);
+  expect(await file.base64()).toBe(fixture.base64);
+
+  return file;
+}
+
+/**
+ * The iOS save clauses the retired AG-8, AG-3, AG-7 and AG-1 flows proved through the QA
+ * drivers. Every verdict on a saved copy is read back from Photos through the seam, by
+ * the identifier `Gallery.save` returned. Source stays ASCII only.
+ */
+describe("Gallery iOS saves: AG-8, AG-3, AG-7 and AG-1", () => {
+  // Skips without the Photos read/write grant, made before the run with argent
+  // settings-permissions (photos and photos-add).
+  if (GalleryTestHooks.readAuthorization !== "authorized") {
+    it.todo("needs read/write Photos authorization, granted before the run");
+
+    return;
+  }
+
+  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-gallery-ios-saves/`);
+
+  // AG-7's sandbox-local source lives under Documents, where the retired driver kept it.
+  const documentsRoot = FileSystem.createDirectory(
+    `${FileSystem.documentDirectory}harness-gallery-ios-saves/`,
+  );
+
+  // Identifiers this suite stored in Photos. Deleting them shows a system alert the harness
+  // cannot answer, so they stay in Photos (32x32 blue) as the readback suite's do; the list
+  // proves every new identifier distinct from the earlier ones, repeat saves included.
+  const saved: Array<string> = [];
+
+  /** Checks the save fulfilled exactly once with a new, nonempty identifier and records it. */
+  function track(settlement: Settlement): string {
+    expect(settlement.outcome).toBe("fulfilled");
+    expect(settlement.settlements).toBe(1);
+    expect(settlement.identifier.length).toBeGreaterThan(0);
+    expect(saved.includes(settlement.identifier)).toBe(false);
+    saved.push(settlement.identifier);
+
+    return settlement.identifier;
+  }
+
+  beforeAll(async () => {
+    await root.remove({ idempotent: true });
+    root.create();
+    await documentsRoot.remove({ idempotent: true });
+    documentsRoot.create();
+  });
+
+  afterAll(async () => {
+    try {
+      await root.remove({ idempotent: true });
+    } finally {
+      await documentsRoot.remove({ idempotent: true });
+    }
+  });
+
+  it("AG-8: an image/png file whose bytes do not decode rejects ioError once and leaves the source unchanged", async () => {
+    const directory = root.createDirectory("ag8");
+    const corrupt = directory.createFile(CORRUPT_PNG_NAME);
+    await corrupt.writeText(CORRUPT_PNG_TEXT);
+    expect(corrupt.type).toBe(galleryFixtures.image.mime);
+
+    // validate() passes the file on its MIME alone and the add-only grant is present, so the
+    // rejection is Photos' own: its PHPhotosErrorDomain error maps to ioError.
+    const result = await settle(Gallery.save(corrupt));
+
+    expect(result.outcome).toBe("ioError");
+    expect(result.settlements).toBe(1);
+    expect(result.identifier).toBe("");
+    expect(await corrupt.text()).toBe(CORRUPT_PNG_TEXT);
+    // A rejection returns no identifier and the seam looks assets up by identifier only, so
+    // "no asset was saved" cannot be read back here; the retired flow checked Photos' count by
+    // hand. Only the rejection and the intact source are asserted.
+  });
+
+  it("AG-8 recovery: right after the rejection a valid image saves with an identifier Photos finds, and the original is intact", async () => {
+    const directory = root.createDirectory("ag8-recovery");
+    const corrupt = directory.createFile(CORRUPT_PNG_NAME);
+    await corrupt.writeText(CORRUPT_PNG_TEXT);
+    expect((await settle(Gallery.save(corrupt))).outcome).toBe("ioError");
+
+    const valid = await writeFixture(directory, "image");
+    const identifier = track(await settle(Gallery.save(valid)));
+
+    await expectCopyOfFixture(identifier, "image");
+    expect(await valid.base64()).toBe(galleryFixtures.image.base64);
+    expect(await corrupt.text()).toBe(CORRUPT_PNG_TEXT);
+  });
+
+  it("AG-3 recovery: with the add-only grant already present a save resolves once with an identifier and the original intact", async () => {
+    // The grant is this suite's precondition: the guard reads the read/write status, and the
+    // same settings-permissions call grants add-only. The harness cannot observe whether a
+    // system prompt appeared; a prompt would stall this save instead of being visible here,
+    // which is weaker than the retired flow's check that no "Would Like" alert was on screen.
+    expect(GalleryTestHooks.readAuthorization).toBe("authorized");
+
+    const directory = root.createDirectory("ag3");
+    const source = await writeFixture(directory, "image");
+    const identifier = track(await settle(Gallery.save(source)));
+
+    await expectCopyOfFixture(identifier, "image");
+    expect(await source.base64()).toBe(galleryFixtures.image.base64);
+  });
+
+  it("AG-7: a sandbox-local source under Documents saves once, reads back as the fixture and stays intact", async () => {
+    const directory = documentsRoot.createDirectory("ag7");
+    const source = await writeFixture(directory, "image");
+    const identifier = track(await settle(Gallery.save(source)));
+
+    await expectCopyOfFixture(identifier, "image");
+    expect(source.exists).toBe(true);
+    expect(await source.base64()).toBe(galleryFixtures.image.base64);
+  });
+
+  it("AG-1: image, video and image saves give three distinct identifiers that read back as their fixtures and outlive the source folder", async () => {
+    const sources = root.createDirectory("ag1");
+
+    const files = {
+      image: await writeFixture(sources, "image"),
+      video: await writeFixture(sources, "video"),
+    };
+
+    const copies: Array<{ identifier: string; kind: FixtureKind }> = [];
+
+    for (const kind of ["image", "video", "image"] as const) {
+      const identifier = track(await settle(Gallery.save(files[kind])));
+      copies.push({ identifier, kind });
+
+      // This save left the original and every copy made earlier in this test as they were.
+      expect(await files[kind].base64()).toBe(galleryFixtures[kind].base64);
+
+      for (const copy of copies) {
+        await expectCopyOfFixture(copy.identifier, copy.kind);
+      }
+    }
+
+    expect(copies.map((copy) => copy.kind)).toEqual(["image", "video", "image"]);
+    expect(new Set(copies.map((copy) => copy.identifier)).size).toBe(3);
+
+    await sources.remove();
+    expect(sources.exists).toBe(false);
+    expect(files.image.exists).toBe(false);
+    expect(files.video.exists).toBe(false);
+
+    for (const copy of copies) {
+      await expectCopyOfFixture(copy.identifier, copy.kind);
+    }
+  });
+});

@@ -1,0 +1,30 @@
+package com.margelo.nitro.nitrofilemanager
+
+/** Publish names are portable single components, bounded before any destination write. */
+internal object PublishName {
+  /**
+   * The longest published name, in UTF-8 bytes, on both platforms. Android keeps no more: MediaStore
+   * writes a pending copy under a 20-byte `.pending-<expiry>-` prefix, and adds ` (1)` to that pending
+   * name when a same-name publish is still pending, within the 255-byte component limit.
+   */
+  const val NAME_BYTE_LIMIT = 231
+
+  /** The longest `folder`, in UTF-8 bytes: one path component. */
+  const val FOLDER_BYTE_LIMIT = 255
+
+  /** Accepts a published file name that both platforms keep exactly as given. */
+  fun validateName(name: String) = validate(name, "name", NAME_BYTE_LIMIT)
+
+  /** Accepts the single folder below Downloads that a copy is published into. */
+  fun validateFolder(folder: String) = validate(folder, "folder", FOLDER_BYTE_LIMIT)
+
+  private fun validate(component: String, role: String, byteLimit: Int) {
+    FileSystemEntryName.validate(component)
+    if (component.contains('\\')) {
+      throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "Publish $role must contain no separators")
+    }
+    if (component.toByteArray(Charsets.UTF_8).size > byteLimit) {
+      throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "Publish $role must fit in $byteLimit UTF-8 bytes")
+    }
+  }
+}

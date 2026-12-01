@@ -1,0 +1,72 @@
+# Coding standards
+
+Read during review. Judgement rules only: nothing lint, typecheck or CI can check.
+
+## Harness or Argent
+
+Every behaviour change ships with proof.
+
+- **Harness** (`example/__tests__/`) when the library decides the outcome: staging, cleanup,
+  counters, settlements, the presentation gate, hashes, error codes, injected faults. Reach races
+  and failures through the `*TestHooks` seams.
+- **Argent e2e test** (`.argent/e2e/`) for one fact only the real OS can supply, as ADR-0025
+  defines it. A new system-UI feature gets a one-off `argent-test-ui-flow` check through its QA
+  driver, not a new saved test.
+
+Flag:
+
+- A system-UI, foreign-storage or lifecycle change with no real-OS check: the saved Argent tests
+  for that screen, or a one-off `argent-test-ui-flow` check.
+- A new saved Argent test for an OS fact the saved tests already cover.
+- An Argent test that checks more than its one OS fact, such as settlement counts, staging or
+  hashes.
+- An Argent test that drives another app's screens, taps coordinates in the app's own screens,
+  compares pixel baselines, rotates the device, or browses folders in Files or DocumentsUI where
+  `initialDirectory` could pin the folder.
+- A deleted Argent test whose library checks have no Harness test.
+- A Metro reload offered as proof of a rebuild or of process death. It proves neither.
+
+## Platform files
+
+- A one-platform Harness test lives in `<subject>.ios.harness.ts` or
+  `<subject>.android.harness.ts` (ADR 0016).
+- A subject with a single one-platform test is a `describe` in the module's platform file, such
+  as `picker.ios.harness.ts` (ADR 0019).
+- A shared test keeps small per-platform differences, and Android API-level gates, as branches
+  inside the test.
+
+The oxlint rule `local/harness-platform-files` catches the mechanical cases. Flag what it cannot
+see: a shared test whose body is mostly per-platform branches. It belongs in the two platform
+files under one title.
+
+## QA drivers
+
+An Argent e2e test reads one verdict line, its OS fact, from a driver screen in
+`example/src/<module>/`.
+
+- The driver owns its fixture: prepared on mount, removed on unmount.
+- Expected values come from fixture constants, never from library output.
+- Each action renders its own verdict, plus one summary verdict.
+
+## Skills
+
+Each skill under **Native work** in `AGENTS.md` is a review standard for the code it covers.
+Load it for each area the diff touches, and cite the skill and its rule with each finding.
+
+## Cognitive Complexity
+
+Score every hand-written function the diff adds or changes (Swift, Kotlin, TypeScript) with
+SonarSource's [Cognitive Complexity](https://www.sonarsource.com/docs/CognitiveComplexity.pdf).
+Skip `nitrogen/generated/`.
+
+- +1 per break in linear flow: `if`, `else if`, `else`, ternary, `switch` or `when` (once),
+  each loop, `catch`, a labelled jump, each run of like logical operators, recursion. A Swift
+  `guard` counts as an `if`.
+- +1 more per nesting level for `if`, ternary, `switch`, `when`, loops and `catch`. Closures,
+  lambdas and nested functions raise the level without scoring.
+- Shorthand scores nothing: `?.`, `??`, `?:`, `try?`.
+
+Flag:
+
+- A function over 15, with its score and the costliest structures.
+- A function at 10 or more where one extraction or early return would cut the score sharply.

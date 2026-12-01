@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own storage only (ADR-0039): files, cache, external files and external cache.
+     External roots cover the primary volume. Any other file, noBackupDirectory included, has no
+     URI here, so File.contentUri() and Sharing.open() reject it with invalidArgument. -->
+<paths>
+    <files-path name="files" path="." />
+    <cache-path name="cache" path="." />
+    <external-files-path name="external_files" path="." />
+    <external-cache-path name="external_cache" path="." />
+</paths>

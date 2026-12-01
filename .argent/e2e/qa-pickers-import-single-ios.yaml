@@ -1,0 +1,56 @@
+version: 1
+steps:
+  - echo: "AP-2 (iOS). One OS fact (ADR-0025): pickFile presents the real Files picker,
+      pinned to the driver's owned ap2 folder by initialDirectory, and the report.txt
+      chosen there comes back imported. Library checks (settlements, staging, hashes,
+      cleanup) live in pickerImport.harness.ts. The driver seeds Documents/ap2/report.txt
+      on mount and removes it on unmount, so a repeat run needs no cleanup."
+  - launch: com.nitrofilemanagerexample
+  # iOS gates use nav-* / driver ids: the tree the recorder reads omits the RN header testIDs.
+  - await: { visible: { id: nav-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Home. Open Pickers; expect the AP-2 driver link
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Pickers. Open the AP-2 driver; expect its default-mode button and the fixture ready row
+  - tap: { id: nav-PickerImport }
+  - await: { visible: { id: import-check-default-run }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'ap2 fixture ready: true' }, timeout: 20000 }
+  - await: { visible: { text: 'fixture owned' } }
+  - echo: 'Tap Import check: default mode (pickFile, mode omitted); expect Files pinned to ap2 with the report.txt cell'
+  - tap: { id: import-check-default-run }
+  # The Files picker is out of process: the runner tree sees only the app behind it (probed
+  # 2026-11-25: Browse and 1 item unmatched, the app's import-check-default-run matched), so
+  # these gates stay raw accessibility-tree waits.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: DOC.browsingModeTabBar
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: report, txt
+      timeoutMs: 10000
+  - tool: await-screen-idle
+    args:
+      timeoutMs: 5000
+      minStableMs: 400
+  - echo: 'Files is in ap2 showing report.txt. Tap its thumbnail (out of process, coordinate tap; see the comment); expect the picker to close and the default/1 result row'
+  # Coordinate tap inside a system screen the runner cannot see (ADR-0025). describe on the
+  # iPhone 18 Pro (iOS 27.2, portrait) puts the "report, txt" cell at (0.025, 0.224, 0.303,
+  # 0.217); its thumbnail centre is (0.176, 0.275). The result row below is the hard check.
+  - tool: gesture-tap
+    args:
+      x: 0.176
+      y: 0.275
+    delayMs: 800
+  - await: { visible: { text: 'fixture owned' }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Back on the AP-2 driver. The OS fact is the result row
+  - scroll-to: { target: { text: 'default/1 result: imported' } }
+  - await: { visible: { text: 'default/1 result: imported' } }

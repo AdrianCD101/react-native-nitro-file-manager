@@ -1,0 +1,54 @@
+version: 1
+steps:
+  - echo: "AS-18 (iOS). One OS fact (ADR-0025): Sharing.open presents the real Open In menu,
+      choosing Preview hands the owned 590-byte PDF off, and iOS calls the open-in delegate in
+      the order will-begin-sending > did-dismiss(sending=true) > did-end-sending. What Preview
+      shows is not checked (ADR-0011). Cleanup at the end removes the owned fixture folder."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Sharing }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Sharing }
+  # The Sharing screen lists 15 driver links; the AS-18 link sits below the fold.
+  - scroll-to: { target: { id: nav-SharingOpenViewerChecks } }
+  - await: { visible: { id: nav-SharingOpenViewerChecks }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-SharingOpenViewerChecks }
+  - await: { visible: { id: open-viewer-check-ios-callbacks }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'open-viewer fixtures ready: true' }, timeout: 20000 }
+  - echo: 'Open the owned PDF; the driver clears the callback log, then Sharing.open presents the Open In menu (caption "PDF Document").'
+  - tap: { id: open-viewer-check-ios-pdf }
+  # The Open In menu is out of process: raw accessibility waits, and a coordinate tap on its
+  # Preview cell (ADR-0025). describe on the iPhone 18 Pro (iOS 27.2, portrait) puts the cell
+  # at (0.071, 0.696, 0.204, 0.138); its icon centre is (0.173, 0.75).
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { identifier: LP.CaptionBar.BottomCaption, text: PDF Document }
+      timeoutMs: 15000
+  - tool: await-screen-idle
+    args: { timeoutMs: 5000, minStableMs: 400 }
+  - echo: Tap the Preview cell; expect the menu to close as iOS hands the PDF to Preview
+  - tool: gesture-tap
+    args: { x: 0.173, y: 0.75 }
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector: { identifier: LP.CaptionBar.BottomCaption, text: PDF Document }
+      timeoutMs: 15000
+  - tool: await-screen-idle
+    args: { timeoutMs: 10000 }
+  - echo: Bring the still-running example back to the front without restarting it; expect the handoff verdict
+  - tool: launch-app
+    args: { bundleId: com.nitrofilemanagerexample }
+  - await: { visible: { text: 'open-viewer latest: pdf/1 handed-off ok' }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Read the recorded delegate callbacks for pdf/1. The OS fact is the sequence line
+  - tap: { id: open-viewer-check-ios-callbacks }
+  - scroll-to: { target: { text: 'callbacks/1 sequence: will-begin-sending(com.apple.Preview) > did-dismiss(sending=true) > did-end-sending' } }
+  - await: { visible: { text: 'callbacks/1 sequence: will-begin-sending(com.apple.Preview) > did-dismiss(sending=true) > did-end-sending' }, timeout: 20000 }
+  - echo: Remove the owned fixture folder so a repeat run starts clean
+  - scroll-to: { target: { id: open-viewer-check-cleanup }, direction: up }
+  - tap: { id: open-viewer-check-cleanup }
+  - await: { visible: { text: 'open-viewer cleanup done: true' }, timeout: 20000 }

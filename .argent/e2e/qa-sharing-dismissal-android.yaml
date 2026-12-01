@@ -1,0 +1,39 @@
+version: 1
+steps:
+  - echo: "AS-3 (Android). One OS fact (ADR-0025): backing out of the real share sheet reaches
+      the library as dismissed. The driver owns cache/dismissal/dismissal.pdf (350 B).
+      Settlement, gate and source checks live in Harness (sharing.android, sharingLifetime)."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - tap: { id: nav-Sharing }
+  - await: { visible: { id: screen-Sharing }, timeout: 20000 }
+  - await: { idle: true }
+  # The Sharing screen lists 15 driver links; the AS-3 link sits below the fold.
+  - scroll-to: { target: { id: nav-SharingDismissalChecks } }
+  - tap: { id: nav-SharingDismissalChecks }
+  - await: { visible: { id: screen-SharingDismissalChecks }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'dismissal fixture ready: true' }, timeout: 20000 }
+  - await: { visible: { text: 'dismissal latest: none' } }
+  - await: { visible: { text: fixture owned } }
+  - echo: 'Baseline proven. Tap Share for dismissal; expect the Android share sheet (Sharing 1 file, dismissal.pdf).'
+  - tap: { id: dismissal-check-share-run }
+  # Share sheet identity gate (IntentResolver).
+  - await: { visible: { text: Sharing 1 file }, timeout: 15000 }
+  - await: { idle: true }
+  - await:
+      visible:
+        id: com.android.intentresolver:id/content_preview_filename
+        text: dismissal.pdf
+      timeout: 10000
+  - echo: 'Share sheet open for dismissal.pdf. Press Back; expect the AS-3 screen and dismissal latest: 1 dismissed ok.'
+  - tool: button
+    args:
+      button: back
+  - await: { visible: { id: screen-SharingDismissalChecks }, timeout: 20000 }
+  - await: { idle: true }
+  # The meta reads presenting... until the record is final, then fixture owned.
+  - await: { visible: { text: fixture owned }, timeout: 20000 }
+  - await: { hidden: { text: Sharing 1 file }, timeout: 10000 }
+  - await: { visible: { text: 'dismissal latest: 1 dismissed ok' } }

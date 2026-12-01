@@ -1,0 +1,63 @@
+version: 1
+steps:
+  - echo: "External provider (Android). One OS fact (ADR-0025): a folder in the system
+      ExternalStorageProvider, picked through the real DocumentsUI tree chooser and allowed,
+      gives the library a persisted tree grant it can list and read. Seeds
+      Download/nfm-ext-provider/common.png with adb first and removes it last. Copy, open,
+      persist, forget and deletion rules live in Harness."
+  - script:
+      path: ../scripts/android-external-provider-seed.mjs
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: screen-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerExternalProvider } }
+  - await: { visible: { id: nav-PickerExternalProvider } }
+  - tap: { id: nav-PickerExternalProvider }
+  - await: { visible: { id: screen-PickerExternalProvider }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned }, timeout: 20000 }
+  - echo: "Tap Start new run; expect 'ext latest: baseline ok'."
+  - tap: { id: ext-reset }
+  - await: { visible: { text: "ext latest: baseline ok" }, timeout: 10000 }
+  - echo: "Tap Pick provider folder: DocumentsUI tree chooser (it restores its last location,
+      so start from Show roots), choose the internal-storage root, then Download, then
+      nfm-ext-provider, USE THIS FOLDER and ALLOW. The OS fact is 'ext latest: folder ok'."
+  - tap: { id: ext-pick-folder }
+  - await: { visible: { id: "com.google.android.documentsui:id/drawer_layout" }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show roots }
+  - await: { visible: { id: "com.google.android.documentsui:id/roots_list" }, timeout: 10000 }
+  - await: { idle: true }
+  # The internal-storage root is named after the device model; on the emulator images this
+  # repo uses it starts with sdk_gphone (sdk_gphone64_arm64, earlier sdk_gphone16k_arm64).
+  - tap: { text: { matches: '^sdk_gphone' }, within: { id: "com.google.android.documentsui:id/roots_list" } }
+  - await:
+      visible: { id: "com.google.android.documentsui:id/header_title", text: { matches: '^Files on ' } }
+      timeout: 15000
+  - await: { idle: true }
+  # Scope the title to the file grid; DocumentsUI also exposes root-drawer titles.
+  - tap: { id: "android:id/title", text: Download, within: { id: "com.google.android.documentsui:id/dir_list" } }
+  - await:
+      visible: { id: "com.google.android.documentsui:id/header_title", text: Files in Download }
+      timeout: 15000
+  - await: { visible: { id: "android:id/title", text: nfm-ext-provider }, timeout: 10000 }
+  - await: { idle: true, stableFor: 600 }
+  - tap: { id: "android:id/title", text: nfm-ext-provider }
+  - await:
+      visible: { id: "com.google.android.documentsui:id/header_title", text: Files in nfm-ext-provider }
+      timeout: 15000
+  - await: { idle: true }
+  - tap: { id: "android:id/button1", text: USE THIS FOLDER }
+  - await: { visible: { id: "android:id/message", text: nfm-ext-provider }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: "android:id/button1", text: ALLOW }
+  - await: { visible: { text: "ext latest: folder ok" }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: "Folder ok. Clean up the owned subfolder and ledger, then remove the seed folder."
+  - tap: { id: ext-cleanup }
+  - await: { visible: { text: "ext latest: cleanup ok" }, timeout: 20000 }
+  - script:
+      path: ../scripts/android-external-provider-remove.mjs

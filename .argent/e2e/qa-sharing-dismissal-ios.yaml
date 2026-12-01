@@ -1,0 +1,54 @@
+version: 1
+steps:
+  - echo: "AS-3 (iOS). One OS fact (ADR-0025): dismissing the real share sheet reaches
+      the library as dismissed. The driver owns cache/dismissal/dismissal.pdf (350 B).
+      Settlement, gate and source checks live in Harness (shareErrorPaths.ios,
+      sharingLifetime)."
+  - launch: com.nitrofilemanagerexample
+  # iOS gates use nav-* / driver button ids: the tree the recorder reads omits the RN
+  # header testIDs.
+  - await: { visible: { id: nav-Sharing }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-Sharing }
+  # The Sharing screen lists 15 driver links; the AS-3 link sits below the fold.
+  - scroll-to: { target: { id: nav-SharingDismissalChecks } }
+  - await: { visible: { id: nav-SharingDismissalChecks }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: nav-SharingDismissalChecks }
+  - await: { visible: { id: dismissal-check-share-run }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'dismissal fixture ready: true' }, timeout: 20000 }
+  - await: { visible: { text: 'dismissal latest: none' } }
+  - await: { visible: { text: fixture owned } }
+  - echo: 'Baseline proven. Tap Share for dismissal; expect the share sheet with Print among its actions.'
+  - tap: { id: dismissal-check-share-run }
+  # The share sheet renders out of process: its cells are in the accessibility tree but
+  # not in the runner's, so this gate stays a raw tool step.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: actionGroupCell
+        text: Print
+      timeoutMs: 15000
+  - echo: 'Share sheet open. Dismiss it with an outside tap on the empty right end of the navigation bar; expect the sheet gone and dismissal latest: 1 dismissed ok.'
+  # Coordinate tap inside a system screen the runner cannot see (ADR-0025): the sheet's
+  # PopoverDismissRegion covers the whole screen and has no runner selector. The point is
+  # the empty right end of the navigation bar, so it cannot reach a driver button. Checked
+  # on the iPhone 18 Pro (iOS 27.2, portrait); the hidden gate and verdict line check it.
+  - tool: gesture-tap
+    args:
+      x: 0.85
+      y: 0.09
+    delayMs: 500
+  # Return identity: the meta reads presenting... until the record is final, then fixture owned.
+  - await: { visible: { text: fixture owned }, timeout: 20000 }
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: actionGroupCell
+        text: Print
+      timeoutMs: 10000
+  - await: { visible: { text: 'dismissal latest: 1 dismissed ok' } }

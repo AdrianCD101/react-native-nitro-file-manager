@@ -1,0 +1,15 @@
+{
+  "extends": "@react-native/typescript-config",
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["**/node_modules", "**/Pods"],
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["es2022", "dom"],
+    "paths": {
+      "react-native-nitro-file-manager": ["../src"],
+      "react-native-nitro-file-manager/src/testing": ["../test-hooks/testing"],
+      "react-native-nitro-file-manager/mock": ["../mock.d.ts"],
+      "react-native-nitro-file-manager/jest/setup": ["../jest/setup.d.ts"]
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "name": "react-native-nitro-file-manager",
+  "version": "0.1.0",
+  "description": "File system for React Native on Nitro Modules: File, Directory, Paths and FileHandle objects plus system pickers, sharing and the media library, in Swift and Kotlin",
+  "keywords": [
+    "android",
+    "directory",
+    "document-picker",
+    "file",
+    "file-system",
+    "filesystem",
+    "ios",
+    "media-library",
+    "nitro",
+    "nitro-modules",
+    "react-native",
+    "share-sheet",
+    "storage-access-framework"
+  ],
+  "homepage": "https://github.com/AdrianCD101/react-native-nitro-file-manager#readme",
+  "bugs": "https://github.com/AdrianCD101/react-native-nitro-file-manager/issues",
+  "license": "MIT",
+  "author": "Adrian White",
+  "repository": "https://github.com/AdrianCD101/react-native-nitro-file-manager.git",
+  "source": "src/index",
+  "workspaces": [
+    "example"
+  ],
+  "files": [
+    "src",
+    "mock.d.ts",
+    "jest",
+    "lib",
+    "nitrogen",
+    "nitro.json",
+    "android/build.gradle",
+    "android/fix-prefab.gradle",
+    "android/gradle.properties",
+    "android/CMakeLists.txt",
+    "android/src",
+    "ios/**/*.h",
+    "ios/**/*.m",
+    "ios/**/*.mm",
+    "ios/**/*.cpp",
+    "ios/**/*.swift",
+    "ios/**/*.xcprivacy",
+    "*.podspec",
+    "README.md"
+  ],
+  "type": "module",
+  "main": "./lib/commonjs/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/commonjs/src/index.d.ts",
+  "react-native": "src/index",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/typescript/module/src/index.d.ts",
+        "default": "./lib/module/index.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/index.d.ts",
+        "default": "./lib/commonjs/index.js"
+      }
+    },
+    "./mock": {
+      "import": {
+        "types": "./lib/typescript/module/src/mock/index.d.ts",
+        "default": "./lib/module/mock/index.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/mock/index.d.ts",
+        "default": "./lib/commonjs/mock/index.js"
+      }
+    },
+    "./jest/setup": {
+      "types": "./jest/setup.d.cts",
+      "default": "./jest/setup.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "test": "bob build && bun run --cwd example test",
+    "check": "bun run typecheck && bun run lint && bun run --cwd example test",
+    "test:types": "bun run build && tsc --project tests/types/tsconfig.json",
+    "lint": "bob build && tsc -p tsconfig.oxlint.json && oxlint . && bun run lint:suppressions",
+    "lint:fix": "oxlint --fix .",
+    "lint:suppressions": "bun scripts/check-lint-suppressions.mjs",
+    "lint:package": "bob build && bun scripts/check-package-types.mjs",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test-hooks && tsc --noEmit -p example && tsc -p tools/oxlint/local",
+    "prepare": "lefthook install",
+    "harness:android": "bun run --cwd example harness:android",
+    "harness:ios": "bun run --cwd example harness:ios",
+    "clean": "git clean -dfX",
+    "release": "semantic-release",
+    "build": "bun run typecheck && bob build",
+    "codegen": "nitrogen --logLevel=\"debug\"",
+    "example": "bun run --cwd example"
+  },
+  "dependencies": {
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@cloudflare/oxlint-config": "^0.2.0",
+    "@commitlint/cli": "^21.2.3",
+    "@commitlint/config-conventional": "^21.2.3",
+    "@oxlint/plugins": "^1.95.0",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "@types/jest": "^29.5.12",
+    "@types/react": "19.3.0",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "lefthook": "^2.2.0",
+    "nitrogen": "0.37.2",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-builder-bob": "^0.44.1",
+    "react-native-nitro-modules": "0.37.2",
+    "semantic-release": "^26.0.1",
+    "tsrs": "^7.1.0-beta.tsrs5",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*",
+    "react-native-nitro-modules": "*"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "commonjs",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.json"
+        }
+      ]
+    ]
+  }
+}

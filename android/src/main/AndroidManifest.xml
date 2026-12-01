@@ -1,0 +1,49 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Network transfers. A normal permission: no prompt. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Background downloads run as user-initiated data transfer jobs from API 34 (ADR-0032).
+         Both are normal permissions: no prompt and no Play Console declaration. Android 14
+         refuses a job with a network constraint without the second one. -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Handler discovery for Sharing.open; no broad package-list permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="*/*" />
+        </intent>
+    </queries>
+
+    <application>
+        <provider
+            android:name="com.margelo.nitro.nitrofilemanager.SharingFileProvider"
+            android:authorities="${applicationId}.nitrofilemanager.sharing"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/nitro_file_manager_sharing_paths" />
+        </provider>
+        <receiver
+            android:name="com.margelo.nitro.nitrofilemanager.SharingReceiver"
+            android:exported="false" />
+        <!-- Runs background downloads. Only the system's job scheduler may bind it. -->
+        <service
+            android:name="com.margelo.nitro.nitrofilemanager.BackgroundDownloadJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <!-- Serves file:// files in the app's own storage as content:// for File.contentUri() and
+             Sharing.open(); a subclass so the entry never collides. -->
+        <provider
+            android:name="com.margelo.nitro.nitrofilemanager.NitroFileManagerFileProvider"
+            android:authorities="${applicationId}.nitrofilemanager.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/nitro_file_manager_provider_paths" />
+        </provider>
+    </application>
+</manifest>
