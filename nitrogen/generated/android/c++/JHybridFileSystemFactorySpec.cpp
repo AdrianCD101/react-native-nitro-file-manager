@@ -78,6 +78,11 @@ namespace margelo::nitro::nitrofilemanager {
   }
 
   // Properties
+  bool JHybridFileSystemFactorySpec::getSupportsPublish() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getSupportsPublish");
+    auto __result = method(_javaPart);
+    return static_cast<bool>(__result);
+  }
   std::string JHybridFileSystemFactorySpec::getCacheDirectory() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>()>("getCacheDirectory");
     auto __result = method(_javaPart);

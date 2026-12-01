@@ -12,7 +12,7 @@ import { messageOf, wait } from "../../driverSupport";
  * allows only one native chooser/sheet at a time.
  *
  * - **share-share** (AS-4): share the owned fixture, then while that sheet is presented, share it
- *   again. The competitor must reject `invalidArgument`; the first sheet stays usable and is
+ *   again. The competitor must reject `busy`; the first sheet stays usable and is
  *   dismissed by the driver screen/flow with Back.
  * - **share-picker** (AS-13, direction 1): share the fixture, then while the sheet is presented,
  *   invoke `Picker.pickFiles`. Same competitor rejection; the share sheet is dismissed with Back.
@@ -44,7 +44,7 @@ export type ExclusionScenario =
 export type ExclusionRecord = {
   scenario: ExclusionScenario;
   entry: number;
-  /** `rejected: invalidArgument` (expected), or `unexpected: <outcome>` if it was not rejected. */
+  /** `rejected: busy` (expected), or `unexpected: <outcome>` if it was not rejected. */
   competitorResult: string;
   competitorSettlements: number;
   /** Presentation gate reading taken right after the competitor settled. */

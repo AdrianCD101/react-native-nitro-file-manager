@@ -17,6 +17,14 @@ export class GalleryClient {
   }
 
   /**
+   * Whether this device can {@linkcode GalleryClient.save}: `true` on iOS and on Android API 29
+   * and later, `false` below. Where it is `false`, a save rejects `unsupported`.
+   */
+  get supportsSave(): boolean {
+    return nativeOf(this).supportsSave;
+  }
+
+  /**
    * Copy one image or video into the device's media library. Keep the source and
    * its provider access available and unchanged until this promise settles.
    * Successful saving leaves the original intact; later removing it does not
@@ -30,24 +38,27 @@ export class GalleryClient {
    * @returns An opaque identifier after saving completes: a Photos local identifier
    * on iOS, or a content URI on Android. Do not treat it as a portable file path.
    * @throws `FileSystemError` with `invalidArgument` for foreign/directory/non-media
-   * inputs, `notFound` for missing files, `permissionDenied` for denied access,
-   * missing iOS usage description or Android below API 29. Other native failures
-   * retain their filesystem error codes.
+   * inputs, `notFound` for missing files, `permissionDenied` for denied access or a
+   * missing iOS usage description, and `unsupported` below Android API 29 (see
+   * {@linkcode GalleryClient.supportsSave}). Other native failures retain their
+   * filesystem error codes.
    */
   save(file: File): Promise<string> {
-    return guardAsync(() => {
-      // SAFETY: only the constructor defines the symbol, always with a GallerySpec; foreign objects and copies read undefined.
-      const native = readSlot(this as Attached, NATIVE_GALLERY);
-
-      if (native === undefined) {
-        throw new TypeError("Expected the Gallery exported by react-native-nitro-file-manager");
-      }
-
-      return native.save(entryReference(nativeFileOf(file)));
-    });
+    return guardAsync(() => nativeOf(this).save(entryReference(nativeFileOf(file))));
   }
 }
 
 const NATIVE_GALLERY = Symbol("nativeGallery");
 
 type Attached = { readonly [NATIVE_GALLERY]?: GallerySpec };
+
+function nativeOf(gallery: GalleryClient): GallerySpec {
+  // SAFETY: only the constructor defines the symbol, always with a GallerySpec; foreign objects and copies read undefined.
+  const native = readSlot(gallery as Attached, NATIVE_GALLERY);
+
+  if (native === undefined) {
+    throw new TypeError("Expected the Gallery exported by react-native-nitro-file-manager");
+  }
+
+  return native;
+}

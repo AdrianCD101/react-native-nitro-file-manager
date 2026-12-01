@@ -14,6 +14,7 @@ namespace margelo::nitro::nitrofilemanager {
     HybridObject::loadHybridMethods();
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
+      prototype.registerHybridGetter("supportsSave", &HybridGallerySpec::getSupportsSave);
       prototype.registerHybridMethod("save", &HybridGallerySpec::save);
     });
   }

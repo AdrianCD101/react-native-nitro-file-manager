@@ -121,7 +121,12 @@ open class HybridGallerySpec_cxx {
   }
 
   // Properties
-  
+  public final var supportsSave: Bool {
+    @inline(__always)
+    get {
+      return self.__implementation.supportsSave
+    }
+  }
 
   // Methods
   @inline(__always)

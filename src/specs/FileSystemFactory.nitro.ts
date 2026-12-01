@@ -24,6 +24,9 @@ export interface FileSystemFactory extends HybridObject<{ ios: "swift"; android:
   /** Internal publish-scoped cancellation arbiter. */
   createPublishOperation(): PublishOperation;
 
+  /** Whether this device can publish: `true` on iOS and on Android API 29 and later. */
+  readonly supportsPublish: boolean;
+
   /** Copy a readable file to Downloads on Android or the host's visible Documents on iOS. */
   publish(
     operation: PublishOperation,

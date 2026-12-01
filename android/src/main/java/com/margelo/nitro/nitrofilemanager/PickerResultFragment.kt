@@ -59,7 +59,7 @@ class PickerResultFragment : Fragment() {
       }
       val manager = activity.fragmentManager
       if (Build.VERSION.SDK_INT >= 26 && manager.isStateSaved) {
-        throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The Activity must be resumed to present the picker")
+        throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The Activity must be resumed to present the picker")
       }
       val existing = manager.findFragmentByTag(TAG)
       if (existing is PickerResultFragment) return existing

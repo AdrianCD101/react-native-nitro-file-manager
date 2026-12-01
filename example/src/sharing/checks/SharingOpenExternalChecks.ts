@@ -71,8 +71,8 @@ const FOCUS_SETTLE_MS = 750;
 
 /**
  * Android: a DocumentsUI result reaches JS before the host Activity is resumed and focused, and
- * `Sharing.open` refuses a host that is not in the foreground (`invalidArgument`, observed on the
- * first recording take, September 29, 2026). A person would tap again after the chooser closes;
+ * `Sharing.open` refuses a host that is not in the foreground (`notForeground`; seen on the first
+ * recording take, September 29, 2026). A person would tap again after the chooser closes;
  * the driver waits for `AppState` to be `active`, then a settle margin for window focus.
  */
 async function hostInForeground(): Promise<void> {

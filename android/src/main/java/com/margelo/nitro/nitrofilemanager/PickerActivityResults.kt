@@ -77,5 +77,5 @@ internal object PickerActivityResults {
     request.result.completeExceptionally(FileSystemException(FileSystemErrorCode.CANCELLED, "The picker Activity was destroyed"))
   }
 
-  private fun alreadyOpen() = FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "A picker is already open")
+  private fun alreadyOpen() = FileSystemException(FileSystemErrorCode.BUSY, "A picker is already open")
 }

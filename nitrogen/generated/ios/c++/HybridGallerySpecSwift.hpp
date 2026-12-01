@@ -73,7 +73,9 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
-    
+    inline bool getSupportsSave() noexcept override {
+      return _swiftPart.getSupportsSave();
+    }
 
   public:
     // Methods

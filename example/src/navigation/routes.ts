@@ -185,7 +185,7 @@ export const routeDescriptions: Record<RouteName, string> = {
   SharingOpenViewerChecks:
     "Open a PDF and an image with their sole installed viewer, then dismiss and reopen a chooser.",
   SharingExclusionChecks:
-    "Competing shares and opens reject invalidArgument; Picker, share and open exclude each other.",
+    "Competing shares and opens reject busy; Picker, share and open exclude each other.",
   SharingProgressChecks:
     "Share large, zero-byte and mixed batches with monotonic, throttled progress; saved copies outlive their originals.",
   SharingSourceChecks:

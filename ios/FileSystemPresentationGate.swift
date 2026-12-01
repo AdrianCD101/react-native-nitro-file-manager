@@ -9,7 +9,7 @@ enum FileSystemPresentationGate {
 
   static func acquire(_ token: UUID) throws {
     guard owner == nil else {
-      throw FileSystemError(.invalidArgument, "A picker or share presentation is already in progress")
+      throw FileSystemError(.busy, "A picker or share presentation is already in progress")
     }
     owner = token
   }

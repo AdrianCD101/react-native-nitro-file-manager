@@ -59,7 +59,7 @@ final class BackgroundDownloads: @unchecked Sendable {
         guard isForeground else {
           holds.release()
           promise.reject(withError: FileSystemError(
-            .invalidArgument, "The app must be in the foreground; wait for AppState 'active'"))
+            .notForeground, "The app must be in the foreground; wait for AppState 'active'"))
           return
         }
         self.whenReady { self.begin(draft, waiter: waiter, holds: holds) }

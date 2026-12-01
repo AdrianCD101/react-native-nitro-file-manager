@@ -14,6 +14,7 @@ namespace margelo::nitro::nitrofilemanager {
     HybridObject::loadHybridMethods();
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
+      prototype.registerHybridGetter("supportsPublish", &HybridFileSystemFactorySpec::getSupportsPublish);
       prototype.registerHybridGetter("cacheDirectory", &HybridFileSystemFactorySpec::getCacheDirectory);
       prototype.registerHybridGetter("noBackupDirectory", &HybridFileSystemFactorySpec::getNoBackupDirectory);
       prototype.registerHybridGetter("documentDirectory", &HybridFileSystemFactorySpec::getDocumentDirectory);

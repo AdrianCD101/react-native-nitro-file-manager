@@ -6,7 +6,7 @@ internal object FileSystemPresentationGate {
   val hasPresentation: Boolean get() = owner != null
 
   fun acquire(token: Any) {
-    if (owner != null) throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "A picker or share presentation is already in progress")
+    if (owner != null) throw FileSystemException(FileSystemErrorCode.BUSY, "A picker or share presentation is already in progress")
     owner = token
   }
 

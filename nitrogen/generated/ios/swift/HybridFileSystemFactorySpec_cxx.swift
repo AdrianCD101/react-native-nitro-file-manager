@@ -121,6 +121,13 @@ open class HybridFileSystemFactorySpec_cxx {
   }
 
   // Properties
+  public final var supportsPublish: Bool {
+    @inline(__always)
+    get {
+      return self.__implementation.supportsPublish
+    }
+  }
+  
   public final var cacheDirectory: std.string {
     @inline(__always)
     get {

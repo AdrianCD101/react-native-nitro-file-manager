@@ -622,25 +622,27 @@ try {
 `instanceof`. A URI or entry name containing NUL is rejected with `invalidPath`
 before it reaches native code on either platform.
 
-| Code                | Meaning                                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `notFound`          | The entry, or a parent it needs, does not exist.                                                                |
-| `alreadyExists`     | Creation or relocation would replace an entry without `overwrite`.                                              |
-| `permissionDenied`  | The location is read-only, the platform refused access, or a handle was opened without the needed mode.         |
-| `notADirectory`     | A `Directory` operation found a file at the location.                                                           |
-| `isADirectory`      | A `File` operation found a directory at the location.                                                           |
-| `directoryNotEmpty` | Reserved. Removal is always recursive today, so it is never thrown.                                             |
-| `unsupportedScheme` | The URI scheme, or the requested object kind for it, is not supported (for example watching `content://`).      |
-| `invalidPath`       | A malformed URI or an invalid entry name, including one containing NUL.                                         |
-| `invalidArgument`   | A bad option or argument: an out-of-range offset or length, malformed base64, a foreign object, a busy chooser. |
-| `handleClosed`      | A byte operation on a closed `FileHandle`.                                                                      |
-| `ioError`           | The operation started but the platform reported a failure, including invalid UTF-8 and undecodable media.       |
-| `cancelled`         | An `AbortSignal` cancelled the operation. Normal chooser dismissal resolves instead.                            |
-| `noHandler`         | No installed app can open the file passed to `Sharing.open`.                                                    |
-| `httpError`         | A download got a reply outside 2xx. `error.status` holds the status.                                            |
-| `networkError`      | A transfer could not reach the server, or the connection failed mid-transfer.                                   |
-| `unsupported`       | This device cannot do it, such as a background download or upload below Android 14.                             |
-| `unknown`           | The failure carried no recognizable code, such as a missing streams polyfill.                                   |
+| Code                | Meaning                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `notFound`          | The entry, or a parent it needs, does not exist.                                                                                       |
+| `alreadyExists`     | Creation or relocation would replace an entry without `overwrite`.                                                                     |
+| `permissionDenied`  | The location is read-only, the platform refused access, or a handle was opened without the needed mode.                                |
+| `notADirectory`     | A `Directory` operation found a file at the location.                                                                                  |
+| `isADirectory`      | A `File` operation found a directory at the location.                                                                                  |
+| `directoryNotEmpty` | Reserved. Removal is always recursive today, so it is never thrown.                                                                    |
+| `unsupportedScheme` | The URI scheme, or the requested object kind for it, is not supported (for example watching `content://`).                             |
+| `invalidPath`       | A malformed URI or an invalid entry name, including one containing NUL.                                                                |
+| `invalidArgument`   | A bad option or argument: an out-of-range offset or length, malformed base64, a foreign object.                                        |
+| `handleClosed`      | A byte operation on a closed `FileHandle`.                                                                                             |
+| `ioError`           | The operation started but the platform reported a failure, including invalid UTF-8 and undecodable media.                              |
+| `cancelled`         | An `AbortSignal` cancelled the operation. Normal chooser dismissal resolves instead.                                                   |
+| `noHandler`         | No installed app can open the file passed to `Sharing.open`.                                                                           |
+| `httpError`         | A download got a reply outside 2xx. `error.status` holds the status.                                                                   |
+| `networkError`      | A transfer could not reach the server, or the connection failed mid-transfer.                                                          |
+| `unsupported`       | This device cannot do it, such as a background download or upload below Android 14, or a publish or gallery save below Android API 29. |
+| `busy`              | Another chooser, share or open-with session holds the presentation gate. Retry once it settles.                                        |
+| `notForeground`     | Your app is not the foreground app. Retry once `AppState` is `active`.                                                                 |
+| `unknown`           | The failure carried no recognizable code, such as a missing streams polyfill.                                                          |
 
 `FILE_SYSTEM_ERROR_CODES` lists every code in a stable order for validation and exhaustive tests.
 A failed transfer may also set `error.status` (the HTTP status of an `httpError`) and
@@ -676,8 +678,8 @@ No storage permission is requested. The returned `File` uses the row's `content:
 URI. The copy keeps the name you pass even when its extension does not match the source,
 and its `type` follows that extension: `application/octet-stream` when the extension is
 missing or unknown.
-The copy survives uninstall. API 28 and lower reject `permissionDenied` without
-a permission prompt.
+The copy survives uninstall. API 28 and lower reject `unsupported` without
+a permission prompt; `FileSystem.supportsPublish` is `false` there and `true` everywhere else.
 
 On **iOS**, copies appear under **On My iPhone → your app** in Files. Set both keys
 in the host app's Info.plist:
@@ -808,7 +810,7 @@ may finish later. Late results are discarded. Native completion wins against a
 later abort, so an abort cannot undo an already-committed success.
 
 Only one chooser can be presented at a time; a second pick rejects
-`invalidArgument`. A cancelled chooser keeps its slot until it is actually dismissed.
+`busy`. A cancelled chooser keeps its slot until it is actually dismissed.
 The native chooser may cover your app's Cancel button; once it returns, that button
 can cancel a still-running import. There is **no byte-progress API** for picking or
 importing in v1.
@@ -988,12 +990,12 @@ try {
 - Progress is preparation-only, approximately every 100 ms plus a final update.
   `totalBytes` is a source-metadata estimate, or `undefined` when any size is unknown.
   `filesCopied` counts completed attachments. There is no artificial size/count cap.
-- The app must be in the foreground: otherwise sharing rejects `invalidArgument`
+- The app must be in the foreground: otherwise sharing rejects `notForeground`
   (wait for `AppState` `active`). If the app leaves the foreground during preparation,
   for example after Home, the share rejects once and is never shown on return. On
   Android, `share()` or `open()` called straight after a `Picker` promise settles can
   reject the same way, because the chooser is still closing. Pickers and sharing use
-  one presentation gate; competing requests reject `invalidArgument`. iPad anchoring
+  one presentation gate; competing requests reject `busy`. iPad anchoring
   is automatic.
 - Copies use a dedicated share cache. On later shares, the library cleans copies
   eligible after 24 hours from presentation, protecting active native owners. The
@@ -1036,8 +1038,9 @@ try {
 - **Opens the original.** No library-managed copy is prepared. Do not remove, rename,
   overwrite or revoke access to the source while the recipient needs it. Opening does
   not guarantee editing or saving changes back. Use `Sharing.share()` for owned copies.
-- **One file, one presentation.** Foreign objects/directories and competing picker,
-  share or open requests reject `invalidArgument`. There is no cancellation option.
+- **One file, one presentation.** Foreign objects/directories reject `invalidArgument`;
+  competing picker, share or open requests reject `busy`, and a call while your app is not
+  the foreground app rejects `notForeground`. There is no cancellation option.
   The presentation reservation may outlive the Promise; retry after the system UI closes
   and the app returns to the foreground.
 - **Outcomes are handoffs, not reads.** `activity` is an iOS application bundle ID or
@@ -1112,7 +1115,8 @@ restricted access rejects `permissionDenied`. Full-library read permission is no
 
 **Android:** requires API 29+. Saves use MediaStore's pending-insert mechanism; no storage or
 media-read permission is requested for adding the app's media. Older Android versions reject
-`permissionDenied`; adding `WRITE_EXTERNAL_STORAGE` does not enable this API. Copy/publish
+`unsupported`, and `Gallery.supportsSave` is `false` there; adding `WRITE_EXTERNAL_STORAGE` does
+not enable this API. Copy/publish
 failures attempt to remove the newly inserted row, retaining the original error if cleanup fails.
 
 For consumer tests, configure `Gallery.save.mockResolvedValue('opaque-id')` or
@@ -1267,8 +1271,8 @@ for (const { id } of await Network.pendingBackgroundDownloads()) {
   the same outcome. An unknown `id` rejects `notFound`. Options are `signal` and `onProgress`.
 - A start rejects before anything begins, and leaves no record, with `alreadyExists` when the
   `id` still has a record or the destination file exists without `overwrite` (the message says
-  which); with `invalidArgument` when your app is not the foreground app, for a destination
-  outside your app's storage, an empty `id` or a bad URL; and with `cancelled` for an aborted
+  which); with `notForeground` when your app is not the foreground app; with `invalidArgument`
+  for a destination outside your app's storage, an empty `id` or a bad URL; and with `cancelled` for an aborted
   signal. Wait for `AppState` `active` before you start one.
 - An abort on the start or on an attach cancels the download for every promise waiting on it:
   the transfer stops, its partial data and its record are removed, then the promises reject
@@ -1420,8 +1424,8 @@ for (const { id } of await Network.pendingBackgroundUploads()) {
   change or be deleted, and the upload still sends the original bytes. Until then, leave it in
   place. No path to the snapshot reaches your app.
 - A start rejects, and leaves no record, with `alreadyExists` when the `id` still has a record;
-  with `invalidArgument` when your app is not the foreground app, for an empty `id`, a bad URL,
-  a `Directory` or an object this library did not create; with `cancelled` for an aborted
+  with `notForeground` when your app is not the foreground app; with `invalidArgument` for an
+  empty `id`, a bad URL, a `Directory` or an object this library did not create; with `cancelled` for an aborted
   signal; and with the snapshot's own code when it cannot be written while the start's promise
   waits, such as `notFound` for a missing file. Wait for `AppState` `active` before you start.
 - `Network.pendingBackgroundUploads()` resolves with one `{ id, url, state }` per record, with
@@ -1687,7 +1691,9 @@ is the watched entry ends the subscription afterwards, as the native watcher wou
 
 - Root `createFile` and `createDirectory` return fresh objects, even for the same URI.
 - Root `publish` resolves a mock `File`, honours `name` and `folder`, and rejects with
-  `cancelled` for an already-aborted signal.
+  `cancelled` for an already-aborted signal. `FileSystem.supportsPublish` and
+  `Gallery.supportsSave` are `true` and writable, so a test can play a device that cannot publish
+  or save to the media library.
 - Cache, document, and bundle URIs are `file:///mock/cache/`,
   `file:///mock/documents/`, and `file:///mock/bundle/`. Platform-specific locations
   are undefined and shared containers are empty; these are fixtures, not platform detection.

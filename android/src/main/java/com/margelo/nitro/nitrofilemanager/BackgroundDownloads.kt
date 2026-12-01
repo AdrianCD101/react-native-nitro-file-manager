@@ -141,7 +141,7 @@ internal object BackgroundDownloads {
     live[record.id] = download
     try {
       if (!scheduleJob(record)) {
-        throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The system refused the download's job; the app must be visible")
+        throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The system refused the download's job; the app must be visible")
       }
     } catch (error: Throwable) {
       live.remove(record.id)

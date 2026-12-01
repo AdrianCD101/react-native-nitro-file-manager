@@ -10,7 +10,7 @@ const HOLD_TIMEOUT_MS = 30_000;
 
 const QUIET_WINDOW_MS = 1000;
 
-const NO_FOREGROUND_CODE = "invalidArgument";
+const NO_FOREGROUND_CODE = "notForeground";
 
 const NO_FOREGROUND_MESSAGE = "The app must be in the foreground; wait for AppState 'active'";
 

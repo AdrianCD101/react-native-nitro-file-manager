@@ -6,6 +6,8 @@ final class HybridFileSystemFactory: HybridFileSystemFactorySpec {
     URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
   }
 
+  var supportsPublish: Bool { true }
+
   var cacheDirectory: String {
     let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
       ?? homeURL.appendingPathComponent("Library/Caches", isDirectory: true)

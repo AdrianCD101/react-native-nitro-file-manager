@@ -38,7 +38,7 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
       return
     }
     guard current == nil else {
-      completion(.failure(FileSystemError(.invalidArgument, "A picker is already open")))
+      completion(.failure(FileSystemError(.busy, "A picker is already open")))
       return
     }
     let session = DocumentPickerSession(operation: operation, configuration: configuration, completion: completion)
@@ -96,7 +96,7 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
       return
     }
     guard !presenter.isBeingPresented else {
-      deliver(.failure(FileSystemError(.invalidArgument, "Another presentation is still in progress")))
+      deliver(.failure(FileSystemError(.busy, "Another presentation is still in progress")))
       releaseSlot()
       return
     }

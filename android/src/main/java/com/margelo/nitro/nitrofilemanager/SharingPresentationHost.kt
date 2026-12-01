@@ -14,10 +14,10 @@ internal object SharingPresentationHost {
     // Test seam: a simulated background leaves the host paused, as a real one does.
     val paused = SharingTestSeams.backgroundSimulated || context.lifecycleState != LifecycleState.RESUMED
     if (paused || activity.isFinishing || activity.isDestroyed || !activity.hasWindowFocus()) {
-      throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The app must be in the foreground; wait for AppState 'active'")
+      throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The app must be in the foreground; wait for AppState 'active'")
     }
     if (PickerResultFragment.forActivity(activity).awaitingResult) {
-      throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "A picker is already open")
+      throw FileSystemException(FileSystemErrorCode.BUSY, "A picker is already open")
     }
     return activity
   }

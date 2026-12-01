@@ -69,6 +69,7 @@ namespace margelo::nitro::nitrofilemanager {
 
     public:
       // Properties
+      virtual bool getSupportsPublish() = 0;
       virtual std::string getCacheDirectory() = 0;
       virtual std::string getNoBackupDirectory() = 0;
       virtual std::string getDocumentDirectory() = 0;

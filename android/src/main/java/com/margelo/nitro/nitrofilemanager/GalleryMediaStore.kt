@@ -2,11 +2,16 @@ package com.margelo.nitro.nitrofilemanager
 
 import android.os.Build
 import android.provider.MediaStore
+import androidx.annotation.ChecksSdkIntAtLeast
 import com.margelo.nitro.nitrofilemanager.unifiedfile.EntryKind
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 
 /** Gallery's MIME and platform preflight, followed by a validated pending-row insert. */
 internal object GalleryMediaStore {
+  /** Whether this device can save media: API 29 and later, where a pending row needs no storage permission. */
+  @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
+  val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
   fun save(source: UnifiedFile): String {
     if (source.existingKind() != EntryKind.FILE) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Gallery.save requires a file, not a directory")
@@ -20,8 +25,8 @@ internal object GalleryMediaStore {
     if (!isMediaMime) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Gallery.save requires an image or video MIME type")
     }
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-      throw FileSystemException(FileSystemErrorCode.PERMISSION_DENIED, "Gallery.save requires Android API 29 or later; legacy storage permission is not requested")
+    if (!isSupported) {
+      throw FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Gallery.save requires Android API 29 or later; legacy storage permission is not requested")
     }
     val collection = if (mime.startsWith("image/", ignoreCase = true)) {
       MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)

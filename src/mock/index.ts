@@ -2,6 +2,8 @@
 
 export { FileSystem, createMockFileSystem } from "./FileSystem";
 
+export type { MockFileSystem } from "./FileSystem";
+
 export { createMockFile } from "./createMockFile";
 
 export { createMockDirectory } from "./createMockDirectory";
@@ -13,6 +15,8 @@ export { Picker, createMockPicker } from "./Picker";
 export { Sharing, createMockSharing } from "./Sharing";
 
 export { Gallery, createMockGallery } from "./Gallery";
+
+export type { MockGallery } from "./Gallery";
 
 export { Network, createMockNetwork, replayTransfer } from "./Network";
 

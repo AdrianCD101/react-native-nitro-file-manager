@@ -11,6 +11,9 @@ import java.io.File
 @Keep
 @DoNotStrip
 class HybridFileSystemFactory : HybridFileSystemFactorySpec() {
+  override val supportsPublish: Boolean
+    get() = PublishCopy.isSupported
+
   override val cacheDirectory: String
     get() = directoryUri(ApplicationContext.application().cacheDir)
 

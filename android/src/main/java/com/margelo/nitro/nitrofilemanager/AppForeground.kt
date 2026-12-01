@@ -14,10 +14,10 @@ internal object AppForeground {
       return NitroModules.applicationContext?.lifecycleState == LifecycleState.RESUMED
     }
 
-  /** `invalidArgument` while the app is not the foreground app. */
+  /** `notForeground` while the app is not the foreground app. */
   fun require() {
     if (!isForeground) {
-      throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The app must be in the foreground; wait for AppState 'active'")
+      throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The app must be in the foreground; wait for AppState 'active'")
     }
   }
 }

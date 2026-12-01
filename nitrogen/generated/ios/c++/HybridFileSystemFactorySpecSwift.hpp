@@ -90,6 +90,9 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
+    inline bool getSupportsPublish() noexcept override {
+      return _swiftPart.getSupportsPublish();
+    }
     inline std::string getCacheDirectory() noexcept override {
       auto __result = _swiftPart.getCacheDirectory();
       return __result;

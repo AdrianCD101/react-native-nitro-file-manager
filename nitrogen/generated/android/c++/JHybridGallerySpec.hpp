@@ -50,7 +50,7 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
-    
+    bool getSupportsSave() override;
 
   public:
     // Methods

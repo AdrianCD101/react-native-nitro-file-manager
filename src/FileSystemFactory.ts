@@ -34,12 +34,21 @@ export class FileSystemFactory {
   }
 
   /**
+   * Whether this device can {@linkcode FileSystemFactory.publish}: `true` on iOS and on Android
+   * API 29 and later, `false` below. Where it is `false`, a publish rejects `unsupported`.
+   */
+  get supportsPublish(): boolean {
+    return nativeOf(this).supportsPublish;
+  }
+
+  /**
    * Copy a file to Downloads (Android API 29+) or the app's Documents in Files (iOS).
    * The source is preserved. Name clashes get ` (1)`, ` (2)`, etc. before the extension.
    * iOS requires `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`.
    * @param options Filename, destination subfolder, and cancellation signal.
-   * @throws {FileSystemError} `permissionDenied` for unsupported host setup; `isADirectory`,
-   * `notFound`, `invalidPath`, `cancelled`, or an I/O error on failure.
+   * @throws {FileSystemError} `unsupported` below Android API 29 (see
+   * {@linkcode FileSystemFactory.supportsPublish}); `permissionDenied` when an iOS host key is
+   * missing; `isADirectory`, `notFound`, `invalidPath`, `cancelled`, or an I/O error on failure.
    */
   publish(file: File, options?: PublishOptions): Promise<File> {
     return withAbortSignal(

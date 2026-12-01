@@ -22,7 +22,7 @@ const buttons = [
  * AS-4 / AS-13 / AS-21 driver. The owned exclusion fixture is prepared when the screen mounts. Each
  * button starts a first native UI (share sheet or DocumentsUI) and, while it is still presented,
  * fires a competing request against the shared presentation gate — the competitor must reject
- * `invalidArgument`. The button's own await returns once the competitor has settled; the first
+ * `busy`. The button's own await returns once the competitor has settled; the first
  * UI's own row updates later, out of band, once it is dismissed (Back) or handed off.
  */
 export function SharingExclusionChecksScreen(): React.JSX.Element {
@@ -129,8 +129,8 @@ export function SharingExclusionChecksScreen(): React.JSX.Element {
       <Text style={theme.note}>
         Each button opens a first native UI (share sheet or DocumentsUI) against the owned exclusion
         fixture, then fires a competing request while it is still presented. The competitor must
-        reject `invalidArgument` without replacing the first UI. Dismiss the first UI with Back; its
-        row updates in place once it settles, and the presentation gate is rechecked free afterward.
+        reject `busy` without replacing the first UI. Dismiss the first UI with Back; its row
+        updates in place once it settles, and the presentation gate is rechecked free afterward.
       </Text>
       <View style={theme.buttonGrid}>
         {buttons.map(([testID, label]) => (

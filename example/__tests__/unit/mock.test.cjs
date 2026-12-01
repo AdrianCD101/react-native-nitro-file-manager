@@ -343,6 +343,18 @@ test("listInfo preserves strict configuration, failures, and direct overrides", 
   expect(createMockFileSystem().externalFilesDirectory).toBeUndefined();
 });
 
+test("the publish and gallery save flags default to true and a test can turn them off", () => {
+  expect(FileSystem.supportsPublish).toBe(true);
+  FileSystem.supportsPublish = false;
+  expect(FileSystem.supportsPublish).toBe(false);
+  expect(createMockFileSystem().supportsPublish).toBe(true);
+  const gallery = consumer.createMockGallery();
+  expect(gallery.supportsSave).toBe(true);
+  gallery.supportsSave = false;
+  expect(gallery.supportsSave).toBe(false);
+  expect(consumer.createMockGallery().supportsSave).toBe(true);
+});
+
 test("external files volumes default to independent empty arrays", () => {
   const first = createMockFileSystem();
   const second = createMockFileSystem();

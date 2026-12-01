@@ -27,7 +27,9 @@ import com.margelo.nitro.core.HybridObject
 )
 abstract class HybridGallerySpec: HybridObject() {
   // Properties
-  
+  @get:DoNotStrip
+  @get:Keep
+  abstract val supportsSave: Boolean
 
   // Methods
   @DoNotStrip

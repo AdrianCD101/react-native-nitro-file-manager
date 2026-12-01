@@ -10,6 +10,7 @@ import NitroModules
 /// See ``HybridFileSystemFactorySpec``
 public protocol HybridFileSystemFactorySpec_protocol: HybridObject {
   // Properties
+  var supportsPublish: Bool { get }
   var cacheDirectory: String { get }
   var noBackupDirectory: String { get }
   var documentDirectory: String { get }

@@ -187,8 +187,8 @@ export class NetworkClient {
    * @throws {FileSystemError} Before anything starts, and with no record left: `unsupported`
    * where {@linkcode NetworkClient.supportsBackgroundDownloads} is `false`; `alreadyExists`
    * when the id still has a record, or the destination file exists without `overwrite`;
-   * `invalidArgument` when the app is not the foreground app, for a destination outside the
-   * app's storage, an empty id or a bad URL; `cancelled` for an aborted signal. Later, as
+   * `notForeground` when the app is not the foreground app; `invalidArgument` for a destination
+   * outside the app's storage, an empty id or a bad URL; `cancelled` for an aborted signal. Later, as
    * {@linkcode NetworkClient.download}: `httpError` with `status`, `networkError`,
    * `cancelled`, `alreadyExists`, `isADirectory`, `notFound`.
    */
@@ -292,8 +292,9 @@ export class NetworkClient {
    * cancellation and progress; see {@linkcode BackgroundUploadOptions}.
    * @throws {FileSystemError} With no record left: `unsupported` where
    * {@linkcode NetworkClient.supportsBackgroundUploads} is `false`; `alreadyExists` when the id
-   * still has a record; `invalidArgument` when the app is not the foreground app, for an empty
-   * id, a bad URL, a `Directory` or a file this library did not create; `cancelled` for an
+   * still has a record; `notForeground` when the app is not the foreground app;
+   * `invalidArgument` for an empty id, a bad URL, a `Directory` or a file this library did
+   * not create; `cancelled` for an
    * aborted signal; and the code of a snapshot that cannot be written while this promise
    * waits, such as `notFound` for a missing file. Later: `networkError` when a connection
    * fails without progress, `cancelled` after an abort or the Android notification's Cancel.

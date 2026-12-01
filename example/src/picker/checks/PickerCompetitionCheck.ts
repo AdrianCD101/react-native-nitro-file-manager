@@ -12,10 +12,10 @@ async function attemptCompetingPick(): Promise<string> {
   try {
     await Picker.pickFile({ signal: controller.signal });
 
-    return "FAIL: competing picker resolved instead of rejecting invalidArgument.";
+    return "FAIL: competing picker resolved instead of rejecting busy.";
   } catch (error) {
-    return error instanceof Error && "code" in error && error.code === "invalidArgument"
-      ? `Second pick -> invalidArgument; first request was still pending. Attempted at ${attemptedAt}`
+    return error instanceof Error && "code" in error && error.code === "busy"
+      ? `Second pick -> busy; first request was still pending. Attempted at ${attemptedAt}`
       : `FAIL: competing picker returned ${String(error)}`;
   } finally {
     clearTimeout(deadline);

@@ -50,6 +50,7 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
+    bool getSupportsPublish() override;
     std::string getCacheDirectory() override;
     std::string getNoBackupDirectory() override;
     std::string getDocumentDirectory() override;

@@ -4,9 +4,21 @@ import { createMockDirectory } from "./createMockDirectory";
 import { createMockFile } from "./createMockFile";
 import { mockSync } from "./mockMethod";
 
-/** Create a fresh {@linkcode FileSystemFactory} mock with deterministic storage locations. */
-export function createMockFileSystem(): jest.Mocked<FileSystemFactory> {
+/**
+ * The {@linkcode FileSystemFactory} mock. `supportsPublish` is writable here, so a test can play
+ * a device that cannot publish.
+ */
+export type MockFileSystem = Omit<jest.Mocked<FileSystemFactory>, "supportsPublish"> & {
+  supportsPublish: boolean;
+};
+
+/**
+ * Create a fresh {@linkcode FileSystemFactory} mock with deterministic storage locations.
+ * `supportsPublish` is `true`.
+ */
+export function createMockFileSystem(): MockFileSystem {
   return {
+    supportsPublish: true,
     cacheDirectory: "file:///mock/cache/",
     noBackupDirectory: "file:///mock/no-backup/",
     documentDirectory: "file:///mock/documents/",

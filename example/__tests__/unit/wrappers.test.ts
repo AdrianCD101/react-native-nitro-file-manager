@@ -220,6 +220,7 @@ function fakeSharing(): jest.Mocked<SharingSpec> {
 function nativeGallery(): jest.Mocked<GallerySpec> {
   return {
     ...hybrid("Gallery"),
+    supportsSave: true,
     save: stub<GallerySpec["save"]>(async () => {
       throw nativeFailure("ioError");
     }),
@@ -227,6 +228,13 @@ function nativeGallery(): jest.Mocked<GallerySpec> {
 }
 
 describe("Gallery wrapper", () => {
+  it("reports whether this device can save to the media library", () => {
+    expect(GalleryClient.fromNative(nativeGallery()).supportsSave).toBe(true);
+    expect(GalleryClient.fromNative({ ...nativeGallery(), supportsSave: false }).supportsSave).toBe(
+      false,
+    );
+  });
+
   it("unwraps files and waits for the native save before returning the opaque identifier", async () => {
     const native = nativeGallery();
     const saved = deferred<string>();
@@ -623,6 +631,7 @@ function fakeFactory(): jest.Mocked<FileSystemFactorySpec> {
     publish: stub<FileSystemFactorySpec["publish"]>(async () =>
       fakeFile("file:///documents/published.txt"),
     ),
+    supportsPublish: true,
     cacheDirectory: "file:///cache/",
     noBackupDirectory: "file:///no-backup/",
     documentDirectory: "file:///documents/",
@@ -1045,6 +1054,13 @@ describe("writeBytes byte input", () => {
 });
 
 describe("FileSystemFactory", () => {
+  it("reports whether this device can publish", () => {
+    expect(FileSystemFactory.fromNative(fakeFactory()).supportsPublish).toBe(true);
+    expect(
+      FileSystemFactory.fromNative({ ...fakeFactory(), supportsPublish: false }).supportsPublish,
+    ).toBe(false);
+  });
+
   it("finds typed entries and passes through undefined for missing entries", () => {
     const native = fakeFactory();
     const factory = FileSystemFactory.fromNative(native);

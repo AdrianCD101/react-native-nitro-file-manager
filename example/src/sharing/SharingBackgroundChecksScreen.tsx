@@ -220,8 +220,8 @@ export function SharingBackgroundChecksScreen(): React.JSX.Element {
     >
       <Text style={theme.note}>
         Arm the held preparation, press Home, then launch this app again. The native observer must
-        release the held share while Home is in front; it must reject once with invalidArgument,
-        show no sheet over Home, and remain settled after return. A fresh share then presents and is
+        release the held share while Home is in front; it must reject once with notForeground, show
+        no sheet over Home, and remain settled after return. A fresh share then presents and is
         dismissed once.
       </Text>
       {fixture.map((line, index) => (

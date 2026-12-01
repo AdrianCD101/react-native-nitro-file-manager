@@ -22,6 +22,8 @@ enum class FileSystemErrorCode(val rawValue: String) {
   HTTP_ERROR("httpError"),
   NETWORK_ERROR("networkError"),
   UNSUPPORTED("unsupported"),
+  BUSY("busy"),
+  NOT_FOREGROUND("notForeground"),
   UNKNOWN("unknown");
 
   override fun toString(): String = rawValue

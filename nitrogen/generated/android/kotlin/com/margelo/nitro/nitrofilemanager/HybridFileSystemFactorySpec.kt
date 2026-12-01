@@ -29,6 +29,10 @@ abstract class HybridFileSystemFactorySpec: HybridObject() {
   // Properties
   @get:DoNotStrip
   @get:Keep
+  abstract val supportsPublish: Boolean
+  
+  @get:DoNotStrip
+  @get:Keep
   abstract val cacheDirectory: String
   
   @get:DoNotStrip

@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { describe, expect, it } from "react-native-harness";
 import { FileSystem, Gallery } from "react-native-nitro-file-manager";
 
@@ -5,6 +6,10 @@ import { setupCacheRoot } from "../harnessSupport";
 
 describe("Gallery source validation before authorization", () => {
   const root = setupCacheRoot("harness-gallery-refusals");
+
+  it("reports saving as supported on iOS and on Android API 29 and later", () => {
+    expect(Gallery.supportsSave).toBe(Platform.OS === "ios" || Number(Platform.Version) >= 29);
+  });
 
   it("rejects missing media before permission checks", async () => {
     await expect(

@@ -30,6 +30,10 @@ const removePublishFolder = async (folder: string) => {
 describe("Publish copies", () => {
   const root = setupCacheRoot("harness-publish");
 
+  it("reports publishing as supported on iOS and on Android API 29 and later", () => {
+    expect(FileSystem.supportsPublish).toBe(supported);
+  });
+
   it("copies bytes under the source name and preserves the source", async () => {
     const source = root.createFile(NAME);
     await source.writeText(CONTENT);

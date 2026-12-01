@@ -27,7 +27,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     // No foreground host is a caller-recoverable state, as on Android (ADR-0002).
     // Test seam: a simulated background has no foreground scene, as a real one has none.
     guard !SharingTestSeams.shared.backgroundSimulated, UIApplication.shared.hasFileSystemForegroundScene else {
-      throw FileSystemError(.invalidArgument, "The app must be in the foreground; wait for AppState 'active'")
+      throw FileSystemError(.notForeground, "The app must be in the foreground; wait for AppState 'active'")
     }
     // A foreground scene without one key window, or a presenter not in a window, is unexpected.
     guard let presenter = UIApplication.shared.fileSystemPresenter,
@@ -35,7 +35,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
       throw FileSystemError(.unknown, "An unambiguous foreground window is required for sharing")
     }
     guard !presenter.isBeingPresented else {
-      throw FileSystemError(.invalidArgument, "Another presentation is still in progress")
+      throw FileSystemError(.busy, "Another presentation is still in progress")
     }
     return presenter
   }

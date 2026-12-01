@@ -10,7 +10,7 @@ export const publishFixture = {
 /** Publish result: the copy, or the API 28 refusal. */
 export type PublishVerdict =
   | { status: "published"; name: string; uri: string }
-  | { status: "refused"; code: "permissionDenied" };
+  | { status: "refused"; code: "unsupported" };
 
 /** Owns the source, receipt, returned copy and active request for one driver mount. */
 export class PublishChecks {
@@ -75,12 +75,12 @@ export class PublishChecks {
 
       return { status: "published", name: output.basename, uri: output.uri };
     } catch (error) {
-      if (!supported && error instanceof FileSystemError && error.code === "permissionDenied") {
+      if (!supported && error instanceof FileSystemError && error.code === "unsupported") {
         if ((await this.source.text()) !== publishFixture.text) {
           throw new Error("The source changed.", { cause: error });
         }
 
-        return { status: "refused", code: "permissionDenied" };
+        return { status: "refused", code: "unsupported" };
       }
 
       throw error;

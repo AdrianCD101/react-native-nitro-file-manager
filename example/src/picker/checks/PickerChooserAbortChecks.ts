@@ -237,7 +237,7 @@ export class PickerChooserAbortChecks {
         ["old settlements", this.settlements, this.settlements === 1],
         ["abort under 1 s", rejected && elapsed < 1000, rejected && elapsed < 1000],
         ["gate after abort", gateAfter, gateAfter],
-        ["competitor result", competitor, refused && competitor === "invalidArgument"],
+        ["competitor result", competitor, refused && competitor === "busy"],
         ["competitor settlements", competitorSettlements, competitorSettlements === 1],
         ["gate after competitor", gateAfterCompetitor, gateAfterCompetitor],
         [

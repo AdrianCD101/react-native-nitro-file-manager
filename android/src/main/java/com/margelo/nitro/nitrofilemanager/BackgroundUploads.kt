@@ -161,7 +161,7 @@ internal object BackgroundUploads {
     live[record.id] = upload
     try {
       if (!scheduleJob(record)) {
-        throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The system refused the upload's job; the app must be visible")
+        throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The system refused the upload's job; the app must be visible")
       }
     } catch (error: Throwable) {
       live.remove(record.id)

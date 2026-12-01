@@ -56,7 +56,11 @@ namespace margelo::nitro::nitrofilemanager {
   }
 
   // Properties
-  
+  bool JHybridGallerySpec::getSupportsSave() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getSupportsSave");
+    auto __result = method(_javaPart);
+    return static_cast<bool>(__result);
+  }
 
   // Methods
   std::shared_ptr<Promise<std::string>> JHybridGallerySpec::save(const EntryReference& file) {

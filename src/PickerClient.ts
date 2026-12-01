@@ -38,8 +38,9 @@ export class PickerClient {
   /**
    * Let the user choose one file.
    * @param options MIME filter, starting directory, and copy-or-open mode; see {@linkcode PickFileOptions}.
-   * @throws {FileSystemError} Rejects `invalidArgument` for a malformed MIME type, a foreign
-   * `initialDirectory`, or when a picker is already open.
+   * @throws {FileSystemError} Rejects `invalidArgument` for a malformed MIME type or a foreign
+   * `initialDirectory`; `busy` while another chooser, share or open-with session holds the
+   * presentation gate; `notForeground` when the app is not the foreground app.
    */
   pickFile(options?: PickFileOptions): Promise<File | undefined> {
     return guardAsync(async () => {
@@ -77,7 +78,8 @@ export class PickerClient {
    * scope, on Android as a Storage Access Framework tree. Use `Picker.persist`
    * to establish and save access across launches on either platform.
    * @param options See {@linkcode PickDirectoryOptions}.
-   * @throws {FileSystemError} Rejects `invalidArgument` for a foreign `initialDirectory` or when a picker is already open.
+   * @throws {FileSystemError} Rejects `invalidArgument` for a foreign `initialDirectory`;
+   * `busy` and `notForeground` as {@linkcode PickerClient.pickFile}.
    */
   pickDirectory(options?: PickDirectoryOptions): Promise<Directory | undefined> {
     return guardAsync(async () => {
@@ -99,8 +101,9 @@ export class PickerClient {
    * `Picker.persist` can keep access across launches. Dismissal resolves `undefined`.
    * @param options Proposed filename, starting directory, and cancellation; see {@linkcode ExportFileOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a foreign or directory entry, an
-   * unusable `suggestedName`, a foreign `initialDirectory`, or when a picker is already open;
-   * `notFound` when the source does not exist; `cancelled` on abort.
+   * unusable `suggestedName` or a foreign `initialDirectory`; `busy` and `notForeground` as
+   * {@linkcode PickerClient.pickFile}; `notFound` when the source does not exist; `cancelled`
+   * on abort.
    */
   exportFile(file: File, options?: ExportFileOptions): Promise<File | undefined> {
     return guardAsync(async () => {

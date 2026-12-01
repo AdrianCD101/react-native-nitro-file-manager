@@ -10,7 +10,7 @@ import NitroModules
 /// See ``HybridGallerySpec``
 public protocol HybridGallerySpec_protocol: HybridObject {
   // Properties
-  
+  var supportsSave: Bool { get }
 
   // Methods
   func save(file: EntryReference) throws -> Promise<String>

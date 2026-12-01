@@ -59,7 +59,7 @@ final class BackgroundUploads: @unchecked Sendable {
       self.worker.async {
         guard isForeground else {
           promise.reject(withError: FileSystemError(
-            .invalidArgument, "The app must be in the foreground; wait for AppState 'active'"))
+            .notForeground, "The app must be in the foreground; wait for AppState 'active'"))
           return
         }
         self.whenReady { self.begin(draft, source: source, waiter: waiter) }

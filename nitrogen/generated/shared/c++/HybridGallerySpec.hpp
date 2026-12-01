@@ -47,7 +47,7 @@ namespace margelo::nitro::nitrofilemanager {
 
     public:
       // Properties
-      
+      virtual bool getSupportsSave() = 0;
 
     public:
       // Methods
