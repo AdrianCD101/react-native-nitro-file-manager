@@ -258,7 +258,7 @@ describe("File", () => {
     it("preserves content when creation conflicts by default", async () => {
       await file.writeText("preserve me");
       expect(() => file.create()).toThrow(/\balreadyExists:/);
-      expect(() => file.create({ idempotent: true })).toThrow(/\balreadyExists:/);
+      expect(() => file.create({ intermediates: true })).toThrow(/\balreadyExists:/);
       expect(await file.text()).toBe("preserve me");
     });
 

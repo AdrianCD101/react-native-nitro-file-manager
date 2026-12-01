@@ -4,7 +4,6 @@ import { nativeEntryOf } from "./internal/nativeEntries";
 import { withProgressGate } from "./internal/progressGate";
 import { createRequestOperation, withAbortSignal } from "./internal/requestOperation";
 import { requireNoNul } from "./internal/requireNoNul";
-import type { CreateOptions } from "./types/CreateOptions";
 import type { DeleteOptions } from "./types/DeleteOptions";
 import type { EntryInfo } from "./types/EntryInfo";
 import type { RelocationOptions } from "./types/RelocationOptions";
@@ -55,14 +54,12 @@ export abstract class FileSystemEntry {
   }
 
   /**
-   * Create an empty file or directory synchronously.
-   * With `idempotent: true`, an existing directory and its contents are preserved.
-   * @param options Whether to create missing parents and how to treat an existing entry; see {@linkcode CreateOptions}.
+   * Create an empty file or directory synchronously. {@linkcode File.create} and
+   * {@linkcode Directory.create} also take the option that decides an existing entry.
+   * @param options `intermediates` creates missing parent directories.
    * @throws {FileSystemError} `notFound` when a parent is missing, `alreadyExists` on conflict, `permissionDenied` for read-only locations.
    */
-  create(options?: CreateOptions): void {
-    guard(() => nativeEntryOf(this).create(options));
-  }
+  abstract create(options?: { intermediates?: boolean }): void;
 
   /**
    * Read a metadata snapshot synchronously without traversing directory contents.

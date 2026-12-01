@@ -10,7 +10,7 @@ import {
   NetworkClient,
   WatchSubscription,
 } from "../../lib/typescript/module/src/index";
-import type { PickerRegistration } from "../../lib/typescript/module/src/index";
+import type { FileSystemEntry, PickerRegistration } from "../../lib/typescript/module/src/index";
 import {
   createMockFile,
   createMockDirectory,
@@ -101,6 +101,24 @@ export const factory: FileSystemClient = FileSystem;
 export const rootFile: File = factory.file("file:///consumer.txt");
 
 export const rootDirectory: Directory = factory.directory("file:///consumer/");
+
+// Each kind takes only the creation options it honours.
+file.create({ intermediates: true, overwrite: true });
+
+directory.create({ intermediates: true, idempotent: true });
+
+// @ts-expect-error A file has no idempotent creation; overwrite decides an existing file.
+file.create({ idempotent: true });
+
+// @ts-expect-error A directory is never overwritten; idempotent keeps an existing one.
+directory.create({ overwrite: true });
+
+declare const someEntry: FileSystemEntry;
+
+someEntry.create({ intermediates: true });
+
+// @ts-expect-error The base takes only intermediates; narrow to File or Directory first.
+someEntry.create({ overwrite: true });
 
 // @ts-expect-error Android has no creation time, so no entry reports one (ADR-0029).
 void file.creationTime;

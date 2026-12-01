@@ -1,7 +1,8 @@
-// oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc link.
-import type { FileSystemEntry } from "../FileSystemEntry";
-
-/** Controls creation by {@linkcode FileSystemEntry.create}. */
+/**
+ * The native creation request behind `File.create` and `Directory.create`. Not exported: callers
+ * pass `FileCreateOptions` or `DirectoryCreateOptions`, which each hold only the flags their kind
+ * honours.
+ */
 export interface CreateOptions {
   /**
    * Create missing parent directories rather than failing when a parent is absent.

@@ -7,6 +7,7 @@ import { createRequestOperation, withAbortSignal } from "./internal/requestOpera
 import { requireNoNul } from "./internal/requireNoNul";
 import type { Directory as DirectorySpec } from "./specs/Directory.nitro";
 import type { CancelOptions } from "./types/CancelOptions";
+import type { DirectoryCreateOptions } from "./types/DirectoryCreateOptions";
 import type { EntryInfo } from "./types/EntryInfo";
 
 /**
@@ -28,6 +29,17 @@ export class Directory extends FileSystemEntry {
   /** Always `true`. Narrows a `File | Directory` union. */
   get isDirectory(): true {
     return true;
+  }
+
+  /**
+   * Create an empty directory synchronously. An existing directory fails with `alreadyExists`
+   * unless `idempotent` keeps it and its contents; a file at the location always fails.
+   * @param options Missing parents and an existing directory; see {@linkcode DirectoryCreateOptions}.
+   * @throws {FileSystemError} `notFound` when a parent is missing, `alreadyExists` on conflict,
+   * `notADirectory` for a file at the location, `permissionDenied` for read-only locations.
+   */
+  create(options?: DirectoryCreateOptions): void {
+    guard(() => nativeEntryOf(this).create(options));
   }
 
   /**

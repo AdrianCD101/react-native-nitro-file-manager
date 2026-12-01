@@ -80,7 +80,9 @@ export type { HashAlgorithm } from "./types/HashAlgorithm";
 
 export type { FileOpenMode } from "./types/FileOpenMode";
 
-export type { CreateOptions } from "./types/CreateOptions";
+export type { FileCreateOptions } from "./types/FileCreateOptions";
+
+export type { DirectoryCreateOptions } from "./types/DirectoryCreateOptions";
 
 export type { RelocationOptions } from "./types/RelocationOptions";
 

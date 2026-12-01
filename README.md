@@ -153,9 +153,9 @@ const bytes = await file.bytes(); // ArrayBuffer
   its parent directory exists and never create parents: call `create({ intermediates: true })`
   on the file, or create the directory, first. Writes are not atomic replacements and may leave
   partial contents on failure.
-- `create(options?)` makes an empty file synchronously. An existing file throws `alreadyExists`
-  unless `{ overwrite: true }` truncates it; an entry of the other kind at the location always
-  throws.
+- `create(options?)` makes an empty file synchronously and takes `FileCreateOptions`. An
+  existing file throws `alreadyExists` unless `{ overwrite: true }` truncates it; an entry of the
+  other kind at the location always throws.
 - Whole-file reads allocate a result the size of the file. For large files use a
   [file handle](#file-handles) or a [stream](#streams).
 - `type` is the MIME type from the extension or the storage provider, or `undefined` when unknown.
@@ -344,8 +344,8 @@ await reports.remove({ idempotent: true }); // recursive; resolves even if alrea
   with `alreadyExists` and the created document is removed. A name check the provider does not
   answer throws the failed query's code, or `ioError` when the provider gives no name, and also
   removes the document. If the document cannot be removed, the message names it.
-- `create()` on an existing directory throws `alreadyExists` unless `{ idempotent: true }`
-  succeeds without changing its contents. `overwrite` has no effect on directories.
+- `create(options?)` takes `DirectoryCreateOptions`. On an existing directory it throws
+  `alreadyExists` unless `{ idempotent: true }` succeeds without changing its contents.
   `{ intermediates: true }` creates missing parents and can be combined with `idempotent`.
 - `copy(to)` and `move(to)` take a `File` or `Directory`. An existing destination directory
   receives a child named after the source; otherwise `to` is the exact destination. Conflicts

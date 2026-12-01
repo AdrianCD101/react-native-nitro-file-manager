@@ -225,11 +225,10 @@ describe("Directory", () => {
       expect(directory.exists).toBe(false);
     });
 
-    it("rejects creating an existing directory even when overwrite is requested", () => {
+    it("rejects creating an existing directory unless idempotent", () => {
       directory.create();
       expect(() => directory.create()).toThrow(/\balreadyExists:/);
       expect(() => directory.create({ idempotent: false })).toThrow(/\balreadyExists:/);
-      expect(() => directory.create({ overwrite: true })).toThrow(/\balreadyExists:/);
       expect(() => directory.create({ intermediates: true })).toThrow(/\balreadyExists:/);
       expect(directory.exists).toBe(true);
     });
@@ -242,7 +241,7 @@ describe("Directory", () => {
       const before = directory.info();
 
       expect(directory.create({ idempotent: true })).toBeUndefined();
-      expect(directory.create({ idempotent: true, overwrite: true })).toBeUndefined();
+      expect(directory.create({ idempotent: true, intermediates: true })).toBeUndefined();
       expect(directory.info()).toEqual(before);
       expect((await directory.list()).map((entry) => entry.uri)).toEqual([child.uri]);
       expect(await file.text()).toBe("preserve me");
@@ -260,7 +259,6 @@ describe("Directory", () => {
       const file = FileSystem.file(directory.uri.replace(/\/$/, ""));
       file.create();
       expect(() => directory.create()).toThrow(/\bnotADirectory:/);
-      expect(() => directory.create({ overwrite: true })).toThrow(/\bnotADirectory:/);
       expect(() => directory.create({ idempotent: true })).toThrow(/\bnotADirectory:/);
       expect(directory.exists).toBe(false);
       expect(() => directory.info()).toThrow(/\bnotADirectory:/);

@@ -1,7 +1,7 @@
 import { FileHandle } from "./FileHandle";
 import { FileSystemEntry } from "./FileSystemEntry";
 import { guard, guardAsync } from "./internal/guard";
-import { attachNativeEntry } from "./internal/nativeEntries";
+import { attachNativeEntry, nativeEntryOf } from "./internal/nativeEntries";
 import { attachNativeFile, nativeFileOf as nativeOf } from "./internal/nativeFiles";
 import { withProgressGate } from "./internal/progressGate";
 import { createRequestOperation, withAbortSignal } from "./internal/requestOperation";
@@ -10,6 +10,7 @@ import type { File as FileSpec } from "./specs/File.nitro";
 import { ensureReadableStream, ensureWritableStream } from "./streams/ensureStreams";
 import { createFileReadableStream } from "./streams/readableStream";
 import { createFileWritableStream } from "./streams/writableStream";
+import type { FileCreateOptions } from "./types/FileCreateOptions";
 import type { FileOpenMode } from "./types/FileOpenMode";
 import type { HashAlgorithm } from "./types/HashAlgorithm";
 import type { HashOptions } from "./types/HashOptions";
@@ -36,6 +37,17 @@ export class File extends FileSystemEntry {
   /** Always `false`. Narrows a `File | Directory` union. */
   get isDirectory(): false {
     return false;
+  }
+
+  /**
+   * Create an empty file synchronously. An existing file fails with `alreadyExists` unless
+   * `overwrite` truncates it; a directory at the location always fails.
+   * @param options Missing parents and an existing file; see {@linkcode FileCreateOptions}.
+   * @throws {FileSystemError} `notFound` when a parent is missing, `alreadyExists` on conflict,
+   * `isADirectory` for a directory at the location, `permissionDenied` for read-only locations.
+   */
+  create(options?: FileCreateOptions): void {
+    guard(() => nativeEntryOf(this).create(options));
   }
 
   /** Length in bytes, or `undefined` when the file is missing or its size is unavailable. */
