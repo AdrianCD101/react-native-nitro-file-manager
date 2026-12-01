@@ -149,6 +149,13 @@ describe("SAF listing snapshots and identities", () => {
     expect(rows.sort(byUri)).toEqual(expected.sort(byUri));
     expect(rows).toHaveLength(5);
     expect(rows.every((row) => row.exists)).toBe(true);
+    expect(rows.map((row) => row.basename).sort()).toEqual([
+      "empty.txt",
+      "mime-png-not-an-image.txt",
+      "sub.txt",
+      "unknown-metadata",
+      "unknown-size.bin",
+    ]);
     expect(rows.find((row) => row.uri === documentUri("empty.txt"))?.size).toBe(0);
     expect(rows.find((row) => row.uri === documentUri("unknown-size.bin"))?.size).toBeUndefined();
     expect(rows.find((row) => row.uri === documentUri("mime-png-not-an-image.txt"))?.type).toBe(
@@ -212,6 +219,8 @@ describe("SAF listing snapshots and identities", () => {
 
     for (const report of reports) {
       expect(rows.find((row) => row.uri === report.uri)).toEqual(report.info());
+      // The provider's display name, not the alias document ID in the URI.
+      expect(rows.find((row) => row.uri === report.uri)?.basename).toBe("report.txt");
     }
 
     // Totals traverse the exact listed entries too, including each alias once.

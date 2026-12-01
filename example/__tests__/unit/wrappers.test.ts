@@ -126,6 +126,7 @@ function fakeEntry(uri: string, isDirectory: boolean): jest.Mocked<FileSystemEnt
     create: stub<FileSystemEntrySpec["create"]>(() => {}),
     info: stub<FileSystemEntrySpec["info"]>(() => ({
       uri,
+      basename: uri.replace(/\/+$/, "").split("/").pop() ?? "",
       exists: true,
       isDirectory,
       size: undefined,
@@ -840,8 +841,15 @@ describe("Directory", () => {
     const native = fakeDirectory("file:///root/");
 
     const rows: Array<EntryInfo> = [
-      { uri: "file:///root/a.txt", exists: true, isDirectory: false, size: 0, type: "text/plain" },
-      { uri: "file:///root/sub/", exists: true, isDirectory: true },
+      {
+        uri: "file:///root/a.txt",
+        basename: "a.txt",
+        exists: true,
+        isDirectory: false,
+        size: 0,
+        type: "text/plain",
+      },
+      { uri: "file:///root/sub/", basename: "sub", exists: true, isDirectory: true },
     ];
 
     native.listInfo.mockResolvedValue(rows);

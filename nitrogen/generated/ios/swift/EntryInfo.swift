@@ -18,8 +18,8 @@ public extension EntryInfo {
   /**
    * Create a new instance of `EntryInfo`.
    */
-  init(uri: String, exists: Bool, isDirectory: Bool, size: Double?, type: String?, modificationTime: Double?) {
-    self.init(std.string(uri), exists, isDirectory, { () -> bridge.std__optional_double_ in
+  init(uri: String, basename: String, exists: Bool, isDirectory: Bool, size: Double?, type: String?, modificationTime: Double?) {
+    self.init(std.string(uri), std.string(basename), exists, isDirectory, { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = size {
         return bridge.create_std__optional_double_(__unwrappedValue)
       } else {
@@ -43,6 +43,11 @@ public extension EntryInfo {
   @inline(__always)
   var uri: String {
     return String(self.__uri)
+  }
+  
+  @inline(__always)
+  var basename: String {
+    return String(self.__basename)
   }
   
   @inline(__always)

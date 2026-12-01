@@ -22,6 +22,7 @@ export function createMockEntry(
     create: mockSync<FileSystemEntry["create"]>("FileSystemEntry.create"),
     info: jest.fn<EntryInfo, []>(() => ({
       uri: entry.uri,
+      basename: entry.basename,
       exists: entry.exists,
       isDirectory: entry.isDirectory,
       size: !entry.isDirectory && entry.exists ? entry.size : undefined,

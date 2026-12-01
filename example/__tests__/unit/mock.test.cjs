@@ -144,6 +144,7 @@ test("file metadata overrides produce fresh info snapshots", () => {
   const snapshot = file.info();
   expect(snapshot).toEqual({
     uri: "file:///mock/report.txt",
+    basename: "custom.txt",
     exists: true,
     isDirectory: false,
     size: 12,
@@ -157,6 +158,7 @@ test("file metadata overrides produce fresh info snapshots", () => {
   expect(file.info().exists).toBe(true);
   expect(createMockFile("file:///missing.txt", { size: 12 }).info()).toEqual({
     uri: "file:///missing.txt",
+    basename: "missing.txt",
     exists: false,
     isDirectory: false,
     size: undefined,
@@ -178,6 +180,7 @@ test("directory metadata supports overrides and trailing-slash basenames", () =>
   expect(directory).toMatchObject({ basename: "album", parentUri: "file:///mock/" });
   expect(directory.info()).toEqual({
     uri: "file:///mock/photos/",
+    basename: "album",
     exists: true,
     isDirectory: true,
     size: undefined,

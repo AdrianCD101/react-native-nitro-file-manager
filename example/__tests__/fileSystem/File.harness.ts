@@ -100,6 +100,7 @@ describe("File", () => {
       expect(file.modificationTime).toBeUndefined();
       const info = file.info();
       expect(info.uri).toBe(file.uri);
+      expect(info.basename).toBe(file.basename);
       expect(info.exists).toBe(false);
       expect(info.isDirectory).toBe(false);
       expect(info.size).toBeUndefined();

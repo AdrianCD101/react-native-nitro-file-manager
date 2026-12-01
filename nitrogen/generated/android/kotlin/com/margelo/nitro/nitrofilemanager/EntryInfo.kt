@@ -23,6 +23,9 @@ data class EntryInfo(
   val uri: String,
   @DoNotStrip
   @Keep
+  val basename: String,
+  @DoNotStrip
+  @Keep
   val exists: Boolean,
   @DoNotStrip
   @Keep
@@ -43,6 +46,7 @@ data class EntryInfo(
     if (this === other) return true
     if (other !is EntryInfo) return false
     return Objects.deepEquals(this.uri, other.uri)
+      && Objects.deepEquals(this.basename, other.basename)
       && Objects.deepEquals(this.exists, other.exists)
       && Objects.deepEquals(this.isDirectory, other.isDirectory)
       && Objects.deepEquals(this.size, other.size)
@@ -53,6 +57,7 @@ data class EntryInfo(
   override fun hashCode(): Int {
     return arrayOf<Any?>(
       uri,
+      basename,
       exists,
       isDirectory,
       size,
@@ -69,8 +74,8 @@ data class EntryInfo(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(uri: String, exists: Boolean, isDirectory: Boolean, size: Double?, type: String?, modificationTime: Double?): EntryInfo {
-      return EntryInfo(uri, exists, isDirectory, size, type, modificationTime)
+    private fun fromCpp(uri: String, basename: String, exists: Boolean, isDirectory: Boolean, size: Double?, type: String?, modificationTime: Double?): EntryInfo {
+      return EntryInfo(uri, basename, exists, isDirectory, size, type, modificationTime)
     }
   }
 }

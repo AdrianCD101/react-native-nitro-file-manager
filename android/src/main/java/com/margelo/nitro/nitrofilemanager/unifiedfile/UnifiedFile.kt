@@ -49,6 +49,7 @@ interface UnifiedFile {
     val value = if (isDirectory) directoryMetadata() else fileMetadata()
     return EntryInfo(
       uri = uri,
+      basename = basename,
       exists = value != null,
       isDirectory = isDirectory,
       size = if (isDirectory) null else value?.size?.toDouble(),

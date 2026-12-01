@@ -168,8 +168,10 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
   override fun listInfo(control: FileReadControl?): List<EntryInfo> {
     return JavaFileIO.mapChildren(path, control) { name, value ->
       val isDirectory = OsConstants.S_ISDIR(value.st_mode)
+      val child = location.child(name, isDirectory)
       return@mapChildren EntryInfo(
-        uri = location.child(name, isDirectory).uri,
+        uri = child.uri,
+        basename = child.basename,
         exists = true,
         isDirectory = isDirectory,
         size = if (isDirectory) null else value.st_size.toDouble(),

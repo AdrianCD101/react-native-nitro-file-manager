@@ -8,6 +8,13 @@ export interface EntryInfo {
   /** Entry URI at the time of the snapshot. File/asset directory URIs end in `/`; SAF URIs retain their document spelling. */
   readonly uri: string;
 
+  /**
+   * The entry's name, as {@linkcode FileSystemEntry.basename} reports it: the last path
+   * component, decoded, or a provider's display name for an Android `content://` document,
+   * whose URI does not hold its name. Use it to label {@linkcode Directory.listInfo} rows.
+   */
+  readonly basename: string;
+
   /** Whether the entry exists at the time of the snapshot. */
   readonly exists: boolean;
 

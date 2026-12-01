@@ -52,6 +52,7 @@ describe("asset:// backend", () => {
       expect(file.modificationTime).toBeUndefined();
       expect(file.info()).toEqual({
         uri: HELLO_URI,
+        basename: "hello.txt",
         exists: true,
         isDirectory: false,
         size: undefined,

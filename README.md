@@ -439,9 +439,12 @@ import { FileSystem } from "react-native-nitro-file-manager";
 const directory = FileSystem.directory(FileSystem.documentDirectory);
 const rows = await directory.listInfo();
 for (const row of rows) {
-  console.log(row.uri, row.isDirectory ? "directory" : (row.type ?? "unknown type"), row.size);
+  console.log(row.basename, row.isDirectory ? "directory" : (row.type ?? "unknown type"), row.size);
 }
 ```
+
+- `row.basename` is the name to show: the same as the child's `basename`, which for an Android
+  picked folder is the provider's display name rather than anything in the `content://` URI.
 
 - Enumeration is shallow and has no ordering guarantee. It uses the same selection rules
   as `list()`: regular files and directories, including dotfiles, but no symlinks or special files.
@@ -574,8 +577,8 @@ a missing entry, and `permissionDenied` when it cannot be read.
 
 `Paths` holds pure string helpers with POSIX semantics: `join`, `dirname`,
 `basename`, `extname`, `parse`, `normalize`, `relative`, and `isAbsolute`. Each
-accepts a plain path, a URI, or a `File` / `Directory`. Storage locations and
-disk space stay on `FileSystem`.
+accepts a plain path, a `file://` or `asset://` URI, or a `File` / `Directory`. Storage
+locations and disk space stay on `FileSystem`.
 
 ```ts
 import { FileSystem, Paths } from "react-native-nitro-file-manager";
@@ -588,13 +591,19 @@ Paths.dirname(uri); // 'file:///.../Documents/reports/'
 ```
 
 For a URI the helpers work on its path portion and keep the spelling of existing
-percent escapes, so a `content://` document id is never rewritten. Segments passed
+percent escapes. Segments passed
 to `join` are plain names and are encoded the way the library spells `uri`, so the
 result equals the `uri` of the entry created from it. `dirname` of a URI ends in
 `/` and equals `parentUri`. `basename`, `extname`, `parse`, and `relative` return
 decoded names. `relative` requires two plain paths or two URIs with the same
 scheme and authority and throws `invalidArgument` otherwise. React Native's
 built-in `URL` is not used.
+
+Every helper throws `unsupportedScheme` for a `content://` URI, given as a string or as an
+entry. Its path is the provider's document ID, not a path: the name is the provider's display
+name and a child's URI is the provider's to make. Use the entry's `basename` and `parentUri`,
+`Directory.createFile` and `createDirectory` for a new child, and `listInfo()` rows' `basename`
+to label a listing.
 
 ## Errors
 

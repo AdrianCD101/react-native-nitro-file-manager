@@ -48,7 +48,12 @@ function fakeEntry(uri: string, isDirectory: boolean): jest.Mocked<FileSystemEnt
     modificationTime: 1,
     parentUri: "file:///root/",
     create: stub<FileSystemEntrySpec["create"]>(() => {}),
-    info: stub<FileSystemEntrySpec["info"]>(() => ({ uri, exists: true, isDirectory })),
+    info: stub<FileSystemEntrySpec["info"]>(() => ({
+      uri,
+      basename: uri.replace(/\/+$/, "").split("/").pop() ?? "",
+      exists: true,
+      isDirectory,
+    })),
     remove: stub<FileSystemEntrySpec["remove"]>(async () => {}),
     copy: stub<FileSystemEntrySpec["copy"]>(async () => {}),
     move: stub<FileSystemEntrySpec["move"]>(async () => {}),

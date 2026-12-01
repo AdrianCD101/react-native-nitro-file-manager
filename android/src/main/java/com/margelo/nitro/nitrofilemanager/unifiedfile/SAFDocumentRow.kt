@@ -17,9 +17,13 @@ internal data class SAFDocumentRow(
 
   val kind: EntryKind get() = if (isDirectory) EntryKind.DIRECTORY else EntryKind.FILE
 
-  /** File MIME follows the same provider-first, name-fallback rule as a live SAF file. */
+  /**
+   * File MIME follows the same provider-first, name-fallback rule as a live SAF file. [fallbackName]
+   * is also the snapshot's name: the row's display name unless the entry already knows its own.
+   */
   fun toEntryInfo(fallbackName: String = name): EntryInfo = EntryInfo(
     uri = uri.toString(),
+    basename = fallbackName,
     exists = true,
     isDirectory = isDirectory,
     size = if (isDirectory) null else size?.toDouble(),

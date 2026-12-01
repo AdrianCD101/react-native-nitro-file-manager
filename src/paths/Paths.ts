@@ -43,12 +43,22 @@ interface Located {
   isUri: boolean;
 }
 
+/** `content://` in any letter case; URI schemes are case-insensitive. */
+const CONTENT_SCHEME = /^content:/i;
+
 function locate(value: PathLike): Located {
   const raw = pathOf(value);
   const split = splitUri(raw);
 
   if (split === undefined) {
     return { prefix: "", path: raw, isUri: false };
+  }
+
+  if (CONTENT_SCHEME.test(split.prefix)) {
+    throw new FileSystemError(
+      "unsupportedScheme",
+      "Paths does not handle content:// URIs; a document's path is its provider's ID. Use the entry's basename and parentUri, or Directory.createFile to make a child",
+    );
   }
 
   return {
@@ -65,8 +75,10 @@ function decodedPathOf(located: Located): string {
 
 /**
  * Pure string helpers for paths and URIs with POSIX semantics. Every helper
- * accepts a plain path, a URI such as `file:///`, `asset://`, or `content://`,
- * or a `File` / `Directory`, whose `uri` is used.
+ * accepts a plain path, a URI such as `file:///` or `asset://`, or a `File` /
+ * `Directory`, whose `uri` is used. A `content://` URI is not a path: its path is
+ * a provider's document ID, so every helper throws `unsupportedScheme` for one.
+ * Read a document's name from its `basename` and its parent from `parentUri`.
  *
  * A URI is handled by its path portion. Results that are URIs keep the
  * spelling of the input's percent escapes; new segments passed to
@@ -76,7 +88,8 @@ function decodedPathOf(located: Located): string {
  * are decoded.
  *
  * Storage locations and disk space live on `FileSystem`.
- * @throws {FileSystemError} `invalidArgument` when a path input is neither a string nor an entry with a string `uri`.
+ * @throws {FileSystemError} `invalidArgument` when a path input is neither a string nor an entry
+ * with a string `uri`; `unsupportedScheme` for a `content://` URI or an entry with one.
  *
  * @example
  * const uri = Paths.join(FileSystem.documentDirectory, 'reports', 'q3 2026.pdf')

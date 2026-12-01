@@ -111,6 +111,7 @@ class SAFDocumentFile private constructor(
     if (row == null) {
       return EntryInfo(
         uri = (document ?: provisionalUri()).toString(),
+        basename = deferredName ?: listedName ?: "",
         exists = false,
         isDirectory = isDirectory,
         size = null,

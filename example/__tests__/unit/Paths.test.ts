@@ -107,6 +107,87 @@ describe("Paths input validation", () => {
   );
 });
 
+describe("Paths on content URIs", () => {
+  // A document URI's path is a provider's encoded document ID, not a path: its name is the
+  // provider's display name, and a child's URI is the provider's to make.
+  const document =
+    "content://com.android.externalstorage.documents/tree/primary%3ADocs/document/primary%3ADocs%2Freport.pdf";
+
+  const helpers: Array<[string, (input: string | ReturnType<typeof createMockFile>) => void]> = [
+    [
+      "join",
+      (input) => {
+        Paths.join(input, "x.txt");
+      },
+    ],
+    [
+      "dirname",
+      (input) => {
+        Paths.dirname(input);
+      },
+    ],
+    [
+      "basename",
+      (input) => {
+        Paths.basename(input);
+      },
+    ],
+    [
+      "extname",
+      (input) => {
+        Paths.extname(input);
+      },
+    ],
+    [
+      "parse",
+      (input) => {
+        Paths.parse(input);
+      },
+    ],
+    [
+      "normalize",
+      (input) => {
+        Paths.normalize(input);
+      },
+    ],
+    [
+      "relative from",
+      (input) => {
+        Paths.relative(input, "file:///a");
+      },
+    ],
+    [
+      "relative to",
+      (input) => {
+        Paths.relative("file:///a", input);
+      },
+    ],
+    [
+      "isAbsolute",
+      (input) => {
+        Paths.isAbsolute(input);
+      },
+    ],
+  ];
+
+  it.each(helpers)("%s rejects a content URI string or entry with unsupportedScheme", (_, call) => {
+    for (const input of [
+      document,
+      "CONTENT://media/external/images/media/42",
+      createMockFile(document),
+    ]) {
+      expect(() => call(input)).toThrow(
+        expect.objectContaining({ name: "FileSystemError", code: "unsupportedScheme" }),
+      );
+    }
+  });
+
+  it("still accepts a plain path that only mentions content", () => {
+    expect(Paths.basename("/a/content:/b.txt")).toBe("b.txt");
+    expect(Paths.basename("file:///a/content%3A/b.txt")).toBe("b.txt");
+  });
+});
+
 describe("Paths on URIs", () => {
   const documents = "file:///data/user/0/app/files/";
 
@@ -139,9 +220,6 @@ describe("Paths on URIs", () => {
     expect(Paths.normalize("file:///a%20b/../c%C3%A9/")).toBe("file:///c%C3%A9/");
     expect(Paths.normalize(`${documents}caf%c3%a9.txt`)).toBe(`${documents}caf%c3%a9.txt`);
     expect(Paths.normalize("file:///lit%2520.txt")).toBe("file:///lit%2520.txt");
-    expect(Paths.join("content://p/tree/primary%3ADocs/document/", "a b.txt")).toBe(
-      "content://p/tree/primary%3ADocs/document/a%20b.txt",
-    );
   });
 
   it("never treats an encoded slash or NUL as structure", () => {
@@ -161,9 +239,6 @@ describe("Paths on URIs", () => {
     expect(Paths.dirname(`${documents}reports/`)).toBe(documents);
     expect(Paths.dirname("file:///a")).toBe("file:///");
     expect(Paths.dirname("file:///")).toBe("file:///");
-    expect(Paths.dirname("content://com.example.provider/tree/primary%3ADocs/document/a.txt")).toBe(
-      "content://com.example.provider/tree/primary%3ADocs/document/",
-    );
   });
 
   it("returns decoded names from basename, extname, and parse", () => {
@@ -201,7 +276,6 @@ describe("Paths on URIs", () => {
   it("rejects relative between different prefixes or mixed forms", () => {
     for (const [from, to] of [
       ["file:///a", "asset://localhost/a"],
-      ["content://one/a", "content://two/a"],
       ["file:///a", "/a"],
       ["/a", "file:///a"],
     ] as const) {
@@ -226,7 +300,6 @@ describe("Paths on URIs", () => {
   it("reports every URI as absolute", () => {
     expect(Paths.isAbsolute("file:///a")).toBe(true);
     expect(Paths.isAbsolute("asset://localhost/a")).toBe(true);
-    expect(Paths.isAbsolute("content://authority/a")).toBe(true);
     expect(Paths.isAbsolute("relative/path")).toBe(false);
   });
 

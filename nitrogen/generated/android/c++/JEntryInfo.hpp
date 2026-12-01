@@ -34,6 +34,8 @@ namespace margelo::nitro::nitrofilemanager {
       static const auto clazz = javaClassStatic();
       static const auto fieldUri = clazz->getField<jni::JString>("uri");
       jni::local_ref<jni::JString> uri = this->getFieldValue(fieldUri);
+      static const auto fieldBasename = clazz->getField<jni::JString>("basename");
+      jni::local_ref<jni::JString> basename = this->getFieldValue(fieldBasename);
       static const auto fieldExists = clazz->getField<jboolean>("exists");
       jboolean exists = this->getFieldValue(fieldExists);
       static const auto fieldIsDirectory = clazz->getField<jboolean>("isDirectory");
@@ -46,6 +48,7 @@ namespace margelo::nitro::nitrofilemanager {
       jni::local_ref<jni::JDouble> modificationTime = this->getFieldValue(fieldModificationTime);
       return EntryInfo(
         uri->toStdString(),
+        basename->toStdString(),
         static_cast<bool>(exists),
         static_cast<bool>(isDirectory),
         size != nullptr ? std::make_optional(size->value()) : std::nullopt,
@@ -60,12 +63,13 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JEntryInfo::javaobject> fromCpp(const EntryInfo& value) {
-      using JSignature = JEntryInfo(jni::alias_ref<jni::JString>, jboolean, jboolean, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JDouble>);
+      using JSignature = JEntryInfo(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean, jboolean, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JDouble>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
         clazz,
         jni::make_jstring(value.uri),
+        jni::make_jstring(value.basename),
         value.exists,
         value.isDirectory,
         value.size.has_value() ? jni::JDouble::valueOf(value.size.value()) : nullptr,

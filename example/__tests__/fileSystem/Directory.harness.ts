@@ -98,6 +98,7 @@ describe("Directory", () => {
       for (const entry of entries) {
         const row = rows.find((candidate) => candidate.uri === entry.uri);
         expect(row).toEqual(entry.info());
+        expect(row?.basename).toBe(entry.basename);
         expect(row?.exists).toBe(true);
 
         if (entry.isDirectory) {
@@ -165,6 +166,7 @@ describe("Directory", () => {
       expect(directory.modificationTime).toBeUndefined();
       const info = directory.info();
       expect(info.uri).toBe(directory.uri);
+      expect(info.basename).toBe(directory.basename);
       expect(info.exists).toBe(false);
       expect(info.isDirectory).toBe(true);
       expect(info.size).toBeUndefined();
