@@ -156,7 +156,7 @@ dependencies {
 
   // Network transfers run on OkHttp, which React Native already ships as an `api` dependency;
   // declaring it keeps the compile classpath explicit. Gradle resolves to the highest requested version.
-  implementation "com.squareup.okhttp3:okhttp:4.9.2"
+  implementation "com.squareup.okhttp3:okhttp:5.5.1"
 }
 
 if (isNewArchitectureEnabled()) {
