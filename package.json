@@ -130,7 +130,6 @@
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "react": "*",
     "react-native": "*",
     "react-native-nitro-modules": "*"
   },
