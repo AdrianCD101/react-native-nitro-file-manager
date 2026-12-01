@@ -24,6 +24,16 @@ describe("toFileSystemError", () => {
     expect(error.cause).toBe(native);
   });
 
+  it("parses the retryable gate and foreground refusals as their own codes", () => {
+    expect(FILE_SYSTEM_ERROR_CODES).toEqual(expect.arrayContaining(["busy", "notForeground"]));
+    expect(toFileSystemError(new Error("busy: A picker is already open")).code).toBe("busy");
+    expect(
+      toFileSystemError(
+        new Error("notForeground: The app must be in the foreground; wait for AppState 'active'"),
+      ).code,
+    ).toBe("notForeground");
+  });
+
   it("finds the code when the runtime prefixes the native message", () => {
     const error = toFileSystemError(
       new Error("HybridFile.text(...): notFound: Open file: no such file"),
@@ -35,17 +45,15 @@ describe("toFileSystemError", () => {
 
   it("drops the JVM stack trace Android appends after the first line", () => {
     const native = new Error(
-      "invalidArgument: A picker or share presentation is already in progress\n" +
+      "busy: A picker or share presentation is already in progress\n" +
         "\tat com.margelo.nitro.nitrofilemanager.FileSystemPresentationGate.acquire(FileSystemPresentationGate.kt:8)\n" +
         "\tat com.margelo.nitro.nitrofilemanager.SharingRequest.present(SharingRequest.kt:38)",
     );
 
     const error = toFileSystemError(native);
 
-    expect(error.code).toBe("invalidArgument");
-    expect(error.message).toBe(
-      "invalidArgument: A picker or share presentation is already in progress",
-    );
+    expect(error.code).toBe("busy");
+    expect(error.message).toBe("busy: A picker or share presentation is already in progress");
     expect(error.cause).toBe(native);
   });
 

@@ -15,7 +15,7 @@ import { rejection } from "../harnessSupport";
 import { BACKING, directories, discard, names, sourceUri } from "./pickerHarnessSupport";
 
 /**
- * AP-16: a second pick while the first chooser is up rejects `invalidArgument` and
+ * AP-16: a second pick while the first chooser is up rejects `busy` and
  * leaves the first chooser alone, and a fresh pick works afterwards. This is the
  * library's gate logic only: `reservePresentation` takes the real shared gate with no
  * OS UI. That a real system chooser holds the gate is proven by AS-13 on Android and
@@ -63,7 +63,7 @@ describe("AP-16: competing pick against a held presentation gate", () => {
     held = false;
   }
 
-  it("every pick variant and export rejects invalidArgument, presents nothing, and leaves the gate held", async () => {
+  it("every pick variant and export rejects busy, presents nothing, and leaves the gate held", async () => {
     const importsBefore = await names(published);
     await reserve();
     expect(await PickerTestHooks.hasPresentation()).toBe(true);
@@ -78,7 +78,7 @@ describe("AP-16: competing pick against a held presentation gate", () => {
 
     for (const [label, competitor] of competitors) {
       const error = await competitor();
-      expect(`${label}: ${error.code}`).toBe(`${label}: invalidArgument`);
+      expect(`${label}: ${error.code}`).toBe(`${label}: busy`);
       // The first chooser is unchanged: still held, and nothing was presented.
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
       expect(PickerTestHooks.presentationsStarted).toBe(0);
@@ -109,12 +109,12 @@ describe("AP-16: competing pick against a held presentation gate", () => {
       await discard(picked);
     }
 
-    expect((await rejection(Picker.pickFile())).code).toBe("invalidArgument");
+    expect((await rejection(Picker.pickFile())).code).toBe("busy");
   });
 
   it("after the first chooser goes away a fresh pick works, then the gate is free again", async () => {
     await reserve();
-    expect((await rejection(Picker.pickFile())).code).toBe("invalidArgument");
+    expect((await rejection(Picker.pickFile())).code).toBe("busy");
     await release();
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
 

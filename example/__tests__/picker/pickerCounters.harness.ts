@@ -177,8 +177,8 @@ describe("Picker native request and presentation counters", () => {
     await PickerTestHooks.reservePresentation();
 
     try {
-      expect((await rejection(Picker.pickFile())).code).toBe("invalidArgument");
-      expect((await rejection(Picker.exportFile(source))).code).toBe("invalidArgument");
+      expect((await rejection(Picker.pickFile())).code).toBe("busy");
+      expect((await rejection(Picker.exportFile(source))).code).toBe("busy");
       expectCounters(2, 0);
     } finally {
       await PickerTestHooks.releasePresentation();

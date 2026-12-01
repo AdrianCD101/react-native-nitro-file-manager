@@ -357,7 +357,7 @@ describe("Network background uploads", () => {
     expect(await snapshots()).toBe(0);
   });
 
-  it("rejects invalidArgument while the app is not the foreground app, and leaves no record", async () => {
+  it("rejects notForeground while the app is not the foreground app, and leaves no record", async () => {
     const file = await source(64);
     const id = backgroundId("background");
     const record = recordId("background");
@@ -365,7 +365,7 @@ describe("Network background uploads", () => {
 
     try {
       const error = await rejection(Network.backgroundUpload(file, uploadUrl(record), { id }));
-      expect(error.code).toBe("invalidArgument");
+      expect(error.code).toBe("notForeground");
       expect(await uploadRecordOf(id)).toBeUndefined();
       expect(await uploadRequests(record)).toEqual([]);
       expect(await snapshots()).toBe(0);

@@ -58,7 +58,7 @@ describe("Open with preflight and presentation ownership", () => {
 
     try {
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
-      expect(await rejection(Sharing.open(file))).toBe("invalidArgument");
+      expect(await rejection(Sharing.open(file))).toBe("busy");
       // Refused before presentation: no Open In menu was attempted.
       expect(SharingTestHooks.openInPresentationAttempts).toBe(openAttempts);
       expect(await PickerTestHooks.hasPresentation()).toBe(true);

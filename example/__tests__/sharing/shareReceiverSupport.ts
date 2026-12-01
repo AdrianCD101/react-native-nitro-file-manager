@@ -168,7 +168,7 @@ export async function shareToReceiver(
     } catch (error) {
       const refused =
         error instanceof FileSystemError &&
-        error.code === "invalidArgument" &&
+        error.code === "notForeground" &&
         error.message.includes(NO_FOREGROUND_MESSAGE);
 
       if (!refused || Date.now() >= deadline) {

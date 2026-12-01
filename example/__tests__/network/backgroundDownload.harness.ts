@@ -286,7 +286,7 @@ describe("Network background downloads", () => {
     expect(await Network.pendingBackgroundDownloads()).toEqual([]);
   });
 
-  it("rejects invalidArgument while the app is not the foreground app, and leaves no record", async () => {
+  it("rejects notForeground while the app is not the foreground app, and leaves no record", async () => {
     const destination = nextFile();
     const id = backgroundId("background");
     const record = recordId("background");
@@ -296,7 +296,7 @@ describe("Network background downloads", () => {
       Network.backgroundDownload(`${BASE}/fixture/100?record=${record}`, destination, { id }),
     );
 
-    expect(error.code).toBe("invalidArgument");
+    expect(error.code).toBe("notForeground");
     expect(await recordOf(id)).toBeUndefined();
     expect(await recorded(record)).toEqual([]);
     expect(destination.exists).toBe(false);

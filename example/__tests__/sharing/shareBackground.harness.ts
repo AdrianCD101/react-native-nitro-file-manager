@@ -34,9 +34,9 @@ const HOLD_TIMEOUT = 30_000;
 
 /**
  * A presenter check with no foreground host rejects the same way on both platforms
- * (ADR-0002): `invalidArgument`, with a message that names the cause and the remedy.
+ * (ADR-0002): `notForeground`, with a message that names the cause and the remedy.
  */
-const NO_FOREGROUND_CODE = "invalidArgument";
+const NO_FOREGROUND_CODE = "notForeground";
 
 const NO_FOREGROUND_MESSAGE = "The app must be in the foreground; wait for AppState 'active'";
 

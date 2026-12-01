@@ -55,7 +55,7 @@ describe("Gallery MediaStore copies", () => {
       it(`refuses ${kind} saving below API 29`, async () => {
         const source = root.createFile(fixture.name);
         await source.writeBase64(fixture.base64);
-        await expect(Gallery.save(source)).rejects.toMatchObject({ code: "permissionDenied" });
+        await expect(Gallery.save(source)).rejects.toMatchObject({ code: "unsupported" });
         expect(await source.base64()).toBe(fixture.base64);
       });
       continue;

@@ -179,7 +179,7 @@ describe("N1: share to the in-repo receiver", () => {
     try {
       SharingTestHooks.holdNextShare("before-presentation", HOLD_TIMEOUT);
       const failure = await rejection(awaitShareHeld(shareToReceiver(file), 10_000));
-      expect(failure.code).toBe("invalidArgument");
+      expect(failure.code).toBe("busy");
       expect(failure.message).toContain("already in progress");
     } finally {
       await PickerTestHooks.releasePresentation();

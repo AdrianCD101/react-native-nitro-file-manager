@@ -34,9 +34,9 @@ describe("Publish copies", () => {
     const source = root.createFile(NAME);
     await source.writeText(CONTENT);
 
-    // API 28 rejects without requesting legacy storage permission; OS proof lives in QA.
+    // API 28 rejects unsupported without requesting legacy storage permission; OS proof lives in QA.
     if (!supported) {
-      await expect(FileSystem.publish(source)).rejects.toMatchObject({ code: "permissionDenied" });
+      await expect(FileSystem.publish(source)).rejects.toMatchObject({ code: "unsupported" });
 
       return;
     }

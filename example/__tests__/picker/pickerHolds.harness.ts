@@ -128,7 +128,7 @@ describe("Picker holds", () => {
     expect(refused.outcome).toBe("rejected");
 
     if (refused.outcome === "rejected") {
-      expect(refused.error.code).toBe("invalidArgument");
+      expect(refused.error.code).toBe("busy");
     }
 
     expect(PickerTestHooks.presentationsStarted).toBe(1);
