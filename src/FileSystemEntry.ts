@@ -82,9 +82,12 @@ export abstract class FileSystemEntry {
    * Copy this entry and any directory contents. This object's URI is unchanged.
    * An existing destination directory receives a child named after this entry;
    * otherwise `to` is the exact destination.
-   * A signal stops copies to `file://` destinations soon, at the next chunk or entry.
-   * Stopped or failed copies remove output they created before rejecting. Existing
-   * files overwritten in place remain with the bytes written so far.
+   * A signal stops the copy soon, at the next 64 KiB chunk or folder entry, also into an Android
+   * picked folder. Stopped or failed copies remove output they created before rejecting.
+   * With `overwrite`, the copy is written under a temporary name in the destination's folder and
+   * swapped in only once complete, so a stopped or failed copy leaves the old file or folder
+   * untouched. On Android, a single picked document, or a picked folder whose provider cannot
+   * rename or delete, is overwritten in place instead and keeps the bytes written so far.
    * Progress arrives about every 100 ms, plus a final update on success, and never after the
    * promise settles. A folder copy walks the source tree first to get its total.
    * @throws {FileSystemError} `cancelled` after a stopped copy finishes cleanup.

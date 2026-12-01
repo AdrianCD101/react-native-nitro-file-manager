@@ -16,7 +16,8 @@ picker, the share sheet, "open in another app" and the media library, all behind
 - iOS: the minimum iOS version of your React Native release. The pod bundles a privacy manifest
   for the file-timestamp and disk-space APIs it uses; see
   [iOS privacy manifest](#ios-privacy-manifest).
-- Android: `minSdkVersion` 23. `Gallery.save` needs API 29 or later.
+- Android: `minSdkVersion` 23. `FileSystem.publish` and `Gallery.save` need API 29 or later;
+  `FileSystem.supportsPublish` and `Gallery.supportsSave` report it.
 - `File.readableStream()` and `File.writableStream()` need a WHATWG streams polyfill; see
   [Streams](#streams).
 
@@ -325,7 +326,8 @@ await reports.remove({ idempotent: true }); // recursive; resolves even if alrea
 
 - `list()` returns the immediate children as `File` and `Directory` objects: regular files and
   directories including dotfiles, no symlinks or special files, no recursion and no ordering
-  guarantee. Narrow with `isDirectory` or `instanceof`. Children share one native listing, so
+  guarantee. Narrow with `isDirectory`, which also works on the Jest mock's plain objects.
+  Children share one native listing, so
   large directories do not allocate a bridge object per child.
 - `list({ signal })`, `listInfo({ signal })` and `getSize({ signal })` accept an `AbortSignal`,
   including for listed children and Android picked folders. Each stops soon, at the next folder
@@ -627,8 +629,8 @@ try {
 ```
 
 `FileSystem.entry` and `Directory.list` return `File | Directory`. Narrow with
-`isDirectory`, which is typed `false` on `File` and `true` on `Directory`, or with
-`instanceof`. A URI or entry name containing NUL is rejected with `invalidPath`
+`isDirectory`, which is typed `false` on `File` and `true` on `Directory`; `instanceof File`
+fails on the Jest mock's plain objects. A URI or entry name containing NUL is rejected with `invalidPath`
 before it reaches native code on either platform.
 
 | Code                | Meaning                                                                                                                                |
@@ -815,9 +817,10 @@ try {
 
 Chooser dismissal is normal absence (`undefined` for a single file/directory,
 `[]` for multiple files). Programmatic abort rejects with a `FileSystemError` whose
-code is `cancelled`; an already-aborted signal shows no chooser. An accepted abort
-rejects promptly, although provider I/O, chooser dismissal, and native-owned cleanup
-may finish later. Late results are discarded. Native completion wins against a
+code is `cancelled`; an already-aborted signal shows no chooser. An abort while the
+chooser is on screen rejects at once, although the chooser may close later. Once a
+copy-mode import has started copying, the abort rejects only after the import has removed
+its partial files, so a retry starts clean. Late results are discarded. Native completion wins against a
 later abort, so an abort cannot undo an already-committed success.
 
 Only one chooser can be presented at a time; a second pick rejects
@@ -1391,6 +1394,7 @@ and attach to one by its `id`. Upload ids are apart from download ids.
 
 ```ts
 import { Network } from "react-native-nitro-file-manager";
+import type { File } from "react-native-nitro-file-manager";
 
 async function sendReport(file: File) {
   if (!Network.supportsBackgroundUploads) {
@@ -1739,7 +1743,7 @@ is the watched entry ends the subscription afterwards, as the native watcher wou
   `entry()` and `findEntry()`, which cannot determine an entry's type without a filesystem, and the
   `readableStream()` and `writableStream()` methods, which need a configured stream.
 - Handles default to mode `read` and `isOpen: true`; `getOffset()`, `getSize()`, `seek()`, and `truncate()` throw until configured.
-  `close()` and `dispose()` are inspectable no-ops. They do not update lifecycle state.
+  `close()` is an inspectable no-op. It does not update lifecycle state.
 
 This is not an in-memory filesystem: configured writes do not populate reads,
 moves do not update URIs, and handle operations do not advance offsets. Configure
@@ -1775,11 +1779,11 @@ The example app owns the Jest runner. Root commands delegate to it:
 
 Shared `.harness.ts` suites run on both platforms. Where an expectation differs,
 branch on `Platform.OS` inside the test or through a platform-keyed constant at the
-top of the file; where a case cannot run on one platform yet, register an `it.todo`
-there so the count of registered tests stays the same. Use Harness's `.ios.harness.ts`
-and `.android.harness.ts` filename selection only for suites with no counterpart on
-the other platform. Never conditionally register a whole `describe` with
-`Platform.OS`: that can produce an empty suite on the other platform.
+top of the file. A test that runs on only one platform goes in `<subject>.ios.harness.ts`
+or `<subject>.android.harness.ts`, which Harness runs only on that platform
+([ADR-0016](docs/adr/0016-one-platform-tests-live-in-platform-files.md)). Never
+conditionally register a whole `describe` with `Platform.OS`: that can produce an empty
+suite on the other platform.
 
 The source unit-test project does not globally register the consumer mock:
 future JS helpers should be tested as real implementations, mocking the native

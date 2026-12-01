@@ -28,9 +28,11 @@ export interface PickFileOptions {
 
   /**
    * Cancel picking or importing with a `cancelled` FileSystemError. An already
-   * aborted signal shows no chooser. Native completion wins against a later abort;
-   * accepted abort rejects promptly while provider work and cleanup may finish later.
-   * Dismissing the chooser itself remains a normal empty result.
+   * aborted signal shows no chooser. While the chooser is on screen and nothing is
+   * copied yet, an abort rejects at once; the chooser may close later. Once a copy-mode
+   * import has started copying, the abort rejects only after the import has removed
+   * its partial files, so a retry starts clean. Native completion wins against a later
+   * abort. Dismissing the chooser itself remains a normal empty result.
    */
   signal?: AbortSignal;
 }
