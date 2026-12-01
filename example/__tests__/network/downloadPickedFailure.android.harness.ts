@@ -11,7 +11,7 @@ const SIZE = 200_000;
 describe("Picked download installation failures", () => {
   const backing = setupCacheRoot("harness-saf");
   const faults = setupCacheRoot("harness-copy-faults");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
 
   beforeEach(async () => {
     for (const entry of await faults.list()) {

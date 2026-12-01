@@ -29,9 +29,7 @@ export function destinationUri(name: string): string {
 
 /** Where the scripted destination's bytes actually land, for independent read-back. */
 export function backingFile(name: string): File {
-  return FileSystem.createFile(
-    Platform.OS === "android" ? `${BACKING}export/${name}` : `${OUT}${name}`,
-  );
+  return FileSystem.file(Platform.OS === "android" ? `${BACKING}export/${name}` : `${OUT}${name}`);
 }
 
 /**
@@ -57,9 +55,9 @@ export function setupExportRoot(): Directory {
  * the suite. Call it once inside a `describe`.
  */
 export function setupScriptedDestinations() {
-  const root = FileSystem.createDirectory(ROOT);
-  const out = FileSystem.createDirectory(Platform.OS === "android" ? `${BACKING}export/` : OUT);
-  const staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
+  const root = FileSystem.directory(ROOT);
+  const out = FileSystem.directory(Platform.OS === "android" ? `${BACKING}export/` : OUT);
+  const staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
 
   beforeEach(async () => {
     PickerTestHooks.reset();

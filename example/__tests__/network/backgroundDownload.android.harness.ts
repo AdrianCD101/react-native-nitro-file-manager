@@ -56,7 +56,7 @@ describe("Network background downloads (Android)", () => {
   }
 
   function nextFile(folder: Directory = nextDirectory()): File {
-    return FileSystem.createFile(`${folder.uri}file.bin`);
+    return FileSystem.file(`${folder.uri}file.bin`);
   }
 
   beforeEach(async () => {
@@ -73,9 +73,9 @@ describe("Network background downloads (Android)", () => {
     const url = `${BASE}/fixture/100?record=${record}`;
 
     const destinations = [
-      FileSystem.createDirectory(TREE),
-      FileSystem.createFile(`${TREE}/document/root%2Fpicked.bin`),
-      FileSystem.createFile("asset:///harness/hello.txt"),
+      FileSystem.directory(TREE),
+      FileSystem.file(`${TREE}/document/root%2Fpicked.bin`),
+      FileSystem.file("asset:///harness/hello.txt"),
     ];
 
     for (const destination of destinations) {
@@ -299,8 +299,8 @@ describe("Network background downloads (Android)", () => {
 
   it("keeps its records in the no-backup folder, out of Auto Backup", async () => {
     const folderName = "nitro-file-manager/background-downloads/";
-    const backedUp = FileSystem.createDirectory(`${FileSystem.documentDirectory}${folderName}`);
-    const noBackup = FileSystem.createDirectory(`${FileSystem.noBackupDirectory}${folderName}`);
+    const backedUp = FileSystem.directory(`${FileSystem.documentDirectory}${folderName}`);
+    const noBackup = FileSystem.directory(`${FileSystem.noBackupDirectory}${folderName}`);
     // Counted, not listed by name: a record file is named by a digest of its id.
     const backedUpBefore = await recordFilesIn(backedUp);
     const noBackupBefore = await recordFilesIn(noBackup);

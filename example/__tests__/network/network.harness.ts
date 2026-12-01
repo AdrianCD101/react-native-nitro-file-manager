@@ -35,7 +35,7 @@ describe("Network downloads", () => {
   function nextFile(extension = "bin"): File {
     sequence += 1;
 
-    return FileSystem.createFile(`${root.uri}${sequence}.${extension}`);
+    return FileSystem.file(`${root.uri}${sequence}.${extension}`);
   }
 
   function nextDirectory() {
@@ -218,7 +218,7 @@ describe("Network downloads", () => {
     const error = await stopTransfer((signal) =>
       Network.download(
         `${BASE}/fixture/${4 * 1024 * 1024}`,
-        FileSystem.createFile(`${directory.uri}a.bin`),
+        FileSystem.file(`${directory.uri}a.bin`),
         {
           signal,
           onProgress: () => {
@@ -270,7 +270,7 @@ describe("Network downloads", () => {
     const error = await rejection(
       Network.download(
         `${BASE}/fixture/${8 * 1024 * 1024}?slow=50`,
-        FileSystem.createFile(`${directory.uri}late.bin`),
+        FileSystem.file(`${directory.uri}late.bin`),
         { signal: deadlineSignal(300) },
       ),
     );
@@ -318,7 +318,7 @@ describe("Network downloads", () => {
     const error = await rejection(
       Network.download(
         `${BASE}/fixture/${1024 * 1024}?dropAfter=200000`,
-        FileSystem.createFile(`${directory.uri}a.bin`),
+        FileSystem.file(`${directory.uri}a.bin`),
       ),
     );
 
@@ -330,7 +330,7 @@ describe("Network downloads", () => {
 
   it("rejects networkError when the connection closes before a small body reaches its Content-Length, and leaves no file", async () => {
     const directory = nextDirectory();
-    const destination = FileSystem.createFile(`${directory.uri}a.bin`);
+    const destination = FileSystem.file(`${directory.uri}a.bin`);
 
     // One write of half the announced body, then the server closes: as a cut upload reply arrives.
     const pending = Network.download(`${BASE}/fixture/2000?dropAfter=1000`, destination);
@@ -385,12 +385,12 @@ describe("Network downloads", () => {
 
   it("rejects notFound for a missing destination directory or parent", async () => {
     sequence += 1;
-    const missing = FileSystem.createDirectory(`${root.uri}missing-${sequence}/`);
+    const missing = FileSystem.directory(`${root.uri}missing-${sequence}/`);
     expect((await rejection(Network.download(`${BASE}/fixture/100`, missing))).code).toBe(
       "notFound",
     );
     expect(missing.exists).toBe(false);
-    const orphan = FileSystem.createFile(`${missing.uri}child.bin`);
+    const orphan = FileSystem.file(`${missing.uri}child.bin`);
     expect((await rejection(Network.download(`${BASE}/fixture/100`, orphan))).code).toBe(
       "notFound",
     );
@@ -398,14 +398,14 @@ describe("Network downloads", () => {
 
   it("rejects isADirectory when a folder is in the way", async () => {
     const destination = nextFile();
-    FileSystem.createDirectory(`${destination.uri}/`).create();
+    FileSystem.directory(`${destination.uri}/`).create();
 
     const error = await rejection(
       Network.download(`${BASE}/fixture/100`, destination, { overwrite: true }),
     );
 
     expect(error.code).toBe("isADirectory");
-    expect(FileSystem.createDirectory(`${destination.uri}/`).exists).toBe(true);
+    expect(FileSystem.directory(`${destination.uri}/`).exists).toBe(true);
   });
 
   it("rejects invalidArgument for a malformed or non-HTTP URL", async () => {

@@ -25,7 +25,7 @@ export async function checkPreAborted(): Promise<Array<string>> {
   lines.push("pickFiles -> cancelled");
   await expectCode(() => Picker.pickDirectory(options), "cancelled");
   lines.push("pickDirectory -> cancelled");
-  const file = FileSystem.createFile(`${FileSystem.cacheDirectory}ap17-${Date.now()}.txt`);
+  const file = FileSystem.file(`${FileSystem.cacheDirectory}ap17-${Date.now()}.txt`);
   file.create();
 
   try {

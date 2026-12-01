@@ -135,7 +135,7 @@ export function PickersScreen(): React.JSX.Element {
   };
 
   /** Keep the app's token in durable storage, separate from the library's registration. */
-  const tokenFile = FileSystem.createFile(`${FileSystem.documentDirectory}picker-token.txt`);
+  const tokenFile = FileSystem.file(`${FileSystem.documentDirectory}picker-token.txt`);
 
   const readToken = async (): Promise<string | undefined> => {
     const saved = token ?? (tokenFile.exists ? await tokenFile.text() : undefined);

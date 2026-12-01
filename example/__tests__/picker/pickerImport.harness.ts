@@ -41,9 +41,9 @@ describe("Picker import failure", () => {
   let published: Directory;
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
-    staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-    published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+    backing = FileSystem.directory(BACKING);
+    staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+    published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
   });
 
   beforeEach(async () => {
@@ -78,7 +78,7 @@ describe("Picker import failure", () => {
     const request = files[0]?.uri.slice(published.uri.length).split("/")[0];
 
     if (request) {
-      await FileSystem.createDirectory(`${published.uri}${request}/`).remove();
+      await FileSystem.directory(`${published.uri}${request}/`).remove();
     }
   });
 
@@ -96,8 +96,8 @@ describe("Picker import failure", () => {
     // Cleanup finished before the error was reported (ADR 0021).
     expect(await names(staging)).toEqual([]);
     await expectNothingPublished(published, publishedBefore);
-    expect(await FileSystem.createFile(`${BACKING}first.txt`).text()).toBe("first source\n");
-    expect(await FileSystem.createFile(`${BACKING}second.txt`).text()).toBe(
+    expect(await FileSystem.file(`${BACKING}first.txt`).text()).toBe("first source\n");
+    expect(await FileSystem.file(`${BACKING}second.txt`).text()).toBe(
       "second source, longer bytes\n",
     );
   });

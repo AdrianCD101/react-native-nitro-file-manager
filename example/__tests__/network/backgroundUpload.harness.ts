@@ -78,7 +78,7 @@ describe("Network background uploads", () => {
   /** A file under the root filled with `length` pattern bytes. */
   async function source(length: number, extension = "bin"): Promise<File> {
     sequence += 1;
-    const file = FileSystem.createFile(`${root.uri}${sequence}.${extension}`);
+    const file = FileSystem.file(`${root.uri}${sequence}.${extension}`);
     await file.writeBytes(pattern(length, sequence));
 
     return file;
@@ -294,7 +294,7 @@ describe("Network background uploads", () => {
         Network.backgroundUpload(await source(4096), `${BASE}/upload`, { id }),
       );
 
-      const destination = FileSystem.createFile(`${root.uri}shared-id.bin`);
+      const destination = FileSystem.file(`${root.uri}shared-id.bin`);
 
       const { download } = await parked("after-first-chunk", () =>
         Network.backgroundDownload(`${BASE}/fixture/${SIZE}`, destination, { id }),
@@ -347,7 +347,7 @@ describe("Network background uploads", () => {
 
   it("rejects notFound for a missing file, sends nothing, and leaves no record or snapshot", async () => {
     sequence += 1;
-    const missing = FileSystem.createFile(`${root.uri}missing-${sequence}.bin`);
+    const missing = FileSystem.file(`${root.uri}missing-${sequence}.bin`);
     const id = backgroundId("missing");
     const record = recordId("missing");
     const error = await rejection(Network.backgroundUpload(missing, uploadUrl(record), { id }));

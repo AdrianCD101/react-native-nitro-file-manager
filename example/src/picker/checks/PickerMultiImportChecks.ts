@@ -76,11 +76,11 @@ function harnessRoot(): Directory {
     throw new Error("AP-3 multi-import check is Android-only (Harness SAF root aliases).");
   }
 
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-saf/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}harness-saf/`);
 }
 
 async function countEntries(uri: string): Promise<number> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   if (!directory.exists) {
     return 0;
@@ -112,7 +112,7 @@ async function removeImport(file: File, published: string): Promise<void> {
     return;
   }
 
-  await FileSystem.createDirectory(`${published}${requestFolder}/`).remove({ idempotent: true });
+  await FileSystem.directory(`${published}${requestFolder}/`).remove({ idempotent: true });
 }
 
 /** Example-only driver. The surrounding PickerSection serializes every action. */
@@ -133,10 +133,10 @@ export class PickerMultiImportChecks {
       root.create({ intermediates: true });
     }
 
-    const first = FileSystem.createFile(`${root.uri}first/${AP3_FIRST.name}`);
-    const second = FileSystem.createFile(`${root.uri}second/${AP3_SECOND.name}`);
-    const firstDir = FileSystem.createDirectory(`${root.uri}first/`);
-    const secondDir = FileSystem.createDirectory(`${root.uri}second/`);
+    const first = FileSystem.file(`${root.uri}first/${AP3_FIRST.name}`);
+    const second = FileSystem.file(`${root.uri}second/${AP3_SECOND.name}`);
+    const firstDir = FileSystem.directory(`${root.uri}first/`);
+    const secondDir = FileSystem.directory(`${root.uri}second/`);
 
     if (!firstDir.exists) {
       firstDir.create({ intermediates: true });
@@ -169,8 +169,8 @@ export class PickerMultiImportChecks {
 
   private async originalsIntact(): Promise<boolean> {
     const root = harnessRoot();
-    const first = FileSystem.createFile(`${root.uri}first/${AP3_FIRST.name}`);
-    const second = FileSystem.createFile(`${root.uri}second/${AP3_SECOND.name}`);
+    const first = FileSystem.file(`${root.uri}first/${AP3_FIRST.name}`);
+    const second = FileSystem.file(`${root.uri}second/${AP3_SECOND.name}`);
 
     return (
       first.exists &&
@@ -188,7 +188,7 @@ export class PickerMultiImportChecks {
     }
 
     for (const file of prior) {
-      const fresh = FileSystem.createFile(file.uri);
+      const fresh = FileSystem.file(file.uri);
 
       if (!fresh.exists) {
         return false;
@@ -307,8 +307,8 @@ export class PickerMultiImportChecks {
     this.copiesByEntry.clear();
     this.records = [];
     const root = harnessRoot();
-    await FileSystem.createDirectory(`${root.uri}first/`).remove({ idempotent: true });
-    await FileSystem.createDirectory(`${root.uri}second/`).remove({ idempotent: true });
+    await FileSystem.directory(`${root.uri}first/`).remove({ idempotent: true });
+    await FileSystem.directory(`${root.uri}second/`).remove({ idempotent: true });
 
     return [`ap3 cleanup done: ${String(true)}`];
   }

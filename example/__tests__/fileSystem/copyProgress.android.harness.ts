@@ -20,7 +20,7 @@ describe("Copy progress on Android", () => {
   const targets = setupCacheRoot("harness-copy-progress-android");
   const backing = setupCacheRoot("harness-saf");
   const faults = setupCacheRoot("harness-copy-faults");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
 
   beforeEach(async () => {
     for (const folder of [targets, backing, faults]) {
@@ -41,16 +41,16 @@ describe("Copy progress on Android", () => {
   it("reports no totalBytes when a size is unknown, then a final update with every byte written", async () => {
     await content.createFile("pipe-copy-progress.txt").writeText("abc");
 
-    const pipe = FileSystem.createFile(
+    const pipe = FileSystem.file(
       "content://com.nitrofilemanagerexample.harness/pipe-copy-progress.txt",
     );
 
     const sources = [
-      { source: pipe, to: FileSystem.createFile(`${targets.uri}pipe.txt`), size: 3 },
+      { source: pipe, to: FileSystem.file(`${targets.uri}pipe.txt`), size: 3 },
       {
         // hello.txt (26 bytes, compressed) and nested/deep.txt (4 bytes).
-        source: FileSystem.createDirectory("asset:///harness/"),
-        to: FileSystem.createDirectory(`${targets.uri}assets/`),
+        source: FileSystem.directory("asset:///harness/"),
+        to: FileSystem.directory(`${targets.uri}assets/`),
         size: 30,
       },
     ];
@@ -102,9 +102,9 @@ describe("Copy progress on Android", () => {
       }
     }
 
-    expect(await FileSystem.createFile(swap.uri).text()).toBe(CONTENTS);
+    expect(await FileSystem.file(swap.uri).text()).toBe(CONTENTS);
     expect(await inPlace.text()).toBe(CONTENTS);
-    expect(await FileSystem.createFile(`${TREE}/document/root%2Ffolder%2Fsmall.txt`).text()).toBe(
+    expect(await FileSystem.file(`${TREE}/document/root%2Ffolder%2Fsmall.txt`).text()).toBe(
       "small",
     );
   });

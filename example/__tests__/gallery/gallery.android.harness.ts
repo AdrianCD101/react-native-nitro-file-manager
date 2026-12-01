@@ -26,8 +26,8 @@ const PIPE_CORRUPT_NAME = "pipe-q13-gallery-corrupt.png";
 const ASSET_URI = "asset:///gallery-asset-fixture.png";
 
 describe("Gallery MediaStore copies", () => {
-  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-gallery-media/`);
-  const backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}harness-gallery-media/`);
+  const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
   const saved = new Set<string>();
 
   beforeAll(async () => {
@@ -38,12 +38,12 @@ describe("Gallery MediaStore copies", () => {
   afterAll(async () => {
     try {
       for (const uri of saved) {
-        await FileSystem.createFile(uri).remove({ idempotent: true });
+        await FileSystem.file(uri).remove({ idempotent: true });
       }
     } finally {
       // Only this suite's own documents leave the shared `harness-content/`; the folder may stay.
       for (const name of [FAIL_STREAM_NAME, PIPE_IMAGE_NAME, PIPE_VIDEO_NAME, PIPE_CORRUPT_NAME]) {
-        await FileSystem.createFile(`${backing.uri}${name}`).remove({ idempotent: true });
+        await FileSystem.file(`${backing.uri}${name}`).remove({ idempotent: true });
       }
 
       await root.remove({ idempotent: true });
@@ -68,7 +68,7 @@ describe("Gallery MediaStore copies", () => {
       const first = await Gallery.save(source);
       saved.add(first);
       expect(first.startsWith("content://media/")).toBe(true);
-      const copy = FileSystem.createFile(first);
+      const copy = FileSystem.file(first);
       expect(await copy.hash("sha256")).toBe(hash);
       expect(copy.type).toBe(fixture.mime);
       expect(await source.hash("sha256")).toBe(hash);
@@ -79,7 +79,7 @@ describe("Gallery MediaStore copies", () => {
       expect(second).not.toBe(first);
       await source.remove();
       expect(await copy.hash("sha256")).toBe(hash);
-      expect(await FileSystem.createFile(second).hash("sha256")).toBe(hash);
+      expect(await FileSystem.file(second).hash("sha256")).toBe(hash);
     });
   }
 
@@ -132,7 +132,7 @@ describe("Gallery MediaStore copies", () => {
 
       const retry = await Gallery.save(source);
       saved.add(retry);
-      expect(await FileSystem.createFile(retry).hash("sha256")).toBe(hash);
+      expect(await FileSystem.file(retry).hash("sha256")).toBe(hash);
     });
 
     it("AG-6: a stream that fails after a partial prefix rejects ioError, keeps the source, and a retry saves", async () => {
@@ -142,7 +142,7 @@ describe("Gallery MediaStore copies", () => {
 
       const document = backing.createFile(FAIL_STREAM_NAME);
       await document.writeBase64(galleryFixtures.image.base64);
-      const streamed = FileSystem.createFile(`${CONTENT_AUTHORITY}${FAIL_STREAM_NAME}`);
+      const streamed = FileSystem.file(`${CONTENT_AUTHORITY}${FAIL_STREAM_NAME}`);
 
       try {
         // The MIME gate passes: the failure is the stream, not the type.
@@ -163,7 +163,7 @@ describe("Gallery MediaStore copies", () => {
         const retry = await Gallery.save(valid);
         saved.add(retry);
         expect(retry.startsWith("content://media/")).toBe(true);
-        expect(await FileSystem.createFile(retry).base64()).toBe(galleryFixtures.image.base64);
+        expect(await FileSystem.file(retry).base64()).toBe(galleryFixtures.image.base64);
         expect(await GalleryTestHooks.inspectAsset(retry)).toMatchObject({
           found: true,
           mediaKind: "image",
@@ -190,7 +190,7 @@ describe("Gallery MediaStore copies", () => {
         for (const [index, { kind, name, fixture }] of cases.entries()) {
           const document = documents[index];
           await document.writeBase64(fixture.base64);
-          const streamed = FileSystem.createFile(`${CONTENT_AUTHORITY}${name}`);
+          const streamed = FileSystem.file(`${CONTENT_AUTHORITY}${name}`);
 
           // A pipe-served document has a type but no size and cannot be seeked.
           expect(streamed.exists).toBe(true);
@@ -200,7 +200,7 @@ describe("Gallery MediaStore copies", () => {
           const identifier = await Gallery.save(streamed);
           saved.add(identifier);
           expect(identifier.startsWith("content://media/")).toBe(true);
-          const copy = FileSystem.createFile(identifier);
+          const copy = FileSystem.file(identifier);
           expect(copy.type).toBe(fixture.mime);
           expect(await copy.base64()).toBe(fixture.base64);
           expect(await GalleryTestHooks.inspectAsset(identifier)).toMatchObject({
@@ -228,7 +228,7 @@ describe("Gallery MediaStore copies", () => {
       const document = backing.createFile(PIPE_CORRUPT_NAME);
       const corruptText = "not a png at all, served through a pipe";
       await document.writeText(corruptText);
-      const streamed = FileSystem.createFile(`${CONTENT_AUTHORITY}${PIPE_CORRUPT_NAME}`);
+      const streamed = FileSystem.file(`${CONTENT_AUTHORITY}${PIPE_CORRUPT_NAME}`);
 
       try {
         expect(streamed.type).toBe(galleryFixtures.image.mime);
@@ -244,7 +244,7 @@ describe("Gallery MediaStore copies", () => {
         await valid.writeBase64(galleryFixtures.image.base64);
         const retry = await Gallery.save(valid);
         saved.add(retry);
-        expect(await FileSystem.createFile(retry).base64()).toBe(galleryFixtures.image.base64);
+        expect(await FileSystem.file(retry).base64()).toBe(galleryFixtures.image.base64);
       } finally {
         await document.remove({ idempotent: true });
       }
@@ -256,13 +256,13 @@ describe("Gallery MediaStore copies", () => {
       const contentUri = source.contentUri();
       expect(contentUri.startsWith("content://")).toBe(true);
       expect(contentUri).toContain(".nitrofilemanager.fileprovider/");
-      const provided = FileSystem.createFile(contentUri);
+      const provided = FileSystem.file(contentUri);
       expect(provided.type).toBe(galleryFixtures.image.mime);
 
       const identifier = await Gallery.save(provided);
       saved.add(identifier);
       expect(identifier.startsWith("content://media/")).toBe(true);
-      const copy = FileSystem.createFile(identifier);
+      const copy = FileSystem.file(identifier);
       expect(copy.type).toBe(galleryFixtures.image.mime);
       expect(await copy.base64()).toBe(galleryFixtures.image.base64);
       expect(await GalleryTestHooks.inspectAsset(identifier)).toMatchObject({
@@ -272,7 +272,7 @@ describe("Gallery MediaStore copies", () => {
       });
 
       // The source still resolves through both views with its bytes unchanged.
-      expect(FileSystem.createFile(contentUri).exists).toBe(true);
+      expect(FileSystem.file(contentUri).exists).toBe(true);
       expect(await provided.base64()).toBe(galleryFixtures.image.base64);
       expect(await source.base64()).toBe(galleryFixtures.image.base64);
 
@@ -283,7 +283,7 @@ describe("Gallery MediaStore copies", () => {
     });
 
     it("AG-7: saves the bundled asset:// PNG and leaves the read-only asset readable", async () => {
-      const asset = FileSystem.createFile(`${FileSystem.bundleDirectory}gallery-asset-fixture.png`);
+      const asset = FileSystem.file(`${FileSystem.bundleDirectory}gallery-asset-fixture.png`);
       expect(asset.uri).toBe(ASSET_URI);
       // An installed APK without the asset fails here, not inside the save.
       expect(asset.exists).toBe(true);
@@ -293,7 +293,7 @@ describe("Gallery MediaStore copies", () => {
       const identifier = await Gallery.save(asset);
       saved.add(identifier);
       expect(identifier.startsWith("content://media/")).toBe(true);
-      const copy = FileSystem.createFile(identifier);
+      const copy = FileSystem.file(identifier);
       expect(copy.type).toBe(galleryFixtures.image.mime);
       expect(await copy.base64()).toBe(galleryFixtures.image.base64);
       expect(await GalleryTestHooks.inspectAsset(identifier)).toMatchObject({

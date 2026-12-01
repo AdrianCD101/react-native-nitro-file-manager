@@ -12,9 +12,9 @@ describe("Gallery source validation before authorization", () => {
   });
 
   it("rejects missing media before permission checks", async () => {
-    await expect(
-      Gallery.save(FileSystem.createFile(`${root.uri}missing.png`)),
-    ).rejects.toMatchObject({ code: "notFound" });
+    await expect(Gallery.save(FileSystem.file(`${root.uri}missing.png`))).rejects.toMatchObject({
+      code: "notFound",
+    });
   });
 
   it("rejects non-media and unknown MIME without modifying sources", async () => {
@@ -30,7 +30,7 @@ describe("Gallery source validation before authorization", () => {
     const file = root.createFile("replaced.png");
     await file.writeText("original");
     await file.remove();
-    FileSystem.createDirectory(file.uri).create();
+    FileSystem.directory(file.uri).create();
     await expect(Gallery.save(file)).rejects.toMatchObject({ code: "invalidArgument" });
   });
 });

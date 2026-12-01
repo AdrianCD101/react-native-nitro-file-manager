@@ -150,10 +150,10 @@ describe("Gallery iOS saves: AG-8, AG-3, AG-7 and AG-1", () => {
     return;
   }
 
-  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-gallery-ios-saves/`);
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}harness-gallery-ios-saves/`);
 
   // AG-7's sandbox-local source lives under Documents, where the retired driver kept it.
-  const documentsRoot = FileSystem.createDirectory(
+  const documentsRoot = FileSystem.directory(
     `${FileSystem.documentDirectory}harness-gallery-ios-saves/`,
   );
 

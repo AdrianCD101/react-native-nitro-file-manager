@@ -71,10 +71,10 @@ Network transfers move one file's bytes between a local file and one URL; see [N
 import { FileSystem, Paths } from "react-native-nitro-file-manager";
 
 // Objects are handles to a location; nothing touches the disk until you ask.
-const notes = FileSystem.createDirectory(Paths.join(FileSystem.documentDirectory, "notes/"));
+const notes = FileSystem.directory(Paths.join(FileSystem.documentDirectory, "notes/"));
 if (!notes.exists) notes.create({ intermediates: true });
 
-const today = FileSystem.createFile(Paths.join(notes, "today.md"));
+const today = FileSystem.file(Paths.join(notes, "today.md"));
 await today.writeText("# Today\n"); // creates the file; the parent must exist
 await today.writeText("- ship 1.0\n", { append: true });
 
@@ -86,7 +86,7 @@ for (const entry of await notes.list()) {
   console.log(entry.basename, entry.info().modificationTime);
 }
 
-const archive = FileSystem.createDirectory(Paths.join(FileSystem.cacheDirectory, "archive/"));
+const archive = FileSystem.directory(Paths.join(FileSystem.cacheDirectory, "archive/"));
 if (!archive.exists) archive.create();
 await today.copy(archive); // archive/today.md; today.uri is unchanged
 await today.rename("yesterday.md"); // today.uri now ends in notes/yesterday.md
@@ -129,7 +129,7 @@ try {
 
 ## Files
 
-`FileSystem.createFile(uri)` returns a `File` for a location that may not exist yet.
+`FileSystem.file(uri)` returns a `File` for a location that may not exist yet.
 `FileSystem.entry(uri)` stats an existing location and returns a `File` or a `Directory`.
 `FileSystem.findEntry(uri)` returns the same objects, or `undefined` when the entry or a parent
 is missing. Invalid URIs, denied access, and unsupported entry kinds still throw.
@@ -138,7 +138,7 @@ Metadata is live: `exists`, `size`, `type`, `modificationTime`, `creationTime`, 
 as a plain snapshot.
 
 ```ts
-const file = FileSystem.createFile(`${FileSystem.documentDirectory}settings.json`);
+const file = FileSystem.file(`${FileSystem.documentDirectory}settings.json`);
 
 await file.writeText(JSON.stringify(settings)); // creates the file when its parent exists
 await file.writeBase64(encoded); // decodes first; malformed base64 rejects `invalidArgument`
@@ -251,8 +251,8 @@ import "web-streams-polyfill/polyfill";
 ```
 
 ```ts
-const source = FileSystem.createFile(`${FileSystem.documentDirectory}video.mp4`);
-const copy = FileSystem.createFile(`${FileSystem.cacheDirectory}video.mp4`);
+const source = FileSystem.file(`${FileSystem.documentDirectory}video.mp4`);
+const copy = FileSystem.file(`${FileSystem.cacheDirectory}video.mp4`);
 await source.readableStream().pipeTo(copy.writableStream());
 ```
 
@@ -274,7 +274,7 @@ where the platforms differ, the notes below say how.
 
 ```ts
 // Large files the app can download again belong where backups never reach
-const model = FileSystem.createFile(`${FileSystem.noBackupDirectory}model.gguf`);
+const model = FileSystem.file(`${FileSystem.noBackupDirectory}model.gguf`);
 
 model.touch(); // bump the modification time to now
 model.touch(Date.UTC(2026, 0, 1)); // or to a specific instant
@@ -302,12 +302,12 @@ const uri = photo.contentUri();
 
 ## Directories
 
-`FileSystem.createDirectory(uri)` returns a `Directory` for a location that may not exist yet.
+`FileSystem.directory(uri)` returns a `Directory` for a location that may not exist yet.
 Directory URIs end in `/` for `file://` and `asset://`; a Storage Access Framework tree keeps its
 `content://` document URI.
 
 ```ts
-const reports = FileSystem.createDirectory(`${FileSystem.documentDirectory}reports/`);
+const reports = FileSystem.directory(`${FileSystem.documentDirectory}reports/`);
 reports.create({ intermediates: true, idempotent: true });
 
 const q3 = reports.createFile("q3.csv"); // empty child, synchronous; an existing child throws
@@ -317,7 +317,7 @@ for (const child of await reports.list()) {
   console.log(child.isDirectory ? "dir " : "file", child.basename); // File | Directory
 }
 
-const backup = FileSystem.createDirectory(`${FileSystem.cacheDirectory}backup/`);
+const backup = FileSystem.directory(`${FileSystem.cacheDirectory}backup/`);
 await drafts.copy(backup); // backup/ is the copy when absent, backup/drafts/ when backup/ exists
 await q3.move(drafts); // drafts/q3.csv; q3.uri updated
 await reports.remove({ idempotent: true }); // recursive; resolves even if already gone
@@ -436,7 +436,7 @@ Use `list()` when you need `File` and `Directory` objects to operate on the chil
 ```ts
 import { FileSystem } from "react-native-nitro-file-manager";
 
-const directory = FileSystem.createDirectory(FileSystem.documentDirectory);
+const directory = FileSystem.directory(FileSystem.documentDirectory);
 const rows = await directory.listInfo();
 for (const row of rows) {
   console.log(row.uri, row.isDirectory ? "directory" : (row.type ?? "unknown type"), row.size);
@@ -491,7 +491,7 @@ counted.
 ```ts
 import { FileSystem, FileSystemError } from "react-native-nitro-file-manager";
 
-const cache = FileSystem.createDirectory(FileSystem.cacheDirectory);
+const cache = FileSystem.directory(FileSystem.cacheDirectory);
 try {
   const bytes = await cache.getSize();
   console.log(`Cache: ${bytes / (1024 * 1024)} MiB`);
@@ -539,7 +539,7 @@ the location before the move.
 ```ts
 import { FileSystem } from "react-native-nitro-file-manager";
 
-const inbox = FileSystem.createDirectory(`${FileSystem.documentDirectory}inbox/`);
+const inbox = FileSystem.directory(`${FileSystem.documentDirectory}inbox/`);
 const subscription = inbox.watch(
   (event) => {
     if (event.type === "created" && !event.target.isDirectory) {
@@ -606,7 +606,7 @@ is the `cause`.
 ```ts
 import { FileSystem, FileSystemError } from "react-native-nitro-file-manager";
 
-const file = FileSystem.createFile(`${FileSystem.documentDirectory}settings.json`);
+const file = FileSystem.file(`${FileSystem.documentDirectory}settings.json`);
 try {
   return JSON.parse(await file.text());
 } catch (error) {
@@ -751,7 +751,7 @@ if (folder !== undefined) {
 ```ts
 const pictures = FileSystem.picturesDirectory;
 const file = await Picker.pickFile({
-  initialDirectory: pictures === undefined ? undefined : FileSystem.createDirectory(pictures),
+  initialDirectory: pictures === undefined ? undefined : FileSystem.directory(pictures),
   types: ["image/*"],
 });
 ```
@@ -822,7 +822,7 @@ with the destination as a `File`, or `undefined` when the chooser is dismissed. 
 export is **always a copy**: the source stays where it is and is never modified.
 
 ```ts
-const report = FileSystem.createFile(`${FileSystem.cacheDirectory}report.pdf`);
+const report = FileSystem.file(`${FileSystem.cacheDirectory}report.pdf`);
 const saved = await Picker.exportFile(report, { suggestedName: "Q3 report.pdf" });
 if (saved !== undefined) {
   console.log(`saved to ${saved.uri}`);
@@ -943,7 +943,7 @@ documents, including Android provider streams with unknown sizes.
 ```ts
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 
-const report = FileSystem.createFile(`${FileSystem.cacheDirectory}report.txt`);
+const report = FileSystem.file(`${FileSystem.cacheDirectory}report.txt`);
 await report.writeText("Quarterly report");
 const result = await Sharing.share(report, {
   text: "Please review the attached quarterly report.",
@@ -1069,7 +1069,7 @@ or a handoff result. `open` and `share` mocks are independent and strict by defa
 ```ts
 import { FileSystem, FileSystemError, Gallery } from "react-native-nitro-file-manager";
 
-const photo = FileSystem.createFile(`${FileSystem.cacheDirectory}photo.png`);
+const photo = FileSystem.file(`${FileSystem.cacheDirectory}photo.png`);
 // Write or copy valid image bytes into photo first.
 try {
   const identifier = await Gallery.save(photo);
@@ -1091,7 +1091,7 @@ completes, not when permission is granted or saving is merely scheduled.
 - Keep the source and its provider access available and unchanged until the promise settles.
   The original is never moved, removed or modified by Gallery.
 - Returned identifiers are opaque: a Photos asset local identifier on iOS, a `content://`
-  MediaStore URI on Android. An iOS identifier cannot be passed to `FileSystem.createFile`.
+  MediaStore URI on Android. An iOS identifier cannot be passed to `FileSystem.file`.
   Saving does not grant read/delete access to the Photos library.
 - MIME must be `image/*` or `video/*` with a concrete subtype. Unknown/non-media MIME,
   directories and foreign objects reject `invalidArgument`; missing files reject `notFound`.
@@ -1147,7 +1147,7 @@ Transport Security still applies to `http://` URLs.
 ```ts
 import { FileSystem, FileSystemError, Network } from "react-native-nitro-file-manager";
 
-const folder = FileSystem.createDirectory(`${FileSystem.documentDirectory}reports/`);
+const folder = FileSystem.directory(`${FileSystem.documentDirectory}reports/`);
 try {
   const file = await Network.download("https://example.com/report.pdf", folder, {
     headers: { Authorization: `Bearer ${token}` },
@@ -1233,7 +1233,7 @@ attach to one by its `id`.
 ```ts
 import { FileSystem, Network } from "react-native-nitro-file-manager";
 
-const folder = FileSystem.createDirectory(`${FileSystem.documentDirectory}lessons/`);
+const folder = FileSystem.directory(`${FileSystem.documentDirectory}lessons/`);
 
 async function fetchLesson(url: string) {
   if (!Network.supportsBackgroundDownloads) {
@@ -1490,7 +1490,7 @@ Writes into the app bundle are blocked by a resolved-path check; that is a guard
 not a security boundary against hard links or concurrent external changes.
 
 ```ts
-const file = FileSystem.createFile(`${FileSystem.cacheDirectory}example.txt`);
+const file = FileSystem.file(`${FileSystem.cacheDirectory}example.txt`);
 try {
   await file.writeText("Hello");
   console.log(await file.text());
@@ -1553,7 +1553,7 @@ import { FileSystem } from "react-native-nitro-file-manager";
 
 const uri = FileSystem.externalFilesDirectory;
 if (uri !== undefined) {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
   const example = directory.createFile("external-example.txt");
   try {
     await example.writeText("App-owned external file");
@@ -1619,7 +1619,7 @@ The mock exports `FileSystem`, `createMockFileSystem`, `createMockFile`,
 `Picker`, `createMockPicker`, `Sharing`, `createMockSharing`, `Gallery`,
 `createMockGallery`, `Network`, `createMockNetwork` and `replayTransfer`, plus the package's
 runtime exports (`FileSystemError`, `FILE_SYSTEM_ERROR_CODES`, `Paths`, and the `File`,
-`Directory`, `FileHandle`, `FileSystemEntry`, `FileSystemFactory`, `WatchSubscription`,
+`Directory`, `FileHandle`, `FileSystemEntry`, `FileSystemClient`, `WatchSubscription`,
 `PickerClient`, `SharingClient`, `GalleryClient` and `NetworkClient` classes) so application code that imports them
 still resolves. All `Picker` methods are asynchronous and reject until configured.
 Use `mockResolvedValue(undefined)` for single-file/directory dismissal and
@@ -1649,9 +1649,9 @@ it("reads configured contents", async () => {
   const uri = `${FileSystem.documentDirectory}settings.json`;
   const file = createMockFile(uri, { exists: true, size: 16 });
   file.text.mockResolvedValue('{"theme":"dark"}');
-  jest.mocked(FileSystem.createFile).mockReturnValue(file);
+  jest.mocked(FileSystem.file).mockReturnValue(file);
 
-  const contents = await FileSystem.createFile(uri).text();
+  const contents = await FileSystem.file(uri).text();
 
   expect(contents).toBe('{"theme":"dark"}');
 });
@@ -1689,7 +1689,7 @@ is the watched entry ends the subscription afterwards, as the native watcher wou
 
 ### Mock defaults
 
-- Root `createFile` and `createDirectory` return fresh objects, even for the same URI.
+- Root `file` and `directory` return fresh objects, even for the same URI.
 - Root `publish` resolves a mock `File`, honours `name` and `folder`, and rejects with
   `cancelled` for an already-aborted signal. `FileSystem.supportsPublish` and
   `Gallery.supportsSave` are `true` and writable, so a test can play a device that cannot publish

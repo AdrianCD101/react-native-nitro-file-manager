@@ -37,19 +37,19 @@ export type ProcessDeathRecord = {
   summary: string;
 };
 
-const sourceDirectory = () => FileSystem.createDirectory(`${FileSystem.documentDirectory}c6-qa/`);
+const sourceDirectory = () => FileSystem.directory(`${FileSystem.documentDirectory}c6-qa/`);
 
 const androidSourceDirectory = () =>
-  FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-saf/c6-qa/`);
+  FileSystem.directory(`${FileSystem.cacheDirectory}harness-saf/c6-qa/`);
 
-const sourceFile = () => FileSystem.createFile(`${sourceDirectory().uri}${NAME}`);
+const sourceFile = () => FileSystem.file(`${sourceDirectory().uri}${NAME}`);
 
 const fixtureFile = () =>
   Platform.OS === "android"
-    ? FileSystem.createFile(`${androidSourceDirectory().uri}${NAME}`)
+    ? FileSystem.file(`${androidSourceDirectory().uri}${NAME}`)
     : sourceFile();
 
-const ledgerFile = () => FileSystem.createFile(`${FileSystem.documentDirectory}c6-qa-ledger.json`);
+const ledgerFile = () => FileSystem.file(`${FileSystem.documentDirectory}c6-qa-ledger.json`);
 
 function pick(signal?: AbortSignal): Promise<File | undefined> {
   // N2 permits scripted selections on both platforms. Android's provider URI
@@ -78,7 +78,7 @@ const same = (a: Array<string>, b: Array<string>) =>
   a.length === b.length && a.every((name, i) => name === b[i]);
 
 async function names(uri: string): Promise<Array<string>> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   return directory.exists ? (await directory.list()).map((entry) => entry.basename).sort() : [];
 }
@@ -123,7 +123,7 @@ function stagedDirectory(id: string) {
     throw new Error("Invalid staged request id.");
   }
 
-  return FileSystem.createDirectory(`${PickerTestHooks.importStagingDirectory}${id}/`);
+  return FileSystem.directory(`${PickerTestHooks.importStagingDirectory}${id}/`);
 }
 
 async function stagedFixtureMatches(id: string): Promise<boolean> {
@@ -133,12 +133,12 @@ async function stagedFixtureMatches(id: string): Promise<boolean> {
     return false;
   }
 
-  const files = await FileSystem.createDirectory(children[0].uri).list();
+  const files = await FileSystem.directory(children[0].uri).list();
 
   return (
     files.length === 1 &&
     files[0]?.basename === NAME &&
-    (await fixtureMatches(FileSystem.createFile(files[0].uri)))
+    (await fixtureMatches(FileSystem.file(files[0].uri)))
   );
 }
 
@@ -202,7 +202,7 @@ export class PickerProcessDeathChecks {
       directory.create({ intermediates: true });
     }
 
-    const file = FileSystem.createFile(`${directory.uri}${NAME}`);
+    const file = FileSystem.file(`${directory.uri}${NAME}`);
 
     if (!file.exists) {
       await file.writeText(TEXT);
@@ -360,7 +360,7 @@ export class PickerProcessDeathChecks {
     const staging = await names(PickerTestHooks.importStagingDirectory);
     const published = await names(PickerTestHooks.importPublishedDirectory);
     const expected = [...ledger.publishedBase, requestId(ledger.holderUri)].sort();
-    const holder = await fixtureMatches(FileSystem.createFile(ledger.holderUri));
+    const holder = await fixtureMatches(FileSystem.file(ledger.holderUri));
     const source = await fixtureMatches(fixtureFile());
 
     const currentProcess = PickerTestHooks.nativeProcess;
@@ -451,7 +451,7 @@ export class PickerProcessDeathChecks {
     ].sort();
 
     const bytes = await fixtureMatches(file);
-    const holder = await fixtureMatches(FileSystem.createFile(ledger.holderUri));
+    const holder = await fixtureMatches(FileSystem.file(ledger.holderUri));
     const source = await fixtureMatches(fixtureFile());
     const gate = !(await PickerTestHooks.hasPresentation());
     this.verdict("recovery", [
@@ -500,7 +500,7 @@ export class PickerProcessDeathChecks {
 
     for (const uri of [ledger?.holderUri, ledger?.recoveryUri]) {
       if (uri) {
-        await FileSystem.createDirectory(
+        await FileSystem.directory(
           `${PickerTestHooks.importPublishedDirectory}${requestId(uri)}/`,
         ).remove({ idempotent: true });
       }

@@ -42,7 +42,7 @@ describe("Network uploads", () => {
   /** A file under the root filled with `length` pattern bytes. */
   async function source(length: number, extension = "bin"): Promise<File> {
     sequence += 1;
-    const file = FileSystem.createFile(`${root.uri}${sequence}.${extension}`);
+    const file = FileSystem.file(`${root.uri}${sequence}.${extension}`);
     await file.writeBytes(pattern(length, sequence));
 
     return file;
@@ -297,7 +297,7 @@ describe("Network uploads", () => {
 
   it("rejects notFound for a missing file", async () => {
     sequence += 1;
-    const missing = FileSystem.createFile(`${root.uri}missing-${sequence}.bin`);
+    const missing = FileSystem.file(`${root.uri}missing-${sequence}.bin`);
     expect((await rejection(Network.upload(missing, `${BASE}/upload`))).code).toBe("notFound");
   });
 

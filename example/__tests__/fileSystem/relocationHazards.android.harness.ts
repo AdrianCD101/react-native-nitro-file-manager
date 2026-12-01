@@ -29,7 +29,7 @@ describe("Relocation with a symlink loop in a source parent", () => {
       const aliases = root.createDirectory("aliases");
       const link = `${aliases.uri}link`;
       FileSystemTestHooks.createCacheSymlink(link, originalFolder.uri);
-      const source = FileSystem.createFile(`${link}/source.txt`);
+      const source = FileSystem.file(`${link}/source.txt`);
       const sourceUri = source.uri;
       const parent = root.createDirectory("destination");
       const destination = parent.createFile("keep.txt");
@@ -74,7 +74,7 @@ describe("A local Directory destination taken as missing", () => {
       const source = parent.createDirectory("source");
       const sourceUri = source.uri;
       await source.createFile("new.txt").writeText("source contents");
-      const destination = FileSystem.createDirectory(`${parent.uri}destination/`);
+      const destination = FileSystem.directory(`${parent.uri}destination/`);
       expect(destination.exists).toBe(false);
 
       PickerTestHooks.holdNextRelocation(sourceUri, 10_000);
@@ -92,12 +92,12 @@ describe("A local Directory destination taken as missing", () => {
       expect(await result).toBe("alreadyExists");
       expect(await names(parent)).toEqual(["destination", "source"]);
       expect(await names(destination)).toEqual(["keep.txt"]);
-      expect(await FileSystem.createFile(`${destination.uri}keep.txt`).text()).toBe(
+      expect(await FileSystem.file(`${destination.uri}keep.txt`).text()).toBe(
         "concurrent writer contents",
       );
       expect(source.uri).toBe(sourceUri);
       expect(await names(source)).toEqual(["new.txt"]);
-      expect(await FileSystem.createFile(`${sourceUri}new.txt`).text()).toBe("source contents");
+      expect(await FileSystem.file(`${sourceUri}new.txt`).text()).toBe("source contents");
     });
   }
 });
@@ -110,9 +110,9 @@ describe("A local Directory destination taken as missing", () => {
  */
 describe("Relocation hazards in Android picked folders", () => {
   const backing = setupCacheRoot("harness-saf");
-  const tree = FileSystem.createDirectory(TREE);
-  const backingDirectory = (path: string) => FileSystem.createDirectory(`${backing.uri}${path}/`);
-  const backingFile = (path: string) => FileSystem.createFile(`${backing.uri}${path}`);
+  const tree = FileSystem.directory(TREE);
+  const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
+  const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
   beforeEach(async () => {
     for (const entry of await backing.list()) {
@@ -151,10 +151,10 @@ describe("Relocation hazards in Android picked folders", () => {
       const destinations = [
         // An existing folder receives a child with the source's name: the document itself.
         folder,
-        FileSystem.createFile(`${TREE}/document/root%2Fd%2Fdoc.txt`),
+        FileSystem.file(`${TREE}/document/root%2Fd%2Fdoc.txt`),
         // The same document ID through a second tree, and as a bare document.
-        FileSystem.createFile(`${AUTHORITY}/tree/root%2Fd/document/root%2Fd%2Fdoc.txt`),
-        FileSystem.createFile(`${AUTHORITY}/document/root%2Fd%2Fdoc.txt`),
+        FileSystem.file(`${AUTHORITY}/tree/root%2Fd/document/root%2Fd%2Fdoc.txt`),
+        FileSystem.file(`${AUTHORITY}/document/root%2Fd%2Fdoc.txt`),
       ];
 
       for (const destination of destinations) {
@@ -172,9 +172,9 @@ describe("Relocation hazards in Android picked folders", () => {
     it(`rejects a ${relocation} of a bare picked document onto its tree spelling`, async () => {
       const folder = tree.createDirectory("d");
       await folder.createFile("doc.txt").writeText("keep");
-      const bare = FileSystem.createFile(`${AUTHORITY}/document/root%2Fd%2Fdoc.txt`);
+      const bare = FileSystem.file(`${AUTHORITY}/document/root%2Fd%2Fdoc.txt`);
 
-      for (const destination of [folder, FileSystem.createFile(bare.uri)]) {
+      for (const destination of [folder, FileSystem.file(bare.uri)]) {
         expect([
           destination.uri,
           await code(bare[relocation](destination, { overwrite: true })),
@@ -193,7 +193,7 @@ describe("Relocation hazards in Android picked folders", () => {
     const uri = source.uri;
 
     // An existing folder receives a child, a/x/a; a missing Directory is the exact destination.
-    const destinations = [inner, FileSystem.createDirectory(`${TREE}/document/root%2Fa%2Fx%2Fnew`)];
+    const destinations = [inner, FileSystem.directory(`${TREE}/document/root%2Fa%2Fx%2Fnew`)];
 
     for (const relocation of RELOCATIONS) {
       for (const destination of destinations) {
@@ -211,12 +211,12 @@ describe("Relocation hazards in Android picked folders", () => {
   });
 });
 
-function bareDocument(path: string): ReturnType<typeof FileSystem.createFile> {
-  return FileSystem.createFile(`${AUTHORITY}/document/${encodeURIComponent(`root/${path}`)}`);
+function bareDocument(path: string): ReturnType<typeof FileSystem.file> {
+  return FileSystem.file(`${AUTHORITY}/document/${encodeURIComponent(`root/${path}`)}`);
 }
 
-function pickedDocument(path: string): ReturnType<typeof FileSystem.createFile> {
-  return FileSystem.createFile(`${TREE}/document/${encodeURIComponent(`root/${path}`)}`);
+function pickedDocument(path: string): ReturnType<typeof FileSystem.file> {
+  return FileSystem.file(`${TREE}/document/${encodeURIComponent(`root/${path}`)}`);
 }
 
 /** A folder in a file's way: `alreadyExists`, or `isADirectory` when `overwrite` would replace it. */
@@ -237,11 +237,11 @@ function holderCode(options: { overwrite?: boolean }): string {
  */
 describe("Relocation hazards for a bare picked document", () => {
   const backing = setupCacheRoot("harness-saf");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
   // HarnessListingProbe records provider calls under the document ID in scope.txt.
-  const probe = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
-  const backingDirectory = (path: string) => FileSystem.createDirectory(`${backing.uri}${path}/`);
-  const backingFile = (path: string) => FileSystem.createFile(`${backing.uri}${path}`);
+  const probe = FileSystem.directory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
+  const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
+  const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
   beforeEach(async () => {
     await probe.remove({ idempotent: true });
@@ -373,7 +373,7 @@ const LOOKUP_FAULTS = [
 
 /** The folder as an app restores it from a saved URI: it knows no parents. */
 function fromSavedUri(folder: Directory): Directory {
-  return FileSystem.createDirectory(folder.uri);
+  return FileSystem.directory(folder.uri);
 }
 
 /** The relocation's outcome when it cannot ask the provider, as on API 23 to 28. */
@@ -393,9 +393,9 @@ function withoutChildDocumentCheck(relocate: () => Promise<void>): Promise<strin
 describe("Relocation hazards in Android picked folders with opaque document IDs", () => {
   const backing = setupCacheRoot("harness-saf-opaque");
   const pathBacking = setupCacheRoot("harness-saf");
-  const tree = FileSystem.createDirectory(OPAQUE_TREE);
-  const backingDirectory = (path: string) => FileSystem.createDirectory(`${backing.uri}${path}/`);
-  const backingFile = (path: string) => FileSystem.createFile(`${backing.uri}${path}`);
+  const tree = FileSystem.directory(OPAQUE_TREE);
+  const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
+  const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
   /** Projects/app/app holds keep.txt, and Projects/app also holds other.txt. */
   async function createProjects() {
@@ -560,12 +560,12 @@ describe("Relocation hazards in Android picked folders with opaque document IDs"
   }
 
   it("makes no extra provider queries for path-shaped IDs, which show every parent", async () => {
-    const folder = FileSystem.createDirectory(TREE).createDirectory("probe");
+    const folder = FileSystem.directory(TREE).createDirectory("probe");
     const source = folder.createDirectory("src");
     await source.createFile("keep.txt").writeText("keep");
     const destination = folder.createDirectory("dst");
     destination.createDirectory("src");
-    const probe = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
+    const probe = FileSystem.directory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
     await probe.remove({ idempotent: true });
     probe.create();
     const events = probe.createFile("events.txt");
@@ -601,7 +601,7 @@ describe("Relocation hazards in Android picked folders with opaque document IDs"
       expect(skipped).toEqual(asked);
     } finally {
       await probe.remove({ idempotent: true });
-      await FileSystem.createDirectory(`${pathBacking.uri}probe/`).remove({ idempotent: true });
+      await FileSystem.directory(`${pathBacking.uri}probe/`).remove({ idempotent: true });
     }
   });
 });
@@ -629,9 +629,9 @@ describe("Relocation hazards in Android picked folders when the provider's check
   const backing = setupCacheRoot("harness-saf-opaque");
   const pathBacking = setupCacheRoot("harness-saf");
   const faults = setupCacheRoot("harness-copy-faults");
-  const tree = FileSystem.createDirectory(OPAQUE_TREE);
-  const backingDirectory = (path: string) => FileSystem.createDirectory(`${backing.uri}${path}/`);
-  const backingFile = (path: string) => FileSystem.createFile(`${backing.uri}${path}`);
+  const tree = FileSystem.directory(OPAQUE_TREE);
+  const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
+  const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
   /** Projects/app/app holds keep.txt, and Projects/app also holds other.txt. */
   async function createProjects() {
@@ -755,12 +755,12 @@ describe("Relocation hazards in Android picked folders when the provider's check
   });
 
   it("makes the same queries for path-shaped IDs when the provider's check fails", async () => {
-    const folder = FileSystem.createDirectory(TREE).createDirectory("probe");
+    const folder = FileSystem.directory(TREE).createDirectory("probe");
     const source = folder.createDirectory("src");
     await source.createFile("keep.txt").writeText("keep");
     const destination = folder.createDirectory("dst");
     const held = destination.createDirectory("src");
-    const probe = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
+    const probe = FileSystem.directory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
     await probe.remove({ idempotent: true });
     probe.create();
     const events = probe.createFile("events.txt");
@@ -792,7 +792,7 @@ describe("Relocation hazards in Android picked folders when the provider's check
       expect(failed).toEqual(answered);
     } finally {
       await probe.remove({ idempotent: true });
-      await FileSystem.createDirectory(`${pathBacking.uri}probe/`).remove({ idempotent: true });
+      await FileSystem.directory(`${pathBacking.uri}probe/`).remove({ idempotent: true });
     }
   });
 });

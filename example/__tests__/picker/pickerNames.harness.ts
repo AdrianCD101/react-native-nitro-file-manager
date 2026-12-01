@@ -34,7 +34,7 @@ describe("Picker imported filenames (AP-19)", () => {
         expect(file.basename.normalize("NFC")).toBe(name.normalize("NFC"));
         expect(file.uri.startsWith(published.uri)).toBe(true);
         expect(await file.text()).toBe(`bytes of ${name}`);
-        expect(await FileSystem.createFile(`${BACKING}${encodeURI(name)}`).text()).toBe(
+        expect(await FileSystem.file(`${BACKING}${encodeURI(name)}`).text()).toBe(
           `bytes of ${name}`,
         );
       } finally {

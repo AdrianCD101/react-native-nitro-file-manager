@@ -39,7 +39,7 @@ describe("Picker snapshot read hold", () => {
   });
 
   it("L2: forget completes while a captured sandbox read is held; the read finishes once", async () => {
-    const file = FileSystem.createFile(`${directory.uri}held.txt`);
+    const file = FileSystem.file(`${directory.uri}held.txt`);
     const token = await Picker.persist(file);
     tokens.push(token);
     PickerTestHooks.holdNextSnapshotRead(file.uri, 10_000);
@@ -68,9 +68,9 @@ describe("Picker snapshot read hold", () => {
   });
 
   it("targets only the armed URI and reset releases a held read", async () => {
-    const held = FileSystem.createFile(`${directory.uri}held.txt`);
+    const held = FileSystem.file(`${directory.uri}held.txt`);
     PickerTestHooks.holdNextSnapshotRead(held.uri, 10_000);
-    expect(await FileSystem.createFile(`${directory.uri}other.txt`).text()).toBe("unrelated\n");
+    expect(await FileSystem.file(`${directory.uri}other.txt`).text()).toBe("unrelated\n");
     expect(PickerTestHooks.snapshotReadHoldState).toBe("armed");
     const read = held.bytes();
     await PickerTestHooks.awaitSnapshotReadHold(5000);
@@ -80,7 +80,7 @@ describe("Picker snapshot read hold", () => {
   });
 
   it("an unreleased read hold fails with ioError rather than passing on timeout", async () => {
-    const file = FileSystem.createFile(`${directory.uri}held.txt`);
+    const file = FileSystem.file(`${directory.uri}held.txt`);
     PickerTestHooks.holdNextSnapshotRead(file.uri, 200);
     const read = code(file.text());
     await PickerTestHooks.awaitSnapshotReadHold(5000);

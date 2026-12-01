@@ -41,7 +41,7 @@ async function stopMove(
 describe("Move between file:// and Android picked folders", () => {
   const backing = setupCacheRoot("harness-saf");
   const local = setupCacheRoot("harness-move-picked");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
 
   beforeEach(async () => {
     for (const folder of [backing, local]) {
@@ -57,9 +57,7 @@ describe("Move between file:// and Android picked folders", () => {
         kind === "file" ? local.createFile("source.txt") : local.createDirectory("source");
 
       const large =
-        kind === "file"
-          ? FileSystem.createFile(source.uri)
-          : FileSystem.createFile(`${source.uri}large.txt`);
+        kind === "file" ? FileSystem.file(source.uri) : FileSystem.file(`${source.uri}large.txt`);
 
       await large.writeText(CONTENTS);
       const uri = source.uri;
@@ -83,7 +81,7 @@ describe("Move between file:// and Android picked folders", () => {
     expectThrottledUpdates(observed, CONTENTS.length, CONTENTS.length);
     expectFinalUpdate(observed, CONTENTS.length);
     await expectNothingAfterSettle(observed, flush);
-    expect(FileSystem.createFile(`${local.uri}source.txt`).exists).toBe(false);
+    expect(FileSystem.file(`${local.uri}source.txt`).exists).toBe(false);
     expect(await source.text()).toBe(CONTENTS);
     expect((await tree.list()).map((entry) => entry.basename)).toEqual(["source.txt"]);
   });
@@ -101,7 +99,7 @@ describe("Move between file:// and Android picked folders", () => {
     await source.move(tree, { overwrite: true });
     expect(await source.text()).toBe(CONTENTS);
     expect((await tree.list()).map((entry) => entry.basename)).toEqual(["source.txt"]);
-    expect(FileSystem.createFile(uri).exists).toBe(false);
+    expect(FileSystem.file(uri).exists).toBe(false);
   });
 
   it("stops a move out of a picked folder: the document stays, then a retry moves it", async () => {
@@ -123,7 +121,7 @@ describe("Move between file:// and Android picked folders", () => {
     const document = tree.createFile("before.txt");
     await document.writeText("renamed contents");
     const flush = local.createFile("flush.txt");
-    const target = FileSystem.createFile(`${TREE}/document/root%2Fafter.txt`);
+    const target = FileSystem.file(`${TREE}/document/root%2Fafter.txt`);
 
     const observed = observeProgress(
       (request) => document.move(target, request).then(() => "fulfilled"),

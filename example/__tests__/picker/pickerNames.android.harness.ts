@@ -25,7 +25,7 @@ describe("Picker imported filenames (AP-19)", () => {
     it(`${name}: a hostile display name cannot escape the published directory`, async () => {
       await backing.createFile(name).writeText(`hostile ${name}`);
       const before = await names(published);
-      const cacheBefore = await names(FileSystem.createDirectory(FileSystem.cacheDirectory));
+      const cacheBefore = await names(FileSystem.directory(FileSystem.cacheDirectory));
       PickerTestHooks.scriptNextSelection([sourceUri(name)], false);
       const file = await Picker.pickFile();
 
@@ -40,10 +40,8 @@ describe("Picker imported filenames (AP-19)", () => {
         expect(await file.text()).toBe(`hostile ${name}`);
         // Exactly one new request folder, and nothing new beside the published root.
         expect(await newlyPublished(published, before)).toHaveLength(1);
-        expect(await names(FileSystem.createDirectory(FileSystem.cacheDirectory))).toEqual(
-          cacheBefore,
-        );
-        expect(await FileSystem.createFile(`${BACKING}${name}`).text()).toBe(`hostile ${name}`);
+        expect(await names(FileSystem.directory(FileSystem.cacheDirectory))).toEqual(cacheBefore);
+        expect(await FileSystem.file(`${BACKING}${name}`).text()).toBe(`hostile ${name}`);
       } finally {
         await discard(file);
       }
@@ -69,7 +67,7 @@ describe("Picker imported filenames (AP-19)", () => {
 
       for (const [index, name] of HOSTILE.entries()) {
         expect(await files[index]?.text()).toBe(`hostile ${name}`);
-        expect(await FileSystem.createFile(`${BACKING}${name}`).text()).toBe(`hostile ${name}`);
+        expect(await FileSystem.file(`${BACKING}${name}`).text()).toBe(`hostile ${name}`);
       }
     } finally {
       for (const file of files) {

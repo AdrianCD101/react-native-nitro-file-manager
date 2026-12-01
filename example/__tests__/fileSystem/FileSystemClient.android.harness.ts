@@ -1,7 +1,7 @@
 import { describe, it, expect } from "react-native-harness";
 import { FileSystem } from "react-native-nitro-file-manager";
 
-describe("FileSystemFactory: Android", () => {
+describe("FileSystemClient: Android", () => {
   it("exposes Android storage locations without iOS directories", () => {
     expect(FileSystem.bundleDirectory).toBe("asset:///");
     expect(FileSystem.libraryDirectory).toBeUndefined();
@@ -29,7 +29,7 @@ describe("FileSystemFactory: Android", () => {
       return;
     }
 
-    const directory = FileSystem.createDirectory(uri);
+    const directory = FileSystem.directory(uri);
     expect(directory.exists).toBe(true);
 
     const file = directory.createFile(
@@ -38,7 +38,7 @@ describe("FileSystemFactory: Android", () => {
 
     try {
       await file.writeText("external app files");
-      expect(await FileSystem.createFile(file.uri).text()).toBe("external app files");
+      expect(await FileSystem.file(file.uri).text()).toBe("external app files");
       expect(file.info().type).toBe("text/plain");
     } finally {
       await file.remove({ idempotent: true });
@@ -56,7 +56,7 @@ describe("FileSystemFactory: Android", () => {
 
     for (const uri of uris) {
       expect(uri).toMatch(/^file:\/\/\/.+\/$/);
-      const directory = FileSystem.createDirectory(uri);
+      const directory = FileSystem.directory(uri);
       expect(directory.exists).toBe(true);
 
       const file = directory.createFile(
@@ -65,7 +65,7 @@ describe("FileSystemFactory: Android", () => {
 
       try {
         await file.writeText("external volume");
-        expect(await FileSystem.createFile(file.uri).text()).toBe("external volume");
+        expect(await FileSystem.file(file.uri).text()).toBe("external volume");
       } finally {
         await file.remove({ idempotent: true });
       }

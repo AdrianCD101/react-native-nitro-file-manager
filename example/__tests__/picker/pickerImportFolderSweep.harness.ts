@@ -86,8 +86,8 @@ function placementOf(copy: File): Placement {
   return {
     requestName,
     selectionName,
-    request: FileSystem.createDirectory(`${root}${requestName}/`),
-    selection: FileSystem.createDirectory(selectionUri),
+    request: FileSystem.directory(`${root}${requestName}/`),
+    selection: FileSystem.directory(selectionUri),
   };
 }
 
@@ -95,7 +95,7 @@ async function expectCopy(copy: File, name: string): Promise<void> {
   expect(copy.exists).toBe(true);
   expect(copy.basename).toBe(name);
   expect(await bytesAt(copy)).toEqual(bytesOf(name));
-  expect(await bytesAt(FileSystem.createFile(copy.uri))).toEqual(bytesOf(name));
+  expect(await bytesAt(FileSystem.file(copy.uri))).toEqual(bytesOf(name));
 }
 
 describe("The next import removes empty private import folders", () => {
@@ -142,7 +142,7 @@ describe("The next import removes empty private import folders", () => {
     expect(await names(backing)).toEqual([...SOURCES].sort());
 
     for (const name of SOURCES) {
-      expect(await bytesAt(FileSystem.createFile(`${backing.uri}${name}`))).toEqual(bytesOf(name));
+      expect(await bytesAt(FileSystem.file(`${backing.uri}${name}`))).toEqual(bytesOf(name));
     }
   }
 
@@ -223,7 +223,7 @@ describe("The next import removes empty private import folders", () => {
     expect(await names(at.held.selection)).toEqual(["caller-note.bin"]);
 
     // The same layout outside the private imports root is caller data.
-    const outside = FileSystem.createDirectory(
+    const outside = FileSystem.directory(
       `${FileSystem.cacheDirectory}harness-t47-outside-${unique()}/`,
     );
 
@@ -255,7 +255,7 @@ describe("The next import removes empty private import folders", () => {
       await expectCopy(keptCopy, "kept.bin");
       expect(await names(at.held.request)).toEqual([at.held.selectionName]);
       expect(await names(at.held.selection)).toEqual(["caller-note.bin"]);
-      expect(await bytesAt(FileSystem.createFile(note.uri))).toEqual(NOTE_BYTES);
+      expect(await bytesAt(FileSystem.file(note.uri))).toEqual(NOTE_BYTES);
       expect(await names(at.unrelated.request)).toEqual([at.unrelated.selectionName]);
       expect(await names(at.unrelated.selection)).toEqual(["unrelated.bin"]);
       await expectCopy(unrelated, "unrelated.bin");
@@ -291,7 +291,7 @@ describe("The next import removes empty private import folders", () => {
     await at.selection.remove();
     expect(at.selection.exists).toBe(false);
 
-    const impostor = FileSystem.createFile(
+    const impostor = FileSystem.file(
       `${PickerTestHooks.importPublishedDirectory}${at.requestName}/${at.selectionName}`,
     );
 
@@ -307,7 +307,7 @@ describe("The next import removes empty private import folders", () => {
     const next = await importOne("next.bin");
 
     expect(impostor.exists).toBe(true);
-    expect(await bytesAt(FileSystem.createFile(impostor.uri))).toEqual(IMPOSTOR_BYTES);
+    expect(await bytesAt(FileSystem.file(impostor.uri))).toEqual(IMPOSTOR_BYTES);
     expect(unknown.exists).toBe(true);
     expect(await names(unknown)).toEqual([]);
     expect((await names(at.request)).sort()).toEqual(["caller-folder", at.selectionName].sort());
@@ -367,11 +367,9 @@ describe("The next import removes empty private import folders", () => {
 
 describe("Picker retained imports", () => {
   it("sweeps abandoned staging on a later import without evicting published copies", async () => {
-    const source = FileSystem.createDirectory(
-      `${FileSystem.cacheDirectory}harness-saf/ap10-harness/`,
-    );
+    const source = FileSystem.directory(`${FileSystem.cacheDirectory}harness-saf/ap10-harness/`);
 
-    const abandoned = FileSystem.createDirectory(
+    const abandoned = FileSystem.directory(
       `${PickerTestHooks.importStagingDirectory}c6e30c01-035d-4c49-9984-9764885a0130/`,
     );
 
@@ -418,7 +416,7 @@ describe("Picker retained imports", () => {
       }
 
       expect(new Set(copies.map((copy) => copy.uri)).size).toBe(2);
-      expect(await FileSystem.createFile(`${source.uri}ap10-report.txt`).text()).toBe(text);
+      expect(await FileSystem.file(`${source.uri}ap10-report.txt`).text()).toBe(text);
     } finally {
       PickerTestHooks.reset();
 
@@ -427,7 +425,7 @@ describe("Picker retained imports", () => {
         const request = copy.uri.slice(root.length).split("/")[0];
 
         if (copy.uri.startsWith(root) && request) {
-          await FileSystem.createDirectory(`${root}${request}/`).remove({ idempotent: true });
+          await FileSystem.directory(`${root}${request}/`).remove({ idempotent: true });
         }
       }
 

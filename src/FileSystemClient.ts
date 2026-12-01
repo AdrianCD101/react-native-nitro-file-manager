@@ -23,10 +23,10 @@ import type { PublishOptions } from "./types/PublishOptions";
  * rejected with `invalidPath`. Android also accepts read-only `asset://` URIs and
  * `content://` documents. Failures are `FileSystemError`s.
  */
-export class FileSystemFactory {
+export class FileSystemClient {
   /** @internal */
-  static fromNative(native: FileSystemFactorySpec): FileSystemFactory {
-    return new FileSystemFactory(native);
+  static fromNative(native: FileSystemFactorySpec): FileSystemClient {
+    return new FileSystemClient(native);
   }
 
   private constructor(native: FileSystemFactorySpec) {
@@ -34,7 +34,7 @@ export class FileSystemFactory {
   }
 
   /**
-   * Whether this device can {@linkcode FileSystemFactory.publish}: `true` on iOS and on Android
+   * Whether this device can {@linkcode FileSystemClient.publish}: `true` on iOS and on Android
    * API 29 and later, `false` below. Where it is `false`, a publish rejects `unsupported`.
    */
   get supportsPublish(): boolean {
@@ -47,7 +47,7 @@ export class FileSystemFactory {
    * iOS requires `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`.
    * @param options Filename, destination subfolder, and cancellation signal.
    * @throws {FileSystemError} `unsupported` below Android API 29 (see
-   * {@linkcode FileSystemFactory.supportsPublish}); `permissionDenied` when an iOS host key is
+   * {@linkcode FileSystemClient.supportsPublish}); `permissionDenied` when an iOS host key is
    * missing; `isADirectory`, `notFound`, `invalidPath`, `cancelled`, or an I/O error on failure.
    */
   publish(file: File, options?: PublishOptions): Promise<File> {
@@ -115,7 +115,7 @@ export class FileSystemFactory {
    * storage permission to use it. Contents are removed on uninstall; external
    * storage can become unavailable. Returns `undefined` on iOS or when unavailable.
    * @platform android
-   * @see {@linkcode FileSystemFactory.externalCacheDirectory}
+   * @see {@linkcode FileSystemClient.externalCacheDirectory}
    */
   get externalFilesDirectory(): string | undefined {
     return nativeOf(this).externalFilesDirectory;
@@ -128,7 +128,7 @@ export class FileSystemFactory {
    * Empty on iOS or when no external volumes are available. No storage permission
    * is needed to use these locations.
    * @platform android
-   * @see {@linkcode FileSystemFactory.externalFilesDirectory}
+   * @see {@linkcode FileSystemClient.externalFilesDirectory}
    */
   get externalFilesDirectories(): Array<string> {
     return nativeOf(this).externalFilesDirectories;
@@ -195,20 +195,25 @@ export class FileSystemFactory {
   }
 
   /**
-   * A {@linkcode File} for a URI, which need not exist yet.
+   * A {@linkcode File} object for a URI, which need not exist yet. Nothing touches the disk:
+   * call {@linkcode File.create} or a write to create it.
    * @throws {FileSystemError} `invalidPath` or `unsupportedScheme` for a bad URI, `isADirectory` when a directory is there.
+   * @see {@linkcode Directory.createFile} to create a file inside a directory on disk.
    */
-  createFile(uri: string): File {
+  file(uri: string): File {
     requireNoNul(uri, "A URI");
 
     return File.fromNative(guard(() => nativeOf(this).createFile(uri)));
   }
 
   /**
-   * A {@linkcode Directory} for a URI, which need not exist yet. File/asset URIs gain a trailing `/`; SAF keeps its document URI.
+   * A {@linkcode Directory} object for a URI, which need not exist yet. Nothing touches the
+   * disk: call {@linkcode Directory.create} to create it. File/asset URIs gain a trailing `/`;
+   * SAF keeps its document URI.
    * @throws {FileSystemError} `invalidPath` or `unsupportedScheme` for a bad URI, `notADirectory` when a file is there.
+   * @see {@linkcode Directory.createDirectory} to create a directory inside a directory on disk.
    */
-  createDirectory(uri: string): Directory {
+  directory(uri: string): Directory {
     requireNoNul(uri, "A URI");
 
     return Directory.fromNative(guard(() => nativeOf(this).createDirectory(uri)));
@@ -228,7 +233,7 @@ export class FileSystemFactory {
    * Resolve a URI synchronously to a {@linkcode File} or {@linkcode Directory}.
    * @returns The existing entry, or `undefined` when the entry or a parent is missing.
    * @throws {FileSystemError} Invalid URIs, denied access, and unsupported entry kinds still throw.
-   * @see {@linkcode FileSystemFactory.entry}
+   * @see {@linkcode FileSystemClient.entry}
    */
   findEntry(uri: string): File | Directory | undefined {
     requireNoNul(uri, "A URI");
@@ -252,7 +257,7 @@ const NATIVE_FILE_SYSTEM = Symbol("nativeFileSystem");
 
 type Attached = { readonly [NATIVE_FILE_SYSTEM]?: FileSystemFactorySpec };
 
-function nativeOf(factory: FileSystemFactory): FileSystemFactorySpec {
+function nativeOf(factory: FileSystemClient): FileSystemFactorySpec {
   // SAFETY: only the constructor defines the symbol, always with a FileSystemFactorySpec; foreign objects and copies read undefined.
   const native = readSlot(factory as Attached, NATIVE_FILE_SYSTEM);
 

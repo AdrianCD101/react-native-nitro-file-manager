@@ -4,7 +4,7 @@ import { Directory } from "../../../src/Directory";
 import { FileSystemError } from "../../../src/errors/FileSystemError";
 import { File } from "../../../src/File";
 import { FileHandle } from "../../../src/FileHandle";
-import { FileSystemFactory } from "../../../src/FileSystemFactory";
+import { FileSystemClient } from "../../../src/FileSystemClient";
 import { GalleryClient } from "../../../src/GalleryClient";
 import { setEntryResolver } from "../../../src/internal/entryResolver";
 import { setRequestOperationFactory } from "../../../src/internal/requestOperation";
@@ -59,7 +59,7 @@ const nativeFailure = (code: string) => new Error(`${code}: native detail`);
 /** A public object that keeps its native object in a hidden symbol slot. */
 type NativeBacked =
   | FileHandle
-  | FileSystemFactory
+  | FileSystemClient
   | GalleryClient
   | PickerClient
   | SharingClient
@@ -621,7 +621,7 @@ function fakeRequestOperation(): jest.Mocked<RequestOperation> {
 
 function fakeFactory(): jest.Mocked<FileSystemFactorySpec> {
   return {
-    ...hybrid("FileSystemFactory"),
+    ...hybrid("FileSystemClient"),
     createRequestOperation:
       stub<FileSystemFactorySpec["createRequestOperation"]>(fakeRequestOperation),
     createPublishOperation: stub<FileSystemFactorySpec["createPublishOperation"]>(() => ({
@@ -1053,17 +1053,17 @@ describe("writeBytes byte input", () => {
   });
 });
 
-describe("FileSystemFactory", () => {
+describe("FileSystemClient", () => {
   it("reports whether this device can publish", () => {
-    expect(FileSystemFactory.fromNative(fakeFactory()).supportsPublish).toBe(true);
+    expect(FileSystemClient.fromNative(fakeFactory()).supportsPublish).toBe(true);
     expect(
-      FileSystemFactory.fromNative({ ...fakeFactory(), supportsPublish: false }).supportsPublish,
+      FileSystemClient.fromNative({ ...fakeFactory(), supportsPublish: false }).supportsPublish,
     ).toBe(false);
   });
 
   it("finds typed entries and passes through undefined for missing entries", () => {
     const native = fakeFactory();
-    const factory = FileSystemFactory.fromNative(native);
+    const factory = FileSystemClient.fromNative(native);
     native.findEntry.mockReturnValueOnce(fakeFile("file:///file"));
     native.findEntry.mockReturnValueOnce(fakeDirectory("file:///directory.txt/"));
 
@@ -1080,7 +1080,7 @@ describe("FileSystemFactory", () => {
 
   it("rejects NUL before finding entries and preserves native failures", () => {
     const native = fakeFactory();
-    const factory = FileSystemFactory.fromNative(native);
+    const factory = FileSystemClient.fromNative(native);
     expect(() => factory.findEntry("file:///bad\u0000uri")).toThrow(/^invalidPath: /);
     expect(native.findEntry).not.toHaveBeenCalled();
 
@@ -1100,7 +1100,7 @@ describe("FileSystemFactory", () => {
 
   it("passes through available and unavailable external files locations", () => {
     const native = fakeFactory();
-    const factory = FileSystemFactory.fromNative(native);
+    const factory = FileSystemClient.fromNative(native);
     expectHiddenNativeSlot(factory);
     expect(factory.externalFilesDirectory).toBeUndefined();
     expect(factory.externalFilesDirectories).toEqual([]);
@@ -1113,7 +1113,7 @@ describe("FileSystemFactory", () => {
 
   it("passes locations and disk space through", () => {
     const native = fakeFactory();
-    const factory = FileSystemFactory.fromNative(native);
+    const factory = FileSystemClient.fromNative(native);
     expect(factory.cacheDirectory).toBe("file:///cache/");
     expect(factory.noBackupDirectory).toBe("file:///no-backup/");
     expect(factory.documentDirectory).toBe("file:///documents/");
@@ -1130,15 +1130,15 @@ describe("FileSystemFactory", () => {
 
   it("creates wrappers, resolves entries by kind, and rejects NUL in URIs", () => {
     const native = fakeFactory();
-    const factory = FileSystemFactory.fromNative(native);
-    expect(factory.createFile("file:///a.txt")).toBeInstanceOf(File);
-    expect(factory.createDirectory("file:///a")).toBeInstanceOf(Directory);
+    const factory = FileSystemClient.fromNative(native);
+    expect(factory.file("file:///a.txt")).toBeInstanceOf(File);
+    expect(factory.directory("file:///a")).toBeInstanceOf(Directory);
     expect(factory.entry("file:///a.txt")).toBeInstanceOf(File);
     expect(factory.entry("file:///a/")).toBeInstanceOf(Directory);
 
     for (const call of [
-      () => factory.createFile("file:///a\u0000"),
-      () => factory.createDirectory("file:///a\u0000/"),
+      () => factory.file("file:///a\u0000"),
+      () => factory.directory("file:///a\u0000/"),
       () => factory.entry("file:///a\u0000"),
     ]) {
       expect(call).toThrow(/^invalidPath: /);
@@ -1150,7 +1150,7 @@ describe("FileSystemFactory", () => {
     native.createFile.mockImplementation(() => {
       throw nativeFailure("unsupportedScheme");
     });
-    expect(() => factory.createFile("https://x")).toThrow(/^unsupportedScheme: /);
+    expect(() => factory.file("https://x")).toThrow(/^unsupportedScheme: /);
   });
 });
 
@@ -1770,7 +1770,7 @@ describe("Publish wrapper cancellation and errors", () => {
           finish = resolve;
         }),
     );
-    const factory = FileSystemFactory.fromNative(native);
+    const factory = FileSystemClient.fromNative(native);
     const controller = new AbortController();
     const remove = jest.spyOn(controller.signal, "removeEventListener");
     const source = fakeFile("file:///source.txt");
@@ -1802,10 +1802,9 @@ describe("Publish wrapper cancellation and errors", () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      FileSystemFactory.fromNative(native).publish(
-        File.fromNative(fakeFile("file:///source.txt")),
-        { signal: controller.signal },
-      ),
+      FileSystemClient.fromNative(native).publish(File.fromNative(fakeFile("file:///source.txt")), {
+        signal: controller.signal,
+      }),
     ).rejects.toMatchObject({ code: "cancelled" });
     expect(native.createPublishOperation).not.toHaveBeenCalled();
     expect(native.publish).not.toHaveBeenCalled();
@@ -1817,10 +1816,9 @@ describe("Publish wrapper cancellation and errors", () => {
     const controller = new AbortController();
     const remove = jest.spyOn(controller.signal, "removeEventListener");
     await expect(
-      FileSystemFactory.fromNative(native).publish(
-        File.fromNative(fakeFile("file:///source.txt")),
-        { signal: controller.signal },
-      ),
+      FileSystemClient.fromNative(native).publish(File.fromNative(fakeFile("file:///source.txt")), {
+        signal: controller.signal,
+      }),
     ).rejects.toMatchObject({ code: "permissionDenied" });
     expect(remove).toHaveBeenCalledWith("abort", expect.any(Function));
   });

@@ -79,11 +79,11 @@ function describeResult(result: ShareResult): string {
 }
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}share-background-driver/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}share-background-driver/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}source.txt`);
+  return FileSystem.file(`${fixtureDirectory().uri}source.txt`);
 }
 
 async function batchesContain(id: string): Promise<boolean> {

@@ -51,7 +51,7 @@ export type DismissalRecord = {
 };
 
 async function countEntries(uri: string): Promise<number> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   if (!directory.exists) {
     return 0;

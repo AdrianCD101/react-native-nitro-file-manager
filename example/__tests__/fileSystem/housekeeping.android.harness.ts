@@ -38,7 +38,7 @@ async function inFixture(
     throw new Error("expected the base directory to be available");
   }
 
-  const directory = FileSystem.createDirectory(`${base}${FIXTURE}/`);
+  const directory = FileSystem.directory(`${base}${FIXTURE}/`);
   await directory.remove({ idempotent: true });
   directory.create();
 
@@ -59,7 +59,7 @@ describe("housekeeping", () => {
 
   describe("touch", () => {
     it("throws unsupportedScheme for an asset", () => {
-      const asset = FileSystem.createFile("asset:///harness/hello.txt");
+      const asset = FileSystem.file("asset:///harness/hello.txt");
       expect(thrown(() => asset.touch()).code).toBe("unsupportedScheme");
     });
   });
@@ -72,7 +72,7 @@ describe("housekeeping", () => {
 
       expect(uri.startsWith("content://")).toBe(true);
       expect(uri).toContain(".nitrofilemanager.fileprovider/");
-      const viaProvider = FileSystem.createFile(uri);
+      const viaProvider = FileSystem.file(uri);
       expect(await viaProvider.text()).toBe("shared contents");
       expect(viaProvider.size).toBe(15);
     });
@@ -80,9 +80,9 @@ describe("housekeeping", () => {
     it("returns a content:// file unchanged and rejects assets", async () => {
       const file = root.createFile("provided.txt");
       await file.writeText("x");
-      const provided = FileSystem.createFile(file.contentUri());
+      const provided = FileSystem.file(file.contentUri());
       expect(provided.contentUri()).toBe(provided.uri);
-      const asset = FileSystem.createFile("asset:///harness/hello.txt");
+      const asset = FileSystem.file("asset:///harness/hello.txt");
       expect(thrown(() => asset.contentUri()).code).toBe("unsupportedScheme");
     });
 
@@ -94,7 +94,7 @@ describe("housekeeping", () => {
           const uri = file.contentUri();
 
           expect(uri).toBe(`${PROVIDER}${name}/${FIXTURE}/served.txt`);
-          expect(await FileSystem.createFile(uri).text()).toBe(`served from ${name}`);
+          expect(await FileSystem.file(uri).text()).toBe(`served from ${name}`);
         });
       });
     }

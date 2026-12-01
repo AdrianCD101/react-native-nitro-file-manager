@@ -18,7 +18,7 @@ describe("Copy cancellation", () => {
   it("removes a stopped file before settling and immediately retries, including a listed child", async () => {
     const source = root.createFile("source.txt");
     await source.writeText(CONTENTS);
-    const target = FileSystem.createFile(`${root.uri}target.txt`);
+    const target = FileSystem.file(`${root.uri}target.txt`);
     await cancelCopy(source, target);
     expect(await target.text()).toBe(CONTENTS);
     const listed = (await root.list()).find((entry) => entry.basename === source.basename);
@@ -37,18 +37,16 @@ describe("Copy cancellation", () => {
     const nested = source.createDirectory("nested");
     await nested.createFile("large.txt").writeText(CONTENTS);
     await nested.createDirectory("deeper").createFile("small.txt").writeText("small");
-    const target = FileSystem.createDirectory(`${root.uri}target/`);
+    const target = FileSystem.directory(`${root.uri}target/`);
     await cancelCopy(source, target);
-    expect(await FileSystem.createFile(`${target.uri}nested/large.txt`).text()).toBe(CONTENTS);
-    expect(await FileSystem.createFile(`${target.uri}nested/deeper/small.txt`).text()).toBe(
-      "small",
-    );
+    expect(await FileSystem.file(`${target.uri}nested/large.txt`).text()).toBe(CONTENTS);
+    expect(await FileSystem.file(`${target.uri}nested/deeper/small.txt`).text()).toBe("small");
   });
 
   it("cleans up after a held copy fails without cancellation", async () => {
     const source = root.createFile("source.txt");
     await source.writeText(CONTENTS);
-    const target = FileSystem.createFile(`${root.uri}target.txt`);
+    const target = FileSystem.file(`${root.uri}target.txt`);
     FileSystemTestHooks.holdNextRequest(100);
 
     try {
@@ -62,8 +60,8 @@ describe("Copy cancellation", () => {
   });
 
   it("cancels and retries a bundled source", async () => {
-    const source = FileSystem.createFile(`${FileSystem.bundleDirectory}publish-fixture.txt`);
-    const target = FileSystem.createFile(`${root.uri}bundle-target.txt`);
+    const source = FileSystem.file(`${FileSystem.bundleDirectory}publish-fixture.txt`);
+    const target = FileSystem.file(`${root.uri}bundle-target.txt`);
     await cancelCopy(source, target);
     expect(await target.text()).toBe(await source.text());
   });
@@ -71,14 +69,14 @@ describe("Copy cancellation", () => {
   it("removes the entire partial tree on a hold timeout", async () => {
     const source = root.createDirectory("timeout-source");
     await source.createDirectory("nested").createFile("large.txt").writeText(CONTENTS);
-    const target = FileSystem.createDirectory(`${root.uri}timeout-target/`);
+    const target = FileSystem.directory(`${root.uri}timeout-target/`);
     FileSystemTestHooks.holdNextRequest(100);
 
     try {
       expect(await code(source.copy(target))).toBe("ioError");
       expect(target.exists).toBe(false);
       await source.copy(target);
-      expect(await FileSystem.createFile(`${target.uri}nested/large.txt`).text()).toBe(CONTENTS);
+      expect(await FileSystem.file(`${target.uri}nested/large.txt`).text()).toBe(CONTENTS);
     } finally {
       FileSystemTestHooks.releaseRequestHold();
     }
@@ -87,7 +85,7 @@ describe("Copy cancellation", () => {
   it("keeps a completed copy after abort", async () => {
     const source = root.createFile("source.txt");
     await source.writeText(CONTENTS);
-    const target = FileSystem.createFile(`${root.uri}target.txt`);
+    const target = FileSystem.file(`${root.uri}target.txt`);
     const controller = new AbortController();
     await source.copy(target, { signal: controller.signal });
     controller.abort();
@@ -154,7 +152,7 @@ describe("Copy cancellation", () => {
       const source =
         sourceKind === "local"
           ? local
-          : FileSystem.createFile(`${FileSystem.bundleDirectory}publish-fixture.txt`);
+          : FileSystem.file(`${FileSystem.bundleDirectory}publish-fixture.txt`);
 
       const target = root.createFile("overwrite-target.txt");
       await target.writeText("existing file");
@@ -175,7 +173,7 @@ describe("Copy cancellation", () => {
       const source =
         sourceKind === "local"
           ? local
-          : FileSystem.createFile(`${FileSystem.bundleDirectory}publish-fixture.txt`);
+          : FileSystem.file(`${FileSystem.bundleDirectory}publish-fixture.txt`);
 
       const target = root.createFile("overwrite-target.txt");
       await target.writeText("existing file");
@@ -210,12 +208,12 @@ describe("Copy cancellation", () => {
           expect(await code(source.copy(parent, { overwrite: true }))).toBe("ioError");
         }
 
-        expect(await FileSystem.createFile(`${target.uri}old/keep.txt`).text()).toBe("old content");
+        expect(await FileSystem.file(`${target.uri}old/keep.txt`).text()).toBe("old content");
         expect((await target.list()).map((entry) => entry.basename)).toEqual(["old"]);
         expect((await parent.list()).map((entry) => entry.basename)).toEqual(["source"]);
         await source.copy(parent, { overwrite: true });
         expect((await target.list()).map((entry) => entry.basename)).toEqual(["nested"]);
-        expect(await FileSystem.createFile(`${target.uri}nested/new.txt`).text()).toBe(CONTENTS);
+        expect(await FileSystem.file(`${target.uri}nested/new.txt`).text()).toBe(CONTENTS);
         expect((await parent.list()).map((entry) => entry.basename)).toEqual(["source"]);
       } finally {
         FileSystemTestHooks.releaseRequestHold();
@@ -226,7 +224,7 @@ describe("Copy cancellation", () => {
   it("removes a new file created with overwrite enabled after a stop", async () => {
     const source = root.createFile("new-overwrite-source.txt");
     await source.writeText(CONTENTS);
-    const target = FileSystem.createFile(`${root.uri}new-overwrite-target.txt`);
+    const target = FileSystem.file(`${root.uri}new-overwrite-target.txt`);
     expect((await stopCopy(source, target, { overwrite: true })).code).toBe("cancelled");
     expect(target.exists).toBe(false);
   });
@@ -245,7 +243,7 @@ describe("Copy cancellation", () => {
     expect(nested.exists).toBe(true);
     expect(await sibling.text()).toBe("keep sibling");
     expect(await child.text()).toBe("keep nested child");
-    expect(FileSystem.createDirectory(`${target.uri}source/`).exists).toBe(false);
+    expect(FileSystem.directory(`${target.uri}source/`).exists).toBe(false);
   });
 
   for (const kind of ["file", "tree"]) {
@@ -260,8 +258,8 @@ describe("Copy cancellation", () => {
 
       const target =
         kind === "file"
-          ? FileSystem.createFile(`${root.uri}empty-target`)
-          : FileSystem.createDirectory(`${root.uri}empty-target/`);
+          ? FileSystem.file(`${root.uri}empty-target`)
+          : FileSystem.directory(`${root.uri}empty-target/`);
 
       expect((await stopCopy(source, target)).code).toBe("cancelled");
       expect(target.exists).toBe(false);
@@ -291,8 +289,8 @@ describe("Copy cancellation", () => {
 
         const target =
           kind === "file"
-            ? FileSystem.createFile(`${root.uri}cleanup-target`)
-            : FileSystem.createDirectory(`${root.uri}cleanup-target/`);
+            ? FileSystem.file(`${root.uri}cleanup-target`)
+            : FileSystem.directory(`${root.uri}cleanup-target/`);
 
         FileSystemTestHooks.failNextCopyCleanup();
 

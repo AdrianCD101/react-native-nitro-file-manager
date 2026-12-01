@@ -162,7 +162,7 @@ export class SharingOpenExternalChecks {
 
   /** This app's own folder, where the directory pick starts before walking to Preview. */
   private startDirectory(): Directory {
-    return FileSystem.createDirectory(`${FileSystem.documentDirectory}as18-ext-start/`);
+    return FileSystem.directory(`${FileSystem.documentDirectory}as18-ext-start/`);
   }
 
   /** Idempotent: seeds the start folder. Runs on mount. */
@@ -173,7 +173,7 @@ export class SharingOpenExternalChecks {
       start.create({ intermediates: true });
     }
 
-    const marker = FileSystem.createFile(`${start.uri}as18-ext-start.txt`);
+    const marker = FileSystem.file(`${start.uri}as18-ext-start.txt`);
 
     if (!marker.exists) {
       await marker.writeText("AS-18 external start folder\n");

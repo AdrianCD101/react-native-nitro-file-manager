@@ -33,7 +33,7 @@ describe("Hash cancellation", () => {
 
   it("cancels and retries a bundled file", async () => {
     await cancelAndRetryHash(
-      FileSystem.createFile(`${FileSystem.bundleDirectory}publish-fixture.txt`),
+      FileSystem.file(`${FileSystem.bundleDirectory}publish-fixture.txt`),
       "c9017e6a8e68f9cc70389b43e9feb4f0685791a0a35e1aa0ec48059f64540d12",
     );
   });
@@ -158,7 +158,7 @@ function folderUri(): string {
 
 /** Owns the pick, saved registration, live holder and deterministic release barrier. */
 async function withPickedFile(work: (file: File) => Promise<void>): Promise<void> {
-  const backing = FileSystem.createDirectory(folderUri());
+  const backing = FileSystem.directory(folderUri());
   const android = Platform.OS === "android";
 
   const uri = android

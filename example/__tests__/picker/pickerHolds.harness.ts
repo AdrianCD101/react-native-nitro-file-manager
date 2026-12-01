@@ -24,8 +24,8 @@ import {
 } from "./pickerHoldSupport";
 
 async function expectOriginalsIntact(): Promise<void> {
-  expect(await FileSystem.createFile(`${BACKING}first.txt`).text()).toBe("first source\n");
-  expect(await FileSystem.createFile(`${BACKING}second.txt`).text()).toBe(
+  expect(await FileSystem.file(`${BACKING}first.txt`).text()).toBe("first source\n");
+  expect(await FileSystem.file(`${BACKING}second.txt`).text()).toBe(
     "second source, longer bytes\n",
   );
 }
@@ -47,9 +47,9 @@ describe("Picker holds", () => {
   const imported: Array<File> = [];
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
-    staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-    published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+    backing = FileSystem.directory(BACKING);
+    staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+    published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
   });
 
   beforeEach(async () => {

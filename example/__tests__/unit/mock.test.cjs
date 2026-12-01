@@ -20,7 +20,7 @@ beforeEach(() => {
 test("replaces the consumer package with the published mock without importing Nitro", () => {
   expect(consumer).toBe(require("react-native-nitro-file-manager/mock"));
   expect(consumer.FileSystem).toBe(FileSystem);
-  const file = consumer.FileSystem.createFile("file:///mock/cache/report.txt");
+  const file = consumer.FileSystem.file("file:///mock/cache/report.txt");
   expect(file.uri).toBe("file:///mock/cache/report.txt");
   expect(file.exists).toBe(false);
 });
@@ -94,7 +94,7 @@ test("creates independent roots and fresh file and directory objects for the sam
   const first = createMockFileSystem();
   const second = createMockFileSystem();
   expect(first).not.toBe(second);
-  expect(first.createFile).not.toBe(second.createFile);
+  expect(first.file).not.toBe(second.file);
   expect(first.appleSharedContainers).not.toBe(second.appleSharedContainers);
   expect(first.cacheDirectory).toBe("file:///mock/cache/");
   expect(first.documentDirectory).toBe("file:///mock/documents/");
@@ -102,7 +102,7 @@ test("creates independent roots and fresh file and directory objects for the sam
   expect(first.getTotalDiskSpace()).toBe(1024 * 1024 * 1024);
   expect(first.getAvailableDiskSpace()).toBe(512 * 1024 * 1024);
 
-  for (const method of ["createFile", "createDirectory"]) {
+  for (const method of ["file", "directory"]) {
     const a = first[method]("file:///mock/item");
     const b = first[method]("file:///mock/item");
     const c = second[method]("file:///mock/item");
@@ -110,7 +110,7 @@ test("creates independent roots and fresh file and directory objects for the sam
     expect(a).not.toBe(c);
     expect(a.remove).not.toBe(b.remove);
     expect(a.uri).toBe("file:///mock/item");
-    expect(a.isDirectory).toBe(method === "createDirectory");
+    expect(a.isDirectory).toBe(method === "directory");
   }
 });
 
@@ -429,10 +429,10 @@ test("rebuilds the root after resetAllMocks while preserving the consumer single
   expect(() => retainedRoot.entry("file:///configured")).toThrow(
     "FileSystem.entry is not configured",
   );
-  const file = retainedRoot.createFile("file:///fresh");
+  const file = retainedRoot.file("file:///fresh");
   expect(file.uri).toBe("file:///fresh");
   await expect(file.text()).rejects.toThrow("File.text is not configured");
-  const directory = retainedRoot.createDirectory("file:///fresh/");
+  const directory = retainedRoot.directory("file:///fresh/");
   await expect(directory.list()).rejects.toThrow("Directory.list is not configured");
 });
 

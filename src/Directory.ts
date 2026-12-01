@@ -11,7 +11,7 @@ import type { EntryInfo } from "./types/EntryInfo";
 
 /**
  * A directory location with child creation and enumeration, created by
- * `FileSystem.createDirectory`, {@linkcode Directory.createDirectory}, or a listing.
+ * `FileSystem.directory`, {@linkcode Directory.createDirectory}, or a listing.
  * Failures are `FileSystemError`s.
  */
 export class Directory extends FileSystemEntry {

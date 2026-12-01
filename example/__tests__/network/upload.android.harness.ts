@@ -18,7 +18,7 @@ describe("Uploads from Android content and asset sources", () => {
   it("uploads a content:// document", async () => {
     // The content backend suites create and remove this folder themselves and reject an
     // existing one, so leave it exactly as found.
-    const backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+    const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
     const created = !backing.exists;
 
     if (created) {
@@ -27,8 +27,8 @@ describe("Uploads from Android content and asset sources", () => {
 
     const name = `upload-${Date.now()}.bin`;
     const bytes = new Uint8Array(SIZE).map((_, index) => (index * 31 + 9) & 0xff);
-    await FileSystem.createFile(`${backing.uri}${name}`).writeBytes(bytes);
-    const document = FileSystem.createFile(`content://com.nitrofilemanagerexample.harness/${name}`);
+    await FileSystem.file(`${backing.uri}${name}`).writeBytes(bytes);
+    const document = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${name}`);
 
     try {
       const summary = summaryOf(
@@ -42,13 +42,13 @@ describe("Uploads from Android content and asset sources", () => {
       if (created) {
         await backing.remove({ idempotent: true });
       } else {
-        await FileSystem.createFile(`${backing.uri}${name}`).remove({ idempotent: true });
+        await FileSystem.file(`${backing.uri}${name}`).remove({ idempotent: true });
       }
     }
   });
 
   it("uploads an asset:// file", async () => {
-    const asset = FileSystem.createFile("asset:///harness/hello.txt");
+    const asset = FileSystem.file("asset:///harness/hello.txt");
     const summary = summaryOf(await Network.upload(asset, `${BASE}/upload`));
     expect(summary.size).toBeGreaterThan(0);
     expect(summary.sha256).toBe(await asset.hash("sha256"));

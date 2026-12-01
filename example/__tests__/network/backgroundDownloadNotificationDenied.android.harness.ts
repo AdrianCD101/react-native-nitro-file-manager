@@ -30,7 +30,7 @@ describe("Background downloads with the notification permission denied (Android)
 
   it("completes a background download while the app may not post notifications", async () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(false);
-    const destination = FileSystem.createFile(`${root.uri}denied.bin`);
+    const destination = FileSystem.file(`${root.uri}denied.bin`);
     const id = backgroundId("denied");
 
     const file = await Network.backgroundDownload(`${BASE}/fixture/${SIZE}?slow=10`, destination, {

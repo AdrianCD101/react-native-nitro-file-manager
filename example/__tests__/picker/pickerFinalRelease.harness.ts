@@ -163,7 +163,7 @@ describe("Picker final grant release", () => {
   }
 
   beforeAll(async () => {
-    fixture = FileSystem.createDirectory(folderUri());
+    fixture = FileSystem.directory(folderUri());
     await fixture.remove({ idempotent: true });
     fixture.create({ intermediates: true });
 

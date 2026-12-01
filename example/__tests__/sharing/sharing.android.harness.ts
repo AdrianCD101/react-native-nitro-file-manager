@@ -14,7 +14,7 @@ import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
 describe("Open with Android assets", () => {
   it("rejects assets without staging or presenting and leaves the asset readable", async () => {
-    const asset = FileSystem.createFile("asset:///harness/hello.txt");
+    const asset = FileSystem.file("asset:///harness/hello.txt");
     const before = await asset.text();
     await expect(Sharing.open(asset)).rejects.toMatchObject({ code: "unsupportedScheme" });
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
@@ -49,9 +49,9 @@ async function share(files: Array<File>) {
 describe("Sharing a streamed attachment that fails mid-copy (Android provider)", () => {
   // HarnessContentProvider serves `failstream-` names as a 16-byte prefix and then closes
   // the reliable pipe with an error: a real read failure, not an injected one.
-  const backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
   const name = "failstream-sh10-later.txt";
-  const streamed = FileSystem.createFile(`content://com.nitrofilemanagerexample.harness/${name}`);
+  const streamed = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${name}`);
 
   // Registered before the root, so these hooks run before it is emptied or removed.
   beforeAll(async () => {
@@ -66,7 +66,7 @@ describe("Sharing a streamed attachment that fails mid-copy (Android provider)",
 
   afterAll(async () => {
     SharingTestHooks.reset();
-    await FileSystem.createFile(`${backing.uri}${name}`).remove({ idempotent: true });
+    await FileSystem.file(`${backing.uri}${name}`).remove({ idempotent: true });
   });
 
   const root = setupCacheRoot("harness-share-failstream");

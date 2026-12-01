@@ -268,16 +268,16 @@ export type PresentationRecheck = { entry: number; held: boolean };
 
 /** The Harness provider's backing directory; the suites in __tests__ share it. */
 function harnessContentDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 }
 
 function sourcesDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}share-sources/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}share-sources/`);
 }
 
 /** The folder the picked originals live in: Harness › as5 on Android, Files' as5 on iOS. */
 function safDirectory(): Directory {
-  return FileSystem.createDirectory(
+  return FileSystem.directory(
     IOS ? `${FileSystem.documentDirectory}as5/` : `${FileSystem.cacheDirectory}harness-saf/as5/`,
   );
 }
@@ -288,12 +288,12 @@ function pathOf(uri: string): string {
 }
 
 function shareCache(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}${SHARE_CACHE}`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}${SHARE_CACHE}`);
 }
 
-const ownedFile = (name: string): File => FileSystem.createFile(`${sourcesDirectory().uri}${name}`);
+const ownedFile = (name: string): File => FileSystem.file(`${sourcesDirectory().uri}${name}`);
 
-const safBacking = (name: string): File => FileSystem.createFile(`${safDirectory().uri}${name}`);
+const safBacking = (name: string): File => FileSystem.file(`${safDirectory().uri}${name}`);
 
 /** Milliseconds from the share start until completion and until the host was covered. */
 type CoverageTimes = { completeAt?: number; hostCoveredAt?: number };
@@ -428,7 +428,7 @@ export class SharingSourceChecks {
         ];
       }
 
-      const assetFile = FileSystem.createFile(asset.uri);
+      const assetFile = FileSystem.file(asset.uri);
       const assetOk = assetFile.exists && (await hashOf(assetFile)) === asset.hash;
 
       // The pipe document is written through file:// in the provider's backing folder and read
@@ -439,8 +439,8 @@ export class SharingSourceChecks {
         backing.create({ intermediates: true });
       }
 
-      await FileSystem.createFile(`${backing.uri}${pipe.name}`).writeText(pipe.text);
-      const pipeSource = FileSystem.createFile(pipe.uri);
+      await FileSystem.file(`${backing.uri}${pipe.name}`).writeText(pipe.text);
+      const pipeSource = FileSystem.file(pipe.uri);
 
       const pipeOk =
         pipeSource.exists &&
@@ -467,7 +467,7 @@ export class SharingSourceChecks {
       await safDirectory().remove({ idempotent: true });
 
       if (!IOS) {
-        await FileSystem.createFile(
+        await FileSystem.file(
           `${harnessContentDirectory().uri}${SOURCE_FIXTURES.pipe.name}`,
         ).remove({ idempotent: true });
       }
@@ -557,8 +557,8 @@ export class SharingSourceChecks {
 
     if (!IOS) {
       sources.push(
-        FileSystem.createFile(SOURCE_FIXTURES.asset.uri),
-        FileSystem.createFile(SOURCE_FIXTURES.pipe.uri),
+        FileSystem.file(SOURCE_FIXTURES.asset.uri),
+        FileSystem.file(SOURCE_FIXTURES.pipe.uri),
       );
     }
 
@@ -702,7 +702,7 @@ export class SharingSourceChecks {
       let stagedHash: string | undefined;
 
       if (batch !== undefined) {
-        const directory = FileSystem.createDirectory(`${shareCache().uri}${batch}/${index}/`);
+        const directory = FileSystem.directory(`${shareCache().uri}${batch}/${index}/`);
 
         if (directory.exists) {
           found += 1;
@@ -713,7 +713,7 @@ export class SharingSourceChecks {
               : `entries ${String(names.length)}`;
 
           if (names.length === 1) {
-            const staged = FileSystem.createFile(
+            const staged = FileSystem.file(
               IOS
                 ? `${directory.uri}${encodeURIComponent(stagedName)}`
                 : `content://${SHARE_AUTHORITY}/sharing/${batch}/${index}/${encodeURIComponent(stagedName)}`,

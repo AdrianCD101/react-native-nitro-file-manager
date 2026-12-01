@@ -90,7 +90,7 @@ describe("Picker MIME filter (M4, M5)", () => {
         const error = await rejection(Picker.pickFile({ types: filter }));
         expect(error.code).toBe("invalidArgument");
         await expectNoImport(before);
-        expect(await FileSystem.createFile(`${BACKING}${name}`).text()).toBe(TEXT);
+        expect(await FileSystem.file(`${BACKING}${name}`).text()).toBe(TEXT);
       });
     }
   }
@@ -141,8 +141,8 @@ describe("Picker MIME filter (M4, M5)", () => {
       const error = await rejection(Picker.pickFiles({ types: ["image/*"] }));
       expect(error.code).toBe("invalidArgument");
       await expectNoImport(before);
-      expect(FileSystem.createFile(`${BACKING}${VALID}`).exists).toBe(true);
-      expect(await FileSystem.createFile(`${BACKING}plain.txt`).text()).toBe(TEXT);
+      expect(FileSystem.file(`${BACKING}${VALID}`).exists).toBe(true);
+      expect(await FileSystem.file(`${BACKING}plain.txt`).text()).toBe(TEXT);
     });
   }
 
@@ -154,7 +154,7 @@ describe("Picker MIME filter (M4, M5)", () => {
     const error = await rejection(Picker.pickFile({ types: ["image/png"] }));
     expect(error.code).toBe("invalidArgument");
     await expectNoImport(before);
-    expect(new Uint8Array(await FileSystem.createFile(`${BACKING}${name}`).bytes())[1]).toBe(0x50);
+    expect(new Uint8Array(await FileSystem.file(`${BACKING}${name}`).bytes())[1]).toBe(0x50);
   });
 
   it("M5: PNG bytes under a .txt name reject an image filter and still import unfiltered", async () => {
@@ -237,7 +237,7 @@ describe("Picker imported MIME snapshot (M7)", () => {
       await file.rename("renamed.txt");
       expect(file.type).toBe("text/plain");
       expect(file.info().type).toBe("text/plain");
-      const moved = FileSystem.createFile(file.uri.replace(/[^/]+$/, "moved.png"));
+      const moved = FileSystem.file(file.uri.replace(/[^/]+$/, "moved.png"));
       await file.move(moved);
       expect(file.type).toBe("image/png");
     } finally {
@@ -258,7 +258,7 @@ describe("Picker imported MIME snapshot (M7)", () => {
         throw new Error("expected a restored File");
       }
 
-      const fresh = FileSystem.createFile(file.uri);
+      const fresh = FileSystem.file(file.uri);
       expect(restored.type).toBe(fresh.type);
       expect(await restored.text()).toBe("restore");
     } finally {

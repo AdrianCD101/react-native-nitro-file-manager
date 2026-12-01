@@ -69,7 +69,7 @@ describe("Picker durable grants (Android)", () => {
   });
 
   it("S6 grant half: persist without a persistable grant rejects and takes nothing", async () => {
-    const entry = FileSystem.createFile(documentUri("granted.txt"));
+    const entry = FileSystem.file(documentUri("granted.txt"));
     expect(entry.exists).toBe(true);
     expect((await rejection(Picker.persist(entry))).code).toBe("permissionDenied");
     expect(PickerTestHooks.grantsAcquired).toBe(0);
@@ -123,7 +123,7 @@ describe("Picker durable grants (Android)", () => {
   });
 
   it("AP-14: a document deleted through its provider restores as notFound although the delete revoked its grant", async () => {
-    const source = FileSystem.createFile(`${BACKING}deleted.txt`);
+    const source = FileSystem.file(`${BACKING}deleted.txt`);
     await source.writeText("deleted\n");
     const uri = bareDocumentUri("deleted.txt");
     PickerTestHooks.scriptNextSelection([uri], true);
@@ -191,7 +191,7 @@ describe("Picker durable grants (Android)", () => {
     expect(await Picker.forget(second)).toBeUndefined();
     expect((await rejection(Picker.restore(second))).code).toBe("notFound");
     // The source itself is untouched by forgetting.
-    expect(await FileSystem.createFile(`${BACKING}granted.txt`).text()).toBe("granted\n");
+    expect(await FileSystem.file(`${BACKING}granted.txt`).text()).toBe("granted\n");
   });
 
   it("AP-13: one persistable directory pick persisted twice keeps independent tokens over one grant", async () => {

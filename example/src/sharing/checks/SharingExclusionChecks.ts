@@ -72,11 +72,11 @@ export const EXCLUSION_FIXTURE = {
 const PRESENTATION_DELAY_MS = 600;
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}exclusion/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}exclusion/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${EXCLUSION_FIXTURE.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${EXCLUSION_FIXTURE.name}`);
 }
 
 function codeOf(cause: unknown): string {

@@ -51,7 +51,7 @@ function mimeOf(name: string): string {
 }
 
 async function readBack(name: string): Promise<ArrayBuffer> {
-  return FileSystem.createFile(`${BACKING}${name}`).bytes();
+  return FileSystem.file(`${BACKING}${name}`).bytes();
 }
 
 function expectedBytes(name: string): Uint8Array {

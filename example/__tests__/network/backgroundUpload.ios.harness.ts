@@ -46,7 +46,7 @@ describe("Network background uploads (iOS)", () => {
 
   async function source(length: number): Promise<File> {
     sequence += 1;
-    const file = FileSystem.createFile(`${root.uri}${sequence}.bin`);
+    const file = FileSystem.file(`${root.uri}${sequence}.bin`);
     await file.writeBytes(pattern(length, sequence));
 
     return file;

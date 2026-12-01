@@ -70,7 +70,7 @@ const HOLD_TIMEOUT_MS = 3 * 60 * 1000;
 const fontScale = () => String(PixelRatio.getFontScale());
 
 function sourceDirectory() {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-saf/ap20-qa/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}harness-saf/ap20-qa/`);
 }
 
 function codeOf(cause: unknown): string {
@@ -272,7 +272,7 @@ export class PickerRecreationChecks {
       directory.create({ intermediates: true });
     }
 
-    const file = FileSystem.createFile(`${directory.uri}${AP20_NAME}`);
+    const file = FileSystem.file(`${directory.uri}${AP20_NAME}`);
     await file.writeText(TEXT);
     const ok = file.size === SIZE && (await file.hash("sha256")) === HASH;
 

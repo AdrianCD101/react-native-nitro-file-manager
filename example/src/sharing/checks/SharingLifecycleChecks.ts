@@ -79,11 +79,11 @@ export const LIFECYCLE_FIXTURE = {
 } as const;
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}lifecycle/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}lifecycle/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${LIFECYCLE_FIXTURE.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${LIFECYCLE_FIXTURE.name}`);
 }
 
 function codeOf(cause: unknown): string {

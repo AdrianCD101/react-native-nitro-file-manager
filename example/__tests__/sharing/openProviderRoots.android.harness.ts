@@ -15,14 +15,14 @@ describe("Open with a file outside the FileProvider roots", () => {
   setupBalancedLifetimeCheck();
 
   it("rejects a missing no-backup file notFound before it looks for a root", async () => {
-    const missing = FileSystem.createFile(`${FileSystem.noBackupDirectory}${FIXTURE}-missing.txt`);
+    const missing = FileSystem.file(`${FileSystem.noBackupDirectory}${FIXTURE}-missing.txt`);
     await missing.remove({ idempotent: true });
 
     expect((await rejection(Sharing.open(missing))).code).toBe("notFound");
   });
 
   it("rejects an existing no-backup file invalidArgument without presenting", async () => {
-    const directory = FileSystem.createDirectory(`${FileSystem.noBackupDirectory}${FIXTURE}/`);
+    const directory = FileSystem.directory(`${FileSystem.noBackupDirectory}${FIXTURE}/`);
     await directory.remove({ idempotent: true });
     directory.create();
 

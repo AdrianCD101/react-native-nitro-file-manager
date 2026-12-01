@@ -70,7 +70,7 @@ export async function stagingEmpty(staging: Directory): Promise<void> {
 export const ABANDONED_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 
 export async function seedAbandonedStaging(staging: Directory): Promise<Directory> {
-  const abandoned = FileSystem.createDirectory(`${staging.uri}${ABANDONED_ID}/`);
+  const abandoned = FileSystem.directory(`${staging.uri}${ABANDONED_ID}/`);
   abandoned.create({ intermediates: true });
   await abandoned.createFile("partial.bin").writeText("abandoned partial copy\n");
 

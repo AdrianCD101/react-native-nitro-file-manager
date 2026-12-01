@@ -21,9 +21,9 @@ describe("Picker import cleanup failure (C6)", () => {
   let published: Directory;
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
-    staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-    published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+    backing = FileSystem.directory(BACKING);
+    staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+    published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
   });
 
   beforeEach(async () => {
@@ -79,7 +79,7 @@ describe("Picker import cleanup failure (C6)", () => {
     const abandoned = await names(staging);
     expect(abandoned.length).toBe(1);
     await expectNothingPublished(published, publishedBefore);
-    expect(await FileSystem.createFile(`${BACKING}first.txt`).text()).toBe("first source\n");
+    expect(await FileSystem.file(`${BACKING}first.txt`).text()).toBe("first source\n");
 
     // The next import sweeps the abandoned staging, then succeeds.
     PickerTestHooks.scriptNextSelection([sourceUri("second.txt")], false);

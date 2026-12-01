@@ -12,7 +12,7 @@ const CONTENTS = "picked copy contents".repeat(20_000);
 describe("Copy in Android picked locations", () => {
   const backing = setupCacheRoot("harness-saf");
   const local = setupCacheRoot("harness-copy-picked");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
 
   beforeEach(async () => {
     for (const entry of await backing.list()) {
@@ -33,13 +33,13 @@ describe("Copy in Android picked locations", () => {
     expect(await target.text()).toBe("old contents");
     expect((await tree.list()).map((entry) => entry.basename)).toEqual(["target.txt"]);
     await source.copy(target, { overwrite: true });
-    expect(await FileSystem.createFile(target.uri).text()).toBe(CONTENTS);
+    expect(await FileSystem.file(target.uri).text()).toBe(CONTENTS);
   });
 
   it("removes a stopped file in a picked folder before settling and retries", async () => {
     const source = local.createFile("source.txt");
     await source.writeText(CONTENTS);
-    const target = FileSystem.createFile(`${TREE}/document/root%2Ftarget.txt`);
+    const target = FileSystem.file(`${TREE}/document/root%2Ftarget.txt`);
     expect((await stopCopy(source, target)).code).toBe("cancelled");
     expect(await tree.list()).toEqual([]);
     await source.copy(target);
@@ -70,19 +70,19 @@ describe("Copy in Android picked locations", () => {
           );
 
           if (overwrite) {
-            const old = FileSystem.createDirectory(`${TREE}/document/root%2Fsource`);
+            const old = FileSystem.directory(`${TREE}/document/root%2Fsource`);
             expect((await old.list()).map((entry) => entry.basename)).toEqual(["old.txt"]);
-            expect(
-              await FileSystem.createFile(`${TREE}/document/root%2Fsource%2Fold.txt`).text(),
-            ).toBe("old tree");
+            expect(await FileSystem.file(`${TREE}/document/root%2Fsource%2Fold.txt`).text()).toBe(
+              "old tree",
+            );
           }
 
           await source.copy(tree, { overwrite });
           expect(
-            await FileSystem.createFile(`${TREE}/document/root%2Fsource%2Fnested%2Fnew.txt`).text(),
+            await FileSystem.file(`${TREE}/document/root%2Fsource%2Fnested%2Fnew.txt`).text(),
           ).toBe(CONTENTS);
           expect(
-            (await FileSystem.createDirectory(`${TREE}/document/root%2Fsource`).list()).map(
+            (await FileSystem.directory(`${TREE}/document/root%2Fsource`).list()).map(
               (entry) => entry.basename,
             ),
           ).toEqual(["nested"]);
@@ -117,7 +117,7 @@ describe("Copy in Android picked locations", () => {
     await source.writeText(CONTENTS);
     await backing.createFile("bare.txt").writeText("old contents");
 
-    const target = FileSystem.createFile(
+    const target = FileSystem.file(
       "content://com.nitrofilemanagerexample.documents/document/root%2Fbare.txt",
     );
 

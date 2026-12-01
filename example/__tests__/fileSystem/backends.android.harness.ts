@@ -35,13 +35,13 @@ function ascii(buffer: ArrayBuffer): string {
  */
 describe("asset:// backend", () => {
   it("measures bundled directories through the same directory API", async () => {
-    expect(await FileSystem.createDirectory("asset:///harness/nested/").getSize()).toBe(4);
-    expect(await FileSystem.createDirectory("asset:///harness/").getSize()).toBe(30);
+    expect(await FileSystem.directory("asset:///harness/nested/").getSize()).toBe(4);
+    expect(await FileSystem.directory("asset:///harness/").getSize()).toBe(30);
   });
 
   describe("files", () => {
     it("resolves compressed asset identity with unavailable size and timestamps", () => {
-      const file = FileSystem.createFile(HELLO_URI);
+      const file = FileSystem.file(HELLO_URI);
       expect(file.uri).toBe(HELLO_URI);
       expect(file.basename).toBe("hello.txt");
       expect(file.parentUri).toBe("asset:///harness/");
@@ -63,19 +63,19 @@ describe("asset:// backend", () => {
     });
 
     it("reports descriptor lengths for uncompressed assets", () => {
-      const file = FileSystem.createFile(UNCOMPRESSED_URI);
+      const file = FileSystem.file(UNCOMPRESSED_URI);
       expect(file.exists).toBe(true);
       expect(file.size).toBe(UNCOMPRESSED_SIZE);
       expect(file.info()).toMatchObject({ exists: true, size: UNCOMPRESSED_SIZE });
     });
 
     it("normalizes the URI spelling", () => {
-      expect(FileSystem.createFile("asset:///harness/./nested/../hello.txt").uri).toBe(HELLO_URI);
-      expect(FileSystem.createFile("asset://localhost/harness/hello%2Etxt").uri).toBe(HELLO_URI);
+      expect(FileSystem.file("asset:///harness/./nested/../hello.txt").uri).toBe(HELLO_URI);
+      expect(FileSystem.file("asset://localhost/harness/hello%2Etxt").uri).toBe(HELLO_URI);
     });
 
     it("reads text, bytes, base64, and hashes", async () => {
-      const file = FileSystem.createFile(HELLO_URI);
+      const file = FileSystem.file(HELLO_URI);
       expect(await file.text()).toBe(HELLO_TEXT);
       expect(ascii(await file.bytes())).toBe(HELLO_TEXT);
       expect(await file.base64()).toBe(HELLO_BASE64);
@@ -83,7 +83,7 @@ describe("asset:// backend", () => {
     });
 
     it("reports a missing asset as absent and rejects reading it", async () => {
-      const missing = FileSystem.createFile("asset:///harness/missing.txt");
+      const missing = FileSystem.file("asset:///harness/missing.txt");
       expect(missing.exists).toBe(false);
       expect(missing.size).toBeUndefined();
       await expect(missing.text()).rejects.toThrow(/\bnotFound:/);
@@ -91,12 +91,12 @@ describe("asset:// backend", () => {
     });
 
     it("rejects constructing a File for an asset directory and vice versa", () => {
-      expect(() => FileSystem.createFile("asset:///harness")).toThrow(/\bisADirectory:/);
-      expect(() => FileSystem.createDirectory(`${HELLO_URI}/`)).toThrow(/\bnotADirectory:/);
+      expect(() => FileSystem.file("asset:///harness")).toThrow(/\bisADirectory:/);
+      expect(() => FileSystem.directory(`${HELLO_URI}/`)).toThrow(/\bnotADirectory:/);
     });
 
     it("rejects every write with permissionDenied", async () => {
-      const file = FileSystem.createFile(HELLO_URI);
+      const file = FileSystem.file(HELLO_URI);
       expect(() => file.create()).toThrow(/\bpermissionDenied:/);
       expect(() => file.create({ overwrite: true })).toThrow(/\bpermissionDenied:/);
       await expect(file.writeText("x")).rejects.toThrow(/\bpermissionDenied:/);
@@ -107,7 +107,7 @@ describe("asset:// backend", () => {
       await expect(file.writeBase64("AQ==")).rejects.toThrow(/\bpermissionDenied:/);
       await expect(file.remove()).rejects.toThrow(/\bpermissionDenied:/);
       expect(await file.text()).toBe(HELLO_TEXT);
-      const missing = FileSystem.createFile("asset:///harness/new.txt");
+      const missing = FileSystem.file("asset:///harness/new.txt");
       expect(() => missing.create()).toThrow(/\bpermissionDenied:/);
       await expect(missing.writeText("x")).rejects.toThrow(/\bpermissionDenied:/);
       expect(missing.exists).toBe(false);
@@ -116,7 +116,7 @@ describe("asset:// backend", () => {
 
   describe("directories", () => {
     it("lists asset metadata with the same rows as per-entry info", async () => {
-      const directory = FileSystem.createDirectory("asset:///harness/");
+      const directory = FileSystem.directory("asset:///harness/");
       const rows = await directory.listInfo();
       const expected = (await directory.list()).map((entry) => entry.info());
 
@@ -129,19 +129,19 @@ describe("asset:// backend", () => {
         rows.every((row) => row.creationTime === undefined && row.modificationTime === undefined),
       ).toBe(true);
       await expect(
-        FileSystem.createDirectory("asset:///harness/missing/").listInfo(),
+        FileSystem.directory("asset:///harness/missing/").listInfo(),
       ).rejects.toMatchObject({ code: "notFound" });
     });
 
     it("resolves the bundle root and a nested directory", async () => {
-      const root = FileSystem.createDirectory(FileSystem.bundleDirectory);
+      const root = FileSystem.directory(FileSystem.bundleDirectory);
       expect(root.uri).toBe("asset:///");
       expect(root.exists).toBe(true);
       expect(root.parentUri).toBeUndefined();
       const names = (await root.list()).map((entry) => entry.basename);
       expect(names).toContain("harness");
 
-      const harness = FileSystem.createDirectory("asset:///harness/");
+      const harness = FileSystem.directory("asset:///harness/");
       expect(harness.exists).toBe(true);
       expect(harness.basename).toBe("harness");
       expect(harness.parentUri).toBe("asset:///");
@@ -149,7 +149,7 @@ describe("asset:// backend", () => {
     });
 
     it("lists typed children", async () => {
-      const harness = FileSystem.createDirectory("asset:///harness/");
+      const harness = FileSystem.directory("asset:///harness/");
       const children = await harness.list();
       const byName = new Map(children.map((entry) => [entry.basename, entry]));
       expect([...byName.keys()].sort()).toEqual(["hello.txt", "nested"]);
@@ -176,14 +176,14 @@ describe("asset:// backend", () => {
     });
 
     it("rejects every write with permissionDenied", async () => {
-      const harness = FileSystem.createDirectory("asset:///harness/");
+      const harness = FileSystem.directory("asset:///harness/");
       expect(() => harness.create()).toThrow(/\bpermissionDenied:/);
       expect(() => harness.createFile("new.txt")).toThrow(/\bpermissionDenied:/);
       expect(() => harness.createDirectory("new")).toThrow(/\bpermissionDenied:/);
       await expect(harness.remove()).rejects.toThrow(/\bpermissionDenied:/);
       await expect(harness.rename("renamed")).rejects.toThrow(/\bpermissionDenied:/);
       expect(harness.exists).toBe(true);
-      const missing = FileSystem.createDirectory("asset:///harness/new/");
+      const missing = FileSystem.directory("asset:///harness/new/");
       expect(() => missing.create()).toThrow(/\bpermissionDenied:/);
       expect(() => missing.create({ intermediates: true })).toThrow(/\bpermissionDenied:/);
       expect(missing.exists).toBe(false);
@@ -196,7 +196,7 @@ describe("asset:// backend", () => {
     let sequence = 0;
 
     beforeEach(() => {
-      root = FileSystem.createDirectory(`${base.uri}${++sequence}/`);
+      root = FileSystem.directory(`${base.uri}${++sequence}/`);
       root.create();
     });
 
@@ -205,66 +205,64 @@ describe("asset:// backend", () => {
     });
 
     it("copies an asset file to a File destination", async () => {
-      const target = FileSystem.createFile(`${root.uri}copy.txt`);
-      await FileSystem.createFile(HELLO_URI).copy(target);
+      const target = FileSystem.file(`${root.uri}copy.txt`);
+      await FileSystem.file(HELLO_URI).copy(target);
       expect(await target.text()).toBe(HELLO_TEXT);
       expect(target.size).toBe(26);
     });
 
     it("copies an asset file into an existing directory as a child", async () => {
-      await FileSystem.createFile(HELLO_URI).copy(root);
-      expect(await FileSystem.createFile(`${root.uri}hello.txt`).text()).toBe(HELLO_TEXT);
+      await FileSystem.file(HELLO_URI).copy(root);
+      expect(await FileSystem.file(`${root.uri}hello.txt`).text()).toBe(HELLO_TEXT);
     });
 
     it("applies the overwrite rules to the File destination", async () => {
-      const target = FileSystem.createFile(`${root.uri}copy.txt`);
+      const target = FileSystem.file(`${root.uri}copy.txt`);
       await target.writeText("a much longer original");
-      const source = FileSystem.createFile(HELLO_URI);
+      const source = FileSystem.file(HELLO_URI);
       await expect(source.copy(target)).rejects.toThrow(/\balreadyExists:/);
       expect(await target.text()).toBe("a much longer original");
       await source.copy(target, { overwrite: true });
       expect(await target.text()).toBe(HELLO_TEXT);
-      const asFile = FileSystem.createFile(`${root.uri}taken`);
+      const asFile = FileSystem.file(`${root.uri}taken`);
       root.createDirectory("taken");
       await expect(source.copy(asFile, { overwrite: true })).rejects.toThrow(/\bisADirectory:/);
     });
 
     it("copies an asset directory tree to a Directory destination", async () => {
-      const target = FileSystem.createDirectory(`${root.uri}tree/`);
-      await FileSystem.createDirectory("asset:///harness/").copy(target);
-      expect(await FileSystem.createFile(`${target.uri}hello.txt`).hash("sha256")).toBe(
-        HELLO_SHA256,
-      );
-      expect(await FileSystem.createFile(`${target.uri}nested/deep.txt`).hash("sha256")).toBe(
+      const target = FileSystem.directory(`${root.uri}tree/`);
+      await FileSystem.directory("asset:///harness/").copy(target);
+      expect(await FileSystem.file(`${target.uri}hello.txt`).hash("sha256")).toBe(HELLO_SHA256);
+      expect(await FileSystem.file(`${target.uri}nested/deep.txt`).hash("sha256")).toBe(
         DEEP_SHA256,
       );
       // An existing destination directory receives a child named after the source.
-      await FileSystem.createDirectory("asset:///harness/").copy(root);
-      expect(await FileSystem.createFile(`${root.uri}harness/nested/deep.txt`).text()).toBe("deep");
-      await expect(FileSystem.createDirectory("asset:///harness/").copy(root)).rejects.toThrow(
+      await FileSystem.directory("asset:///harness/").copy(root);
+      expect(await FileSystem.file(`${root.uri}harness/nested/deep.txt`).text()).toBe("deep");
+      await expect(FileSystem.directory("asset:///harness/").copy(root)).rejects.toThrow(
         /\balreadyExists:/,
       );
-      await FileSystem.createDirectory("asset:///harness/").copy(root, { overwrite: true });
-      expect(await FileSystem.createFile(`${root.uri}harness/hello.txt`).text()).toBe(HELLO_TEXT);
+      await FileSystem.directory("asset:///harness/").copy(root, { overwrite: true });
+      expect(await FileSystem.file(`${root.uri}harness/hello.txt`).text()).toBe(HELLO_TEXT);
     });
 
     it("rejects copying a missing asset", async () => {
-      const target = FileSystem.createFile(`${root.uri}copy.txt`);
-      await expect(
-        FileSystem.createFile("asset:///harness/missing.txt").copy(target),
-      ).rejects.toThrow(/\bnotFound:/);
+      const target = FileSystem.file(`${root.uri}copy.txt`);
+      await expect(FileSystem.file("asset:///harness/missing.txt").copy(target)).rejects.toThrow(
+        /\bnotFound:/,
+      );
       expect(target.exists).toBe(false);
     });
 
     it("rejects moving or renaming an asset", async () => {
-      const source = FileSystem.createFile(HELLO_URI);
-      await expect(source.move(FileSystem.createFile(`${root.uri}moved.txt`))).rejects.toThrow(
+      const source = FileSystem.file(HELLO_URI);
+      await expect(source.move(FileSystem.file(`${root.uri}moved.txt`))).rejects.toThrow(
         /\bpermissionDenied:/,
       );
       await expect(source.rename("renamed.txt")).rejects.toThrow(/\bpermissionDenied:/);
       expect(source.uri).toBe(HELLO_URI);
       expect(source.exists).toBe(true);
-      expect(FileSystem.createFile(`${root.uri}moved.txt`).exists).toBe(false);
+      expect(FileSystem.file(`${root.uri}moved.txt`).exists).toBe(false);
     });
   });
 
@@ -282,7 +280,7 @@ describe("asset:// backend", () => {
     });
 
     function open(): FileHandle {
-      const handle = FileSystem.createFile(HELLO_URI).open("read");
+      const handle = FileSystem.file(HELLO_URI).open("read");
       handles.push(handle);
 
       return handle;
@@ -326,14 +324,12 @@ describe("asset:// backend", () => {
     });
 
     it("rejects write modes and missing assets at open", () => {
-      const file = FileSystem.createFile(HELLO_URI);
+      const file = FileSystem.file(HELLO_URI);
       expect(() => file.open("write")).toThrow(/\bpermissionDenied:/);
       expect(() => file.open("readWrite")).toThrow(/\bpermissionDenied:/);
       expect(() => file.open("append")).toThrow(/\bpermissionDenied:/);
       expect(() => file.open("truncate")).toThrow(/\bpermissionDenied:/);
-      expect(() => FileSystem.createFile("asset:///harness/missing.txt").open()).toThrow(
-        /\bnotFound:/,
-      );
+      expect(() => FileSystem.file("asset:///harness/missing.txt").open()).toThrow(/\bnotFound:/);
     });
   });
 });
@@ -344,7 +340,7 @@ const CONTENT_AUTHORITY = "content://com.nitrofilemanagerexample.harness/";
 const CONTENT_BACKING_DIRECTORY = `${FileSystem.cacheDirectory}harness-content/`;
 
 function contentFile(documentName: string): File {
-  return FileSystem.createFile(`${CONTENT_AUTHORITY}${documentName}`);
+  return FileSystem.file(`${CONTENT_AUTHORITY}${documentName}`);
 }
 
 /**
@@ -389,7 +385,7 @@ describe("content:// backend", () => {
   }
 
   function backingFile(documentName: string): File {
-    return FileSystem.createFile(`${backing.uri}${documentName}`);
+    return FileSystem.file(`${backing.uri}${documentName}`);
   }
 
   it("copies and overwrites multiple chunks without provider append support", async () => {
@@ -427,7 +423,7 @@ describe("content:// backend", () => {
    */
   beforeEach(async () => {
     sequence += 1;
-    backing = FileSystem.createDirectory(CONTENT_BACKING_DIRECTORY);
+    backing = FileSystem.directory(CONTENT_BACKING_DIRECTORY);
 
     if (backing.exists) {
       const leftovers = (await backing.list()).map((entry) => entry.basename);
@@ -474,16 +470,16 @@ describe("content:// backend", () => {
     it("lowercases the scheme and otherwise preserves the spelling", async () => {
       await backingFile(name("b c.txt")).writeText("spaced");
       const encoded = `${CONTENT_AUTHORITY}${name("b%20c.txt")}`;
-      const file = FileSystem.createFile(encoded.replace("content://", "CONTENT://"));
+      const file = FileSystem.file(encoded.replace("content://", "CONTENT://"));
       expect(file.uri).toBe(encoded);
       expect(file.basename).toBe(name("b c.txt"));
       expect(await file.text()).toBe("spaced");
     });
 
     it("rejects a missing authority, a fragment, and control characters", () => {
-      expect(() => FileSystem.createFile("content:///a.txt")).toThrow(/\binvalidPath:/);
-      expect(() => FileSystem.createFile(`${CONTENT_AUTHORITY}a.txt#x`)).toThrow(/\binvalidPath:/);
-      expect(() => FileSystem.createFile(`${CONTENT_AUTHORITY}a\tb.txt`)).toThrow(/\binvalidPath:/);
+      expect(() => FileSystem.file("content:///a.txt")).toThrow(/\binvalidPath:/);
+      expect(() => FileSystem.file(`${CONTENT_AUTHORITY}a.txt#x`)).toThrow(/\binvalidPath:/);
+      expect(() => FileSystem.file(`${CONTENT_AUTHORITY}a\tb.txt`)).toThrow(/\binvalidPath:/);
     });
 
     it("prefers the provider MIME type and falls back to the extension", async () => {
@@ -536,10 +532,10 @@ describe("content:// backend", () => {
       expect(() => FileSystem.entry(`${CONTENT_AUTHORITY}${name("missing.txt")}`)).toThrow(
         /\bnotFound:/,
       );
-      expect(() => FileSystem.createDirectory(`${CONTENT_AUTHORITY}${name("a.txt")}`)).toThrow(
+      expect(() => FileSystem.directory(`${CONTENT_AUTHORITY}${name("a.txt")}`)).toThrow(
         /\bunsupportedScheme:/,
       );
-      expect(() => FileSystem.createDirectory(CONTENT_AUTHORITY)).toThrow(/\bunsupportedScheme:/);
+      expect(() => FileSystem.directory(CONTENT_AUTHORITY)).toThrow(/\bunsupportedScheme:/);
     });
 
     it("findEntry finds provider documents and returns undefined for missing documents", async () => {
@@ -641,13 +637,11 @@ describe("content:// backend", () => {
       const target = backingFile("copy.txt");
       await source.copy(target);
       expect(await target.text()).toBe(HELLO_TEXT);
-      const folder = FileSystem.createDirectory(`${backing.uri}folder/`);
+      const folder = FileSystem.directory(`${backing.uri}folder/`);
       folder.create();
       await source.copy(folder);
       // The child takes the provider's display name.
-      expect(await FileSystem.createFile(`${folder.uri}${name("src.txt")}`).text()).toBe(
-        HELLO_TEXT,
-      );
+      expect(await FileSystem.file(`${folder.uri}${name("src.txt")}`).text()).toBe(HELLO_TEXT);
       expect(await source.text()).toBe(HELLO_TEXT);
     });
 
@@ -672,7 +666,7 @@ describe("content:// backend", () => {
       expect(await target.text()).toBe("a much longer original");
       await local.copy(target, { overwrite: true });
       expect(await target.text()).toBe("local");
-      await FileSystem.createFile(HELLO_URI).copy(target, { overwrite: true });
+      await FileSystem.file(HELLO_URI).copy(target, { overwrite: true });
       expect(await target.text()).toBe(HELLO_TEXT);
       expect(await backingFile(name("dst.txt")).text()).toBe(HELLO_TEXT);
     });

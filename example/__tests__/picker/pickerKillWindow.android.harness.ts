@@ -62,9 +62,9 @@ const OTHER_TREE = treeUri(OTHER_FOLDER);
 
 const FULFILLED = { outcome: "fulfilled", value: undefined };
 
-const staging = () => FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
+const staging = () => FileSystem.directory(PickerTestHooks.importStagingDirectory);
 
-const published = () => FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+const published = () => FileSystem.directory(PickerTestHooks.importPublishedDirectory);
 
 /** Counters after the release-ordering barrier. */
 async function released(): Promise<number> {
@@ -92,7 +92,7 @@ describe("Picker kill-window seams (Android)", () => {
     await backing.createFile("second.txt").writeText("second source, longer bytes\n");
 
     for (const folder of [FOLDER, OTHER_FOLDER]) {
-      const directory = FileSystem.createDirectory(`${BACKING}${folder}/`);
+      const directory = FileSystem.directory(`${BACKING}${folder}/`);
       directory.create();
       await directory
         .createFile(folder === FOLDER ? "granted.txt" : "other.txt")
@@ -167,7 +167,7 @@ describe("Picker kill-window seams (Android)", () => {
         });
 
         // The C6 boundary: complete bytes staged, nothing new published, request unsettled.
-        const staged = FileSystem.createFile(
+        const staged = FileSystem.file(
           `${PickerTestHooks.importStagingDirectory}${requestId}/0/first.txt`,
         );
 

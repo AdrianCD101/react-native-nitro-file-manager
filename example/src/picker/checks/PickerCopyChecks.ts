@@ -55,7 +55,7 @@ export class PickerCopyChecks {
   async prepare(): Promise<Array<string>> {
     check(this.root === undefined, "Clean up AP-3/4 before preparing another session.");
 
-    const root = FileSystem.createDirectory(
+    const root = FileSystem.directory(
       `${FileSystem.documentDirectory}ap34-${Date.now()}-${Math.random().toString(36).slice(2)}/`,
     );
 
@@ -130,7 +130,7 @@ export class PickerCopyChecks {
       "b.txt": "b\n",
       "sub/c.txt": "c\n",
     })) {
-      await FileSystem.createFile(`${folder.uri}${path}`).writeText(text);
+      await FileSystem.file(`${folder.uri}${path}`).writeText(text);
     }
 
     const photo = this.root.createFile("photo.png");
@@ -231,7 +231,7 @@ export class PickerCopyChecks {
     lines.push("After edit: copy bytes changed; all original hashes and text are unchanged.");
     onProgress([...lines]);
     await target.file.remove();
-    const removed = FileSystem.createFile(target.file.uri);
+    const removed = FileSystem.file(target.file.uri);
     check(!removed.info().exists, "The imported copy still exists after remove().");
     // Confirm the read error too, rather than relying on a nonthrowing metadata getter.
     let missing = false;
@@ -287,13 +287,13 @@ export class PickerCopyChecks {
   private folder(name: string): Directory {
     check(this.root !== undefined, "Prepare AP-3/4 fixtures first.");
 
-    return FileSystem.createDirectory(`${this.root.uri}${name}/`);
+    return FileSystem.directory(`${this.root.uri}${name}/`);
   }
 
   private source(fixture: Fixture): File {
     check(this.root !== undefined, "Prepare AP-3/4 fixtures first.");
 
-    return FileSystem.createFile(`${this.root.uri}${fixture.path}`);
+    return FileSystem.file(`${this.root.uri}${fixture.path}`);
   }
 
   private track(files: Array<File>): void {
@@ -333,7 +333,7 @@ export class PickerCopyChecks {
       check(file.uri.startsWith(FileSystem.cacheDirectory), "Expected a cache copy.");
       check(file.parentUri !== undefined, "The copy has no parent folder.");
       // Reconstruct to verify actual retained bytes, independent of the returned object's metadata.
-      await this.verifyFile(FileSystem.createFile(file.uri), fixture);
+      await this.verifyFile(FileSystem.file(file.uri), fixture);
     }
   }
 }

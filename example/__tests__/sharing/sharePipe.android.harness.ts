@@ -16,11 +16,9 @@ const PIPE_NAME = "pipe-sh3-stream.txt";
 const HOLD_TIMEOUT = 30_000;
 
 describe("Sharing a pipe-backed content source of unknown length (Android provider)", () => {
-  const backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 
-  const streamed = FileSystem.createFile(
-    `content://com.nitrofilemanagerexample.harness/${PIPE_NAME}`,
-  );
+  const streamed = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${PIPE_NAME}`);
 
   beforeAll(async () => {
     SharingTestHooks.reset();
@@ -29,12 +27,12 @@ describe("Sharing a pipe-backed content source of unknown length (Android provid
       backing.create();
     }
 
-    await FileSystem.createFile(`${backing.uri}${PIPE_NAME}`).writeText(PIPE_TEXT);
+    await FileSystem.file(`${backing.uri}${PIPE_NAME}`).writeText(PIPE_TEXT);
   });
 
   afterAll(async () => {
     SharingTestHooks.reset();
-    await FileSystem.createFile(`${backing.uri}${PIPE_NAME}`).remove({ idempotent: true });
+    await FileSystem.file(`${backing.uri}${PIPE_NAME}`).remove({ idempotent: true });
   });
 
   it("reports no size for the source and streams its bytes", async () => {
@@ -88,9 +86,7 @@ describe("Sharing a pipe-backed content source of unknown length (Android provid
       expect(record?.state).toBe("armed");
       expect(record?.itemCount).toBe(1);
 
-      const copy = FileSystem.createFile(
-        `${SharingTestHooks.stagingDirectory}${id}/0/${PIPE_NAME}`,
-      );
+      const copy = FileSystem.file(`${SharingTestHooks.stagingDirectory}${id}/0/${PIPE_NAME}`);
 
       expect(copy.exists).toBe(true);
       expect(copy.size).toBe(PIPE_TEXT.length);

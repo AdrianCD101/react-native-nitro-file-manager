@@ -31,7 +31,7 @@ describe("SAF tree backend", () => {
       await entry.remove();
     }
 
-    tree = FileSystem.createDirectory(TREE_URI);
+    tree = FileSystem.directory(TREE_URI);
   });
 
   describe("identity", () => {
@@ -69,22 +69,20 @@ describe("SAF tree backend", () => {
     it("rejects the wrong kind of object for a document", () => {
       backing.createFile("a.txt");
       backing.createDirectory("sub");
-      expect(thrown(() => FileSystem.createDirectory(documentUri("a.txt"))).code).toBe(
-        "notADirectory",
-      );
-      expect(thrown(() => FileSystem.createFile(documentUri("sub"))).code).toBe("isADirectory");
+      expect(thrown(() => FileSystem.directory(documentUri("a.txt"))).code).toBe("notADirectory");
+      expect(thrown(() => FileSystem.file(documentUri("sub"))).code).toBe("isADirectory");
     });
 
     it("reports metadata and the provider type", async () => {
       const seeded = backing.createFile("report.json");
       await seeded.writeText('{"ok":true}');
-      const file = FileSystem.createFile(documentUri("report.json"));
+      const file = FileSystem.file(documentUri("report.json"));
       expect(file.exists).toBe(true);
       expect(file.size).toBe(11);
       expect(file.type).toBe("application/json");
       expect(file.modificationTime).toEqual(expect.any(Number));
       expect(file.creationTime).toBeUndefined();
-      const missing = FileSystem.createFile(documentUri("missing.txt"));
+      const missing = FileSystem.file(documentUri("missing.txt"));
       expect(missing.exists).toBe(false);
       expect(missing.size).toBeUndefined();
       expect((await rejection(missing.text())).code).toBe("notFound");
@@ -101,8 +99,8 @@ describe("SAF tree backend", () => {
       const listedReports = (await tree.list()).filter((entry) => entry.basename === "report.txt");
       expect(listedReports).toHaveLength(2);
 
-      const firstAlias = FileSystem.createFile(documentUri("ap3-first/report.txt"));
-      const secondAlias = FileSystem.createFile(documentUri("ap3-second/report.txt"));
+      const firstAlias = FileSystem.file(documentUri("ap3-first/report.txt"));
+      const secondAlias = FileSystem.file(documentUri("ap3-second/report.txt"));
       expect(firstAlias.uri).not.toBe(secondAlias.uri);
       expect(firstAlias.basename).toBe("report.txt");
       expect(secondAlias.basename).toBe("report.txt");
@@ -121,7 +119,7 @@ describe("SAF tree backend", () => {
       await backing.createFile("a.txt").writeText("abc");
       const file = backing.createDirectory("nested").createFile("unknown-size.bin");
       await file.writeBytes(new Uint8Array(128 * 1024 + 7).buffer);
-      expect(FileSystem.createFile(documentUri("nested/unknown-size.bin")).size).toBeUndefined();
+      expect(FileSystem.file(documentUri("nested/unknown-size.bin")).size).toBeUndefined();
       expect(await tree.getSize()).toBe(128 * 1024 + 10);
       expect(await tree.getSize()).toBe(await backing.getSize());
     });
@@ -148,7 +146,7 @@ describe("SAF tree backend", () => {
       const file = tree.createFile("created.txt");
       expect(file.uri).toBe(documentUri("created.txt"));
       expect(file.exists).toBe(true);
-      expect(FileSystem.createFile(`${BACKING}created.txt`).exists).toBe(true);
+      expect(FileSystem.file(`${BACKING}created.txt`).exists).toBe(true);
 
       const sub = tree.createDirectory("nested");
       expect(sub.uri).toBe(documentUri("nested"));
@@ -167,7 +165,7 @@ describe("SAF tree backend", () => {
     });
 
     it("preserves an existing tree and its contents during idempotent creation", async () => {
-      const directory = FileSystem.createDirectory(documentUri("kept"));
+      const directory = FileSystem.directory(documentUri("kept"));
       directory.create({ idempotent: true });
       const file = directory.createFile("keep.txt");
       await file.writeText("preserve me");
@@ -182,7 +180,7 @@ describe("SAF tree backend", () => {
     });
 
     it("rejects idempotent directory creation when a file occupies its URI", async () => {
-      const directory = FileSystem.createDirectory(documentUri("taken"));
+      const directory = FileSystem.directory(documentUri("taken"));
       const file = tree.createFile("taken");
       await file.writeText("preserve me");
       expect(thrown(() => directory.create({ idempotent: true })).code).toBe("notADirectory");
@@ -190,14 +188,14 @@ describe("SAF tree backend", () => {
     });
 
     it("creates missing parents only with intermediates", () => {
-      const deep = FileSystem.createFile(documentUri("a/b/c.txt"));
+      const deep = FileSystem.file(documentUri("a/b/c.txt"));
       expect(deep.exists).toBe(false);
       expect(thrown(() => deep.create()).code).toBe("notFound");
       tree.createDirectory("x");
-      const grandchild = FileSystem.createDirectory(documentUri("x/y/z"));
+      const grandchild = FileSystem.directory(documentUri("x/y/z"));
       grandchild.create({ intermediates: true });
       expect(grandchild.exists).toBe(true);
-      expect(FileSystem.createDirectory(`${BACKING}x/y/z/`).exists).toBe(true);
+      expect(FileSystem.directory(`${BACKING}x/y/z/`).exists).toBe(true);
     });
   });
 
@@ -208,7 +206,7 @@ describe("SAF tree backend", () => {
       expect(await file.text()).toBe("hello");
       await file.writeText(" world", { append: true });
       expect(await file.text()).toBe("hello world");
-      expect(await FileSystem.createFile(`${BACKING}data.txt`).text()).toBe("hello world");
+      expect(await FileSystem.file(`${BACKING}data.txt`).text()).toBe("hello world");
       await file.writeText("replaced");
       expect(await file.text()).toBe("replaced");
       expect(new Uint8Array(await file.bytes()).length).toBe(8);
@@ -217,11 +215,11 @@ describe("SAF tree backend", () => {
     });
 
     it("creates a missing file on write when the parent exists", async () => {
-      const file = FileSystem.createFile(documentUri("fresh.txt"));
+      const file = FileSystem.file(documentUri("fresh.txt"));
       await file.writeText("fresh");
       expect(file.exists).toBe(true);
-      expect(await FileSystem.createFile(`${BACKING}fresh.txt`).text()).toBe("fresh");
-      const orphan = FileSystem.createFile(documentUri("nowhere/fresh.txt"));
+      expect(await FileSystem.file(`${BACKING}fresh.txt`).text()).toBe("fresh");
+      const orphan = FileSystem.file(documentUri("nowhere/fresh.txt"));
       expect((await rejection(orphan.writeText("x"))).code).toBe("notFound");
     });
 
@@ -254,7 +252,7 @@ describe("SAF tree backend", () => {
       const bareUri = `content://${AUTHORITY}/document/${encodeURIComponent("root/truncate.txt")}`;
       const seeded = backing.createFile("truncate.txt");
 
-      for (const file of [FileSystem.createFile(uri), FileSystem.createFile(bareUri)]) {
+      for (const file of [FileSystem.file(uri), FileSystem.file(bareUri)]) {
         await seeded.writeText("original contents");
         const handle = file.open("truncate");
 
@@ -272,15 +270,15 @@ describe("SAF tree backend", () => {
         expect(await seeded.text()).toBe("hi");
       }
 
-      const missing = FileSystem.createFile(documentUri("truncate-missing.txt"));
+      const missing = FileSystem.file(documentUri("truncate-missing.txt"));
       expect(thrown(() => missing.open("truncate")).code).toBe("notFound");
-      expect(FileSystem.createFile(`${BACKING}truncate-missing.txt`).exists).toBe(false);
+      expect(FileSystem.file(`${BACKING}truncate-missing.txt`).exists).toBe(false);
     });
 
     it("surfaces provider refusals as permissionDenied", async () => {
       const seeded = backing.createFile("readonly-locked.txt");
       await seeded.writeText("locked");
-      const file = FileSystem.createFile(documentUri("readonly-locked.txt"));
+      const file = FileSystem.file(documentUri("readonly-locked.txt"));
       expect(await file.text()).toBe("locked");
       expect((await rejection(file.writeText("x"))).code).toBe("permissionDenied");
       expect(thrown(() => file.open("truncate")).code).toBe("permissionDenied");
@@ -294,9 +292,9 @@ describe("SAF tree backend", () => {
       // the document exists. An exported or open-mode pick is a bare document URI.
       const seeded = backing.createFile("unsupportedmode-drive.txt");
       await seeded.writeText("kept");
-      const inTree = FileSystem.createFile(documentUri("unsupportedmode-drive.txt"));
+      const inTree = FileSystem.file(documentUri("unsupportedmode-drive.txt"));
 
-      const bare = FileSystem.createFile(
+      const bare = FileSystem.file(
         `content://${AUTHORITY}/document/${encodeURIComponent("root/unsupportedmode-drive.txt")}`,
       );
 
@@ -310,7 +308,7 @@ describe("SAF tree backend", () => {
         expect(file.exists).toBe(true);
       }
 
-      const missingBare = FileSystem.createFile(
+      const missingBare = FileSystem.file(
         `content://${AUTHORITY}/document/${encodeURIComponent("root/unsupportedmode-gone.txt")}`,
       );
 
@@ -328,7 +326,7 @@ describe("SAF tree backend", () => {
       const seeded = backing.createFile("bare-remove.txt");
       await seeded.writeText("remove me through the provider\n");
 
-      const bare = FileSystem.createFile(
+      const bare = FileSystem.file(
         `content://${AUTHORITY}/document/${encodeURIComponent("root/bare-remove.txt")}`,
       );
 
@@ -354,9 +352,9 @@ describe("SAF tree backend", () => {
       source.createFile("noappend-empty.bin");
       const destination = tree.createDirectory("destination");
       await source.copy(destination);
-      const copied = FileSystem.createFile(documentUri("destination/source/noappend-data.bin"));
+      const copied = FileSystem.file(documentUri("destination/source/noappend-data.bin"));
       expect(await copied.hash("sha256")).toBe(await payload.hash("sha256"));
-      const empty = FileSystem.createFile(documentUri("destination/source/noappend-empty.bin"));
+      const empty = FileSystem.file(documentUri("destination/source/noappend-empty.bin"));
       expect(empty.size).toBe(0);
       await payload.writeText("short");
       await payload.copy(copied, { overwrite: true });
@@ -375,7 +373,7 @@ describe("SAF tree backend", () => {
       sub.createDirectory("two").createFile("three.txt");
       await sub.remove();
       expect(sub.exists).toBe(false);
-      expect(FileSystem.createDirectory(`${BACKING}tree/`).exists).toBe(false);
+      expect(FileSystem.directory(`${BACKING}tree/`).exists).toBe(false);
     });
 
     it("renames within the tree and updates the URI", async () => {
@@ -385,25 +383,25 @@ describe("SAF tree backend", () => {
       expect(file.uri).toBe(documentUri("after.txt"));
       expect(file.basename).toBe("after.txt");
       expect(await file.text()).toBe("x");
-      expect(FileSystem.createFile(`${BACKING}before.txt`).exists).toBe(false);
+      expect(FileSystem.file(`${BACKING}before.txt`).exists).toBe(false);
       tree.createFile("taken.txt");
       expect((await rejection(file.rename("taken.txt"))).code).toBe("alreadyExists");
       expect((await rejection(tree.rename("other"))).code).toBe("permissionDenied");
     });
 
     it("moves and copies across the file:// boundary", async () => {
-      const source = FileSystem.createFile(`${FileSystem.cacheDirectory}saf-source.txt`);
+      const source = FileSystem.file(`${FileSystem.cacheDirectory}saf-source.txt`);
       await source.writeText("payload");
       await source.copy(tree);
-      const copied = FileSystem.createFile(documentUri("saf-source.txt"));
+      const copied = FileSystem.file(documentUri("saf-source.txt"));
       expect(await copied.text()).toBe("payload");
 
-      const destination = FileSystem.createFile(`${FileSystem.cacheDirectory}saf-moved.txt`);
+      const destination = FileSystem.file(`${FileSystem.cacheDirectory}saf-moved.txt`);
       await destination.remove({ idempotent: true });
       await copied.move(destination);
       expect(copied.uri).toBe(destination.uri);
       expect(await destination.text()).toBe("payload");
-      expect(FileSystem.createFile(documentUri("saf-source.txt")).exists).toBe(false);
+      expect(FileSystem.file(documentUri("saf-source.txt")).exists).toBe(false);
       await source.remove();
       await destination.remove();
     });
@@ -419,15 +417,15 @@ describe("SAF tree backend", () => {
     });
 
     it("copies a directory tree into the granted tree", async () => {
-      const source = FileSystem.createDirectory(`${FileSystem.cacheDirectory}saf-copy-src/`);
+      const source = FileSystem.directory(`${FileSystem.cacheDirectory}saf-copy-src/`);
       await source.remove({ idempotent: true });
       source.create();
       await source.createFile("a.txt").writeText("a");
       await source.createDirectory("inner").createFile("b.txt").writeText("b");
       await source.copy(tree);
-      const copied = FileSystem.createDirectory(documentUri("saf-copy-src"));
+      const copied = FileSystem.directory(documentUri("saf-copy-src"));
       expect(copied.exists).toBe(true);
-      expect(await FileSystem.createFile(documentUri("saf-copy-src/inner/b.txt")).text()).toBe("b");
+      expect(await FileSystem.file(documentUri("saf-copy-src/inner/b.txt")).text()).toBe("b");
       await source.remove();
     });
   });

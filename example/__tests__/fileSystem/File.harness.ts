@@ -80,7 +80,7 @@ describe("File", () => {
 
     beforeEach(() => {
       ownFiles = [];
-      file = FileSystem.createFile(`${base.uri}file-${++sequence}.txt`);
+      file = FileSystem.file(`${base.uri}file-${++sequence}.txt`);
       ownFiles.push(file);
     });
 
@@ -90,7 +90,7 @@ describe("File", () => {
 
     it("constructs a file without creating it on disk", () => {
       expect(file.exists).toBe(false);
-      expect(FileSystem.createFile(file.uri).exists).toBe(false);
+      expect(FileSystem.file(file.uri).exists).toBe(false);
     });
 
     it("reports file identity and its containing directory before creation", () => {
@@ -134,7 +134,7 @@ describe("File", () => {
 
     it("reports inferred MIME for missing files and absence for unknown names", async () => {
       expect(file.info().type).toBe("text/plain");
-      const unknown = FileSystem.createFile(file.uri.replace(/\.txt$/, "-extensionless"));
+      const unknown = FileSystem.file(file.uri.replace(/\.txt$/, "-extensionless"));
       ownFiles.push(unknown);
       await unknown.writeText("bytes do not determine MIME");
       expect(unknown.type).toBeUndefined();
@@ -189,13 +189,13 @@ describe("File", () => {
     it("round-trips text through a percent-encoded Unicode filename", async () => {
       const basename = `file-${sequence}-caf\u00e9 \u4e2d.txt`;
 
-      const unicodeFile = FileSystem.createFile(`${base.uri}${encodeURIComponent(basename)}`);
+      const unicodeFile = FileSystem.file(`${base.uri}${encodeURIComponent(basename)}`);
 
       ownFiles.push(unicodeFile);
       await unicodeFile.writeText("\u3053\u3093\u306b\u3061\u306f \ud83c\udf0d");
       expect(unicodeFile.basename).toBe(basename);
       expect(unicodeFile.parentUri).toBe(base.uri);
-      expect(await FileSystem.createFile(unicodeFile.uri).text()).toBe(
+      expect(await FileSystem.file(unicodeFile.uri).text()).toBe(
         "\u3053\u3093\u306b\u3061\u306f \ud83c\udf0d",
       );
     });
@@ -204,11 +204,11 @@ describe("File", () => {
       it(`preserves filename code points and decodes once: ${suffix}`, async () => {
         const basename = `file-${sequence}-${suffix}`;
         const uri = `${base.uri}${encodeURIComponent(basename)}`;
-        const namedFile = FileSystem.createFile(uri);
+        const namedFile = FileSystem.file(uri);
         ownFiles.push(namedFile);
         expect(namedFile.basename).toBe(basename);
         await namedFile.writeText("contents");
-        const reopened = FileSystem.createFile(namedFile.uri);
+        const reopened = FileSystem.file(namedFile.uri);
         expect(reopened.basename).toBe(basename);
         expect(await reopened.text()).toBe("contents");
       });
@@ -216,7 +216,7 @@ describe("File", () => {
 
     it("preserves Unicode in the parent URI without creating directories", () => {
       const parent = `${base.uri}${encodeURIComponent(`folder-${sequence}-caf\u00e9`)}/`;
-      const child = FileSystem.createFile(`${parent}child.txt`);
+      const child = FileSystem.file(`${parent}child.txt`);
       expect(child.parentUri).toBe(parent);
       expect(child.exists).toBe(false);
     });
@@ -230,7 +230,7 @@ describe("File", () => {
 
     it("creates a missing file on write when its parent exists", async () => {
       await file.writeText("created by write");
-      const reopened = FileSystem.createFile(file.uri);
+      const reopened = FileSystem.file(file.uri);
       expect(reopened.exists).toBe(true);
       expect(await reopened.text()).toBe("created by write");
     });
@@ -295,7 +295,7 @@ describe("File", () => {
 
     for (const operation of ["read", "write", "append", "create"] as const) {
       it(`rejects ${operation} when the parent directory is missing`, async () => {
-        const child = FileSystem.createFile(`${file.uri}-missing-parent/child.txt`);
+        const child = FileSystem.file(`${file.uri}-missing-parent/child.txt`);
         ownFiles.push(child);
 
         if (operation === "read") {
@@ -347,12 +347,12 @@ describe("File", () => {
 
     for (const [label, uri, category] of invalidUris) {
       it(`rejects a URI containing ${label}`, () => {
-        expect(() => FileSystem.createFile(uri(file.uri))).toThrow(category);
+        expect(() => FileSystem.file(uri(file.uri))).toThrow(category);
       });
     }
 
     it("rejects constructing a file for the existing cache directory", () => {
-      expect(() => FileSystem.createFile(FileSystem.cacheDirectory)).toThrow(/\bisADirectory:/);
+      expect(() => FileSystem.file(FileSystem.cacheDirectory)).toThrow(/\bisADirectory:/);
     });
   });
 
@@ -364,7 +364,7 @@ describe("File", () => {
 
     beforeEach(() => {
       ownFiles = [];
-      file = FileSystem.createFile(`${base.uri}${++sequence}.bin`);
+      file = FileSystem.file(`${base.uri}${++sequence}.bin`);
       ownFiles.push(file);
     });
 
@@ -383,8 +383,8 @@ describe("File", () => {
 
     it("creates a missing file when writing bytes", async () => {
       await file.writeBytes(bytesOf([42]));
-      expect(FileSystem.createFile(file.uri).exists).toBe(true);
-      expect(toArray(await FileSystem.createFile(file.uri).bytes())).toEqual([42]);
+      expect(FileSystem.file(file.uri).exists).toBe(true);
+      expect(toArray(await FileSystem.file(file.uri).bytes())).toEqual([42]);
     });
 
     it("writes an empty buffer and reads it back as an empty buffer", async () => {
@@ -482,7 +482,7 @@ describe("File", () => {
 
     it("creates a missing file when writing base64", async () => {
       await file.writeBase64("aGVsbG8=");
-      expect(FileSystem.createFile(file.uri).exists).toBe(true);
+      expect(FileSystem.file(file.uri).exists).toBe(true);
       expect(await file.text()).toBe("hello");
     });
 
@@ -539,7 +539,7 @@ describe("File", () => {
 
     for (const operation of ["bytes", "base64"] as const) {
       it(`rejects ${operation} writes when the parent directory is missing`, async () => {
-        const child = FileSystem.createFile(`${file.uri}-missing-parent/child.bin`);
+        const child = FileSystem.file(`${file.uri}-missing-parent/child.bin`);
         ownFiles.push(child);
 
         const write =
@@ -557,7 +557,7 @@ describe("File", () => {
     let sequence = 0;
 
     beforeEach(() => {
-      file = FileSystem.createFile(`${base.uri}${++sequence}.bin`);
+      file = FileSystem.file(`${base.uri}${++sequence}.bin`);
     });
 
     afterEach(async () => {
@@ -592,7 +592,7 @@ describe("File", () => {
 
     it("hashes raw bytes including NUL and high bytes", async () => {
       await file.writeBytes(new Uint8Array([0, 255, 128, 1]).buffer);
-      expect(await file.hash("sha256")).toBe(await FileSystem.createFile(file.uri).hash("sha256"));
+      expect(await file.hash("sha256")).toBe(await FileSystem.file(file.uri).hash("sha256"));
       expect(await file.hash("sha256")).not.toBe(VECTORS[""]["sha256"]);
     });
 
@@ -619,7 +619,7 @@ describe("File", () => {
     });
 
     it("rejects hashing when the parent directory is missing", async () => {
-      const child = FileSystem.createFile(`${file.uri}-missing-parent/child.bin`);
+      const child = FileSystem.file(`${file.uri}-missing-parent/child.bin`);
       await expect(child.hash("md5")).rejects.toThrow(/\bnotFound:/);
     });
   });
@@ -629,11 +629,11 @@ describe("File", () => {
     let root: Directory;
     let sequence = 0;
 
-    const file = (name: string) => FileSystem.createFile(`${root.uri}${name}`);
-    const directory = (name: string) => FileSystem.createDirectory(`${root.uri}${name}/`);
+    const file = (name: string) => FileSystem.file(`${root.uri}${name}`);
+    const directory = (name: string) => FileSystem.directory(`${root.uri}${name}/`);
 
     beforeEach(() => {
-      root = FileSystem.createDirectory(`${base.uri}${++sequence}/`);
+      root = FileSystem.directory(`${base.uri}${++sequence}/`);
       root.create();
     });
 
@@ -674,7 +674,7 @@ describe("File", () => {
       const folder = directory("folder");
       folder.create();
       await source.copy(folder);
-      expect(await FileSystem.createFile(`${folder.uri}a.txt`).text()).toBe("alpha");
+      expect(await FileSystem.file(`${folder.uri}a.txt`).text()).toBe("alpha");
     });
 
     it("rejects copying a file into a directory that does not exist", async () => {
@@ -745,7 +745,7 @@ describe("File", () => {
       await source.writeText("alpha");
       const folder = directory("folder");
       folder.create();
-      const target = FileSystem.createFile(`${folder.uri}renamed.txt`);
+      const target = FileSystem.file(`${folder.uri}renamed.txt`);
       await source.move(target);
       expect(source.uri).toBe(target.uri);
       expect(source.basename).toBe("renamed.txt");
@@ -830,7 +830,7 @@ describe("File", () => {
       await source.rename(name);
       expect(source.basename).toBe(name);
       expect(source.uri).toBe(`${root.uri}${encodeURIComponent(name)}`);
-      expect(await FileSystem.createFile(source.uri).text()).toBe("alpha");
+      expect(await FileSystem.file(source.uri).text()).toBe("alpha");
     });
 
     it("rejects renaming onto an existing entry", async () => {
@@ -860,7 +860,7 @@ describe("File", () => {
     it("rejects the app bundle as a relocation target", async () => {
       const source = file("a.txt");
       await source.writeText("alpha");
-      const bundleFile = FileSystem.createFile(`${FileSystem.bundleDirectory}harness-bundle.txt`);
+      const bundleFile = FileSystem.file(`${FileSystem.bundleDirectory}harness-bundle.txt`);
       await expect(source.copy(bundleFile)).rejects.toThrow(/\bpermissionDenied:/);
       await expect(source.move(bundleFile)).rejects.toThrow(/\bpermissionDenied:/);
       expect(source.uri).toBe(`${root.uri}a.txt`);

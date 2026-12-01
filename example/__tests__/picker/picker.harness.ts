@@ -13,7 +13,7 @@ import { foreignDirectory } from "./pickerHarnessSupport";
  */
 describe("Picker validation", () => {
   it("rejects a File as initialDirectory without presenting", async () => {
-    const file = FileSystem.createFile(`${FileSystem.cacheDirectory}not-a-directory.txt`);
+    const file = FileSystem.file(`${FileSystem.cacheDirectory}not-a-directory.txt`);
     // Exercise a JavaScript caller passing the wrong kind of library-created entry.
     // SAFETY: deliberately mistyped; the picker must reject the File put in initialDirectory.
     const options = JSON.parse("{}") as { initialDirectory: Directory };
@@ -25,7 +25,7 @@ describe("Picker validation", () => {
 });
 
 describe("Picker saved access in the sandbox", () => {
-  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-persist/`);
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}harness-persist/`);
   const registrations = new Set<string>();
   let file: File;
   let directory: Directory;
@@ -259,7 +259,7 @@ describe("Picker saved access in the sandbox", () => {
 
     const created = restored.createFile("created.txt");
     await created.writeText("created");
-    const byUri = FileSystem.createFile(original.uri);
+    const byUri = FileSystem.file(original.uri);
     const readHandle = original.open("read");
     const writeHandle = created.open("readWrite");
 
@@ -328,8 +328,8 @@ describe("Picker saved access in the sandbox", () => {
   });
 
   it("rejects persist of missing sandbox files and directories", async () => {
-    const missingFile = FileSystem.createFile(`${root.uri}missing.txt`);
-    const missingDirectory = FileSystem.createDirectory(`${root.uri}missing/`);
+    const missingFile = FileSystem.file(`${root.uri}missing.txt`);
+    const missingDirectory = FileSystem.directory(`${root.uri}missing/`);
     expect((await rejection(persist(missingFile))).code).toBe("notFound");
     expect((await rejection(persist(missingDirectory))).code).toBe("notFound");
     expect(missingFile.exists).toBe(false);
@@ -341,12 +341,12 @@ describe("Picker saved access in the sandbox", () => {
     // wrong kind is made by swapping what lives at the path after the object exists.
     const swappedDirectory = root.createDirectory("kind-was-directory");
     await swappedDirectory.remove();
-    await FileSystem.createFile(`${root.uri}kind-was-directory`).writeText("now a file");
+    await FileSystem.file(`${root.uri}kind-was-directory`).writeText("now a file");
 
     const swappedFile = root.createFile("kind-was-file");
     await swappedFile.writeText("was a file");
     await swappedFile.remove();
-    FileSystem.createDirectory(`${root.uri}kind-was-file/`).create();
+    FileSystem.directory(`${root.uri}kind-was-file/`).create();
 
     try {
       const dirError = await rejection(persist(swappedDirectory));
@@ -354,8 +354,8 @@ describe("Picker saved access in the sandbox", () => {
       expect(dirError.code).toBe("notADirectory");
       expect(fileError.code).toBe("isADirectory");
     } finally {
-      await FileSystem.createFile(`${root.uri}kind-was-directory`).remove({ idempotent: true });
-      await FileSystem.createDirectory(`${root.uri}kind-was-file/`).remove({ idempotent: true });
+      await FileSystem.file(`${root.uri}kind-was-directory`).remove({ idempotent: true });
+      await FileSystem.directory(`${root.uri}kind-was-file/`).remove({ idempotent: true });
     }
   });
 

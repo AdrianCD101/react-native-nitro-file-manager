@@ -50,9 +50,9 @@ describe("One wrong provider answer in an Android picked folder", () => {
   const backing = setupCacheRoot("harness-saf");
   const local = setupCacheRoot("harness-provider-faults");
   const faults = setupCacheRoot("harness-copy-faults");
-  const tree = FileSystem.createDirectory(TREE);
-  const backingDirectory = (path: string) => FileSystem.createDirectory(`${backing.uri}${path}/`);
-  const backingFile = (path: string) => FileSystem.createFile(`${backing.uri}${path}`);
+  const tree = FileSystem.directory(TREE);
+  const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
+  const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
   beforeEach(async () => {
     await clear(faults);
@@ -78,7 +78,7 @@ describe("One wrong provider answer in an Android picked folder", () => {
   function loadingFolder(): Directory {
     backing.createDirectory("loading-folder");
 
-    return FileSystem.createDirectory(`${TREE}/document/root%2Floading-folder`);
+    return FileSystem.directory(`${TREE}/document/root%2Floading-folder`);
   }
 
   /** The next child listing that holds `documentId` leaves it out. */
@@ -160,7 +160,7 @@ describe("One wrong provider answer in an Android picked folder", () => {
 
       it(`${relocation} with overwrite onto a missing picked D creates D with the source contents`, async () => {
         const source = await folderWith(tree, "source", "new.txt", NEW);
-        const destination = FileSystem.createDirectory(`${TREE}/document/root%2Fdestination`);
+        const destination = FileSystem.directory(`${TREE}/document/root%2Fdestination`);
         await source[relocation](destination, { overwrite: true });
         expect(await names(backing)).toEqual(entries);
         expect(await names(backingDirectory("destination"))).toEqual(["new.txt"]);
@@ -169,11 +169,11 @@ describe("One wrong provider answer in an Android picked folder", () => {
 
       it(`${relocation} with overwrite onto a missing file:// D creates D with the source contents`, async () => {
         const source = await folderWith(local, "source", "new.txt", NEW);
-        const destination = FileSystem.createDirectory(`${local.uri}destination/`);
+        const destination = FileSystem.directory(`${local.uri}destination/`);
         await source[relocation](destination, { overwrite: true });
         expect(await names(local)).toEqual(entries);
         expect(await names(destination)).toEqual(["new.txt"]);
-        expect(await FileSystem.createFile(`${local.uri}destination/new.txt`).text()).toBe(NEW);
+        expect(await FileSystem.file(`${local.uri}destination/new.txt`).text()).toBe(NEW);
       });
     }
 
@@ -360,7 +360,7 @@ describe("One wrong provider answer in an Android picked folder", () => {
 
     it("a folder copy with onProgress resolves with no total when the size walk's metadata query throws", async () => {
       const source = await folderWith(tree, "source", "new.txt", NEW);
-      const destination = FileSystem.createDirectory(`${local.uri}copy/`);
+      const destination = FileSystem.directory(`${local.uri}copy/`);
       const totals: Array<number | undefined> = [];
       // The size walk asks for new.txt's metadata first; the copy asks again and gets an answer.
       await failMetadata("throw", "root/source/new.txt");
@@ -374,7 +374,7 @@ describe("One wrong provider answer in an Android picked folder", () => {
       expect(await names(faults)).toEqual([]);
       expect(totals.length).toBeGreaterThan(0);
       expect(totals.every((total) => total === undefined)).toBe(true);
-      expect(await FileSystem.createFile(`${local.uri}copy/new.txt`).text()).toBe(NEW);
+      expect(await FileSystem.file(`${local.uri}copy/new.txt`).text()).toBe(NEW);
     });
 
     it("copy with overwrite resolves when the name query after the install rename throws", async () => {

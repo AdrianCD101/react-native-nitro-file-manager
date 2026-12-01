@@ -26,16 +26,14 @@ describe("Copy cancellation during a cloud document open", () => {
         await backing.createFile(name).writeText("cloud contents");
         const prefix = backend === "tree" ? "tree/root/" : "";
 
-        const source = FileSystem.createFile(
+        const source = FileSystem.file(
           `content://com.nitrofilemanagerexample.documents/${prefix}document/${encodeURIComponent(`root/${name}`)}`,
         );
 
-        const target = FileSystem.createFile(`${local.uri}copy.txt`);
+        const target = FileSystem.file(`${local.uri}copy.txt`);
         await target.remove({ idempotent: true });
 
-        const events = FileSystem.createFile(
-          `${FileSystem.cacheDirectory}harness-slow-open/events.txt`,
-        );
+        const events = FileSystem.file(`${FileSystem.cacheDirectory}harness-slow-open/events.txt`);
 
         await events.remove({ idempotent: true });
         const controller = new AbortController();
@@ -52,14 +50,12 @@ describe("Copy cancellation during a cloud document open", () => {
           expect(await events.text()).toContain(`open\t${name}\tsignal`);
           expect(await events.text()).not.toContain(`served\t${name}`);
           expect(target.exists).toBe(false);
-          expect(await FileSystem.createFile(`${backing.uri}${name}`).text()).toBe(
-            "cloud contents",
-          );
+          expect(await FileSystem.file(`${backing.uri}${name}`).text()).toBe("cloud contents");
         } finally {
           controller.abort();
           await pending;
           await events.remove({ idempotent: true });
-          await FileSystem.createFile(`${backing.uri}${name}`).remove();
+          await FileSystem.file(`${backing.uri}${name}`).remove();
         }
       });
     }
@@ -75,12 +71,12 @@ describe("Hash progress with an unknown size", () => {
 
     const sources = [
       {
-        file: FileSystem.createFile("asset:///harness/hello.txt"),
+        file: FileSystem.file("asset:///harness/hello.txt"),
         size: 26,
         digest: "1ee1e615be2132c1244b975033b594bd087805b4a2fa9a45c279ddf0804a6718",
       },
       {
-        file: FileSystem.createFile(
+        file: FileSystem.file(
           "content://com.nitrofilemanagerexample.harness/pipe-hash-progress.txt",
         ),
         size: 3,
@@ -106,7 +102,7 @@ describe("Unicode paths", () => {
     const directory = nextDirectory();
     const nfc = directory.createFile(NAMES.latinNfc);
     await nfc.writeText("composed");
-    const nfd = FileSystem.createFile(Paths.join(directory, NAMES.latinNfd));
+    const nfd = FileSystem.file(Paths.join(directory, NAMES.latinNfd));
     expect(nfd.exists).toBe(false);
     nfd.create();
     await nfd.writeText("decomposed");

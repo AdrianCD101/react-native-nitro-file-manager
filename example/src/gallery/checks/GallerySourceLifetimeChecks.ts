@@ -5,7 +5,7 @@ import { galleryFixtures } from "./galleryFixtures";
 
 /** Under Documents so Files can be pinned to it with `initialDirectory` (ADR-0025). */
 function root() {
-  return FileSystem.createDirectory(`${FileSystem.documentDirectory}ag7-gallery-source/`);
+  return FileSystem.directory(`${FileSystem.documentDirectory}ag7-gallery-source/`);
 }
 
 /** The app's own container root; a picked source outside it came from another provider. */
@@ -46,7 +46,7 @@ export class GallerySourceLifetimeChecks {
 
   async saveLocal(): Promise<Array<string>> {
     const label = "ag7-local";
-    const file = FileSystem.createFile(`${root().uri}${galleryFixtures.image.name}`);
+    const file = FileSystem.file(`${root().uri}${galleryFixtures.image.name}`);
     const beforeBase64 = await file.base64();
 
     try {

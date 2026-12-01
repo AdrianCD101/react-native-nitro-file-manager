@@ -69,11 +69,11 @@ export type ChooserRecord = {
 };
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}chooser-actions/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}chooser-actions/`);
 }
 
 function fixtureFile(kind: ChooserKind): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${CHOOSER_FIXTURES[kind].name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${CHOOSER_FIXTURES[kind].name}`);
 }
 
 function codeOf(cause: unknown): string {

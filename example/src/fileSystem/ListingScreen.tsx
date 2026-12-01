@@ -45,7 +45,7 @@ export function ListingScreen(): React.JSX.Element {
       }
 
       setSnapshot({ status: "loading", uri });
-      const entries = await FileSystem.createDirectory(uri).listInfo();
+      const entries = await FileSystem.directory(uri).listInfo();
 
       if (mounted.current) {
         setSnapshot({ status: "loaded", uri, entries });

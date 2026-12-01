@@ -35,7 +35,7 @@ describe("Background uploads on a device without support", () => {
   });
 
   it("rejects a start unsupported, sends nothing and leaves no record", async () => {
-    const file = FileSystem.createFile(`${root.uri}start.bin`);
+    const file = FileSystem.file(`${root.uri}start.bin`);
     await file.writeBytes(pattern(100, 1));
     const record = recordId("unsupported-upload");
 
@@ -61,7 +61,7 @@ describe("Background uploads on a device without support", () => {
   });
 
   it("still uploads in the foreground", async () => {
-    const file = FileSystem.createFile(`${root.uri}foreground.bin`);
+    const file = FileSystem.file(`${root.uri}foreground.bin`);
     await file.writeBytes(pattern(70_000, 2));
     const record = recordId("unsupported-foreground");
     const result = await Network.upload(file, `${BASE}/upload?record=${record}`);

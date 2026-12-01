@@ -123,15 +123,15 @@ const initial = (): ForeignGrantRecord => ({
 });
 
 function directory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}foreign-grant/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}foreign-grant/`);
 }
 
 function source(): File {
-  return FileSystem.createFile(`${directory().uri}${SOURCE_NAME}`);
+  return FileSystem.file(`${directory().uri}${SOURCE_NAME}`);
 }
 
 function ledger(): File {
-  return FileSystem.createFile(`${directory().uri}ledger.json`);
+  return FileSystem.file(`${directory().uri}ledger.json`);
 }
 
 function providerUri(batchId: string): string {
@@ -682,7 +682,7 @@ export class SharingForeignGrantChecks {
       return 1;
     }
 
-    await FileSystem.createDirectory(owned.uri).remove({ idempotent: true });
+    await FileSystem.directory(owned.uri).remove({ idempotent: true });
 
     return (await SharingTestHooks.listBatches()).some((candidate) => candidate.id === id) ? 1 : 0;
   }

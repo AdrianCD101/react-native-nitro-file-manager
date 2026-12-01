@@ -9,7 +9,7 @@ describe("Picked copy installation failures", () => {
   const backing = setupCacheRoot("harness-saf");
   const local = setupCacheRoot("harness-copy-failure");
   const faults = setupCacheRoot("harness-copy-faults");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
 
   beforeEach(async () => {
     for (const entry of await faults.list()) {

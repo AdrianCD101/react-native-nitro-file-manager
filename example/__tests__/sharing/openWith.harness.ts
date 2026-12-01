@@ -43,7 +43,7 @@ describe("Open with preflight and presentation ownership", () => {
   });
 
   it("rejects missing files and releases the gate for the next request", async () => {
-    const missing = FileSystem.createFile(`${root.uri}missing.pdf`);
+    const missing = FileSystem.file(`${root.uri}missing.pdf`);
     expect(await rejection(Sharing.open(missing))).toBe("notFound");
     expect(await rejection(Sharing.open(missing))).toBe("notFound");
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
@@ -68,7 +68,7 @@ describe("Open with preflight and presentation ownership", () => {
       expect(await PickerTestHooks.hasPresentation()).toBe(false);
     }
 
-    expect(await rejection(Sharing.open(FileSystem.createFile(`${root.uri}missing.pdf`)))).toBe(
+    expect(await rejection(Sharing.open(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(
       "notFound",
     );
   });
@@ -78,7 +78,7 @@ describe("Open with preflight and presentation ownership", () => {
     // rejects before presentation records nothing, and clearing leaves an empty log.
     SharingTestHooks.clearOpenInCallbacks();
     expect(SharingTestHooks.openInCallbacks()).toEqual([]);
-    expect(await rejection(Sharing.open(FileSystem.createFile(`${root.uri}missing.pdf`)))).toBe(
+    expect(await rejection(Sharing.open(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(
       "notFound",
     );
     expect(SharingTestHooks.openInCallbacks()).toEqual([]);

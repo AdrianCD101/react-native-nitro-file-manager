@@ -21,8 +21,8 @@ async function listedNames(folder: Directory): Promise<Array<string>> {
 
 async function expectTree(target: Directory) {
   expect(target.exists).toBe(true);
-  expect(await FileSystem.createFile(`${target.uri}top.txt`).text()).toBe("top");
-  expect(await FileSystem.createFile(`${target.uri}nested/deep.txt`).text()).toBe("deep");
+  expect(await FileSystem.file(`${target.uri}top.txt`).text()).toBe("top");
+  expect(await FileSystem.file(`${target.uri}nested/deep.txt`).text()).toBe("deep");
 }
 
 describe("Directory", () => {
@@ -34,7 +34,7 @@ describe("Directory", () => {
 
     beforeEach(() => {
       name = `directory-${++sequence}`;
-      directory = FileSystem.createDirectory(`${base.uri}${name}/`);
+      directory = FileSystem.directory(`${base.uri}${name}/`);
     });
 
     afterEach(async () => {
@@ -61,7 +61,7 @@ describe("Directory", () => {
 
     it("rejects size calculation for a missing directory or a replaced kind", async () => {
       await expect(directory.getSize()).rejects.toThrow(/\bnotFound:/);
-      const replacement = FileSystem.createFile(directory.uri.replace(/\/$/, ""));
+      const replacement = FileSystem.file(directory.uri.replace(/\/$/, ""));
       await replacement.writeText("file");
 
       try {
@@ -73,7 +73,7 @@ describe("Directory", () => {
 
     it("constructs a directory without creating it on disk", () => {
       expect(directory.exists).toBe(false);
-      expect(FileSystem.createDirectory(directory.uri).exists).toBe(false);
+      expect(FileSystem.directory(directory.uri).exists).toBe(false);
     });
 
     it("lists immediate metadata snapshots including dotfiles and encoded names", async () => {
@@ -139,7 +139,7 @@ describe("Directory", () => {
       expect(await directory.listInfo()).toEqual([]);
       expect(directory.info().type).toBeUndefined();
       await directory.remove();
-      const replacement = FileSystem.createFile(directory.uri.replace(/\/$/, ""));
+      const replacement = FileSystem.file(directory.uri.replace(/\/$/, ""));
       await replacement.writeText("file");
 
       try {
@@ -157,7 +157,7 @@ describe("Directory", () => {
     });
 
     it("normalizes a directory URI without a trailing slash", () => {
-      const bare = FileSystem.createDirectory(`${base.uri}${name}`);
+      const bare = FileSystem.directory(`${base.uri}${name}`);
       expect(bare.uri).toBe(directory.uri);
       expect(bare.basename).toBe(name);
       expect(bare.parentUri).toBe(base.uri);
@@ -178,7 +178,7 @@ describe("Directory", () => {
     it("creates an empty directory synchronously", async () => {
       directory.create();
       expect(directory.exists).toBe(true);
-      expect(FileSystem.createDirectory(directory.uri).exists).toBe(true);
+      expect(FileSystem.directory(directory.uri).exists).toBe(true);
       expect(await directory.list()).toEqual([]);
     });
 
@@ -209,7 +209,7 @@ describe("Directory", () => {
     });
 
     it("rejects creation when the parent directory is missing", () => {
-      const nested = FileSystem.createDirectory(`${directory.uri}missing/child/`);
+      const nested = FileSystem.directory(`${directory.uri}missing/child/`);
       expect(() => nested.create()).toThrow(/\bnotFound:/);
       expect(() => nested.create({ idempotent: true })).toThrow(/\bnotFound:/);
       expect(nested.exists).toBe(false);
@@ -217,18 +217,18 @@ describe("Directory", () => {
     });
 
     it("creates missing parents when intermediates are requested", () => {
-      const nested = FileSystem.createDirectory(`${directory.uri}missing/child/`);
+      const nested = FileSystem.directory(`${directory.uri}missing/child/`);
       nested.create({ intermediates: true });
       expect(nested.exists).toBe(true);
       expect(directory.exists).toBe(true);
-      expect(FileSystem.createDirectory(`${directory.uri}missing/`).exists).toBe(true);
+      expect(FileSystem.directory(`${directory.uri}missing/`).exists).toBe(true);
     });
 
     it("creates intermediate parents for a file and removes them through the directory", async () => {
-      const file = FileSystem.createFile(`${directory.uri}a/b/deep.txt`);
+      const file = FileSystem.file(`${directory.uri}a/b/deep.txt`);
       file.create({ intermediates: true });
       expect(file.exists).toBe(true);
-      expect(FileSystem.createDirectory(`${directory.uri}a/b/`).exists).toBe(true);
+      expect(FileSystem.directory(`${directory.uri}a/b/`).exists).toBe(true);
       await directory.remove();
       expect(file.exists).toBe(false);
       expect(directory.exists).toBe(false);
@@ -258,7 +258,7 @@ describe("Directory", () => {
     });
 
     it("combines idempotent creation with missing intermediate parents", () => {
-      const nested = FileSystem.createDirectory(`${directory.uri}missing/child/`);
+      const nested = FileSystem.directory(`${directory.uri}missing/child/`);
       nested.create({ intermediates: true, idempotent: true });
       expect(nested.exists).toBe(true);
       expect(directory.exists).toBe(true);
@@ -266,22 +266,22 @@ describe("Directory", () => {
     });
 
     it("rejects creating a directory where a file exists", async () => {
-      const file = FileSystem.createFile(directory.uri.replace(/\/$/, ""));
+      const file = FileSystem.file(directory.uri.replace(/\/$/, ""));
       file.create();
       expect(() => directory.create()).toThrow(/\bnotADirectory:/);
       expect(() => directory.create({ overwrite: true })).toThrow(/\bnotADirectory:/);
       expect(() => directory.create({ idempotent: true })).toThrow(/\bnotADirectory:/);
       expect(directory.exists).toBe(false);
       expect(() => directory.info()).toThrow(/\bnotADirectory:/);
-      expect(() => FileSystem.createDirectory(directory.uri)).toThrow(/\bnotADirectory:/);
+      expect(() => FileSystem.directory(directory.uri)).toThrow(/\bnotADirectory:/);
       await file.remove();
     });
 
     it("rejects constructing a directory for a URI in an unsupported scheme or without a scheme", () => {
-      expect(() => FileSystem.createDirectory("https://example.com/dir/")).toThrow(
+      expect(() => FileSystem.directory("https://example.com/dir/")).toThrow(
         /\bunsupportedScheme:/,
       );
-      expect(() => FileSystem.createDirectory(directory.uri.replace("file://", ""))).toThrow(
+      expect(() => FileSystem.directory(directory.uri.replace("file://", ""))).toThrow(
         /\binvalidPath:/,
       );
     });
@@ -314,7 +314,7 @@ describe("Directory", () => {
       expect(child.basename).toBe(basename);
       expect(child.uri).toBe(`${directory.uri}${encodeURIComponent(basename)}`);
       await child.writeText("unicode");
-      expect(await FileSystem.createFile(child.uri).text()).toBe("unicode");
+      expect(await FileSystem.file(child.uri).text()).toBe("unicode");
       const listed = await directory.list();
       expect(listed.map((entry) => entry.basename)).toEqual([basename]);
     });
@@ -416,7 +416,7 @@ describe("Directory", () => {
     });
 
     it("rejects listing when a file occupies the directory URI", async () => {
-      const file = FileSystem.createFile(directory.uri.replace(/\/$/, ""));
+      const file = FileSystem.file(directory.uri.replace(/\/$/, ""));
       file.create();
       await expect(directory.list()).rejects.toThrow(/\bnotADirectory:/);
       await file.remove();
@@ -450,7 +450,7 @@ describe("Directory", () => {
     });
 
     it("rejects removing a directory when a file occupies its URI", async () => {
-      const file = FileSystem.createFile(directory.uri.replace(/\/$/, ""));
+      const file = FileSystem.file(directory.uri.replace(/\/$/, ""));
       file.create();
       await expect(directory.remove()).rejects.toThrow(/\bnotADirectory:/);
       expect(file.exists).toBe(true);
@@ -478,15 +478,15 @@ describe("Directory", () => {
     });
 
     it("lists the read-only bundle without allowing writes into it", async () => {
-      const bundle = FileSystem.createDirectory(FileSystem.bundleDirectory);
+      const bundle = FileSystem.directory(FileSystem.bundleDirectory);
       expect(bundle.exists).toBe(true);
       expect(bundle.create({ idempotent: true })).toBeUndefined();
       expect((await bundle.list()).length).toBeGreaterThan(0);
       expect(() => bundle.createFile(`${name}.txt`)).toThrow(/\bpermissionDenied:/);
       expect(() => bundle.createDirectory(name)).toThrow(/\bpermissionDenied:/);
-      expect(() =>
-        FileSystem.createDirectory(`${FileSystem.bundleDirectory}${name}/`).create(),
-      ).toThrow(/\bpermissionDenied:/);
+      expect(() => FileSystem.directory(`${FileSystem.bundleDirectory}${name}/`).create()).toThrow(
+        /\bpermissionDenied:/,
+      );
       await expect(bundle.remove()).rejects.toThrow(/\bpermissionDenied:/);
       expect(bundle.exists).toBe(true);
     });
@@ -497,8 +497,8 @@ describe("Directory", () => {
     let root: Directory;
     let sequence = 0;
 
-    const file = (name: string) => FileSystem.createFile(`${root.uri}${name}`);
-    const directory = (name: string) => FileSystem.createDirectory(`${root.uri}${name}/`);
+    const file = (name: string) => FileSystem.file(`${root.uri}${name}`);
+    const directory = (name: string) => FileSystem.directory(`${root.uri}${name}/`);
 
     async function tree(name: string): Promise<Directory> {
       const source = directory(name);
@@ -511,7 +511,7 @@ describe("Directory", () => {
     }
 
     beforeEach(() => {
-      root = FileSystem.createDirectory(`${base.uri}${++sequence}/`);
+      root = FileSystem.directory(`${base.uri}${++sequence}/`);
       root.create();
     });
 
@@ -535,7 +535,7 @@ describe("Directory", () => {
       const folder = directory("folder");
       folder.create();
       await source.copy(folder);
-      await expectTree(FileSystem.createDirectory(`${folder.uri}src/`));
+      await expectTree(FileSystem.directory(`${folder.uri}src/`));
     });
 
     it("rejects copying a directory over an existing child directory unless overwrite is set", async () => {
@@ -554,7 +554,7 @@ describe("Directory", () => {
     it("rejects copying a directory over an exact existing directory unless overwrite is set", async () => {
       const source = await tree("src");
       // The Directory object predates the directory that now occupies its path.
-      const target = FileSystem.createDirectory(`${root.uri}dst/`);
+      const target = FileSystem.directory(`${root.uri}dst/`);
       directory("dst").create();
       await file("dst/stale.txt").writeText("stale");
       // An existing directory receives a child, so the exact-path conflict is dst/src.

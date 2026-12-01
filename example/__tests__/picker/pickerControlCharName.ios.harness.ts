@@ -23,9 +23,9 @@ const FIXTURE_BYTES = [0x43, 0x54, 0x4c, 0x00, 0x01, 0x7f, 0x80, 0xff, 0x0a];
 const SOURCE_URI = `${FIXTURE_DIRECTORY}${encodeURIComponent(NAME)}`;
 
 describe("Picker iOS control-character name (AP-19)", () => {
-  const folder = FileSystem.createDirectory(FIXTURE_DIRECTORY);
-  const staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-  const published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+  const folder = FileSystem.directory(FIXTURE_DIRECTORY);
+  const staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+  const published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
 
   // ADR-0007 permits an import to sweep empty private folders. Compare file URIs so that
   // allowed cleanup does not change the baseline, while even a zero-byte copy does.
@@ -62,7 +62,7 @@ describe("Picker iOS control-character name (AP-19)", () => {
   });
 
   it("refuses a scripted copy pick, imports nothing and leaves the source", async () => {
-    const emptyRequest = FileSystem.createDirectory(
+    const emptyRequest = FileSystem.directory(
       `${published.uri}${PickerTestHooks.nativeProcess.id}/`,
     );
 

@@ -56,7 +56,7 @@ async function heldBatchUri(id: string): Promise<string> {
 
 /** The staged copy of attachment `index`, at `<batch>/<index>/<name>`. */
 function stagedCopy(batchUri: string, index: number, name: string): File {
-  return FileSystem.createFile(`${batchUri}${index}/${name}`);
+  return FileSystem.file(`${batchUri}${index}/${name}`);
 }
 
 async function pickOpen(relativePath: string): Promise<File> {
@@ -82,7 +82,7 @@ describe("AS-1 / AS-5 (iOS): staged share copies without a share sheet", () => {
   afterAll(async () => {
     SharingTestHooks.reset();
     PickerTestHooks.reset();
-    await FileSystem.createDirectory(BACKING).remove({ idempotent: true });
+    await FileSystem.directory(BACKING).remove({ idempotent: true });
   });
 
   const root = setupCacheRoot("harness-share-copies");
@@ -155,7 +155,7 @@ describe("AS-1 / AS-5 (iOS): staged share copies without a share sheet", () => {
   });
 
   it("AS-5: picked, extensionless, large and bundled sources are staged before presenting", async () => {
-    const backing = FileSystem.createDirectory(BACKING);
+    const backing = FileSystem.directory(BACKING);
     await backing.remove({ idempotent: true });
     backing.create();
     const folder = backing.createDirectory("as5");
@@ -171,7 +171,7 @@ describe("AS-1 / AS-5 (iOS): staged share copies without a share sheet", () => {
     bytes.fill(0x4c);
     await large.writeBytes(bytes.buffer);
 
-    const asset = FileSystem.createFile(`${FileSystem.bundleDirectory}Info.plist`);
+    const asset = FileSystem.file(`${FileSystem.bundleDirectory}Info.plist`);
     const sources = [pickedReport, pickedNotes, ownedNotes, large, asset];
 
     const names = [

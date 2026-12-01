@@ -20,7 +20,7 @@ function check(condition: boolean, message: string): asserts condition {
 }
 
 function ledger() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}ap13-registration-check.json`);
+  return FileSystem.file(`${FileSystem.documentDirectory}ap13-registration-check.json`);
 }
 
 async function save(state: Session): Promise<void> {
@@ -87,7 +87,7 @@ async function missing(token: string): Promise<void> {
 }
 
 async function seed(uri: string): Promise<void> {
-  const root = FileSystem.createDirectory(uri);
+  const root = FileSystem.directory(uri);
   root.create();
   await root.createFile("a.txt").writeText("AP-13 original\n");
 }
@@ -101,7 +101,7 @@ async function usable(token: string, uri: string): Promise<void> {
     "Unexpected restored children.",
   );
   check(
-    (await FileSystem.createFile(`${restored.uri}a.txt`).text()) === "AP-13 original\n",
+    (await FileSystem.file(`${restored.uri}a.txt`).text()) === "AP-13 original\n",
     "Restored bytes changed.",
   );
   const child = restored.createFile("round-trip.txt");
@@ -128,7 +128,7 @@ export const registrationChecks = {
     await seed(state.uri);
 
     for (let index = 0; index < 2; index++) {
-      const token = await Picker.persist(FileSystem.createDirectory(state.uri));
+      const token = await Picker.persist(FileSystem.directory(state.uri));
       state.tokens.push(token);
       onProgress([state.uri, ...state.tokens]);
 
@@ -180,7 +180,7 @@ export const registrationChecks = {
     const b = state.tokens[1];
     check(b !== undefined, "Prepare and verify AP-13 first.");
     await usable(b, state.uri);
-    await FileSystem.createDirectory(state.uri).remove();
+    await FileSystem.directory(state.uri).remove();
     await missing(b);
     const lines = ["AP-14: deleted sandbox source; restore(B) -> notFound.", `B: ${b}`, state.uri];
     onProgress([...lines]);
@@ -203,7 +203,7 @@ export const registrationChecks = {
       await missing(token);
     }
 
-    await FileSystem.createDirectory(state.uri).remove({ idempotent: true });
+    await FileSystem.directory(state.uri).remove({ idempotent: true });
     await ledger().remove();
 
     return [
@@ -215,12 +215,12 @@ export const registrationChecks = {
     const state = await load();
     const b = state.tokens[1];
     check(b !== undefined, "Prepare AP-13 registrations first to create the AP-15 fixture.");
-    const original = FileSystem.createDirectory(state.uri);
+    const original = FileSystem.directory(state.uri);
     const restored = await Picker.restore(b);
     check(restored.isDirectory, "Expected a restored directory.");
     const listed = (await restored.list()).find((child) => child.basename === "a.txt");
     check(listed !== undefined && !listed.isDirectory, "Expected a listed file.");
-    const byUri = FileSystem.createFile(listed.uri);
+    const byUri = FileSystem.file(listed.uri);
     const handle = listed.open("readWrite");
     const lines = [state.uri, `B: ${b}`];
 

@@ -5,7 +5,7 @@ import { galleryFixtures } from "./galleryFixtures";
 const ASSET_NAME = "gallery-asset-fixture.png";
 
 function root() {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}ag7-gallery-backends/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}ag7-gallery-backends/`);
 }
 
 /**
@@ -35,12 +35,12 @@ export class GalleryBackendChecks {
 
   async saveLocal(): Promise<Array<string>> {
     const label = "ag7-local";
-    const file = FileSystem.createFile(`${root().uri}${galleryFixtures.image.name}`);
+    const file = FileSystem.file(`${root().uri}${galleryFixtures.image.name}`);
 
     try {
       const identifier = await Gallery.save(file);
       this.destinations.push(identifier);
-      const saved = FileSystem.createFile(identifier);
+      const saved = FileSystem.file(identifier);
 
       return [
         `${label} outcome: saved`,
@@ -59,14 +59,14 @@ export class GalleryBackendChecks {
 
   async saveContent(): Promise<Array<string>> {
     const label = "ag7-content";
-    const local = FileSystem.createFile(`${root().uri}${galleryFixtures.image.name}`);
+    const local = FileSystem.file(`${root().uri}${galleryFixtures.image.name}`);
     const contentUri = local.contentUri();
-    const contentFile = FileSystem.createFile(contentUri);
+    const contentFile = FileSystem.file(contentUri);
 
     try {
       const identifier = await Gallery.save(contentFile);
       this.destinations.push(identifier);
-      const saved = FileSystem.createFile(identifier);
+      const saved = FileSystem.file(identifier);
 
       return [
         `${label} outcome: saved`,
@@ -74,7 +74,7 @@ export class GalleryBackendChecks {
         `${label} source scheme: ${contentUri.startsWith("content://") ? "content" : contentUri}`,
         `${label} saved MIME: ${saved.type}`,
         `${label} saved bytes match fixture: ${(await saved.base64()) === galleryFixtures.image.base64}`,
-        `${label} content source still resolves: ${FileSystem.createFile(contentUri).exists}`,
+        `${label} content source still resolves: ${FileSystem.file(contentUri).exists}`,
         `${label} local original intact: ${(await local.base64()) === galleryFixtures.image.base64}`,
       ];
     } catch (error) {
@@ -92,13 +92,13 @@ export class GalleryBackendChecks {
    */
   async saveAsset(): Promise<Array<string>> {
     const label = "ag7-asset";
-    const assetFile = FileSystem.createFile(`${FileSystem.bundleDirectory}${ASSET_NAME}`);
+    const assetFile = FileSystem.file(`${FileSystem.bundleDirectory}${ASSET_NAME}`);
 
     try {
       const beforeBase64 = await assetFile.base64();
       const identifier = await Gallery.save(assetFile);
       this.destinations.push(identifier);
-      const saved = FileSystem.createFile(identifier);
+      const saved = FileSystem.file(identifier);
 
       return [
         `${label} outcome: saved`,
@@ -119,7 +119,7 @@ export class GalleryBackendChecks {
     let removed = 0;
 
     for (const uri of this.destinations.splice(0)) {
-      await FileSystem.createFile(uri).remove({ idempotent: true });
+      await FileSystem.file(uri).remove({ idempotent: true });
       removed += 1;
     }
 

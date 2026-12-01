@@ -13,10 +13,10 @@ describe("iOS publish staging", () => {
     const source = root.createFile("hidden-source.txt");
     await source.writeText(CONTENT.repeat(8000));
     const folder = "harness-publish-hidden";
-    const destination = FileSystem.createDirectory(`${FileSystem.documentDirectory}${folder}/`);
+    const destination = FileSystem.directory(`${FileSystem.documentDirectory}${folder}/`);
     await destination.remove({ idempotent: true });
     destination.create();
-    const existing = FileSystem.createFile(`${destination.uri}report.txt`);
+    const existing = FileSystem.file(`${destination.uri}report.txt`);
     FileSystemTestHooks.holdNextPublish(10_000);
     let copy: File | undefined;
 
@@ -50,7 +50,7 @@ describe("Publish copies", () => {
     const source = root.createFile("symlink-source.txt");
     await source.writeText(CONTENT);
     const folder = FileSystemTestHooks.preparePublishFolderSymlink();
-    const target = FileSystem.createDirectory(`${FileSystem.cacheDirectory}${folder}/`);
+    const target = FileSystem.directory(`${FileSystem.cacheDirectory}${folder}/`);
     let accidental: File | undefined;
 
     try {

@@ -35,7 +35,7 @@ describe("FileSystemEntry.watch", () => {
 
   describe("failures", () => {
     it("rejects asset:// entries with unsupportedScheme", () => {
-      const assets = FileSystem.createDirectory(FileSystem.bundleDirectory);
+      const assets = FileSystem.directory(FileSystem.bundleDirectory);
       expect(thrown(() => assets.watch(() => {})).code).toBe("unsupportedScheme");
     });
   });

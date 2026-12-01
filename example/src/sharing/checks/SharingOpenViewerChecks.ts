@@ -169,7 +169,7 @@ export const OPEN_VIEWER_FIXTURES = {
 } as const;
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}open-viewer/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}open-viewer/`);
 }
 
 function contentUriOf(file: File): string {
@@ -183,7 +183,7 @@ function contentUriOf(file: File): string {
 function fixtureFile(kind: OpenViewerKind): File {
   const fixture = OPEN_VIEWER_FIXTURES[kind];
 
-  return FileSystem.createFile(`${fixtureDirectory().uri}${fixture.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${fixture.name}`);
 }
 
 /** Example-only driver. The surrounding screen serializes every action. */
@@ -265,11 +265,11 @@ export class SharingOpenViewerChecks {
       directory.create();
     }
 
-    const pdf = FileSystem.createFile(`${directory.uri}${OPEN_VIEWER_FIXTURES.pdf.name}`);
+    const pdf = FileSystem.file(`${directory.uri}${OPEN_VIEWER_FIXTURES.pdf.name}`);
     await pdf.writeText(OPEN_VIEWER_FIXTURES.pdf.text);
-    const png = FileSystem.createFile(`${directory.uri}${OPEN_VIEWER_FIXTURES.png.name}`);
+    const png = FileSystem.file(`${directory.uri}${OPEN_VIEWER_FIXTURES.png.name}`);
     await png.writeBase64(OPEN_VIEWER_FIXTURES.png.base64);
-    const html = FileSystem.createFile(`${directory.uri}${OPEN_VIEWER_FIXTURES.html.name}`);
+    const html = FileSystem.file(`${directory.uri}${OPEN_VIEWER_FIXTURES.html.name}`);
     await html.writeText(OPEN_VIEWER_FIXTURES.html.text);
 
     const pdfOk = pdf.exists && pdf.size === OPEN_VIEWER_FIXTURES.pdf.size;

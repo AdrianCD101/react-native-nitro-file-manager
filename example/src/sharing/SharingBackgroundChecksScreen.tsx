@@ -305,7 +305,7 @@ export function SharingBackgroundChecksScreen(): React.JSX.Element {
 }
 
 function fixtureDirectoryExists(): boolean {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}share-background-driver/`).exists;
+  return FileSystem.directory(`${FileSystem.cacheDirectory}share-background-driver/`).exists;
 }
 
 const styles = StyleSheet.create({

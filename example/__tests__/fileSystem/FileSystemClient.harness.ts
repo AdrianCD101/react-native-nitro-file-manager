@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from "react-native-harness";
-import { Directory, File, FileSystem, FileSystemFactory } from "react-native-nitro-file-manager";
+import { Directory, File, FileSystem, FileSystemClient } from "react-native-nitro-file-manager";
 
 import { setupCacheRoot } from "../harnessSupport";
 
-describe("FileSystemFactory", () => {
-  it("exports the root as a FileSystemFactory", () => {
-    expect(FileSystem).toBeInstanceOf(FileSystemFactory);
+describe("FileSystemClient", () => {
+  it("exports the root as a FileSystemClient", () => {
+    expect(FileSystem).toBeInstanceOf(FileSystemClient);
   });
 
   it("returns sandbox directory URIs with trailing slashes", () => {
@@ -29,7 +29,7 @@ describe("FileSystemFactory", () => {
     let sequence = 0;
 
     beforeEach(() => {
-      root = FileSystem.createDirectory(`${base.uri}${++sequence}/`);
+      root = FileSystem.directory(`${base.uri}${++sequence}/`);
       root.create();
     });
 
@@ -61,7 +61,7 @@ describe("FileSystemFactory", () => {
       expect(FileSystem.findEntry(missing)).toBeUndefined();
       expect(FileSystem.findEntry(`${missing}/`)).toBeUndefined();
       expect(FileSystem.findEntry(`${missing}/parent/child.txt`)).toBeUndefined();
-      expect(FileSystem.createDirectory(`${missing}/`).exists).toBe(false);
+      expect(FileSystem.directory(`${missing}/`).exists).toBe(false);
       expect(() => FileSystem.entry(missing)).toThrow(/\bnotFound:/);
     });
 

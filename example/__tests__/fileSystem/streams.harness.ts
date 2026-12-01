@@ -57,7 +57,7 @@ describe("streams", () => {
 
   /** A location under the root that does not exist yet. */
   function nextMissingFile(): File {
-    return FileSystem.createFile(`${root.uri}${++sequence}-missing.bin`);
+    return FileSystem.file(`${root.uri}${++sequence}-missing.bin`);
   }
 
   it("round-trips 5 MB through writableStream and readableStream in 64 KiB chunks", async () => {
@@ -258,7 +258,7 @@ describe("streams", () => {
   });
 
   it("errors the stream with notFound when the parent directory is missing", async () => {
-    const orphan = FileSystem.createFile(`${root.uri}missing/child.bin`);
+    const orphan = FileSystem.file(`${root.uri}missing/child.bin`);
     const writer = orphan.writableStream().getWriter();
     expect((await rejection(writer.write(new Uint8Array([1])))).code).toBe("notFound");
     expect((await rejection(writer.closed)).code).toBe("notFound");

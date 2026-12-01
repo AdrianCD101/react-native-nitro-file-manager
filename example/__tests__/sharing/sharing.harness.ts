@@ -34,7 +34,7 @@ describe("Sharing preflight and preparation failures", () => {
   });
 
   it("rejects a missing attachment without presenting any part of the batch", async () => {
-    const missing = FileSystem.createFile(`${root.uri}missing.txt`);
+    const missing = FileSystem.file(`${root.uri}missing.txt`);
     expect(
       await code(
         Sharing.share([file, missing], {

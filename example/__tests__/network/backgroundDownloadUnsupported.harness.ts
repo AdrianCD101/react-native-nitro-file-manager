@@ -35,7 +35,7 @@ describe("Background downloads on a device without support", () => {
   });
 
   it("rejects a start unsupported, sends nothing and leaves no record", async () => {
-    const destination = FileSystem.createFile(`${root.uri}start.bin`);
+    const destination = FileSystem.file(`${root.uri}start.bin`);
     const record = recordId("unsupported");
 
     const error = await rejection(
@@ -60,7 +60,7 @@ describe("Background downloads on a device without support", () => {
   });
 
   it("still downloads in the foreground", async () => {
-    const destination = FileSystem.createFile(`${root.uri}foreground.bin`);
+    const destination = FileSystem.file(`${root.uri}foreground.bin`);
     await Network.download(`${BASE}/fixture/70000`, destination);
     await expectFixture(destination, 70_000);
   });

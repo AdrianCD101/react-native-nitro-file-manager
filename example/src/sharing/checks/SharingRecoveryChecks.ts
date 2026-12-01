@@ -92,15 +92,15 @@ export const RECOVERY_FIXTURE = {
 const AWAITING_PHASES = new Set(["gate held", "handed off"]);
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}recovery/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}recovery/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${RECOVERY_FIXTURE.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${RECOVERY_FIXTURE.name}`);
 }
 
 function ledgerFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${RECOVERY_FIXTURE.ledger}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${RECOVERY_FIXTURE.ledger}`);
 }
 
 function codeOf(error: FileSystemError | Error): string {
@@ -594,10 +594,7 @@ export class SharingRecoveryChecks {
       const pinnedUri = find(await batches(), pinned)?.uri ?? "";
       SharingTestHooks.holdNextShare("before-first-read", HOLD_TIMEOUT_MS);
 
-      const share = startShare(
-        FileSystem.createFile(`${pinnedUri}0/seeded.txt`),
-        controller.signal,
-      );
+      const share = startShare(FileSystem.file(`${pinnedUri}0/seeded.txt`), controller.signal);
 
       let shareBatch = "none";
 
@@ -701,7 +698,7 @@ export class SharingRecoveryChecks {
       const batch = find(remaining, id);
 
       if (batch !== undefined) {
-        await FileSystem.createDirectory(batch.uri).remove();
+        await FileSystem.directory(batch.uri).remove();
       }
     }
 

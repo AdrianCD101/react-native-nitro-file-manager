@@ -13,12 +13,12 @@ const SMALL_SIZE = 70_000;
 
 /** A document in the tree that does not exist yet. */
 function treeFile(name: string) {
-  return FileSystem.createFile(`${TREE}/document/root%2F${encodeURIComponent(name)}`);
+  return FileSystem.file(`${TREE}/document/root%2F${encodeURIComponent(name)}`);
 }
 
 describe("Downloads into an Android picked folder", () => {
   const backing = setupCacheRoot("harness-saf");
-  const tree = FileSystem.createDirectory(TREE);
+  const tree = FileSystem.directory(TREE);
 
   beforeEach(async () => {
     for (const entry of await backing.list()) {

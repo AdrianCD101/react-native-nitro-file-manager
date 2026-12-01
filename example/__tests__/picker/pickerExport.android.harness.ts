@@ -32,7 +32,7 @@ describe("Picker export with scripted destinations", () => {
   const { staging } = setupScriptedDestinations();
 
   it("exports a compressed bundled asset with unavailable size", async () => {
-    const asset = FileSystem.createFile("asset:///harness/hello.txt");
+    const asset = FileSystem.file("asset:///harness/hello.txt");
     expect(asset.exists).toBe(true);
     expect(asset.size).toBeUndefined();
     backingFile("asset-copy.txt").create();

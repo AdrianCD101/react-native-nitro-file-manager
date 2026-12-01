@@ -23,13 +23,13 @@ import {
  * The iOS-only unrepresentable-filter case is in picker.ios.harness.ts.
  */
 describe("Picker native request and presentation counters", () => {
-  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-counters/`);
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}harness-counters/`);
   let backing: Directory;
   let source: File;
   let copyToDiscard: File | undefined;
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
+    backing = FileSystem.directory(BACKING);
   });
 
   beforeEach(async () => {
@@ -214,25 +214,25 @@ describe("Picker registrations: no committed registration after a rejected persi
   it("S6: missing, wrong-kind and foreign entries leave the registry unchanged", async () => {
     const before = await PickerTestHooks.listRegistrations();
 
-    const missingFile = FileSystem.createFile(`${root.uri}missing.txt`);
-    const missingDirectory = FileSystem.createDirectory(`${root.uri}missing/`);
+    const missingFile = FileSystem.file(`${root.uri}missing.txt`);
+    const missingDirectory = FileSystem.directory(`${root.uri}missing/`);
     expect((await rejection(Picker.persist(missingFile))).code).toBe("notFound");
     expect((await rejection(Picker.persist(missingDirectory))).code).toBe("notFound");
 
     const swappedDirectory = root.createDirectory("kind-was-directory");
     await swappedDirectory.remove();
-    await FileSystem.createFile(`${root.uri}kind-was-directory`).writeText("now a file");
+    await FileSystem.file(`${root.uri}kind-was-directory`).writeText("now a file");
     const swappedFile = root.createFile("kind-was-file");
     await swappedFile.writeText("was a file");
     await swappedFile.remove();
-    FileSystem.createDirectory(`${root.uri}kind-was-file/`).create();
+    FileSystem.directory(`${root.uri}kind-was-file/`).create();
 
     try {
       expect((await rejection(Picker.persist(swappedDirectory))).code).toBe("notADirectory");
       expect((await rejection(Picker.persist(swappedFile))).code).toBe("isADirectory");
     } finally {
-      await FileSystem.createFile(`${root.uri}kind-was-directory`).remove({ idempotent: true });
-      await FileSystem.createDirectory(`${root.uri}kind-was-file/`).remove({ idempotent: true });
+      await FileSystem.file(`${root.uri}kind-was-directory`).remove({ idempotent: true });
+      await FileSystem.directory(`${root.uri}kind-was-file/`).remove({ idempotent: true });
     }
 
     const foreign = foreignDirectory();

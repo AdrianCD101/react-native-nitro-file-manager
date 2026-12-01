@@ -35,7 +35,7 @@ describe("Publish copies", () => {
       return;
     }
 
-    const backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+    const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 
     if (!backing.exists) {
       backing.create();
@@ -51,9 +51,7 @@ describe("Publish copies", () => {
       try {
         await source.writeText(CONTENT);
 
-        const provided = FileSystem.createFile(
-          `content://com.nitrofilemanagerexample.harness/${name}`,
-        );
+        const provided = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${name}`);
 
         expect(provided.size).toBeUndefined();
         copy = await FileSystem.publish(provided);

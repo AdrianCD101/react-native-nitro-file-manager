@@ -54,8 +54,8 @@ const iosProvider: ExternalProvider = {
   canonical: previewCanonical,
   isProviderFolder: isPreviewFolder,
   childUri: (directory, name, isDirectory) => `${directory.uri}${name}${isDirectory ? "/" : ""}`,
-  childFile: (directory, name) => FileSystem.createFile(`${directory.uri}${name}`),
-  childDirectory: (directory, name) => FileSystem.createDirectory(`${directory.uri}${name}/`),
+  childFile: (directory, name) => FileSystem.file(`${directory.uri}${name}`),
+  childDirectory: (directory, name) => FileSystem.directory(`${directory.uri}${name}/`),
   sameEntry: (a, b) => a === b,
   isInside: (directory, uri) => uri.startsWith(directory.uri),
   isCanonicalChildRow: (directory, row) => {
@@ -146,8 +146,8 @@ const androidProvider: ExternalProvider = {
     return (await hashOf(file)) === androidProvider.common.sha256;
   },
   childUri: (directory, name) => androidChildUri(directory, name),
-  childFile: (directory, name) => FileSystem.createFile(androidChildUri(directory, name)),
-  childDirectory: (directory, name) => FileSystem.createDirectory(androidChildUri(directory, name)),
+  childFile: (directory, name) => FileSystem.file(androidChildUri(directory, name)),
+  childDirectory: (directory, name) => FileSystem.directory(androidChildUri(directory, name)),
   sameEntry: (a, b) => documentId(a) !== undefined && documentId(a) === documentId(b),
   isInside: (directory, uri) => {
     const parent = documentId(directory.uri);
@@ -184,7 +184,7 @@ const androidProvider: ExternalProvider = {
       throw new Error(`Refusing to remove non-owned child ${name}.`);
     }
 
-    const child = FileSystem.createDirectory(androidChildUri(directory, name));
+    const child = FileSystem.directory(androidChildUri(directory, name));
 
     if (!child.exists) {
       return false;

@@ -19,7 +19,7 @@ type GalleryCheckResult = {
   readback: string;
 };
 
-const root = () => FileSystem.createDirectory(`${FileSystem.cacheDirectory}gallery-example/`);
+const root = () => FileSystem.directory(`${FileSystem.cacheDirectory}gallery-example/`);
 
 /** Local-fixture checks work without navigating Files. Saved iOS assets are removed in Photos. */
 export function GallerySection() {
@@ -56,10 +56,10 @@ export function GallerySection() {
     }
 
     for (const fixture of Object.values(galleryFixtures)) {
-      await FileSystem.createFile(`${directory.uri}${fixture.name}`).writeBase64(fixture.base64);
+      await FileSystem.file(`${directory.uri}${fixture.name}`).writeBase64(fixture.base64);
     }
 
-    await FileSystem.createFile(`${directory.uri}notes.txt`).writeText("Gallery non-media fixture");
+    await FileSystem.file(`${directory.uri}notes.txt`).writeText("Gallery non-media fixture");
     setStatus("Gallery fixtures ready.");
   }
 
@@ -74,7 +74,7 @@ export function GallerySection() {
           ? "missing.png"
           : galleryFixtures[kind].name;
 
-    const file = FileSystem.createFile(`${root().uri}${name}`);
+    const file = FileSystem.file(`${root().uri}${name}`);
     const before = file.exists ? await file.hash("sha256") : undefined;
 
     const result: GalleryCheckResult = {
@@ -107,7 +107,7 @@ export function GallerySection() {
       if (result.outcome === "saved") {
         result.readback =
           Platform.OS === "android"
-            ? String((await FileSystem.createFile(result.identifier).hash("sha256")) === before)
+            ? String((await FileSystem.file(result.identifier).hash("sha256")) === before)
             : "Inspect the blue image or one-second blue video in Photos.";
       }
     } catch (error) {
@@ -121,7 +121,7 @@ export function GallerySection() {
   async function cleanup() {
     if (Platform.OS === "android") {
       for (const uri of destinations.current) {
-        await FileSystem.createFile(uri).remove({ idempotent: true });
+        await FileSystem.file(uri).remove({ idempotent: true });
         destinations.current.delete(uri);
       }
     }

@@ -47,7 +47,7 @@ describe("concurrency", () => {
 
   /** A location under the root that does not exist yet. */
   function nextFile(): File {
-    return FileSystem.createFile(`${root.uri}${++sequence}.bin`);
+    return FileSystem.file(`${root.uri}${++sequence}.bin`);
   }
 
   // Parallel writes to distinct files
@@ -227,8 +227,8 @@ describe("concurrency", () => {
   // Failure isolation
 
   it("isolates a failing operation from its concurrent siblings", async () => {
-    const missing = FileSystem.createFile(`${root.uri}missing-${++sequence}.bin`);
-    const orphan = FileSystem.createFile(`${root.uri}missing-dir-${++sequence}/child.bin`);
+    const missing = FileSystem.file(`${root.uri}missing-${++sequence}.bin`);
+    const orphan = FileSystem.file(`${root.uri}missing-dir-${++sequence}/child.bin`);
     const good = Array.from({ length: 8 }, () => nextFile());
 
     const results = await Promise.allSettled([

@@ -34,11 +34,11 @@ describe("errors", () => {
   let root: Directory;
   let sequence = 0;
 
-  const file = (name: string) => FileSystem.createFile(`${root.uri}${name}`);
-  const directory = (name: string) => FileSystem.createDirectory(`${root.uri}${name}/`);
+  const file = (name: string) => FileSystem.file(`${root.uri}${name}`);
+  const directory = (name: string) => FileSystem.directory(`${root.uri}${name}/`);
 
   beforeEach(() => {
-    root = FileSystem.createDirectory(`${base.uri}${++sequence}/`);
+    root = FileSystem.directory(`${base.uri}${++sequence}/`);
     root.create();
   });
 
@@ -59,7 +59,7 @@ describe("errors", () => {
   });
 
   it("permissionDenied: creating inside the app bundle", async () => {
-    const bundle = FileSystem.createDirectory(FileSystem.bundleDirectory);
+    const bundle = FileSystem.directory(FileSystem.bundleDirectory);
     await expectCode("permissionDenied", () => bundle.createFile("harness-bundle-probe.txt"));
   });
 
@@ -70,22 +70,22 @@ describe("errors", () => {
 
   it("isADirectory: constructing a File for a directory", async () => {
     directory("folder").create();
-    await expectCode("isADirectory", () => FileSystem.createFile(`${root.uri}folder`));
+    await expectCode("isADirectory", () => FileSystem.file(`${root.uri}folder`));
   });
 
   it("unsupportedScheme: a non-file URI", async () => {
-    await expectCode("unsupportedScheme", () => FileSystem.createFile("https://example.com/a.txt"));
+    await expectCode("unsupportedScheme", () => FileSystem.file("https://example.com/a.txt"));
   });
 
   it("invalidPath: a malformed URI and an invalid child name", async () => {
-    await expectCode("invalidPath", () => FileSystem.createFile(`${root.uri}a.txt?x=1`));
+    await expectCode("invalidPath", () => FileSystem.file(`${root.uri}a.txt?x=1`));
     await expectCode("invalidPath", () => root.createFile("a/b"));
   });
 
   // Rejected in JS on both platforms: the Android bridge would truncate the string at NUL.
   it("invalidPath: a URI or name containing NUL", async () => {
-    await expectCode("invalidPath", () => FileSystem.createFile(`${root.uri}a\u0000.txt`));
-    await expectCode("invalidPath", () => FileSystem.createDirectory(`${root.uri}a\u0000/`));
+    await expectCode("invalidPath", () => FileSystem.file(`${root.uri}a\u0000.txt`));
+    await expectCode("invalidPath", () => FileSystem.directory(`${root.uri}a\u0000/`));
     await expectCode("invalidPath", () => FileSystem.entry(`${root.uri}a\u0000`));
     await expectCode("invalidPath", () => root.createFile("a\u0000b"));
     await expectCode("invalidPath", () => root.createDirectory("a\u0000b"));

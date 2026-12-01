@@ -1,7 +1,7 @@
 // oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc link.
-import type { FileSystemFactory } from "../FileSystemFactory";
+import type { FileSystemClient } from "../FileSystemClient";
 
-/** Options for {@linkcode FileSystemFactory.publish}. */
+/** Options for {@linkcode FileSystemClient.publish}. */
 export interface PublishOptions {
   /**
    * Filename. One path segment, up to 231 UTF-8 bytes. The limit is below `folder`'s because

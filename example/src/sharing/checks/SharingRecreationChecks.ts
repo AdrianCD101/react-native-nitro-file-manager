@@ -68,11 +68,11 @@ const EXPECTED_RESULT: Record<RecreationScenario, string> = {
 };
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}recreation/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}recreation/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${RECREATION_FIXTURE.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${RECREATION_FIXTURE.name}`);
 }
 
 function codeOf(cause: unknown): string {

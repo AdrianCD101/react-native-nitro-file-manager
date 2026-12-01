@@ -55,15 +55,15 @@ function requireCheck(value: boolean, message: string): asserts value {
 }
 
 function folder() {
-  return FileSystem.createDirectory(`${FileSystem.documentDirectory}an1-qa/`);
+  return FileSystem.directory(`${FileSystem.documentDirectory}an1-qa/`);
 }
 
 function destination(): File {
-  return FileSystem.createFile(`${folder().uri}${backgroundDownloadFixture.name}`);
+  return FileSystem.file(`${folder().uri}${backgroundDownloadFixture.name}`);
 }
 
 function ledgerFile(): File {
-  return FileSystem.createFile(`${folder().uri}ledger.json`);
+  return FileSystem.file(`${folder().uri}ledger.json`);
 }
 
 async function readLedger(): Promise<Ledger | undefined> {

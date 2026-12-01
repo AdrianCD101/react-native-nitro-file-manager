@@ -49,7 +49,7 @@ export async function isPreviewFolder(directory: Directory): Promise<boolean> {
     return false;
   }
 
-  const file = FileSystem.createFile(row.uri);
+  const file = FileSystem.file(row.uri);
 
   return (await hashOf(file)) === PREVIEW_COMMON_PNG.sha256;
 }
@@ -61,7 +61,7 @@ export async function removeOwnedChild(directory: Directory, name: string): Prom
   }
 
   const uri = `${directory.uri}${name}`;
-  const asDirectory = FileSystem.createDirectory(`${uri}/`);
+  const asDirectory = FileSystem.directory(`${uri}/`);
 
   if (asDirectory.exists) {
     await asDirectory.remove();
@@ -70,7 +70,7 @@ export async function removeOwnedChild(directory: Directory, name: string): Prom
   }
 
   // A File object for a directory path throws isADirectory, so only probe it as a file second.
-  const asFile = FileSystem.createFile(uri);
+  const asFile = FileSystem.file(uri);
   const existed = asFile.exists;
 
   if (existed) {

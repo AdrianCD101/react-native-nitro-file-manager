@@ -45,9 +45,9 @@ describe("Picker coordination cancellation (iOS)", () => {
   const imported: Array<File> = [];
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
-    staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-    published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+    backing = FileSystem.directory(BACKING);
+    staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+    published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
   });
 
   beforeEach(async () => {
@@ -145,7 +145,7 @@ async function expectIntact(
   expect(file.size).toBe(expectedBytes.length);
   expect(Array.from(new Uint8Array(await file.bytes()))).toEqual(expectedBytes);
 
-  const independent = FileSystem.createFile(uri);
+  const independent = FileSystem.file(uri);
   expect(independent.exists).toBe(true);
   expect(independent.parentUri).toBe(parentUri);
   expect(independent.basename).toBe(basename);
@@ -165,7 +165,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
 
       // Create a fresh, exclusively owned root; never remove the shared backing
       // directory or take ownership of imports left by another suite/driver.
-      const root = FileSystem.createDirectory(
+      const root = FileSystem.directory(
         `${FileSystem.cacheDirectory}harness-ap4-copy-isolation-${Date.now()}-${Math.random().toString(36).slice(2)}/`,
       );
 
@@ -251,7 +251,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
         await copy.remove();
         expect(copy.uri).toBe(copyUri);
         expect(copy.exists).toBe(false);
-        expect(FileSystem.createFile(copyUri).exists).toBe(false);
+        expect(FileSystem.file(copyUri).exists).toBe(false);
 
         // Verify real wrapper errors, not just a missing metadata flag. Both
         // the retained result and a new object at its old location must fail.
@@ -259,7 +259,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
           () => copy.bytes(),
           () => copy.text(),
           () => copy.base64(),
-          () => FileSystem.createFile(copyUri).bytes(),
+          () => FileSystem.file(copyUri).bytes(),
         ]) {
           const error = await rejection(read());
           expect(error).toBeInstanceOf(FileSystemError);
@@ -341,7 +341,7 @@ describe("AP-3: iOS same-name multi-selection isolation", () => {
   it("copies three same-name sources to distinct, complete, isolated files", async () => {
     PickerTestHooks.reset();
 
-    const root = FileSystem.createDirectory(
+    const root = FileSystem.directory(
       `${FileSystem.cacheDirectory}harness-ap3-same-name-${Date.now()}-${Math.random().toString(36).slice(2)}/`,
     );
 
@@ -393,7 +393,7 @@ describe("AP-3: iOS same-name multi-selection isolation", () => {
         expect(copy.exists).toBe(true);
         expect(copy.size).toBe(fixtures[index].bytes.length);
         expect(await bytesOf(copy)).toEqual(fixtures[index].bytes);
-        expect(await bytesOf(FileSystem.createFile(copy.uri))).toEqual(fixtures[index].bytes);
+        expect(await bytesOf(FileSystem.file(copy.uri))).toEqual(fixtures[index].bytes);
       }
 
       // Editing one copy changes neither the other copies nor any source.
@@ -466,7 +466,7 @@ describe("Picker grant counter epochs (iOS)", () => {
 
   beforeEach(async () => {
     PickerTestHooks.reset();
-    backing = FileSystem.createDirectory(BACKING);
+    backing = FileSystem.directory(BACKING);
     await backing.remove({ idempotent: true });
     backing.create();
     await backing.createDirectory(OLD).createFile("old.txt").writeText("old\n");
@@ -488,7 +488,7 @@ describe("Picker grant counter epochs (iOS)", () => {
 
   afterAll(async () => {
     PickerTestHooks.reset();
-    await FileSystem.createDirectory(BACKING).remove({ idempotent: true });
+    await FileSystem.directory(BACKING).remove({ idempotent: true });
   });
 
   it("ignores a pre-reset holder release but counts the current epoch release", async () => {

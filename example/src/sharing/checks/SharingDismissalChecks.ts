@@ -86,11 +86,11 @@ export type DismissalRecord = {
 };
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}dismissal/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}dismissal/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${DISMISSAL_FIXTURE.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${DISMISSAL_FIXTURE.name}`);
 }
 
 function codeOf(cause: unknown): string {

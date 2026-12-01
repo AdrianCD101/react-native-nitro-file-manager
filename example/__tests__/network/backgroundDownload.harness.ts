@@ -47,7 +47,7 @@ describe("Network background downloads", () => {
 
   /** A file location in a fresh folder that does not exist yet. */
   function nextFile(folder: Directory = nextDirectory()): File {
-    return FileSystem.createFile(`${folder.uri}file.bin`);
+    return FileSystem.file(`${folder.uri}file.bin`);
   }
 
   beforeEach(async () => {
@@ -257,7 +257,7 @@ describe("Network background downloads", () => {
 
   it("rejects notFound for a File whose folder is missing, and leaves no record", async () => {
     const id = backgroundId("no-folder");
-    const destination = FileSystem.createFile(`${root.uri}missing-folder/file.bin`);
+    const destination = FileSystem.file(`${root.uri}missing-folder/file.bin`);
 
     const error = await rejection(
       Network.backgroundDownload(`${BASE}/fixture/100`, destination, { id }),
@@ -564,7 +564,7 @@ describe("Network background downloads", () => {
 
     expect(error.code).toBe("alreadyExists");
     expect(await namesIn(folder)).toEqual(["photo.jpg"]);
-    expect(await FileSystem.createFile(`${folder.uri}photo.jpg`).text()).toBe("old");
+    expect(await FileSystem.file(`${folder.uri}photo.jpg`).text()).toBe("old");
     expect(await recordOf(id)).toBeUndefined();
 
     const replaced = await Network.backgroundDownload(`${BASE}/fixture/100/photo.jpg`, folder, {

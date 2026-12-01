@@ -64,7 +64,7 @@ describe("Network resumable downloads", () => {
 
   it("keeps the partial file after an abort and resumes to a matching digest", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
     const id = recordId("resume");
 
     const { resumeData, partial } = await stopResumable(
@@ -107,7 +107,7 @@ describe("Network resumable downloads", () => {
 
     const { resumeData, partial } = await stopResumable(
       `${BASE}/fixture/${SIZE}?validator=last-modified&record=${id}`,
-      FileSystem.createFile(`${folder.uri}a.bin`),
+      FileSystem.file(`${folder.uri}a.bin`),
       folder,
     );
 
@@ -117,7 +117,7 @@ describe("Network resumable downloads", () => {
     expect(requests[1]?.headers.range).toBe(`bytes=${kept}-`);
     expect(requests[1]?.headers["if-range"]).toBe(new Date(Date.UTC(2026, 8, 1)).toUTCString());
     expect(requests[1]?.status).toBe(206);
-    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    await expectFixture(FileSystem.file(`${folder.uri}a.bin`), SIZE);
   });
 
   it("starts over when the first reply had no validator", async () => {
@@ -126,14 +126,14 @@ describe("Network resumable downloads", () => {
 
     const { resumeData } = await stopResumable(
       `${BASE}/fixture/${SIZE}?validator=none&record=${id}`,
-      FileSystem.createFile(`${folder.uri}a.bin`),
+      FileSystem.file(`${folder.uri}a.bin`),
       folder,
     );
 
     await Network.resumeDownload(resumeData);
     const requests = await recorded(id);
     expect(requests[1]?.headers.range).toBeUndefined();
-    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    await expectFixture(FileSystem.file(`${folder.uri}a.bin`), SIZE);
     expect(await namesIn(folder)).toEqual(["a.bin"]);
   });
 
@@ -142,12 +142,12 @@ describe("Network resumable downloads", () => {
 
     const { resumeData } = await stopResumable(
       `${BASE}/fixture/${SIZE}?noRange=1`,
-      FileSystem.createFile(`${folder.uri}a.bin`),
+      FileSystem.file(`${folder.uri}a.bin`),
       folder,
     );
 
     await Network.resumeDownload(resumeData);
-    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    await expectFixture(FileSystem.file(`${folder.uri}a.bin`), SIZE);
     expect(await namesIn(folder)).toEqual(["a.bin"]);
   });
 
@@ -156,19 +156,19 @@ describe("Network resumable downloads", () => {
 
     const { resumeData, partial } = await stopResumable(
       `${BASE}/fixture/${SIZE}`,
-      FileSystem.createFile(`${folder.uri}a.bin`),
+      FileSystem.file(`${folder.uri}a.bin`),
       folder,
     );
 
     await partial.remove();
     await Network.resumeDownload(resumeData);
-    await expectFixture(FileSystem.createFile(`${folder.uri}a.bin`), SIZE);
+    await expectFixture(FileSystem.file(`${folder.uri}a.bin`), SIZE);
     expect(await namesIn(folder)).toEqual(["a.bin"]);
   });
 
   it("gives networkError with resume data when the connection drops, and continues from a new URL", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
 
     const error = await rejection(
       Network.download(`${BASE}/fixture/${SIZE}?dropAfter=${DROP_AFTER}`, destination, {
@@ -197,7 +197,7 @@ describe("Network resumable downloads", () => {
 
   it("starts over from a new URL whose validator changed and matches the new digest", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
     const { resumeData } = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
     const id = recordId("changed");
 
@@ -214,7 +214,7 @@ describe("Network resumable downloads", () => {
 
   it("keeps the partial file unchanged and gives resume data again after a 403", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
 
     const { resumeData, partial } = await stopResumable(
       `${BASE}/fixture/${SIZE}`,
@@ -243,7 +243,7 @@ describe("Network resumable downloads", () => {
 
   it("can stop a resumed download and resume again", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
     const first = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
 
     const second = await stopTransfer((signal) =>
@@ -276,7 +276,7 @@ describe("Network resumable downloads", () => {
 
   it("keeps overwrite from the original download and the old file until the swap", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
     await destination.writeText("old");
 
     const { resumeData } = await stopResumable(
@@ -296,7 +296,7 @@ describe("Network resumable downloads", () => {
 
     const { resumeData } = await stopResumable(
       `${BASE}/fixture/${SIZE}`,
-      FileSystem.createFile(`${folder.uri}a.bin`),
+      FileSystem.file(`${folder.uri}a.bin`),
       folder,
     );
 
@@ -308,7 +308,7 @@ describe("Network resumable downloads", () => {
 
   it("does nothing when resume data is discarded after the download was resumed", async () => {
     const folder = nextDirectory();
-    const destination = FileSystem.createFile(`${folder.uri}a.bin`);
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
     const { resumeData } = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
     await Network.resumeDownload(resumeData);
     await Network.discardResumeData(resumeData);
@@ -334,7 +334,7 @@ describe("Network resumable downloads", () => {
 
     const { resumeData, partial } = await stopResumable(
       `${BASE}/fixture/${SIZE}`,
-      FileSystem.createFile(`${folder.uri}a.bin`),
+      FileSystem.file(`${folder.uri}a.bin`),
       folder,
     );
 
@@ -351,7 +351,7 @@ describe("Network resumable downloads", () => {
     const folder = nextDirectory();
 
     const error = await stopTransfer((signal) =>
-      Network.download(`${BASE}/fixture/${SIZE}`, FileSystem.createFile(`${folder.uri}a.bin`), {
+      Network.download(`${BASE}/fixture/${SIZE}`, FileSystem.file(`${folder.uri}a.bin`), {
         signal,
       }),
     );

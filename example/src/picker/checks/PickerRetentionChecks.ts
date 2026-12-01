@@ -17,7 +17,7 @@ const expectedHash = "a467d8290f1c161a9631d3e9da81b2754a1928005f22be603d71027952
 type Pick = <T>(start: (signal: AbortSignal) => Promise<T>) => Promise<T>;
 
 function ledgerFile() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}ap10-retention-check.json`);
+  return FileSystem.file(`${FileSystem.documentDirectory}ap10-retention-check.json`);
 }
 
 function check(condition: boolean, message: string): asserts condition {
@@ -86,7 +86,7 @@ async function verifyFiles(uris: Array<string>): Promise<Array<string>> {
   const lines: Array<string> = [];
 
   for (const uri of uris) {
-    const file = FileSystem.createFile(uri);
+    const file = FileSystem.file(uri);
     check(file.info().size === 21, `Retained copy has the wrong size: ${uri}`);
     check((await file.hash("sha256")) === expectedHash, `Retained copy hash changed: ${uri}`);
     check((await file.text()) === expectedText, `Retained copy text changed: ${uri}`);
@@ -166,7 +166,7 @@ export const retentionChecks = {
     const uris = await readLedger();
 
     for (const uri of uris) {
-      const file = FileSystem.createFile(uri);
+      const file = FileSystem.file(uri);
       await file.remove({ idempotent: true });
       check(!file.info().exists, `Copy still exists after cleanup: ${uri}`);
     }

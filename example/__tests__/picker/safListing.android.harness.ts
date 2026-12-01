@@ -24,21 +24,21 @@ describe("SAF listing snapshots and identities", () => {
 
   beforeEach(async () => {
     PickerTestHooks.reset();
-    backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-saf/`);
+    backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-saf/`);
     ownsBacking = !backing.exists;
 
     if (ownsBacking) {
       backing.create();
     }
 
-    fixtures = FileSystem.createDirectory(`${backing.uri}listing/`);
+    fixtures = FileSystem.directory(`${backing.uri}listing/`);
     await fixtures.remove({ idempotent: true });
     fixtures.create();
-    probe = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
+    probe = FileSystem.directory(`${FileSystem.cacheDirectory}harness-listing-probe/`);
     await probe.remove({ idempotent: true });
     probe.create();
     events = probe.createFile("events.txt");
-    directory = FileSystem.createDirectory(documentUri());
+    directory = FileSystem.directory(documentUri());
   });
 
   afterEach(async () => {
@@ -53,7 +53,7 @@ describe("SAF listing snapshots and identities", () => {
 
   async function observe(): Promise<void> {
     await events.writeText("");
-    await FileSystem.createFile(`${probe.uri}scope.txt`).writeText(SCOPE);
+    await FileSystem.file(`${probe.uri}scope.txt`).writeText(SCOPE);
   }
 
   async function recordedEvents(): Promise<Array<string>> {
@@ -69,7 +69,7 @@ describe("SAF listing snapshots and identities", () => {
     expect(overridden.exists).toBe(true);
     expect(extensionless.uri).toBe(documentUri("report"));
     await extensionless.writeText("%PDF-1.7\nfixture");
-    expect(await FileSystem.createFile(`${fixtures.uri}report`).text()).toBe("%PDF-1.7\nfixture");
+    expect(await FileSystem.file(`${fixtures.uri}report`).text()).toBe("%PDF-1.7\nfixture");
     // This provider infers returned metadata from names; its trace independently checks
     // the MIME argument received at creation, rather than inferring it from file.type.
     const calls = await recordedEvents();
@@ -95,7 +95,7 @@ describe("SAF listing snapshots and identities", () => {
     expect(() => directory.createFile("wrong-kind", "vnd.android.document/directory")).toThrow(
       /\binvalidArgument:/,
     );
-    expect(FileSystem.createFile(`${fixtures.uri}wrong-kind`).exists).toBe(false);
+    expect(FileSystem.file(`${fixtures.uri}wrong-kind`).exists).toBe(false);
     expect(await recordedEvents()).toEqual([]);
   });
 
@@ -184,7 +184,7 @@ describe("SAF listing snapshots and identities", () => {
 
   it("reuses MIME from the info cursor instead of querying the document again", async () => {
     await fixtures.createFile("mime-png-report.txt").writeText("abc");
-    const file = FileSystem.createFile(documentUri("mime-png-report.txt"));
+    const file = FileSystem.file(documentUri("mime-png-report.txt"));
     await observe();
     expect(file.info()).toMatchObject({ size: 3, type: "image/png" });
     expect(await recordedEvents()).toEqual([`metadata\t${SCOPE}/mime-png-report.txt`]);
@@ -216,7 +216,7 @@ describe("SAF listing snapshots and identities", () => {
 
     // Totals traverse the exact listed entries too, including each alias once.
     expect(await directory.getSize()).toBe(2 * ("first".length + "second report".length));
-    await FileSystem.createFile(`${fixtures.uri}first/report.txt`).remove();
+    await FileSystem.file(`${fixtures.uri}first/report.txt`).remove();
 
     for (const report of reports) {
       if (report.isDirectory) {
@@ -244,7 +244,7 @@ describe("SAF listing snapshots and identities", () => {
     const token = await Picker.persist(picked);
 
     try {
-      expect(await picked.listInfo()).toEqual([FileSystem.createFile(documentUri("a.txt")).info()]);
+      expect(await picked.listInfo()).toEqual([FileSystem.file(documentUri("a.txt")).info()]);
       await Picker.forget(token);
       expect((await picked.listInfo())[0]?.size).toBe(6);
     } finally {
@@ -255,12 +255,12 @@ describe("SAF listing snapshots and identities", () => {
   it("rejects denied, missing and wrong-kind directories while empty ones return no rows", async () => {
     expect(await directory.listInfo()).toEqual([]);
     fixtures.createDirectory("unlistable-sub");
-    const denied = FileSystem.createDirectory(documentUri("unlistable-sub"));
+    const denied = FileSystem.directory(documentUri("unlistable-sub"));
     await expect(denied.listInfo()).rejects.toMatchObject({ code: "permissionDenied" });
-    await expect(
-      FileSystem.createDirectory(documentUri("missing")).listInfo(),
-    ).rejects.toMatchObject({ code: "notFound" });
-    const replaced = FileSystem.createDirectory(documentUri("replaced"));
+    await expect(FileSystem.directory(documentUri("missing")).listInfo()).rejects.toMatchObject({
+      code: "notFound",
+    });
+    const replaced = FileSystem.directory(documentUri("replaced"));
     await fixtures.createFile("replaced").writeText("file");
     await expect(replaced.listInfo()).rejects.toMatchObject({ code: "notADirectory" });
   });

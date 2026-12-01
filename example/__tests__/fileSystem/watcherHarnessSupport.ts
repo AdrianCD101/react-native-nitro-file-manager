@@ -36,14 +36,14 @@ export function setupWatchRoot() {
   });
 
   function nextDirectory(): Directory {
-    const directory = FileSystem.createDirectory(`${root.uri}d${next()}/`);
+    const directory = FileSystem.directory(`${root.uri}d${next()}/`);
     directory.create();
 
     return directory;
   }
 
   function nextFile(): File {
-    const file = FileSystem.createFile(`${root.uri}f${next()}.txt`);
+    const file = FileSystem.file(`${root.uri}f${next()}.txt`);
     file.create();
 
     return file;

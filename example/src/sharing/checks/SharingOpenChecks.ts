@@ -63,7 +63,7 @@ export const AS20_FIXTURES = {
 } as const;
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}as20/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}as20/`);
 }
 
 function contentUriOf(file: File): string {
@@ -77,7 +77,7 @@ function contentUriOf(file: File): string {
 function fixtureFile(kind: OpenCheckKind): File {
   const fixture = kind === "nohandler" ? AS20_FIXTURES.zip : AS20_FIXTURES.html;
 
-  return FileSystem.createFile(`${fixtureDirectory().uri}${fixture.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${fixture.name}`);
 }
 
 /** Example-only driver. The surrounding SharingSection serializes every action. */
@@ -122,9 +122,9 @@ export class SharingOpenChecks {
       directory.create();
     }
 
-    const zip = FileSystem.createFile(`${directory.uri}${AS20_FIXTURES.zip.name}`);
+    const zip = FileSystem.file(`${directory.uri}${AS20_FIXTURES.zip.name}`);
     await zip.writeBase64(AS20_FIXTURES.zip.base64);
-    const html = FileSystem.createFile(`${directory.uri}${AS20_FIXTURES.html.name}`);
+    const html = FileSystem.file(`${directory.uri}${AS20_FIXTURES.html.name}`);
     await html.writeText(AS20_FIXTURES.html.text);
 
     const zipOk = zip.exists && zip.size === AS20_FIXTURES.zip.size;

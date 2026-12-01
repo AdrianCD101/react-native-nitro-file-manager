@@ -74,7 +74,7 @@ describe("N1: share to the in-repo receiver", () => {
   });
 
   const root = setupCacheRoot("harness-share-receiver");
-  const backing = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 
   async function source(name: string, text: string, directory = root): Promise<File> {
     const file = directory.createFile(name);
@@ -190,7 +190,7 @@ describe("N1: share to the in-repo receiver", () => {
     await resetReceiver();
     await writeControl({});
     const first = await source("same-name.txt", "AS-2 first\n");
-    const otherDirectory = FileSystem.createDirectory(`${root.uri}other/`);
+    const otherDirectory = FileSystem.directory(`${root.uri}other/`);
     otherDirectory.create();
     const second = await source("same-name.txt", "AS-2 second, different bytes\n", otherDirectory);
     const hashes = [await first.hash("sha256"), await second.hash("sha256")];
@@ -230,8 +230,8 @@ describe("N1: share to the in-repo receiver", () => {
     const empty = await source("as5-empty.txt", "");
     await source("as5-content.txt", "AS-5 content provider source\n", backing);
     await source("pipe-as5-stream.txt", "AS-5 pipe source, unknown size\n", backing);
-    const content = FileSystem.createFile(`${AUTHORITY}as5-content.txt`);
-    const pipe = FileSystem.createFile(`${AUTHORITY}pipe-as5-stream.txt`);
+    const content = FileSystem.file(`${AUTHORITY}as5-content.txt`);
+    const pipe = FileSystem.file(`${AUTHORITY}pipe-as5-stream.txt`);
     const sources = [filePlain, extensionless, content, pipe, empty];
 
     const expected = [
@@ -244,12 +244,12 @@ describe("N1: share to the in-repo receiver", () => {
       {
         name: "as5-content.txt",
         mime: "text/plain",
-        sha: await FileSystem.createFile(`${backing.uri}as5-content.txt`).hash("sha256"),
+        sha: await FileSystem.file(`${backing.uri}as5-content.txt`).hash("sha256"),
       },
       {
         name: "pipe-as5-stream.txt",
         mime: "text/plain",
-        sha: await FileSystem.createFile(`${backing.uri}pipe-as5-stream.txt`).hash("sha256"),
+        sha: await FileSystem.file(`${backing.uri}pipe-as5-stream.txt`).hash("sha256"),
       },
       { name: "as5-empty.txt", mime: "text/plain", sha: EMPTY_SHA256 },
     ];
@@ -284,8 +284,8 @@ describe("N1: share to the in-repo receiver", () => {
         received.streams.map((stream) => stream.name),
       );
     } finally {
-      await FileSystem.createFile(`${backing.uri}as5-content.txt`).remove({ idempotent: true });
-      await FileSystem.createFile(`${backing.uri}pipe-as5-stream.txt`).remove({ idempotent: true });
+      await FileSystem.file(`${backing.uri}as5-content.txt`).remove({ idempotent: true });
+      await FileSystem.file(`${backing.uri}pipe-as5-stream.txt`).remove({ idempotent: true });
     }
   });
 

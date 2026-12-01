@@ -205,9 +205,7 @@ function describeResult(result: ShareResult): string {
 
 /** Two same-named reports in a throwaway cache directory, removed after `work`. */
 async function withSampleReports<T>(work: (first: File, second: File) => Promise<T>): Promise<T> {
-  const root = FileSystem.createDirectory(
-    `${FileSystem.cacheDirectory}sharing-example-${Date.now()}/`,
-  );
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}sharing-example-${Date.now()}/`);
 
   root.create();
 

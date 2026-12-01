@@ -177,9 +177,9 @@ describe("FileSystemEntry.watch", () => {
 
   describe("failures", () => {
     it("throws notFound for a missing entry", () => {
-      const file = FileSystem.createFile(`${root.uri}missing-${next()}.txt`);
+      const file = FileSystem.file(`${root.uri}missing-${next()}.txt`);
       expect(thrown(() => file.watch(() => {})).code).toBe("notFound");
-      const directory = FileSystem.createDirectory(`${root.uri}missing-${next()}/`);
+      const directory = FileSystem.directory(`${root.uri}missing-${next()}/`);
       expect(thrown(() => directory.watch(() => {})).code).toBe("notFound");
     });
   });

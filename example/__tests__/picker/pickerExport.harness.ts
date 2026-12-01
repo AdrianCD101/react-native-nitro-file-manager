@@ -35,7 +35,7 @@ describe("Picker export validation", () => {
   it("rejects a missing source with notFound and leaves the gate free", async () => {
     // `Directory.createFile` creates the child on disk, which would make this a
     // valid export and present a real chooser with nobody to answer it.
-    const missing = FileSystem.createFile(`${root.uri}missing.txt`);
+    const missing = FileSystem.file(`${root.uri}missing.txt`);
     expect(missing.exists).toBe(false);
     expect((await rejection(Picker.exportFile(missing))).code).toBe("notFound");
     expect((await rejection(Picker.exportFile(missing))).code).toBe("notFound");
@@ -58,9 +58,7 @@ describe("Picker export validation", () => {
 
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
     expect(await source.text()).toBe("First report fixture\n");
-    expect(await names(FileSystem.createDirectory(PickerTestHooks.importStagingDirectory))).toEqual(
-      [],
-    );
+    expect(await names(FileSystem.directory(PickerTestHooks.importStagingDirectory))).toEqual([]);
   });
 });
 

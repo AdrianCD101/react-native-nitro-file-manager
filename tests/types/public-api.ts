@@ -3,7 +3,7 @@ import {
   File,
   Directory,
   FileHandle,
-  FileSystemFactory,
+  FileSystemClient,
   PickerClient,
   SharingClient,
   GalleryClient,
@@ -38,7 +38,7 @@ new Directory(native);
 new FileHandle(native);
 
 // @ts-expect-error Direct construction is internal.
-new FileSystemFactory(native);
+new FileSystemClient(native);
 
 // @ts-expect-error Direct construction is internal.
 new PickerClient();
@@ -68,7 +68,7 @@ void Directory.fromNative;
 void FileHandle.fromNative;
 
 // @ts-expect-error Internal factories must be stripped from published declarations.
-void FileSystemFactory.fromNative;
+void FileSystemClient.fromNative;
 
 // @ts-expect-error Internal factories must be stripped from published declarations.
 void PickerClient.fromNative;
@@ -95,7 +95,18 @@ export const directory: Directory = createMockDirectory("file:///consumer/");
 
 export const handle: FileHandle = createMockFileHandle();
 
-export const factory: FileSystemFactory = FileSystem;
+export const factory: FileSystemClient = FileSystem;
+
+// The root builds objects with file() and directory(); creating on disk is Directory's.
+export const rootFile: File = factory.file("file:///consumer.txt");
+
+export const rootDirectory: Directory = factory.directory("file:///consumer/");
+
+// @ts-expect-error The root has no createFile; FileSystem.file() touches no disk.
+void factory.createFile;
+
+// @ts-expect-error The root has no createDirectory; FileSystem.directory() touches no disk.
+void factory.createDirectory;
 
 export const picker: PickerClient = createMockPicker();
 

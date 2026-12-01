@@ -19,11 +19,11 @@ function check(condition: boolean, message: string): asserts condition {
 }
 
 function ledger() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}ap11-token-check.json`);
+  return FileSystem.file(`${FileSystem.documentDirectory}ap11-token-check.json`);
 }
 
 function tokenFile() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}picker-token.txt`);
+  return FileSystem.file(`${FileSystem.documentDirectory}picker-token.txt`);
 }
 
 function sessionSchema() {
@@ -84,7 +84,7 @@ export const tokenChecks = {
     check(!ledger().info().exists, "Clean up the previous AP-11 session first.");
     check(!tokenFile().info().exists, "Forget the existing saved registration before AP-11.");
     const uri = `${FileSystem.documentDirectory}ap11-${Date.now()}-${Math.random().toString(36).slice(2)}/`;
-    const root = FileSystem.createDirectory(uri);
+    const root = FileSystem.directory(uri);
     root.create();
 
     try {
@@ -198,7 +198,7 @@ export const tokenChecks = {
       }
     }
 
-    await FileSystem.createDirectory(state.uri).remove({ idempotent: true });
+    await FileSystem.directory(state.uri).remove({ idempotent: true });
     await ledger().remove();
 
     return ["AP-11 registration forgotten; fixture folder and replay ledger removed."];

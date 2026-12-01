@@ -15,8 +15,8 @@ import type { DirectoryCall } from "./directoryCancelHarnessSupport";
 
 describe("Directory request cancellation", () => {
   const root = setupCacheRoot("harness-directory-cancel");
-  const folder = FileSystem.createDirectory(`${root.uri}folder/`);
-  const empty = FileSystem.createDirectory(`${root.uri}empty/`);
+  const folder = FileSystem.directory(`${root.uri}folder/`);
+  const empty = FileSystem.directory(`${root.uri}empty/`);
 
   beforeEach(async () => {
     await folder.remove({ idempotent: true });
@@ -69,7 +69,7 @@ describe("Directory request cancellation", () => {
 });
 
 describe("Directory list cancellation of a picked folder", () => {
-  const backing = FileSystem.createDirectory(BACKING);
+  const backing = FileSystem.directory(BACKING);
   const uri = directoryUri("cancel-list");
 
   it("gives back all picked-folder access before rejecting", async () => {
@@ -82,7 +82,7 @@ describe("Directory list cancellation of a picked folder", () => {
 
     try {
       await backing.remove({ idempotent: true });
-      const fixture = FileSystem.createDirectory(`${BACKING}cancel-list/`);
+      const fixture = FileSystem.directory(`${BACKING}cancel-list/`);
       fixture.create({ intermediates: true });
       await fixture.createFile("a.txt").writeText("abc");
       fixture.createDirectory("nested");

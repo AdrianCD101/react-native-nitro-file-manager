@@ -38,7 +38,7 @@ describe("FileHandle", () => {
   beforeEach(async () => {
     ownFiles = [];
     openHandles = [];
-    file = FileSystem.createFile(`${base.uri}${++sequence}.bin`);
+    file = FileSystem.file(`${base.uri}${++sequence}.bin`);
     ownFiles.push(file);
     await file.writeBytes(bytesOf([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
   });
@@ -107,7 +107,7 @@ describe("FileHandle", () => {
   });
 
   it("rejects opening a missing file", () => {
-    const missing = FileSystem.createFile(`${base.uri}missing.bin`);
+    const missing = FileSystem.file(`${base.uri}missing.bin`);
 
     expect(() => missing.open()).toThrow(/\bnotFound:/);
     expect(() => missing.open("write")).toThrow(/\bnotFound:/);
@@ -117,7 +117,7 @@ describe("FileHandle", () => {
   });
 
   it("rejects opening when the parent directory is missing", () => {
-    const orphan = FileSystem.createFile(`${base.uri}missing/child.bin`);
+    const orphan = FileSystem.file(`${base.uri}missing/child.bin`);
 
     expect(() => orphan.open()).toThrow(/\bnotFound:/);
     expect(() => orphan.open("truncate")).toThrow(/\bnotFound:/);
@@ -303,7 +303,7 @@ describe("FileHandle", () => {
     const handle = open("write");
     handle.writeBytes(bytesOf([104, 105]));
     handle.close();
-    const other = FileSystem.createFile(file.uri);
+    const other = FileSystem.file(file.uri);
     expect(other.size).toBe(10);
     expect(toArray(await other.bytes())).toEqual([104, 105, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
@@ -462,7 +462,7 @@ describe("FileHandle", () => {
   });
 
   it("opens a bundle file for reading but not for writing", () => {
-    const bundleFile = FileSystem.createFile(`${FileSystem.bundleDirectory}${BUNDLE_FILE}`);
+    const bundleFile = FileSystem.file(`${FileSystem.bundleDirectory}${BUNDLE_FILE}`);
     expect(bundleFile.exists).toBe(true);
     const reader = open("read", bundleFile);
     expect(reader.getSize()).toBeGreaterThan(0);

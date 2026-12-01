@@ -33,7 +33,7 @@ describe("AS-7 / SH9: batch totals and the complete report without a share sheet
   });
 
   const unknown = (): Batch => ({
-    files: [FileSystem.createFile(UNKNOWN_ASSET.uri), zero],
+    files: [FileSystem.file(UNKNOWN_ASSET.uri), zero],
     names: [UNKNOWN_ASSET.name, ZERO_NAME],
     expected: { files: 2, bytes: UNKNOWN_ASSET.size, totalBytes: undefined },
   });

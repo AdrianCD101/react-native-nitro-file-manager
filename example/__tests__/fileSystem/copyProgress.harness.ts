@@ -23,7 +23,7 @@ const TREE_SIZE = SIZE + 5;
 
 describe("Copy progress", () => {
   const root = setupCacheRoot("harness-copy-progress");
-  const targets = FileSystem.createDirectory(`${root.uri}targets/`);
+  const targets = FileSystem.directory(`${root.uri}targets/`);
   let large: File;
   let empty: File;
   let tree: Directory;
@@ -86,16 +86,16 @@ describe("Copy progress", () => {
       throw new Error("Missing listed entries");
     }
 
-    const direct = FileSystem.createFile(`${targets.uri}direct.bin`);
-    const fromListed = FileSystem.createFile(`${targets.uri}listed.bin`);
+    const direct = FileSystem.file(`${targets.uri}direct.bin`);
+    const fromListed = FileSystem.file(`${targets.uri}listed.bin`);
 
     // Source, destination, and where the copy lands: the plain copy, then copyTo, copyFrom and
     // copyBetween on the listings.
     const routes: Array<[FileSystemEntry, FileSystemEntry, File]> = [
       [large, direct, direct],
       [listedLarge, fromListed, fromListed],
-      [large, listedInto, FileSystem.createFile(`${into.uri}large.bin`)],
-      [listedLarge, listedBetween, FileSystem.createFile(`${between.uri}large.bin`)],
+      [large, listedInto, FileSystem.file(`${into.uri}large.bin`)],
+      [listedLarge, listedBetween, FileSystem.file(`${between.uri}large.bin`)],
     ];
 
     for (const [source, to, copied] of routes) {
@@ -106,7 +106,7 @@ describe("Copy progress", () => {
 
   it("reports the folder's getSize total in its first update and in its last", async () => {
     expect(await tree.getSize()).toBe(TREE_SIZE);
-    const target = FileSystem.createDirectory(`${targets.uri}tree/`);
+    const target = FileSystem.directory(`${targets.uri}tree/`);
     const observed = observeCopy(tree, target);
     await expectCompleted(observed, TREE_SIZE);
     expect(observed.events[0]?.totalBytes).toBe(TREE_SIZE);
@@ -134,8 +134,8 @@ describe("Copy progress", () => {
 
   it("reports one final update of zero bytes for an empty file and an empty folder", async () => {
     const routes: Array<[FileSystemEntry, FileSystemEntry]> = [
-      [empty, FileSystem.createFile(`${targets.uri}empty.bin`)],
-      [emptyTree, FileSystem.createDirectory(`${targets.uri}empty-tree/`)],
+      [empty, FileSystem.file(`${targets.uri}empty.bin`)],
+      [emptyTree, FileSystem.directory(`${targets.uri}empty-tree/`)],
     ];
 
     for (const [source, to] of routes) {
@@ -148,8 +148,8 @@ describe("Copy progress", () => {
 
   it("sends no final update, and nothing after it rejects, when cancelled at the hold", async () => {
     const routes: Array<[FileSystemEntry, FileSystemEntry, number]> = [
-      [large, FileSystem.createFile(`${targets.uri}held.bin`), SIZE],
-      [tree, FileSystem.createDirectory(`${targets.uri}held-tree/`), TREE_SIZE],
+      [large, FileSystem.file(`${targets.uri}held.bin`), SIZE],
+      [tree, FileSystem.directory(`${targets.uri}held-tree/`), TREE_SIZE],
     ];
 
     for (const [source, to, size] of routes) {
@@ -163,8 +163,8 @@ describe("Copy progress", () => {
 
   it("sends no final update, and nothing after it fails, when the hold times out", async () => {
     const routes: Array<[FileSystemEntry, FileSystemEntry, number]> = [
-      [large, FileSystem.createFile(`${targets.uri}timeout.bin`), SIZE],
-      [tree, FileSystem.createDirectory(`${targets.uri}timeout-tree/`), TREE_SIZE],
+      [large, FileSystem.file(`${targets.uri}timeout.bin`), SIZE],
+      [tree, FileSystem.directory(`${targets.uri}timeout-tree/`), TREE_SIZE],
     ];
 
     for (const [source, to, size] of routes) {

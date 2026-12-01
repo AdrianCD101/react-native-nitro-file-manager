@@ -6,11 +6,11 @@ import { names, expectNothingPublished } from "./pickerHarnessSupport";
 import { gateFree, tracked } from "./pickerHoldSupport";
 
 describe("Picker results after view disappearance", () => {
-  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-late-picker/`);
-  const first = FileSystem.createFile(`${root.uri}first.txt`);
-  const second = FileSystem.createFile(`${root.uri}second.txt`);
-  const staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-  const published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}harness-late-picker/`);
+  const first = FileSystem.file(`${root.uri}first.txt`);
+  const second = FileSystem.file(`${root.uri}second.txt`);
+  const staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+  const published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
 
   beforeEach(async () => {
     PickerTestHooks.reset();

@@ -72,7 +72,7 @@ function sourceDirectory(): Directory {
       ? `${FileSystem.cacheDirectory}harness-saf/`
       : FileSystem.documentDirectory;
 
-  return FileSystem.createDirectory(`${parent}ap21/`);
+  return FileSystem.directory(`${parent}ap21/`);
 }
 
 /**
@@ -89,7 +89,7 @@ function destinationDirectory(): Directory | undefined {
     return undefined;
   }
 
-  return FileSystem.createDirectory(`${FileSystem.documentDirectory}ap21-dest/`);
+  return FileSystem.directory(`${FileSystem.documentDirectory}ap21-dest/`);
 }
 
 const PROPOSED_NAMES: Record<ExportVariant, string> = {
@@ -105,11 +105,11 @@ function androidDestinationFile(variant: ExportVariant): File | undefined {
     return undefined;
   }
 
-  return FileSystem.createFile(`${downloads}${PROPOSED_NAMES[variant]}`);
+  return FileSystem.file(`${downloads}${PROPOSED_NAMES[variant]}`);
 }
 
 async function countEntries(uri: string): Promise<number> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   if (!directory.exists) {
     return 0;
@@ -156,7 +156,7 @@ export class PickerExportChecks {
     const owned = destinationDirectory();
 
     if (owned !== undefined) {
-      return String(!FileSystem.createFile(`${owned.uri}${PROPOSED_NAMES[variant]}`).exists);
+      return String(!FileSystem.file(`${owned.uri}${PROPOSED_NAMES[variant]}`).exists);
     }
 
     const downloads = androidDestinationFile(variant);
@@ -180,7 +180,7 @@ export class PickerExportChecks {
   /** Idempotent: (re)writes the owned fixture and verifies it independently. */
   async prepare(): Promise<Array<string>> {
     const directory = sourceDirectory();
-    const parent = FileSystem.createDirectory(directory.parentUri ?? directory.uri);
+    const parent = FileSystem.directory(directory.parentUri ?? directory.uri);
 
     if (!parent.exists) {
       parent.create({ intermediates: true });
@@ -190,7 +190,7 @@ export class PickerExportChecks {
       directory.create();
     }
 
-    const file = FileSystem.createFile(`${directory.uri}${AP2_FIXTURE.name}`);
+    const file = FileSystem.file(`${directory.uri}${AP2_FIXTURE.name}`);
     await file.writeText(AP2_FIXTURE.text);
     const hash = await hashOf(file);
     const ready = file.exists && file.size === AP2_FIXTURE.size && hash === AP2_FIXTURE.hash;
@@ -223,7 +223,7 @@ export class PickerExportChecks {
     const entry = (this.entries.get(variant) ?? 0) + 1;
     this.entries.set(variant, entry);
 
-    const source = FileSystem.createFile(`${sourceDirectory().uri}${AP2_FIXTURE.name}`);
+    const source = FileSystem.file(`${sourceDirectory().uri}${AP2_FIXTURE.name}`);
     const initialDirectory = destinationDirectory();
 
     const destinationFree = this.destinationFreeFor(variant);

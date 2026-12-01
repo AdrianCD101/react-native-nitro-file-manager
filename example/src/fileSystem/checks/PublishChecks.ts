@@ -14,9 +14,9 @@ export type PublishVerdict =
 
 /** Owns the source, receipt, returned copy and active request for one driver mount. */
 export class PublishChecks {
-  private readonly root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}publish-qa/`);
-  private readonly receipt = FileSystem.createFile(`${this.root.uri}receipt.txt`);
-  private readonly source = FileSystem.createFile(`${this.root.uri}source.txt`);
+  private readonly root = FileSystem.directory(`${FileSystem.cacheDirectory}publish-qa/`);
+  private readonly receipt = FileSystem.file(`${this.root.uri}receipt.txt`);
+  private readonly source = FileSystem.file(`${this.root.uri}source.txt`);
   private readonly controller = new AbortController();
   private output: File | undefined;
   private pending: Promise<PublishVerdict> | undefined;
@@ -29,7 +29,7 @@ export class PublishChecks {
     // Restore the baseline after a process restart as well as an ordinary unmount.
     if (this.receipt.exists) {
       const uri = await this.receipt.text();
-      await FileSystem.createFile(uri).remove({ idempotent: true });
+      await FileSystem.file(uri).remove({ idempotent: true });
       await this.receipt.remove();
     }
 

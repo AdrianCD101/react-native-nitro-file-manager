@@ -95,7 +95,7 @@ export const UNKNOWN_PIPE = {
 } as const;
 
 function harnessContentDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 }
 
 /** The AS-1 sample. sha256 computed independently with `shasum -a 256`. */
@@ -127,16 +127,16 @@ const EMPTY_HASH = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852
 const IOS_REMOVAL_DELAY_MS = 1500;
 
 function rootDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}share-progress/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}share-progress/`);
 }
 
 function savedDirectory(): Directory {
-  return FileSystem.createDirectory(`${rootDirectory().uri}saved/`);
+  return FileSystem.directory(`${rootDirectory().uri}saved/`);
 }
 
-const rootFile = (name: string): File => FileSystem.createFile(`${rootDirectory().uri}${name}`);
+const rootFile = (name: string): File => FileSystem.file(`${rootDirectory().uri}${name}`);
 
-const savedFile = (name: string): File => FileSystem.createFile(`${savedDirectory().uri}${name}`);
+const savedFile = (name: string): File => FileSystem.file(`${savedDirectory().uri}${name}`);
 
 /** A rejection as a row value: the FileSystemError code, else the message. */
 function codeOf(error: FileSystemError | Error): string {
@@ -335,7 +335,7 @@ export class SharingProgressChecks {
       await rootDirectory().remove({ idempotent: true });
 
       if (Platform.OS === "android") {
-        await FileSystem.createFile(`${harnessContentDirectory().uri}${UNKNOWN_PIPE.name}`).remove({
+        await FileSystem.file(`${harnessContentDirectory().uri}${UNKNOWN_PIPE.name}`).remove({
           idempotent: true,
         });
       }
@@ -350,8 +350,8 @@ export class SharingProgressChecks {
       backing.create({ intermediates: true });
     }
 
-    await FileSystem.createFile(`${backing.uri}${UNKNOWN_PIPE.name}`).writeText(UNKNOWN_PIPE.text);
-    const source = FileSystem.createFile(UNKNOWN_PIPE.uri);
+    await FileSystem.file(`${backing.uri}${UNKNOWN_PIPE.name}`).writeText(UNKNOWN_PIPE.text);
+    const source = FileSystem.file(UNKNOWN_PIPE.uri);
     const hash = await source.hash("sha256");
 
     return {
@@ -412,12 +412,12 @@ export class SharingProgressChecks {
 
       case "unknown":
         return {
-          files: [FileSystem.createFile(UNKNOWN_ASSET.uri), zero],
+          files: [FileSystem.file(UNKNOWN_ASSET.uri), zero],
           expected: { files: 2, bytes: UNKNOWN_ASSET.size, totalBytes: undefined },
         };
       case "unknown-pipe":
         return {
-          files: [zero, FileSystem.createFile(UNKNOWN_PIPE.uri)],
+          files: [zero, FileSystem.file(UNKNOWN_PIPE.uri)],
           expected: { files: 2, bytes: UNKNOWN_PIPE.size, totalBytes: undefined },
         };
       case "saved": {

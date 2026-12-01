@@ -72,14 +72,14 @@ export type DuplicateRecord = {
 };
 
 function rootDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}duplicate/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}duplicate/`);
 }
 
 const sourceDirectory = (kind: FixtureKind): Directory =>
-  FileSystem.createDirectory(`${rootDirectory().uri}${kind}/`);
+  FileSystem.directory(`${rootDirectory().uri}${kind}/`);
 
 const sourceFile = (kind: FixtureKind): File =>
-  FileSystem.createFile(`${sourceDirectory(kind).uri}${DUPLICATE_NAME}`);
+  FileSystem.file(`${sourceDirectory(kind).uri}${DUPLICATE_NAME}`);
 
 const fixtureOf = (kind: FixtureKind) => (kind === "first" ? DUPLICATE_FIRST : DUPLICATE_SECOND);
 

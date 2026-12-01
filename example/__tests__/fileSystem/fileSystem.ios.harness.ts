@@ -10,7 +10,7 @@ import { EVENT_WAIT, has, setupWatchRoot } from "./watcherHarnessSupport";
  * each keeps its own describe and setup.
  */
 
-describe("FileSystemFactory: iOS", () => {
+describe("FileSystemClient: iOS", () => {
   it("exposes iOS storage locations without Android directories", () => {
     expect(FileSystem.bundleDirectory).toMatch(/^file:\/\/\/.+\/$/);
     expect(FileSystem.libraryDirectory).toMatch(/^file:\/\/\/.+\/$/);
@@ -57,7 +57,7 @@ describe("Unicode paths", () => {
     const directory = nextDirectory();
     const nfc = directory.createFile(NAMES.latinNfc);
     await nfc.writeText("composed");
-    const nfd = FileSystem.createFile(Paths.join(directory, NAMES.latinNfd));
+    const nfd = FileSystem.file(Paths.join(directory, NAMES.latinNfd));
     expect(nfd.exists).toBe(true);
     expect(await nfd.text()).toBe("composed");
     expect(() => nfd.create()).toThrow(/\balreadyExists:/);

@@ -113,21 +113,19 @@ const INJECTED_SWEEP = "Injected share-cache sweep failure";
 const OPEN_PHASES = new Set(["sheet up", "retry sheet up", "awaiting kill"]);
 
 function fixtureDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}window-checks/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}window-checks/`);
 }
 
 function fixtureFile(name: string): File {
-  return FileSystem.createFile(`${fixtureDirectory().uri}${name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${name}`);
 }
 
 function streamBacking(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-content/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 }
 
 function streamSource(): File {
-  return FileSystem.createFile(
-    `content://com.nitrofilemanagerexample.harness/${WINDOW_FIXTURE.stream}`,
-  );
+  return FileSystem.file(`content://com.nitrofilemanagerexample.harness/${WINDOW_FIXTURE.stream}`);
 }
 
 function codeOf(error: Error): string {
@@ -368,7 +366,7 @@ export class SharingWindowChecks {
         backing.create();
       }
 
-      const file = FileSystem.createFile(`${backing.uri}${WINDOW_FIXTURE.stream}`);
+      const file = FileSystem.file(`${backing.uri}${WINDOW_FIXTURE.stream}`);
 
       if (!file.exists || (await file.text()) !== STREAM_TEXT) {
         await file.writeText(STREAM_TEXT);
@@ -878,7 +876,7 @@ export class SharingWindowChecks {
         });
 
         if (renewed !== undefined) {
-          await FileSystem.createDirectory(renewed.uri).remove();
+          await FileSystem.directory(renewed.uri).remove();
         }
       }
 
@@ -927,7 +925,7 @@ export class SharingWindowChecks {
       const copy =
         presented === undefined
           ? undefined
-          : FileSystem.createFile(`${presented.uri}0/${WINDOW_FIXTURE.first}`);
+          : FileSystem.file(`${presented.uri}0/${WINDOW_FIXTURE.first}`);
 
       record = this.update(record, {
         phase: "awaiting kill",
@@ -989,9 +987,7 @@ export class SharingWindowChecks {
         const kept = await batch(record.batchId);
 
         const copy =
-          kept === undefined
-            ? undefined
-            : FileSystem.createFile(`${kept.uri}0/${WINDOW_FIXTURE.first}`);
+          kept === undefined ? undefined : FileSystem.file(`${kept.uri}0/${WINDOW_FIXTURE.first}`);
 
         const bytesBefore = await copy?.text();
         const gateFree = !(await presentationHeld());
@@ -1028,7 +1024,7 @@ export class SharingWindowChecks {
         });
 
         if (after !== undefined) {
-          await FileSystem.createDirectory(after.uri).remove();
+          await FileSystem.directory(after.uri).remove();
         }
       }
 
@@ -1065,14 +1061,14 @@ export class SharingWindowChecks {
 
     for (const record of await SharingTestHooks.listBatches()) {
       if (owned.has(record.id)) {
-        await FileSystem.createDirectory(record.uri).remove({ idempotent: true });
+        await FileSystem.directory(record.uri).remove({ idempotent: true });
       }
     }
 
     await fixtureDirectory().remove({ idempotent: true });
 
     if (Platform.OS === "android") {
-      await FileSystem.createFile(`${streamBacking().uri}${WINDOW_FIXTURE.stream}`).remove({
+      await FileSystem.file(`${streamBacking().uri}${WINDOW_FIXTURE.stream}`).remove({
         idempotent: true,
       });
     }

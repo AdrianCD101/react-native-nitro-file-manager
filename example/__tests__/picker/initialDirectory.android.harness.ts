@@ -36,7 +36,7 @@ describe("Picker initialDirectory: Android", () => {
         return;
       }
 
-      const initialDirectory = FileSystem.createDirectory(uri);
+      const initialDirectory = FileSystem.directory(uri);
       const expected = `content://com.android.externalstorage.documents/tree/primary%3A${documentId}`;
 
       PickerTestHooks.scriptNextSelection([], false);
@@ -59,7 +59,7 @@ describe("Picker initialDirectory: Android", () => {
 
   it("preserves an existing SAF tree hint", async () => {
     const uri = "content://com.nitrofilemanagerexample.documents/tree/root";
-    const initialDirectory = FileSystem.createDirectory(uri);
+    const initialDirectory = FileSystem.directory(uri);
     PickerTestHooks.scriptNextSelection([], false);
     expect(await Picker.pickDirectory({ initialDirectory })).toBeUndefined();
     expect(PickerTestHooks.lastInitialDirectoryUri).toBe(initialDirectory.uri);
@@ -73,21 +73,21 @@ describe("Picker initialDirectory: Android", () => {
     }
 
     PickerTestHooks.scriptNextSelection([], false);
-    await Picker.pickFile({ initialDirectory: FileSystem.createDirectory(uri) });
+    await Picker.pickFile({ initialDirectory: FileSystem.directory(uri) });
     expect(PickerTestHooks.lastInitialDirectoryUri).toBeDefined();
 
     PickerTestHooks.scriptNextSelection([], false);
     await Picker.pickFile();
     expect(PickerTestHooks.lastInitialDirectoryUri).toBeUndefined();
 
-    for (const initialDirectory of [root, FileSystem.createDirectory(`${uri}child/`)]) {
+    for (const initialDirectory of [root, FileSystem.directory(`${uri}child/`)]) {
       PickerTestHooks.scriptNextSelection([], false);
       expect(await Picker.pickDirectory({ initialDirectory })).toBeUndefined();
       expect(PickerTestHooks.lastInitialDirectoryUri).toBeUndefined();
     }
 
     PickerTestHooks.scriptNextSelection([], false);
-    await Picker.pickFile({ initialDirectory: FileSystem.createDirectory(uri) });
+    await Picker.pickFile({ initialDirectory: FileSystem.directory(uri) });
     PickerTestHooks.reset();
     expect(PickerTestHooks.lastInitialDirectoryUri).toBeUndefined();
   });

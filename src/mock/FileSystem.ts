@@ -1,19 +1,19 @@
-import type { FileSystemFactory } from "../FileSystemFactory";
+import type { FileSystemClient } from "../FileSystemClient";
 import { requireNotAborted } from "../internal/requestOperation";
 import { createMockDirectory } from "./createMockDirectory";
 import { createMockFile } from "./createMockFile";
 import { mockSync } from "./mockMethod";
 
 /**
- * The {@linkcode FileSystemFactory} mock. `supportsPublish` is writable here, so a test can play
+ * The {@linkcode FileSystemClient} mock. `supportsPublish` is writable here, so a test can play
  * a device that cannot publish.
  */
-export type MockFileSystem = Omit<jest.Mocked<FileSystemFactory>, "supportsPublish"> & {
+export type MockFileSystem = Omit<jest.Mocked<FileSystemClient>, "supportsPublish"> & {
   supportsPublish: boolean;
 };
 
 /**
- * Create a fresh {@linkcode FileSystemFactory} mock with deterministic storage locations.
+ * Create a fresh {@linkcode FileSystemClient} mock with deterministic storage locations.
  * `supportsPublish` is `true`.
  */
 export function createMockFileSystem(): MockFileSystem {
@@ -35,17 +35,16 @@ export function createMockFileSystem(): MockFileSystem {
     musicDirectory: undefined,
     getTotalDiskSpace: jest.fn<number, []>(() => 1024 * 1024 * 1024),
     getAvailableDiskSpace: jest.fn<number, []>(() => 512 * 1024 * 1024),
-    createFile: jest.fn<
-      ReturnType<FileSystemFactory["createFile"]>,
-      Parameters<FileSystemFactory["createFile"]>
-    >((uri) => createMockFile(uri)),
-    createDirectory: jest.fn<
-      ReturnType<FileSystemFactory["createDirectory"]>,
-      Parameters<FileSystemFactory["createDirectory"]>
+    file: jest.fn<ReturnType<FileSystemClient["file"]>, Parameters<FileSystemClient["file"]>>(
+      (uri) => createMockFile(uri),
+    ),
+    directory: jest.fn<
+      ReturnType<FileSystemClient["directory"]>,
+      Parameters<FileSystemClient["directory"]>
     >((uri) => createMockDirectory(uri)),
     publish: jest.fn<
-      ReturnType<FileSystemFactory["publish"]>,
-      Parameters<FileSystemFactory["publish"]>
+      ReturnType<FileSystemClient["publish"]>,
+      Parameters<FileSystemClient["publish"]>
     >(async (file, options) => {
       requireNotAborted(options?.signal, "Publish was cancelled");
 
@@ -53,8 +52,8 @@ export function createMockFileSystem(): MockFileSystem {
         `file:///mock/documents/${options?.folder === undefined ? "" : `${options.folder}/`}${options?.name ?? file.basename}`,
       );
     }),
-    entry: mockSync<FileSystemFactory["entry"]>("FileSystem.entry"),
-    findEntry: mockSync<FileSystemFactory["findEntry"]>("FileSystem.findEntry"),
+    entry: mockSync<FileSystemClient["entry"]>("FileSystem.entry"),
+    findEntry: mockSync<FileSystemClient["findEntry"]>("FileSystem.findEntry"),
   };
 }
 

@@ -3,7 +3,7 @@ import { FileSystem, FileSystemError, Gallery } from "react-native-nitro-file-ma
 import { galleryFixtures } from "./galleryFixtures";
 
 function root() {
-  return FileSystem.createDirectory(`${FileSystem.cacheDirectory}ag3-gallery-permission/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}ag3-gallery-permission/`);
 }
 
 /**
@@ -26,7 +26,7 @@ export class GalleryPermissionChecks {
   }
 
   async save(label: string): Promise<Array<string>> {
-    const file = FileSystem.createFile(`${root().uri}${galleryFixtures.image.name}`);
+    const file = FileSystem.file(`${root().uri}${galleryFixtures.image.name}`);
     const beforeBase64 = await file.base64();
 
     try {

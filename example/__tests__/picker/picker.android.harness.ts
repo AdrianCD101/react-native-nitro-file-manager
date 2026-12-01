@@ -40,7 +40,7 @@ const PROMPT = 3000;
 const EVENTS = `${FileSystem.cacheDirectory}harness-slow-open/events.txt`;
 
 async function events(): Promise<Array<string>> {
-  const file = FileSystem.createFile(EVENTS);
+  const file = FileSystem.file(EVENTS);
 
   if (!file.exists) {
     return [];
@@ -56,9 +56,9 @@ describe("Picker abort during a slow provider open (Android)", () => {
   const imported: Array<File> = [];
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
-    staging = FileSystem.createDirectory(PickerTestHooks.importStagingDirectory);
-    published = FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory);
+    backing = FileSystem.directory(BACKING);
+    staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
+    published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
   });
 
   beforeEach(async () => {
@@ -66,7 +66,7 @@ describe("Picker abort during a slow provider open (Android)", () => {
     // Earlier suites may leave imports that the abort sweep is allowed to remove.
     // Own an empty baseline so cleanup cannot change a snapshot of unrelated copies.
     await published.remove({ idempotent: true });
-    await FileSystem.createFile(EVENTS).remove({ idempotent: true });
+    await FileSystem.file(EVENTS).remove({ idempotent: true });
     await backing.remove({ idempotent: true });
     backing.create();
     await backing.createFile("slowopen-cloud.bin").writeText("not downloaded yet\n");
@@ -86,7 +86,7 @@ describe("Picker abort during a slow provider open (Android)", () => {
   });
 
   afterAll(async () => {
-    await FileSystem.createFile(EVENTS).remove({ idempotent: true });
+    await FileSystem.file(EVENTS).remove({ idempotent: true });
     await backing.remove({ idempotent: true });
   });
 
@@ -122,7 +122,7 @@ describe("Picker abort during a slow provider open (Android)", () => {
     expect(PickerTestHooks.importSinksOpened).toBe(0);
     expect(await names(published)).toEqual([]);
     expect(pick.settlements).toBe(1);
-    expect(await FileSystem.createFile(`${BACKING}slowopen-cloud.bin`).text()).toBe(
+    expect(await FileSystem.file(`${BACKING}slowopen-cloud.bin`).text()).toBe(
       "not downloaded yet\n",
     );
 
@@ -167,7 +167,7 @@ async function expectIntact(
   expect(file.size).toBe(expectedBytes.length);
   expect(Array.from(new Uint8Array(await file.bytes()))).toEqual(expectedBytes);
 
-  const independent = FileSystem.createFile(uri);
+  const independent = FileSystem.file(uri);
   expect(independent.exists).toBe(true);
   expect(independent.parentUri).toBe(parentUri);
   expect(independent.basename).toBe(basename);
@@ -186,7 +186,7 @@ describe("AP-4: Android copy edit/remove isolation", () => {
       PickerTestHooks.reset();
 
       // The provider serves the shared backing directory; own it for this test.
-      const backing = FileSystem.createDirectory(BACKING);
+      const backing = FileSystem.directory(BACKING);
       await backing.remove({ idempotent: true });
       backing.create();
 
@@ -201,8 +201,8 @@ describe("AP-4: Android copy edit/remove isolation", () => {
         // The sources as the provider spells them (what the picker would hand back).
         const originalUri = sourceUri("original.bin");
         const unrelatedSourceUri = sourceUri("unrelated.bin");
-        const original = FileSystem.createFile(originalUri);
-        const unrelatedSource = FileSystem.createFile(unrelatedSourceUri);
+        const original = FileSystem.file(originalUri);
+        const unrelatedSource = FileSystem.file(unrelatedSourceUri);
         const originalParent = original.parentUri;
         const unrelatedSourceParent = unrelatedSource.parentUri;
         await expectIntact(original, originalUri, originalParent, "original.bin", ORIGINAL_BYTES);
@@ -274,13 +274,13 @@ describe("AP-4: Android copy edit/remove isolation", () => {
         await copy.remove();
         expect(copy.uri).toBe(copyUri);
         expect(copy.exists).toBe(false);
-        expect(FileSystem.createFile(copyUri).exists).toBe(false);
+        expect(FileSystem.file(copyUri).exists).toBe(false);
 
         for (const read of [
           () => copy.bytes(),
           () => copy.text(),
           () => copy.base64(),
-          () => FileSystem.createFile(copyUri).bytes(),
+          () => FileSystem.file(copyUri).bytes(),
         ]) {
           const error = await rejection(read());
           expect(error).toBeInstanceOf(FileSystemError);
@@ -366,7 +366,7 @@ describe("Picker grant counter epochs (Android)", () => {
     PickerTestHooks.revokeGrant(directoryUri(OLD));
     PickerTestHooks.revokeGrant(directoryUri(CURRENT));
     PickerTestHooks.reset();
-    backing = FileSystem.createDirectory(BACKING);
+    backing = FileSystem.directory(BACKING);
     await backing.remove({ idempotent: true });
     backing.create();
     await backing.createDirectory(OLD).createFile("old.txt").writeText("old\n");
@@ -390,7 +390,7 @@ describe("Picker grant counter epochs (Android)", () => {
 
   afterAll(async () => {
     PickerTestHooks.reset();
-    await FileSystem.createDirectory(BACKING).remove({ idempotent: true });
+    await FileSystem.directory(BACKING).remove({ idempotent: true });
   });
 
   it("ignores a pre-reset holder release but counts the current epoch release", async () => {

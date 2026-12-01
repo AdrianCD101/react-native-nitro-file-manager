@@ -99,7 +99,7 @@ const ledgerSchema = object({
 type Ledger = InferOutput<typeof ledgerSchema>;
 
 function ledgerFile(): File {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}ext-qa-ledger.json`);
+  return FileSystem.file(`${FileSystem.documentDirectory}ext-qa-ledger.json`);
 }
 
 async function readLedger(): Promise<Ledger | undefined> {
@@ -118,7 +118,7 @@ async function readLedger(): Promise<Ledger | undefined> {
 
 /** This app's own folder, where the first (directory) pick starts before walking to Preview. */
 function startDirectory(): Directory {
-  return FileSystem.createDirectory(`${FileSystem.documentDirectory}ext-qa-start/`);
+  return FileSystem.directory(`${FileSystem.documentDirectory}ext-qa-start/`);
 }
 
 function summarize(checks: Array<Check>): string {
@@ -154,7 +154,7 @@ async function restoreOutcome(token: string): Promise<string> {
 }
 
 async function countEntries(uri: string): Promise<number> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   if (!directory.exists) {
     return 0;
@@ -177,7 +177,7 @@ async function removeImport(file: File): Promise<void> {
     return;
   }
 
-  await FileSystem.createDirectory(`${published}${requestFolder}/`).remove({ idempotent: true });
+  await FileSystem.directory(`${published}${requestFolder}/`).remove({ idempotent: true });
 }
 
 function describeError(cause: unknown): string {
@@ -236,7 +236,7 @@ export class PickerExternalProviderDriver {
       start.create({ intermediates: true });
     }
 
-    const marker = FileSystem.createFile(`${start.uri}ext-start.txt`);
+    const marker = FileSystem.file(`${start.uri}ext-start.txt`);
 
     if (!marker.exists) {
       await marker.writeText("External provider start folder\n");
@@ -322,7 +322,7 @@ export class PickerExternalProviderDriver {
       const nested = rows.some((row) => row.uri.endsWith(ORIGINAL));
 
       const commonBytes =
-        common === undefined ? undefined : await hashOf(FileSystem.createFile(common.uri));
+        common === undefined ? undefined : await hashOf(FileSystem.file(common.uri));
 
       const token = await Picker.persist(picked);
       this.pendingDirectoryToken = token;
@@ -586,13 +586,13 @@ export class PickerExternalProviderDriver {
       const fileB = await Picker.restore(b);
       const acquired = PickerTestHooks.grantsAcquired - acquiredBefore;
       const expected = ORIGINAL_TEXT + MULTI_MARKER + SINGLE_MARKER;
-      const readA = fileA.isDirectory ? undefined : await FileSystem.createFile(fileA.uri).text();
-      const readB = fileB.isDirectory ? undefined : await FileSystem.createFile(fileB.uri).text();
-      const hashA = await hashOf(FileSystem.createFile(fileA.uri));
-      const hashB = await hashOf(FileSystem.createFile(fileB.uri));
+      const readA = fileA.isDirectory ? undefined : await FileSystem.file(fileA.uri).text();
+      const readB = fileB.isDirectory ? undefined : await FileSystem.file(fileB.uri).text();
+      const hashA = await hashOf(FileSystem.file(fileA.uri));
+      const hashB = await hashOf(FileSystem.file(fileB.uri));
 
-      this.folder = FileSystem.createDirectory(folder.uri);
-      const restoredFolder = FileSystem.createDirectory(folder.uri);
+      this.folder = FileSystem.directory(folder.uri);
+      const restoredFolder = FileSystem.directory(folder.uri);
       const listed = (await restoredFolder.list()).map((entry) => entry.basename);
       const grantBeforeForget = ANDROID ? PickerTestHooks.hasPersistedGrant(folder.uri) : undefined;
       const child = provider.childDirectory(folder, SUBFOLDER).createFile(AFTER_KILL);
@@ -603,8 +603,7 @@ export class PickerExternalProviderDriver {
       await Picker.forget(a);
       const aGone = await expectNotFound(a);
 
-      const bStill =
-        (await FileSystem.createFile((await Picker.restore(b)).uri).text()) === expected;
+      const bStill = (await FileSystem.file((await Picker.restore(b)).uri).text()) === expected;
 
       await Picker.forget(a);
 
@@ -687,9 +686,7 @@ export class PickerExternalProviderDriver {
       await created.remove();
 
       const listedRead =
-        listedOriginal === undefined
-          ? undefined
-          : await FileSystem.createFile(listedOriginal.uri).text();
+        listedOriginal === undefined ? undefined : await FileSystem.file(listedOriginal.uri).text();
 
       const handleBytes = handle.readBytes(ORIGINAL_TEXT.length).byteLength;
       handle.close();

@@ -59,7 +59,7 @@ function expectGrantHeld(uri: string): void {
 
 /** A sandbox directory under the backing folder, outside any picked scope. */
 function sandbox(name: string): Directory {
-  const directory = FileSystem.createDirectory(`${BACKING}${name}/`);
+  const directory = FileSystem.directory(`${BACKING}${name}/`);
   directory.create();
 
   return directory;
@@ -100,7 +100,7 @@ describe("Picker scoped list and relocation holds", () => {
     }
 
     PickerTestHooks.reset();
-    backing = FileSystem.createDirectory(BACKING);
+    backing = FileSystem.directory(BACKING);
     await backing.remove({ idempotent: true });
     backing.create();
   });
@@ -121,7 +121,7 @@ describe("Picker scoped list and relocation holds", () => {
 
   afterAll(async () => {
     PickerTestHooks.reset();
-    await FileSystem.createDirectory(BACKING).remove({ idempotent: true });
+    await FileSystem.directory(BACKING).remove({ idempotent: true });
   });
 
   describe("list hold", () => {
@@ -286,9 +286,7 @@ describe("Picker scoped list and relocation holds", () => {
       expect(await names(target)).toEqual(["moved.txt"]);
       expect(await (await listedFile(target, "moved.txt")).text()).toBe("moved bytes\nappended\n");
       expect(await names(picked)).toEqual(["target"]);
-      expect(await code(FileSystem.createFile(`${BACKING}l2-move/moved.txt`).text())).toBe(
-        "notFound",
-      );
+      expect(await code(FileSystem.file(`${BACKING}l2-move/moved.txt`).text())).toBe("notFound");
       expectGrantHeld(picked.uri);
     });
 
@@ -343,15 +341,12 @@ describe("Picker scoped list and relocation holds", () => {
       const into = root.createDirectory("into");
 
       const cases: Array<[string, () => Promise<void>]> = [
-        ["File.copy", () => file.copy(FileSystem.createFile(`${root.uri}file-copy.txt`))],
+        ["File.copy", () => file.copy(FileSystem.file(`${root.uri}file-copy.txt`))],
         ["File.rename", () => file.rename("file-renamed.txt")],
-        ["File.move", () => file.move(FileSystem.createFile(`${root.uri}file-moved.txt`))],
+        ["File.move", () => file.move(FileSystem.file(`${root.uri}file-moved.txt`))],
         ["Directory.copy", () => folder.copy(into)],
         ["Directory.rename", () => folder.rename("folder-renamed")],
-        [
-          "Directory.move",
-          () => folder.move(FileSystem.createDirectory(`${root.uri}folder-moved/`)),
-        ],
+        ["Directory.move", () => folder.move(FileSystem.directory(`${root.uri}folder-moved/`))],
       ];
 
       for (const [label, start] of cases) {
@@ -398,7 +393,7 @@ describe("Picker scoped list and relocation holds", () => {
       PickerTestHooks.holdNextRelocation(held.uri, HOLD_TIMEOUT);
       await other.rename("other-renamed.txt");
       // The armed URI as a destination is not a source: this copy is not parked.
-      await other.copy(FileSystem.createFile(held.uri), { overwrite: true });
+      await other.copy(FileSystem.file(held.uri), { overwrite: true });
       expect(await held.text()).toBe("other\n");
       expect(await names(root)).toEqual(["held.txt", "other-renamed.txt"]);
       expect(PickerTestHooks.relocationHoldState).toBe("armed");

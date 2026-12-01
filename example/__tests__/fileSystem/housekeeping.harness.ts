@@ -51,7 +51,7 @@ describe("housekeeping", () => {
     });
 
     it("throws notFound for a missing entry and creates nothing", () => {
-      const missing = FileSystem.createFile(`${root.uri}missing.txt`);
+      const missing = FileSystem.file(`${root.uri}missing.txt`);
       expect(thrown(() => missing.touch()).code).toBe("notFound");
       expect(missing.exists).toBe(false);
     });
@@ -61,7 +61,7 @@ describe("housekeeping", () => {
     it("is an existing app-private directory that both platforms exclude from backups", async () => {
       const uri = FileSystem.noBackupDirectory;
       expect(uri).toMatch(/^file:\/\/\/.+\/$/);
-      const directory = FileSystem.createDirectory(uri);
+      const directory = FileSystem.directory(uri);
       expect(directory.exists).toBe(true);
       const file = directory.createFile(`harness-${Date.now()}.txt`);
       await file.writeText("never backed up");

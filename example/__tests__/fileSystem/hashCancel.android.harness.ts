@@ -13,7 +13,7 @@ describe("Hash cancellation on Android sources", () => {
 
   it("cancels and retries a compressed asset", async () => {
     await cancelAndRetryHash(
-      FileSystem.createFile("asset:///harness/hello.txt"),
+      FileSystem.file("asset:///harness/hello.txt"),
       "1ee1e615be2132c1244b975033b594bd087805b4a2fa9a45c279ddf0804a6718",
     );
   });
@@ -21,7 +21,7 @@ describe("Hash cancellation on Android sources", () => {
   it("cancels and retries regular and pipe provider documents", async () => {
     for (const name of ["hash-request.txt", "pipe-hash-request.txt"]) {
       await content.createFile(name).writeText("abc");
-      const file = FileSystem.createFile(`content://com.nitrofilemanagerexample.harness/${name}`);
+      const file = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${name}`);
       await cancelAndRetryHash(file, SHA256);
     }
   });
@@ -29,11 +29,9 @@ describe("Hash cancellation on Android sources", () => {
   it("cancels and retries a SAF document and a listed SAF file", async () => {
     await saf.createFile("hash-request.txt").writeText("abc");
 
-    const tree = FileSystem.createDirectory(
-      "content://com.nitrofilemanagerexample.documents/tree/root",
-    );
+    const tree = FileSystem.directory("content://com.nitrofilemanagerexample.documents/tree/root");
 
-    const file = FileSystem.createFile(
+    const file = FileSystem.file(
       "content://com.nitrofilemanagerexample.documents/tree/root/document/root%2Fhash-request.txt",
     );
 
@@ -59,13 +57,13 @@ async function cancelCloudOpen(
   backend: DocumentBackend,
   failure: OpenFailure,
 ): Promise<void> {
-  const events = FileSystem.createFile(`${FileSystem.cacheDirectory}harness-slow-open/events.txt`);
+  const events = FileSystem.file(`${FileSystem.cacheDirectory}harness-slow-open/events.txt`);
   const name = `slowopen-${failure}-${backend}.txt`;
   await backing.createFile(name).writeText("abc");
   const document = encodeURIComponent(`root/${name}`);
   const prefix = backend === "tree" ? "tree/root/" : "";
 
-  const file = FileSystem.createFile(
+  const file = FileSystem.file(
     `content://com.nitrofilemanagerexample.documents/${prefix}document/${document}`,
   );
 
@@ -84,7 +82,7 @@ async function cancelCloudOpen(
     await waitUntil(async () => (await events.text()).includes(`cancelled\t${name}`), 3000);
     expect(await pending).toBe("cancelled");
     expect(await events.text()).not.toContain(`served\t${name}`);
-    expect(await FileSystem.createFile(`${backing.uri}${name}`).hash("sha256")).toBe(SHA256);
+    expect(await FileSystem.file(`${backing.uri}${name}`).hash("sha256")).toBe(SHA256);
   } finally {
     controller.abort();
     await pending;

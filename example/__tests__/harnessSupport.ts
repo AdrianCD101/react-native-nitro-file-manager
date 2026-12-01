@@ -83,7 +83,7 @@ export function codeOfSync(work: () => void): string {
  * inside a `describe`. Its hooks rerun for each nested `describe`, so both are idempotent.
  */
 export function setupCacheRoot(name: string): Directory {
-  const root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}${name}/`);
+  const root = FileSystem.directory(`${FileSystem.cacheDirectory}${name}/`);
 
   beforeAll(async () => {
     await root.remove({ idempotent: true });

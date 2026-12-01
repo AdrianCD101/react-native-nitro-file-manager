@@ -88,9 +88,9 @@ export function pngBytes(): ArrayBuffer {
 
 export function directories() {
   return {
-    backing: FileSystem.createDirectory(BACKING),
-    staging: FileSystem.createDirectory(PickerTestHooks.importStagingDirectory),
-    published: FileSystem.createDirectory(PickerTestHooks.importPublishedDirectory),
+    backing: FileSystem.directory(BACKING),
+    staging: FileSystem.directory(PickerTestHooks.importStagingDirectory),
+    published: FileSystem.directory(PickerTestHooks.importPublishedDirectory),
   };
 }
 
@@ -139,7 +139,7 @@ export async function discard(copy: File): Promise<void> {
   const root = PickerTestHooks.importPublishedDirectory;
   expect(copy.uri.startsWith(root)).toBe(true);
   const request = copy.uri.slice(root.length).split("/")[0];
-  await FileSystem.createDirectory(`${root}${request}/`).remove({ idempotent: true });
+  await FileSystem.directory(`${root}${request}/`).remove({ idempotent: true });
 }
 
 /**

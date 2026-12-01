@@ -15,11 +15,11 @@ import { BACKING, directories, directoryUri, names, sourceUri } from "./pickerHa
  * the Argent e2e tests. Source ASCII only.
  */
 function backingFile(relativePath: string): File {
-  return FileSystem.createFile(`${BACKING}${relativePath}`);
+  return FileSystem.file(`${BACKING}${relativePath}`);
 }
 
 function backingDirectory(relativePath: string): Directory {
-  return FileSystem.createDirectory(`${BACKING}${relativePath}/`);
+  return FileSystem.directory(`${BACKING}${relativePath}/`);
 }
 
 async function expectedNames(directory: Directory): Promise<Array<string>> {

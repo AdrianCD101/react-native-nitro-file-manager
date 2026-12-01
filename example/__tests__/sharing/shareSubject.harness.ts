@@ -28,7 +28,7 @@ const HOLD_TIMEOUT = 30_000;
 async function batchEntries(
   uri: string,
 ): Promise<{ directories: Array<string>; others: Array<string> }> {
-  const entries = await FileSystem.createDirectory(uri).list();
+  const entries = await FileSystem.directory(uri).list();
   const directories = entries.filter((entry) => entry.isDirectory).map((entry) => entry.basename);
   const others = entries.filter((entry) => !entry.isDirectory).map((entry) => entry.basename);
 
@@ -36,7 +36,7 @@ async function batchEntries(
 }
 
 async function childNames(uri: string): Promise<Array<string>> {
-  return (await FileSystem.createDirectory(uri).list()).map((entry) => entry.basename).sort();
+  return (await FileSystem.directory(uri).list()).map((entry) => entry.basename).sort();
 }
 
 /** Share, park at the armed batch, read the staged layout, then abort and confirm cleanup. */

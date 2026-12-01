@@ -56,7 +56,7 @@ export type { ShareOutcome } from "./types/ShareOutcome";
 
 export type { ShareResult } from "./types/ShareResult";
 
-export { FileSystemFactory } from "./FileSystemFactory";
+export { FileSystemClient } from "./FileSystemClient";
 
 export { FileSystemEntry } from "./FileSystemEntry";
 

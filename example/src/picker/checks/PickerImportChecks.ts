@@ -73,11 +73,11 @@ function sourceDirectory(): Directory {
       ? `${FileSystem.cacheDirectory}harness-saf/`
       : FileSystem.documentDirectory;
 
-  return FileSystem.createDirectory(`${parent}ap2/`);
+  return FileSystem.directory(`${parent}ap2/`);
 }
 
 async function countEntries(uri: string): Promise<number> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   if (!directory.exists) {
     return 0;
@@ -116,7 +116,7 @@ async function removeImport(file: File, published: string): Promise<void> {
     return;
   }
 
-  await FileSystem.createDirectory(`${published}${requestFolder}/`).remove({ idempotent: true });
+  await FileSystem.directory(`${published}${requestFolder}/`).remove({ idempotent: true });
 }
 
 /** Example-only driver. The surrounding PickerSection serializes every action. */
@@ -133,7 +133,7 @@ export class PickerImportChecks {
   /** Idempotent: (re)writes the owned fixture and verifies it independently. */
   async prepare(): Promise<Array<string>> {
     const directory = sourceDirectory();
-    const parent = FileSystem.createDirectory(directory.parentUri ?? directory.uri);
+    const parent = FileSystem.directory(directory.parentUri ?? directory.uri);
 
     if (!parent.exists) {
       parent.create({ intermediates: true });
@@ -143,7 +143,7 @@ export class PickerImportChecks {
       directory.create();
     }
 
-    const file = FileSystem.createFile(`${directory.uri}${AP2_FIXTURE.name}`);
+    const file = FileSystem.file(`${directory.uri}${AP2_FIXTURE.name}`);
     await file.writeText(AP2_FIXTURE.text);
     const hash = await hashOf(file);
     const ready = file.exists && file.size === AP2_FIXTURE.size && hash === AP2_FIXTURE.hash;
@@ -166,7 +166,7 @@ export class PickerImportChecks {
     const entry = (this.entries.get(variant) ?? 0) + 1;
     this.entries.set(variant, entry);
 
-    const source = FileSystem.createFile(`${sourceDirectory().uri}${AP2_FIXTURE.name}`);
+    const source = FileSystem.file(`${sourceDirectory().uri}${AP2_FIXTURE.name}`);
     const published = PickerTestHooks.importPublishedDirectory;
     const importsBefore = await countEntries(published);
 

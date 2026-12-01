@@ -29,11 +29,11 @@ function check(condition: boolean, message: string): asserts condition {
 }
 
 function ledger() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}icloud-access-check.json`);
+  return FileSystem.file(`${FileSystem.documentDirectory}icloud-access-check.json`);
 }
 
 function savedToken() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}picker-token.txt`);
+  return FileSystem.file(`${FileSystem.documentDirectory}picker-token.txt`);
 }
 
 function canonical(uri: string): string {
@@ -120,7 +120,7 @@ export const cloudChecks = {
       "Restored directory did not list the test file.",
     );
     check((await listed.text()) === text, "Post-restart fixture bytes changed or access was lost.");
-    const byUri = FileSystem.createFile(listed.uri);
+    const byUri = FileSystem.file(listed.uri);
     const handle = listed.open("readWrite");
 
     const lines = [

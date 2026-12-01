@@ -16,7 +16,7 @@ import type { HashOptions } from "./types/HashOptions";
 import type { WriteOptions } from "./types/WriteOptions";
 
 /**
- * A file location with content access, created by `FileSystem.createFile`,
+ * A file location with content access, created by `FileSystem.file`,
  * `Directory.createFile`, or a listing. Whole-file reads allocate results
  * proportional to the file size; use {@linkcode File.open} for incremental access.
  * Failures are `FileSystemError`s.

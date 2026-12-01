@@ -24,7 +24,7 @@ const removePublishFolder = async (folder: string) => {
   const parent =
     Platform.OS === "ios" ? FileSystem.documentDirectory : FileSystem.downloadDirectory;
 
-  await FileSystem.createDirectory(`${parent}${folder}/`).remove({ idempotent: true });
+  await FileSystem.directory(`${parent}${folder}/`).remove({ idempotent: true });
 };
 
 describe("Publish copies", () => {
@@ -76,7 +76,7 @@ describe("Publish copies", () => {
     }
 
     await expect(
-      FileSystem.publish(FileSystem.createFile(`${root.uri}missing.txt`)),
+      FileSystem.publish(FileSystem.file(`${root.uri}missing.txt`)),
     ).rejects.toMatchObject({ code: "notFound" });
   });
 
@@ -307,8 +307,7 @@ describe("Publish copies", () => {
       // The row's content:// URI has no folder; the app can still stat its copy by path.
       else {
         expect(
-          FileSystem.createFile(`${FileSystem.downloadDirectory}${folder}/long-folder-source.txt`)
-            .exists,
+          FileSystem.file(`${FileSystem.downloadDirectory}${folder}/long-folder-source.txt`).exists,
         ).toBe(true);
       }
     } finally {
@@ -404,7 +403,7 @@ describe("Publish copies", () => {
       return;
     }
 
-    const source = FileSystem.createFile(`${FileSystem.bundleDirectory}publish-fixture.txt`);
+    const source = FileSystem.file(`${FileSystem.bundleDirectory}publish-fixture.txt`);
     let copy: File | undefined;
 
     try {

@@ -269,7 +269,7 @@ describe("SharingTestHooks share-cache inspection and clocked sweep", () => {
       const record = await batch(id);
 
       if (record !== undefined) {
-        await FileSystem.createDirectory(record.uri).remove();
+        await FileSystem.directory(record.uri).remove();
       }
     }
   });
@@ -298,7 +298,7 @@ describe("SharingTestHooks share-cache inspection and clocked sweep", () => {
       expect(record?.itemCount).toBe(1);
       expect(record?.uri).toBe(`${SharingTestHooks.stagingDirectory}${id}/`);
       expect(record?.modifiedAt).toBeGreaterThan(0);
-      expect(await FileSystem.createFile(`${record?.uri}0/seeded.txt`).text()).toBe(SEEDED_TEXT);
+      expect(await FileSystem.file(`${record?.uri}0/seeded.txt`).text()).toBe(SEEDED_TEXT);
     }
 
     expect(Math.abs(((await batch(presented))?.expiresAt ?? 0) - expiresAt)).toBeLessThan(1);
@@ -314,7 +314,7 @@ describe("SharingTestHooks share-cache inspection and clocked sweep", () => {
     const expiresAt = Date.now() + LIFETIME;
     const id = await seed("presented", expiresAt);
     const before = await batch(id);
-    const source = FileSystem.createFile(`${before?.uri}0/seeded.txt`);
+    const source = FileSystem.file(`${before?.uri}0/seeded.txt`);
 
     expect(before?.pinned).toBe(false);
     expect(await source.text()).toBe(SEEDED_TEXT);
@@ -337,7 +337,7 @@ describe("SharingTestHooks share-cache inspection and clocked sweep", () => {
     // which must not see the abandoned seeds that the clocked sweep is meant to remove.
     const pinned = await seed("presented", now + LIFETIME);
     const pinnedRecord = await batch(pinned);
-    const source = FileSystem.createFile(`${pinnedRecord?.uri}0/seeded.txt`);
+    const source = FileSystem.file(`${pinnedRecord?.uri}0/seeded.txt`);
 
     SharingTestHooks.holdNextShare("before-first-read", HOLD_TIMEOUT);
     const controller = new AbortController();
@@ -449,7 +449,7 @@ describe("SharingTestHooks share-cache inspection and clocked sweep", () => {
   });
 
   it("rejects an existing non-directory batch entry", async () => {
-    const entry = FileSystem.createFile(
+    const entry = FileSystem.file(
       `${SharingTestHooks.stagingDirectory}00000000-0000-0000-0000-000000000094`,
     );
 

@@ -42,7 +42,7 @@ describe("Network background downloads (iOS)", () => {
   }
 
   function nextFile(folder: Directory = nextDirectory()): File {
-    return FileSystem.createFile(`${folder.uri}file.bin`);
+    return FileSystem.file(`${folder.uri}file.bin`);
   }
 
   beforeEach(async () => {
@@ -60,8 +60,8 @@ describe("Network background downloads (iOS)", () => {
 
     // Outside every container of the app, as a folder picked in place is.
     const destinations = [
-      FileSystem.createDirectory("file:///private/var/tmp/nfm-background-outside/"),
-      FileSystem.createFile("file:///private/var/tmp/nfm-background-outside.bin"),
+      FileSystem.directory("file:///private/var/tmp/nfm-background-outside/"),
+      FileSystem.file("file:///private/var/tmp/nfm-background-outside.bin"),
     ];
 
     for (const destination of destinations) {

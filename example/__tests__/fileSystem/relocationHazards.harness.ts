@@ -22,11 +22,11 @@ describe("Relocation hazards through a symlinked folder", () => {
   const base = setupCacheRoot("harness-relocation-aliases");
   let root: Directory;
   let sequence = 0;
-  const directory = (path: string) => FileSystem.createDirectory(`${root.uri}${path}/`);
-  const file = (path: string) => FileSystem.createFile(`${root.uri}${path}`);
+  const directory = (path: string) => FileSystem.directory(`${root.uri}${path}/`);
+  const file = (path: string) => FileSystem.file(`${root.uri}${path}`);
 
   beforeEach(() => {
-    root = FileSystem.createDirectory(`${base.uri}case-${++sequence}/`);
+    root = FileSystem.directory(`${base.uri}case-${++sequence}/`);
     directory("a").create({ intermediates: true });
     FileSystemTestHooks.createCacheSymlink(`${root.uri}b`, `${root.uri}a`);
   });

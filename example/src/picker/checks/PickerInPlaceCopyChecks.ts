@@ -56,7 +56,7 @@ async function names(folder: Directory): Promise<Array<string>> {
 }
 
 class InPlaceCopyChecks {
-  private readonly root = FileSystem.createDirectory(`${FileSystem.cacheDirectory}ap23/`);
+  private readonly root = FileSystem.directory(`${FileSystem.cacheDirectory}ap23/`);
   private records: Array<InPlaceCopyRecord> = [];
   private written: Array<File | Directory> = [];
 
@@ -99,7 +99,7 @@ class InPlaceCopyChecks {
     }
 
     await this.writeFixture(folder);
-    const copy = FileSystem.createDirectory(`${this.root.uri}copy-${entry}/`);
+    const copy = FileSystem.directory(`${this.root.uri}copy-${entry}/`);
     const copied = await outcome(folder.copy(copy));
     const copyMatches = copied === "fulfilled" && (await this.matchesFixture(copy));
     const selfCopy = await outcome(folder.copy(folder));
@@ -134,9 +134,9 @@ class InPlaceCopyChecks {
   }
 
   private async matchesFixture(copy: Directory): Promise<boolean> {
-    const nested = FileSystem.createDirectory(`${copy.uri}${AP23_FIXTURE.folder}/`);
-    const file = FileSystem.createFile(`${copy.uri}${AP23_FIXTURE.file}`);
-    const nestedFile = FileSystem.createFile(`${nested.uri}${AP23_FIXTURE.nestedFile}`);
+    const nested = FileSystem.directory(`${copy.uri}${AP23_FIXTURE.folder}/`);
+    const file = FileSystem.file(`${copy.uri}${AP23_FIXTURE.file}`);
+    const nestedFile = FileSystem.file(`${nested.uri}${AP23_FIXTURE.nestedFile}`);
 
     return (
       JSON.stringify(await names(copy)) ===

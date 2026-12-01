@@ -49,7 +49,7 @@ describe("Picker registrations on a controlled provider (Android)", () => {
   }
 
   beforeAll(() => {
-    backing = FileSystem.createDirectory(BACKING);
+    backing = FileSystem.directory(BACKING);
   });
 
   beforeEach(async () => {
@@ -125,7 +125,7 @@ describe("Picker registrations on a controlled provider (Android)", () => {
       throw new Error("expected a restored File");
     }
 
-    const uriCreated = FileSystem.createFile(documentUri("ap15-file.txt"));
+    const uriCreated = FileSystem.file(documentUri("ap15-file.txt"));
     const handle = restored.open("readWrite");
 
     try {
@@ -163,7 +163,7 @@ describe("Picker registrations on a controlled provider (Android)", () => {
 
     const created = restored.createFile("created.txt");
     await created.writeText("created");
-    const uriCreated = FileSystem.createFile(documentUri("ap15-dir/listed.txt"));
+    const uriCreated = FileSystem.file(documentUri("ap15-dir/listed.txt"));
     const readHandle = listed.open("read");
     const writeHandle = created.open("readWrite");
 

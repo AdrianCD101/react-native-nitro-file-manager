@@ -25,17 +25,17 @@ export const abortSummary = (record: ChooserAbortRecord) =>
   record.failed.length === 0 ? "ok" : `fail: ${record.failed.join(", ")}`;
 
 function sourceDirectory() {
-  return FileSystem.createDirectory(
+  return FileSystem.directory(
     `${IOS ? FileSystem.documentDirectory : `${FileSystem.cacheDirectory}harness-saf/`}c2-qa/`,
   );
 }
 
-const source = () => FileSystem.createFile(`${sourceDirectory().uri}${NAME}`);
+const source = () => FileSystem.file(`${sourceDirectory().uri}${NAME}`);
 
 const codeOf = (cause: unknown) => (cause instanceof FileSystemError ? cause.code : String(cause));
 
 async function names(uri: string): Promise<Array<string>> {
-  const directory = FileSystem.createDirectory(uri);
+  const directory = FileSystem.directory(uri);
 
   return directory.exists ? (await directory.list()).map((entry) => entry.basename).sort() : [];
 }
@@ -341,7 +341,7 @@ export class PickerChooserAbortChecks {
       const folder = file.uri.slice(root.length).split("/")[0];
 
       if (folder) {
-        await FileSystem.createDirectory(`${root}${folder}/`).remove({ idempotent: true });
+        await FileSystem.directory(`${root}${folder}/`).remove({ idempotent: true });
       }
     }
 

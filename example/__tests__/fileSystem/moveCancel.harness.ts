@@ -63,35 +63,33 @@ function moveAcrossVolumes(
 /** The contents `makeSource` writes, read wherever the entry now is. */
 async function expectSourceContents(entry: FileSystemEntry): Promise<void> {
   if (entry.isDirectory) {
-    expect(await FileSystem.createFile(`${entry.uri}nested/large.txt`).text()).toBe(CONTENTS);
-    expect(await FileSystem.createFile(`${entry.uri}small.txt`).text()).toBe("small");
+    expect(await FileSystem.file(`${entry.uri}nested/large.txt`).text()).toBe(CONTENTS);
+    expect(await FileSystem.file(`${entry.uri}small.txt`).text()).toBe("small");
   } else {
-    expect(await FileSystem.createFile(entry.uri).text()).toBe(CONTENTS);
+    expect(await FileSystem.file(entry.uri).text()).toBe(CONTENTS);
   }
 }
 
 /** Where a source named "source" lands when moved into `parent`. */
 function moved(parent: Directory, kind: string): FileSystemEntry {
   return kind === "file"
-    ? FileSystem.createFile(`${parent.uri}source`)
-    : FileSystem.createDirectory(`${parent.uri}source/`);
+    ? FileSystem.file(`${parent.uri}source`)
+    : FileSystem.directory(`${parent.uri}source/`);
 }
 
 /** Puts an old entry where the move will land, as a file or a folder holding `old.txt`. */
 async function seedOld(old: FileSystemEntry): Promise<void> {
   if (old.isDirectory) {
-    FileSystem.createDirectory(old.uri).create();
-    await FileSystem.createFile(`${old.uri}old.txt`).writeText("old");
+    FileSystem.directory(old.uri).create();
+    await FileSystem.file(`${old.uri}old.txt`).writeText("old");
   } else {
-    await FileSystem.createFile(old.uri).writeText("old");
+    await FileSystem.file(old.uri).writeText("old");
   }
 }
 
 /** The old entry `seedOld` made is still there, unchanged. */
 async function expectOld(old: FileSystemEntry): Promise<void> {
-  const file = old.isDirectory
-    ? FileSystem.createFile(`${old.uri}old.txt`)
-    : FileSystem.createFile(old.uri);
+  const file = old.isDirectory ? FileSystem.file(`${old.uri}old.txt`) : FileSystem.file(old.uri);
 
   expect(await file.text()).toBe("old");
 }
@@ -187,12 +185,12 @@ describe("Move cancellation and progress", () => {
     // moveFrom and moveBetween on the listing.
     const routes: Array<[FileSystemEntry, FileSystemEntry, string]> = [
       [
-        FileSystem.createFile(`${root.uri}direct.txt`),
-        FileSystem.createFile(`${root.uri}direct-moved.txt`),
+        FileSystem.file(`${root.uri}direct.txt`),
+        FileSystem.file(`${root.uri}direct-moved.txt`),
         `${root.uri}direct-moved.txt`,
       ],
       [find("to.txt"), into, `${into.uri}to.txt`],
-      [FileSystem.createFile(`${root.uri}from.txt`), find("into"), `${into.uri}from.txt`],
+      [FileSystem.file(`${root.uri}from.txt`), find("into"), `${into.uri}from.txt`],
       [find("between.txt"), find("into"), `${into.uri}between.txt`],
     ];
 
@@ -218,7 +216,7 @@ describe("Move cancellation and progress", () => {
   it("keeps a completed move, renamed or copied, after a late abort", async () => {
     for (const acrossVolumes of [false, true]) {
       const source = await makeSource("file", `late-${acrossVolumes}`);
-      const target = FileSystem.createFile(`${root.uri}late-${acrossVolumes}-target`);
+      const target = FileSystem.file(`${root.uri}late-${acrossVolumes}-target`);
       const controller = new AbortController();
 
       if (acrossVolumes) {
@@ -229,14 +227,14 @@ describe("Move cancellation and progress", () => {
       controller.abort();
       expect(source.uri).toBe(target.uri);
       expect(await target.text()).toBe(CONTENTS);
-      expect(FileSystem.createFile(`${root.uri}late-${acrossVolumes}`).exists).toBe(false);
+      expect(FileSystem.file(`${root.uri}late-${acrossVolumes}`).exists).toBe(false);
     }
   });
 
   it("keeps a successful rename when abort lands before the native commit", async () => {
     const source = root.createFile("source.txt");
     await source.writeText("new");
-    const original = FileSystem.createFile(source.uri);
+    const original = FileSystem.file(source.uri);
     const destination = root.createFile("target.txt");
     await destination.writeText("old");
 
@@ -256,7 +254,7 @@ describe("Move cancellation and progress", () => {
     it(`handles an abort at ${stage} for a non-empty destination tree`, async () => {
       const source = root.createDirectory("source");
       await source.createFile("new.txt").writeText("new");
-      const original = FileSystem.createDirectory(source.uri);
+      const original = FileSystem.directory(source.uri);
       const parent = root.createDirectory("destination");
       const target = parent.createDirectory("source");
       await target.createFile("old-a.txt").writeText("old a");
@@ -278,15 +276,15 @@ describe("Move cancellation and progress", () => {
       if (stage === "before-destination-removal") {
         expect(result).toBe("cancelled");
         expect(source.uri).toBe(original.uri);
-        expect(await FileSystem.createFile(`${original.uri}new.txt`).text()).toBe("new");
-        expect(await FileSystem.createFile(`${target.uri}old-a.txt`).text()).toBe("old a");
-        expect(await FileSystem.createFile(`${target.uri}old-b.txt`).text()).toBe("old b");
+        expect(await FileSystem.file(`${original.uri}new.txt`).text()).toBe("new");
+        expect(await FileSystem.file(`${target.uri}old-a.txt`).text()).toBe("old a");
+        expect(await FileSystem.file(`${target.uri}old-b.txt`).text()).toBe("old b");
       } else {
         expect(result).toBe("fulfilled");
         expect(source.uri).toBe(target.uri);
         expect(original.exists).toBe(false);
         expect((await target.list()).map((entry) => entry.basename)).toEqual(["new.txt"]);
-        expect(await FileSystem.createFile(`${target.uri}new.txt`).text()).toBe("new");
+        expect(await FileSystem.file(`${target.uri}new.txt`).text()).toBe("new");
       }
     });
   }
@@ -295,8 +293,8 @@ describe("Move cancellation and progress", () => {
     const source = root.createDirectory("source");
     await source.createFile("a.txt").writeText("a");
     await source.createFile("b.txt").writeText("b");
-    const original = FileSystem.createDirectory(source.uri);
-    const target = FileSystem.createDirectory(`${root.uri}target/`);
+    const original = FileSystem.directory(source.uri);
+    const target = FileSystem.directory(`${root.uri}target/`);
     FileSystemTestHooks.forceNextMoveAcrossVolumes();
 
     try {
@@ -304,15 +302,15 @@ describe("Move cancellation and progress", () => {
         const remaining = await original.list();
         expect(remaining).toHaveLength(1);
         expect(["a.txt", "b.txt"]).toContain(remaining[0]?.basename);
-        expect(await FileSystem.createFile(`${target.uri}a.txt`).text()).toBe("a");
-        expect(await FileSystem.createFile(`${target.uri}b.txt`).text()).toBe("b");
+        expect(await FileSystem.file(`${target.uri}a.txt`).text()).toBe("a");
+        expect(await FileSystem.file(`${target.uri}b.txt`).text()).toBe("b");
       });
 
       expect(result).toBe("fulfilled");
       expect(source.uri).toBe(target.uri);
       expect(original.exists).toBe(false);
-      expect(await FileSystem.createFile(`${target.uri}a.txt`).text()).toBe("a");
-      expect(await FileSystem.createFile(`${target.uri}b.txt`).text()).toBe("b");
+      expect(await FileSystem.file(`${target.uri}a.txt`).text()).toBe("a");
+      expect(await FileSystem.file(`${target.uri}b.txt`).text()).toBe("b");
     } finally {
       FileSystemTestHooks.resetMoveAcrossVolumes();
     }
@@ -350,9 +348,7 @@ describe("Move cancellation and progress", () => {
 
         if (old.isDirectory) {
           expect(
-            (await FileSystem.createDirectory(old.uri).list())
-              .map((entry) => entry.basename)
-              .sort(),
+            (await FileSystem.directory(old.uri).list()).map((entry) => entry.basename).sort(),
           ).toEqual(["nested", "small.txt"]);
         }
       });
@@ -410,9 +406,7 @@ describe("Move cancellation and progress", () => {
       await expectNothingAfterSettle(observed, flush);
       expect(source.uri).not.toBe(original);
       expect(
-        kind === "file"
-          ? FileSystem.createFile(original).exists
-          : FileSystem.createDirectory(original).exists,
+        kind === "file" ? FileSystem.file(original).exists : FileSystem.directory(original).exists,
       ).toBe(false);
       await expectSourceContents(source);
     }

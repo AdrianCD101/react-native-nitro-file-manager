@@ -23,10 +23,10 @@ function whole(call: DirectoryCall): number | Array<string> {
 
 describe("Directory request cancellation in an Android picked folder", () => {
   const backing = setupCacheRoot("harness-saf");
-  const folder = FileSystem.createDirectory(sourceUri("directory-cancel"));
+  const folder = FileSystem.directory(sourceUri("directory-cancel"));
 
   beforeEach(async () => {
-    const local = FileSystem.createDirectory(`${backing.uri}directory-cancel/`);
+    const local = FileSystem.directory(`${backing.uri}directory-cancel/`);
     await local.remove({ idempotent: true });
     local.create();
     await local.createFile("unknown-size-a.txt").writeText(UNSIZED);

@@ -185,7 +185,7 @@ describe("N6: the share payload handed to the OS is recorded", () => {
     expect(SharingTestHooks.sharePresentationAttempts).toBe(0);
     expect(SharingTestHooks.sharePresentationDeclineArmed).toBe(false);
 
-    const missing = FileSystem.createFile(`${root.uri}missing.txt`);
+    const missing = FileSystem.file(`${root.uri}missing.txt`);
     expect(await code(Sharing.share(missing, { text: "never presented" }))).toBe("notFound");
     expect(SharingTestHooks.lastSharePresentation).toBeUndefined();
     expect(SharingTestHooks.sharePresentationAttempts).toBe(0);

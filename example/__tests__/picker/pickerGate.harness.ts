@@ -134,6 +134,6 @@ describe("AP-16: competing pick against a held presentation gate", () => {
       await discard(picked);
     }
 
-    expect(FileSystem.createFile(`${BACKING}gate.txt`).exists).toBe(true);
+    expect(FileSystem.file(`${BACKING}gate.txt`).exists).toBe(true);
   });
 });

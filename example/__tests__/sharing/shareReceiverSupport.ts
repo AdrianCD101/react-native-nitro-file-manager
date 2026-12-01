@@ -70,7 +70,7 @@ const receivedShareSchema = object({
 
 export type ReceivedShare = InferOutput<typeof receivedShareSchema>;
 
-const directory = () => FileSystem.createDirectory(`${FileSystem.cacheDirectory}harness-received/`);
+const directory = () => FileSystem.directory(`${FileSystem.cacheDirectory}harness-received/`);
 
 /** Empty the receiver's directory. Call before each share, and after releasing any hold. */
 export async function resetReceiver(): Promise<void> {
@@ -87,11 +87,11 @@ export async function writeControl(control: ReceiverControl): Promise<void> {
     received.create();
   }
 
-  await FileSystem.createFile(`${directory().uri}control.json`).writeText(JSON.stringify(control));
+  await FileSystem.file(`${directory().uri}control.json`).writeText(JSON.stringify(control));
 }
 
 const resultFile = () =>
-  FileSystem.createFile(`${FileSystem.cacheDirectory}harness-received/result.json`);
+  FileSystem.file(`${FileSystem.cacheDirectory}harness-received/result.json`);
 
 /** Read the receiver's result. [file] lets a polling caller reuse one File across reads. */
 export async function readReceived(file: File = resultFile()): Promise<ReceivedShare | undefined> {
@@ -143,7 +143,7 @@ export function savedCopy(received: ReceivedShare, index: number): File {
     throw new Error(`stream ${index} was not saved: ${received.streams[index]?.error}`);
   }
 
-  return FileSystem.createFile(`${directory().uri}${path}`);
+  return FileSystem.file(`${directory().uri}${path}`);
 }
 
 /**

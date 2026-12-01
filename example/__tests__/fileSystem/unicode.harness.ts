@@ -57,7 +57,7 @@ describe("Unicode paths", () => {
       const reopened = FileSystem.entry(file.uri);
       expect(reopened.isDirectory).toBe(false);
       expect(reopened.basename).toBe(name);
-      expect(await FileSystem.createFile(file.uri).text()).toBe(CONTENT);
+      expect(await FileSystem.file(file.uri).text()).toBe(CONTENT);
       expect(reopened.info().size).toBe(file.size);
 
       const listed = await directory.list();
@@ -80,10 +80,10 @@ describe("Unicode paths", () => {
     expect(Paths.relative(outer, file)).toBe(`${FOLDER_CJK_EMOJI}/${NAMES.latinNfc}`);
     expect(Paths.dirname(Paths.dirname(file))).toBe(outer.uri);
 
-    const viaFactory = FileSystem.createDirectory(file.parentUri!);
+    const viaFactory = FileSystem.directory(file.parentUri!);
     const listed = await viaFactory.list();
     expect(listed.map((entry) => entry.basename)).toEqual([NAMES.latinNfc]);
-    expect(await FileSystem.createFile(listed[0].uri).text()).toBe("nested");
+    expect(await FileSystem.file(listed[0].uri).text()).toBe("nested");
 
     const outerListing = await outer.list();
     expect(outerListing.length).toBe(1);
@@ -98,8 +98,8 @@ describe("Unicode paths", () => {
     expect(nfd.basename).toBe(NAMES.latinNfd);
     expect(nfc.basename).not.toBe(nfd.basename);
     expect(nfc.basename.normalize("NFC")).toBe(nfd.basename.normalize("NFC"));
-    const listedNfc = await FileSystem.createDirectory(nfc.parentUri!).list();
-    const listedNfd = await FileSystem.createDirectory(nfd.parentUri!).list();
+    const listedNfc = await FileSystem.directory(nfc.parentUri!).list();
+    const listedNfd = await FileSystem.directory(nfd.parentUri!).list();
     expect(listedNfc[0].basename).toBe(NAMES.latinNfc);
     expect(listedNfd[0].basename).toBe(NAMES.latinNfd);
   });
@@ -114,7 +114,7 @@ describe("Unicode paths", () => {
       expect(file.uri.includes("#")).toBe(false);
       expect(file.uri.includes("?")).toBe(false);
       await file.writeText(name);
-      expect(await FileSystem.createFile(file.uri).text()).toBe(name);
+      expect(await FileSystem.file(file.uri).text()).toBe(name);
       expect(FileSystem.entry(file.uri).basename).toBe(name);
     }
 
@@ -125,12 +125,12 @@ describe("Unicode paths", () => {
   it("keeps a literal percent sign distinct from an escape", () => {
     const directory = nextDirectory();
     const literal = directory.createFile("50%25.txt");
-    const encoded = FileSystem.createFile(`${directory.uri}50%2525.txt`);
+    const encoded = FileSystem.file(`${directory.uri}50%2525.txt`);
     expect(literal.basename).toBe("50%25.txt");
     expect(encoded.basename).toBe("50%25.txt");
     expect(encoded.uri).toBe(literal.uri);
     expect(encoded.exists).toBe(true);
-    const plain = FileSystem.createFile(`${directory.uri}50%25.txt`);
+    const plain = FileSystem.file(`${directory.uri}50%25.txt`);
     expect(plain.basename).toBe("50%.txt");
     expect(plain.exists).toBe(false);
   });
@@ -142,8 +142,8 @@ describe("Unicode paths", () => {
     await file.rename(NAMES.arabic);
     expect(file.basename).toBe(NAMES.arabic);
     expect(file.uri).toBe(Paths.join(directory, NAMES.arabic));
-    expect(FileSystem.createFile(Paths.join(directory, NAMES.cjk)).exists).toBe(false);
-    expect(await FileSystem.createFile(file.uri).text()).toBe("rename me");
+    expect(FileSystem.file(Paths.join(directory, NAMES.cjk)).exists).toBe(false);
+    expect(await FileSystem.file(file.uri).text()).toBe("rename me");
     await file.rename(NAMES.emoji);
     expect(file.basename).toBe(NAMES.emoji);
     expect((await directory.list()).map((entry) => entry.basename)).toEqual([NAMES.emoji]);
@@ -156,16 +156,16 @@ describe("Unicode paths", () => {
     const target = directory.createDirectory(FOLDER_WORK);
 
     await source.copy(target);
-    const copied = FileSystem.createFile(Paths.join(target, NAMES.thai));
+    const copied = FileSystem.file(Paths.join(target, NAMES.thai));
     expect(copied.exists).toBe(true);
     expect(await copied.text()).toBe("relocate");
     expect(source.exists).toBe(true);
 
-    const explicit = FileSystem.createFile(Paths.join(target, NAMES.devanagari));
+    const explicit = FileSystem.file(Paths.join(target, NAMES.devanagari));
     await source.move(explicit);
     expect(source.uri).toBe(explicit.uri);
     expect(source.basename).toBe(NAMES.devanagari);
-    expect(FileSystem.createFile(Paths.join(directory, NAMES.thai)).exists).toBe(false);
+    expect(FileSystem.file(Paths.join(directory, NAMES.thai)).exists).toBe(false);
     expect(await explicit.text()).toBe("relocate");
 
     const listed = await target.list();
@@ -180,14 +180,14 @@ describe("Unicode paths", () => {
     const leaf = tree.createDirectory(NAMES.emoji);
     await leaf.createFile(NAMES.cjk).writeText("deep");
     await tree.createFile(NAMES.arabic).writeText("shallow");
-    const destination = FileSystem.createDirectory(Paths.join(directory, "copy \u00e9\u00e8/"));
+    const destination = FileSystem.directory(Paths.join(directory, "copy \u00e9\u00e8/"));
     await tree.copy(destination);
     expect(destination.exists).toBe(true);
     const names = (await destination.list()).map((entry) => entry.basename).sort();
     expect(names).toEqual([NAMES.emoji, NAMES.arabic].sort());
-    expect(
-      await FileSystem.createFile(Paths.join(destination, NAMES.emoji, NAMES.cjk)).text(),
-    ).toBe("deep");
+    expect(await FileSystem.file(Paths.join(destination, NAMES.emoji, NAMES.cjk)).text()).toBe(
+      "deep",
+    );
   });
 
   it("opens handles and streams on Unicode paths", async () => {
@@ -253,10 +253,8 @@ describe("Unicode paths", () => {
 
     // Both platforms read metadata when the object is created and surface ENAMETOOLONG there.
     for (const name of ["a".repeat(256), tooLong]) {
-      expect(() => FileSystem.createFile(Paths.join(directory, name))).toThrow(/\binvalidPath:/);
-      expect(() => FileSystem.createDirectory(Paths.join(directory, name))).toThrow(
-        /\binvalidPath:/,
-      );
+      expect(() => FileSystem.file(Paths.join(directory, name))).toThrow(/\binvalidPath:/);
+      expect(() => FileSystem.directory(Paths.join(directory, name))).toThrow(/\binvalidPath:/);
       expect(() => FileSystem.entry(Paths.join(directory, name))).toThrow(/\binvalidPath:/);
       expect(() => directory.createFile(name)).toThrow(/\binvalidPath:/);
       expect(() => directory.createDirectory(name)).toThrow(/\binvalidPath:/);

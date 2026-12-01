@@ -32,11 +32,11 @@ function requireCheck(value: boolean, message: string): asserts value {
 function sourceDirectory() {
   const root = ANDROID ? `${FileSystem.cacheDirectory}harness-saf/` : FileSystem.documentDirectory;
 
-  return FileSystem.createDirectory(`${root}ap13-qa/`);
+  return FileSystem.directory(`${root}ap13-qa/`);
 }
 
 function ledgerFile() {
-  return FileSystem.createFile(`${FileSystem.documentDirectory}ap13-qa-ledger.json`);
+  return FileSystem.file(`${FileSystem.documentDirectory}ap13-qa-ledger.json`);
 }
 
 const ledgerSchema = object({
@@ -66,7 +66,7 @@ async function writeLedger(ledger: Ledger) {
 }
 
 async function verifyOriginal() {
-  const file = FileSystem.createFile(`${sourceDirectory().uri}${NAME}`);
+  const file = FileSystem.file(`${sourceDirectory().uri}${NAME}`);
   requireCheck(file.size === SIZE && (await file.text()) === TEXT, "Original bytes changed.");
   requireCheck((await file.hash("sha256")) === HASH, "Original hash changed.");
 }
@@ -85,7 +85,7 @@ async function expectNotFound(token: string): Promise<boolean> {
 async function readRestored(token: string): Promise<string> {
   const entry = await Picker.restore(token);
   requireCheck(!entry.isDirectory, "Restored entry is a directory.");
-  const file = FileSystem.createFile(entry.uri);
+  const file = FileSystem.file(entry.uri);
   const text = await file.text();
   const hash = await file.hash("sha256");
   const size = file.size;
@@ -110,7 +110,7 @@ export class PickerGrantKillDriver {
       source.create({ intermediates: true });
     }
 
-    const file = FileSystem.createFile(`${source.uri}${NAME}`);
+    const file = FileSystem.file(`${source.uri}${NAME}`);
 
     if (!file.exists) {
       await file.writeText(TEXT);
