@@ -1,3 +1,25 @@
+## [1.0.0-next.4](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.0-next.3...v1.0.0-next.4) (2026-12-02)
+
+### ✨ Features
+
+* let ShareProgress extend ByteProgress and add EntryCreateOptions ([560212e](https://github.com/[secure]/react-native-nitro-file-manager/commit/560212ebf55e28082d95a1876051794041d6e7f8))
+* name the read-and-write FileOpenMode 'readwrite' ([3247c2c](https://github.com/[secure]/react-native-nitro-file-manager/commit/3247c2ca77f21547d6fc58551346da9948999245))
+
+### 🐛 Bug Fixes
+
+* clear leftovers of the pre-1.0 renames ([4b40930](https://github.com/[secure]/react-native-nitro-file-manager/commit/4b40930382f9d2511d40daa25669b7fc52ba3666))
+* end share progress with bytesDone as a known totalBytes ([b3e36a5](https://github.com/[secure]/react-native-nitro-file-manager/commit/b3e36a5a6df81aa6c1fc044f6745ef6f036ab988))
+* reject a pick or export with notForeground while the app is in the background ([e2aa665](https://github.com/[secure]/react-native-nitro-file-manager/commit/e2aa6658a55b1dfea80155d4370256ced98b8416))
+* reject permissionDenied when Android denies the app user-initiated jobs ([b073c17](https://github.com/[secure]/react-native-nitro-file-manager/commit/b073c17690b9a490524c2fb6333ebc92fbd33cfa))
+
+### 📚 Documentation
+
+* **adr:** cite the new tests and declare what stays untested ([2f77a06](https://github.com/[secure]/react-native-nitro-file-manager/commit/2f77a062d75062fddf76db0438886f368d8389be))
+* **adr:** correct overstated proofs and stale lines ([f46011b](https://github.com/[secure]/react-native-nitro-file-manager/commit/f46011be3644ec33d123f92f14b4a597d12008cd)), references [#50](https://github.com/[secure]/react-native-nitro-file-manager/issues/50)
+* **adr:** match the ADRs that promised more than the code does ([88759da](https://github.com/[secure]/react-native-nitro-file-manager/commit/88759dadce2efdfaa36a430a65de9b18ab1adcc4))
+* **adr:** record the pre-1.0 API decisions and the Xcode 27 requirement ([56fa342](https://github.com/[secure]/react-native-nitro-file-manager/commit/56fa34295c6a3dc7fc961fd3a2b8a2a0cf7fc74a))
+* say which calls give a dropped Android background job a new one ([ecd165b](https://github.com/[secure]/react-native-nitro-file-manager/commit/ecd165ba4dab57c17d24749ed0c1bc62ab4c096e))
+
 ## [1.0.0-next.3](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.0-next.2...v1.0.0-next.3) (2026-12-02)
 
 ### 🐛 Bug Fixes
