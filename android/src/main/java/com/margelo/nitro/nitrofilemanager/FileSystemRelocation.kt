@@ -33,8 +33,8 @@ internal object FileSystemRelocation {
    * A Directory destination taken as missing may be created but is never removed or replaced,
    * whatever `overwrite` says. An existing directory never resolves to itself, so replacing it
    * is never a correct result, while "missing" can be a wrong answer: a picked folder reads as
-   * missing when its metadata query fails or returns no cursor, or when its parent's listing
-   * leaves it out while it loads. With `overwrite`, that wrong answer would delete the folder and
+   * missing when its metadata query returns no cursor, or when its parent's listing
+   * leaves it out. With `overwrite`, that wrong answer would delete the folder and
    * everything in it. Without it, a folder that turns out to exist rejects `alreadyExists`, and
    * one that is really missing is written in place: there is no old content for ADR 0018's swap
    * to protect. The rule holds for every backend, `file://` included (ADR 0034).
