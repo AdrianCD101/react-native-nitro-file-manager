@@ -4,5 +4,6 @@ Every Picker and Sharing request has a hidden native operation with one method, 
 
 ## Proof
 
-- Harness asserts that a Picker abort held after commit resolves with the import, and that an abort while the chooser is up rejects `cancelled` and settles once (`example/__tests__/picker/pickerHolds.harness.ts`, `example/__tests__/picker/pickerLateResult.ios.harness.ts`).
+- Harness asserts that a Picker abort held after commit resolves with the import. A scripted selection held at its dismissal stands in for a chooser still on screen, and an abort there rejects `cancelled` promptly and settles once (`example/__tests__/picker/pickerHolds.harness.ts`). On iOS a scripted chooser disappears and delivers its selection a second later; an abort after the gate is free leaves the request `cancelled`, settled once, with nothing imported when the late selection arrives (`example/__tests__/picker/pickerLateResult.ios.harness.ts`).
 - Harness holds Sharing after the native outcome is known and aborts before the JS promise settles. Android still resolves `handed-off` for the scripted receiver; iOS still rejects with the injected activity error (`example/__tests__/sharing/shareReceiver.android.harness.ts`, `example/__tests__/sharing/shareErrorPaths.ios.harness.ts`).
+- Untested: an abort while a real chooser is on screen. Every saved case scripts the chooser.

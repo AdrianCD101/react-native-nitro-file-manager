@@ -174,7 +174,7 @@ describe("N1: share to the in-repo receiver", () => {
     expect(await savedCopy(received, 0).text()).toBe("AS-1 first original\n");
   });
 
-  it("#50: a share refused before its hold fails with its own error, not a hold timeout", async () => {
+  it("a share refused before its hold fails with its own error, not a hold timeout", async () => {
     const file = await source("refused-before-hold.txt", "refused before the hold\n");
     await PickerTestHooks.reservePresentation();
 
@@ -409,7 +409,7 @@ describe("N1: share to the in-repo receiver", () => {
   });
 
   // Last, so no test starts its share while the final round's host may still be regaining focus.
-  it("#50: back-to-back shares reach the receiver while the host regains focus", async () => {
+  it("back-to-back shares reach the receiver while the host regains focus", async () => {
     const file = await source("back-to-back.txt", "back-to-back share\n");
     const sha = await file.hash("sha256");
     await resetReceiver();

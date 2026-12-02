@@ -19,7 +19,8 @@ app's build compiles it.
 ## Consequences
 
 - `ios/XcodeRequirement.swift` fails an older compiler with a named `#error`, "needs Xcode 27 or
-  later (Swift 6.4)", instead of an error inside generated code.
+  later (Swift 6.4)", so the build says which toolchain it needs, whatever else the generated
+  code reports.
 - The README's Requirements say so.
 - The iOS Harness workflow runs on the `xcode-27` runner image, and only when dispatched by hand,
   because macOS runners are the costly part of CI (`.github/workflows/harness-ios.yml`).
@@ -27,7 +28,8 @@ app's build compiles it.
 
 ## Proof
 
-- The `#error` guard in `ios/XcodeRequirement.swift` stops any compiler older than Swift 6.4
-  before it reaches the generated code.
+- The `#error` guard in `ios/XcodeRequirement.swift` fails the build on any compiler older than
+  Swift 6.4 with an explicit toolchain error. It sets no order among the diagnostics, so errors
+  in the generated code may be reported too, before or after it.
 - The iOS Harness suites pass on Xcode 27.2.
 - Untested: an Xcode 26 build of the current code.
