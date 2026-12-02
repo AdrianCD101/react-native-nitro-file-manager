@@ -54,3 +54,8 @@ updates:
         patterns:
           - "nitrogen"
           - "react-native-nitro-modules"
+      # The anti-slop plugin imports @oxlint/plugins, which must match oxlint's version.
+      oxlint:
+        patterns:
+          - "oxlint"
+          - "@oxlint/*"
