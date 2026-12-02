@@ -70,6 +70,7 @@ namespace margelo::nitro::nitrofilemanager {
 
     public:
       // Properties
+      virtual bool getPickerPresentationDeclineArmed() = 0;
       virtual double getLatePickerCallbacks() = 0;
       virtual PickHoldStatus getPickHoldStatus() = 0;
       virtual PickHoldState getSnapshotReadHoldState() = 0;
@@ -99,6 +100,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<void>> releasePresentation() = 0;
       virtual void scriptNextSelection(const std::vector<std::string>& uris, bool persistable) = 0;
       virtual void scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) = 0;
+      virtual void declineNextPickerPresentation() = 0;
       virtual void failImportWrite(double sinkOrdinal) = 0;
       virtual void revokeGrant(const std::string& uri) = 0;
       virtual void failGalleryReveal() = 0;

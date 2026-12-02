@@ -50,6 +50,7 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
+    bool getPickerPresentationDeclineArmed() override;
     double getLatePickerCallbacks() override;
     PickHoldStatus getPickHoldStatus() override;
     PickHoldState getSnapshotReadHoldState() override;
@@ -79,6 +80,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::shared_ptr<Promise<void>> releasePresentation() override;
     void scriptNextSelection(const std::vector<std::string>& uris, bool persistable) override;
     void scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) override;
+    void declineNextPickerPresentation() override;
     void failImportWrite(double sinkOrdinal) override;
     void revokeGrant(const std::string& uri) override;
     void failGalleryReveal() override;

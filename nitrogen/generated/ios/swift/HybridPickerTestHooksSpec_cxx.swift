@@ -121,6 +121,13 @@ open class HybridPickerTestHooksSpec_cxx {
   }
 
   // Properties
+  public final var pickerPresentationDeclineArmed: Bool {
+    @inline(__always)
+    get {
+      return self.__implementation.pickerPresentationDeclineArmed
+    }
+  }
+  
   public final var latePickerCallbacks: Double {
     @inline(__always)
     get {
@@ -347,6 +354,17 @@ open class HybridPickerTestHooksSpec_cxx {
   public final func scriptNextPickerDisappearance(uris: bridge.std__vector_std__string_, callbackDelayMs: Double) -> bridge.Result_void_ {
     do {
       try self.__implementation.scriptNextPickerDisappearance(uris: uris.map({ __item in String(__item) }), callbackDelayMs: callbackDelayMs)
+      return bridge.create_Result_void_()
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_void_(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
+  public final func declineNextPickerPresentation() -> bridge.Result_void_ {
+    do {
+      try self.__implementation.declineNextPickerPresentation()
       return bridge.create_Result_void_()
     } catch (let __error) {
       let __exceptionPtr = __error.toCpp()

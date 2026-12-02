@@ -100,6 +100,12 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
       releaseSlot()
       return
     }
+    if PickerTestSeams.shared.consumePresentationDecline() {
+      // Test seam: behave as if the system refused, without showing a chooser.
+      deliver(.failure(FileSystemError(.ioError, "The system declined to present the picker")))
+      releaseSlot()
+      return
+    }
     let picker = makePicker()
     self.picker = picker
     presenting = true

@@ -88,6 +88,9 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
+    inline bool getPickerPresentationDeclineArmed() noexcept override {
+      return _swiftPart.getPickerPresentationDeclineArmed();
+    }
     inline double getLatePickerCallbacks() noexcept override {
       return _swiftPart.getLatePickerCallbacks();
     }
@@ -193,6 +196,12 @@ namespace margelo::nitro::nitrofilemanager {
     }
     inline void scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) override {
       auto __result = _swiftPart.scriptNextPickerDisappearance(uris, std::forward<decltype(callbackDelayMs)>(callbackDelayMs));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    }
+    inline void declineNextPickerPresentation() override {
+      auto __result = _swiftPart.declineNextPickerPresentation();
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

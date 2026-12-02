@@ -77,6 +77,11 @@ namespace margelo::nitro::nitrofilemanager {
   }
 
   // Properties
+  bool JHybridPickerTestHooksSpec::getPickerPresentationDeclineArmed() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getPickerPresentationDeclineArmed");
+    auto __result = method(_javaPart);
+    return static_cast<bool>(__result);
+  }
   double JHybridPickerTestHooksSpec::getLatePickerCallbacks() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getLatePickerCallbacks");
     auto __result = method(_javaPart);
@@ -255,6 +260,10 @@ namespace margelo::nitro::nitrofilemanager {
       }
       return __array;
     }(uris), callbackDelayMs);
+  }
+  void JHybridPickerTestHooksSpec::declineNextPickerPresentation() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("declineNextPickerPresentation");
+    method(_javaPart);
   }
   void JHybridPickerTestHooksSpec::failImportWrite(double sinkOrdinal) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void(double /* sinkOrdinal */)>("failImportWrite");

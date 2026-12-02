@@ -14,6 +14,7 @@ namespace margelo::nitro::nitrofilemanager {
     HybridObject::loadHybridMethods();
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
+      prototype.registerHybridGetter("pickerPresentationDeclineArmed", &HybridPickerTestHooksSpec::getPickerPresentationDeclineArmed);
       prototype.registerHybridGetter("latePickerCallbacks", &HybridPickerTestHooksSpec::getLatePickerCallbacks);
       prototype.registerHybridGetter("pickHoldStatus", &HybridPickerTestHooksSpec::getPickHoldStatus);
       prototype.registerHybridGetter("snapshotReadHoldState", &HybridPickerTestHooksSpec::getSnapshotReadHoldState);
@@ -40,6 +41,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("releasePresentation", &HybridPickerTestHooksSpec::releasePresentation);
       prototype.registerHybridMethod("scriptNextSelection", &HybridPickerTestHooksSpec::scriptNextSelection);
       prototype.registerHybridMethod("scriptNextPickerDisappearance", &HybridPickerTestHooksSpec::scriptNextPickerDisappearance);
+      prototype.registerHybridMethod("declineNextPickerPresentation", &HybridPickerTestHooksSpec::declineNextPickerPresentation);
       prototype.registerHybridMethod("failImportWrite", &HybridPickerTestHooksSpec::failImportWrite);
       prototype.registerHybridMethod("revokeGrant", &HybridPickerTestHooksSpec::revokeGrant);
       prototype.registerHybridMethod("failGalleryReveal", &HybridPickerTestHooksSpec::failGalleryReveal);

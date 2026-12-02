@@ -29,6 +29,10 @@ abstract class HybridPickerTestHooksSpec: HybridObject() {
   // Properties
   @get:DoNotStrip
   @get:Keep
+  abstract val pickerPresentationDeclineArmed: Boolean
+  
+  @get:DoNotStrip
+  @get:Keep
   abstract val latePickerCallbacks: Double
   
   @get:DoNotStrip
@@ -131,6 +135,10 @@ abstract class HybridPickerTestHooksSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun scriptNextPickerDisappearance(uris: Array<String>, callbackDelayMs: Double): Unit
+  
+  @DoNotStrip
+  @Keep
+  abstract fun declineNextPickerPresentation(): Unit
   
   @DoNotStrip
   @Keep

@@ -21,6 +21,7 @@ final class PickerTestSeams: @unchecked Sendable {
   private var cleanupArmed = false
   private var commitArmed = false
   private var interruptionArmed = false
+  private var declineArmed = false
   private var cleanupAttempts = 0
   private var cleanupFailures = 0
 
@@ -91,12 +92,24 @@ final class PickerTestSeams: @unchecked Sendable {
   var importCleanupFailureArmed: Bool { locked { cleanupArmed } }
   var registryCommitFailureArmed: Bool { locked { commitArmed } }
   var registryWriteInterruptionArmed: Bool { locked { interruptionArmed } }
+  var presentationDeclineArmed: Bool { locked { declineArmed } }
   var importCleanupAttemptCount: Int { locked { cleanupAttempts } }
   var importCleanupFailureCount: Int { locked { cleanupFailures } }
 
   func armImportCleanupFailure() { locked { cleanupArmed = true } }
   func armRegistryCommitFailure() { locked { commitArmed = true } }
   func armRegistryWriteInterruption() { locked { interruptionArmed = true } }
+  func armPresentationDecline() { locked { declineArmed = true } }
+
+  /// Main, where the chooser would be presented. Returns whether the armed decline fires
+  /// here, consuming it.
+  func consumePresentationDecline() -> Bool {
+    locked { () -> Bool in
+      guard declineArmed else { return false }
+      declineArmed = false
+      return true
+    }
+  }
 
   /// Worker-only. Runs one request-owned staging removal, counting it and its failure,
   /// injected or real. An injected failure leaves the staging on disk.
@@ -154,6 +167,7 @@ final class PickerTestSeams: @unchecked Sendable {
     cleanupArmed = false
     commitArmed = false
     interruptionArmed = false
+    declineArmed = false
     cleanupAttempts = 0
     cleanupFailures = 0
   }

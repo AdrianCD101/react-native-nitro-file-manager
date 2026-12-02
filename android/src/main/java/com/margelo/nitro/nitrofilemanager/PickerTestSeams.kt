@@ -20,6 +20,7 @@ internal object PickerTestSeams {
   private var cleanupArmed = false
   private var commitArmed = false
   private var interruptionArmed = false
+  private var declineArmed = false
   private var cleanupAttempts = 0
   private var cleanupFailures = 0
   /** Counter epoch for the current Harness reset. Release events keep their acquisition epoch. */
@@ -85,12 +86,22 @@ internal object PickerTestSeams {
   val importCleanupFailureArmed: Boolean get() = synchronized(lock) { cleanupArmed }
   val registryCommitFailureArmed: Boolean get() = synchronized(lock) { commitArmed }
   val registryWriteInterruptionArmed: Boolean get() = synchronized(lock) { interruptionArmed }
+  val presentationDeclineArmed: Boolean get() = synchronized(lock) { declineArmed }
   val importCleanupAttemptCount: Int get() = synchronized(lock) { cleanupAttempts }
   val importCleanupFailureCount: Int get() = synchronized(lock) { cleanupFailures }
 
   fun armImportCleanupFailure() = synchronized(lock) { cleanupArmed = true }
   fun armRegistryCommitFailure() = synchronized(lock) { commitArmed = true }
   fun armRegistryWriteInterruption() = synchronized(lock) { interruptionArmed = true }
+  fun armPresentationDecline() = synchronized(lock) { declineArmed = true }
+
+  /** Main, where the chooser would be started. Returns whether the armed decline fires here,
+   * consuming it. */
+  fun consumePresentationDecline(): Boolean = synchronized(lock) {
+    if (!declineArmed) return false
+    declineArmed = false
+    true
+  }
 
   /** Worker-only. Runs one request-owned staging removal, counting it and its failure,
    * injected or real. An injected failure leaves the staging on disk. [work] reports its
@@ -159,6 +170,7 @@ internal object PickerTestSeams {
       cleanupArmed = false
       commitArmed = false
       interruptionArmed = false
+      declineArmed = false
       cleanupAttempts = 0
       cleanupFailures = 0
       grantsAcquired.set(0)

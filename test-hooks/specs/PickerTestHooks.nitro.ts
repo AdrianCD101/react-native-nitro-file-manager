@@ -46,6 +46,18 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   scriptNextPickerDisappearance(uris: Array<string>, callbackDelayMs: number): void;
 
   /**
+   * The next unscripted pick or export that reaches the chooser counts its presentation as
+   * usual, then behaves as if the system declined to present it: no chooser is shown, the
+   * presentation gate is released, and the request rejects `ioError`. A Harness case can so
+   * reach the chooser's presentation without OS UI, which matters on Android, where an abort
+   * cannot close a chooser once started. Consumed exactly once; cleared by `reset()`.
+   */
+  declineNextPickerPresentation(): void;
+
+  /** Whether a `declineNextPickerPresentation` arm is still pending. */
+  readonly pickerPresentationDeclineArmed: boolean;
+
+  /**
    * iOS selection delegate callbacks received after their picker released the UI slot,
    * including callbacks discarded after cancellation or prior delivery. Zero after reset
    * and always zero on Android. The counter proves arrival, not successful JS settlement.

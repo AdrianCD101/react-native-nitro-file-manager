@@ -57,6 +57,12 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
       try PickerScriptedSelection.makeAfterDisappearance(uris: uris, callbackDelayMs: callbackDelayMs))
   }
 
+  func declineNextPickerPresentation() throws {
+    PickerTestSeams.shared.armPresentationDecline()
+  }
+
+  var pickerPresentationDeclineArmed: Bool { PickerTestSeams.shared.presentationDeclineArmed }
+
   func failImportWrite(sinkOrdinal: Double) throws {
     guard sinkOrdinal >= 1, sinkOrdinal == sinkOrdinal.rounded(.down) else {
       throw FileSystemError(.invalidArgument, "sinkOrdinal must be a positive integer")

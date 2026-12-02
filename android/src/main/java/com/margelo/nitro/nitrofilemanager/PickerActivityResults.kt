@@ -35,6 +35,10 @@ internal object PickerActivityResults {
       pending = request
       PickerTestSeams.presentationStarted(intent)
       try {
+        if (PickerTestSeams.consumePresentationDecline()) {
+          // Test seam: behave as if the system refused, without starting a chooser.
+          throw FileSystemException(FileSystemErrorCode.IO_ERROR, "The system declined to present the picker")
+        }
         owner.present(intent, request.code)
       } catch (error: Throwable) {
         pending = null

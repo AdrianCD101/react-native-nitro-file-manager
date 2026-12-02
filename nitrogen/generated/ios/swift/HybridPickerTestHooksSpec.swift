@@ -10,6 +10,7 @@ import NitroModules
 /// See ``HybridPickerTestHooksSpec``
 public protocol HybridPickerTestHooksSpec_protocol: HybridObject {
   // Properties
+  var pickerPresentationDeclineArmed: Bool { get }
   var latePickerCallbacks: Double { get }
   var pickHoldStatus: PickHoldStatus { get }
   var snapshotReadHoldState: PickHoldState { get }
@@ -38,6 +39,7 @@ public protocol HybridPickerTestHooksSpec_protocol: HybridObject {
   func releasePresentation() throws -> Promise<Void>
   func scriptNextSelection(uris: [String], persistable: Bool) throws -> Void
   func scriptNextPickerDisappearance(uris: [String], callbackDelayMs: Double) throws -> Void
+  func declineNextPickerPresentation() throws -> Void
   func failImportWrite(sinkOrdinal: Double) throws -> Void
   func revokeGrant(uri: String) throws -> Void
   func failGalleryReveal() throws -> Void

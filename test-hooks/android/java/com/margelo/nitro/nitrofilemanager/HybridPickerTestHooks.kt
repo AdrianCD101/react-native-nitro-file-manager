@@ -49,6 +49,10 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
     throw FileSystemException(FileSystemErrorCode.UNSUPPORTED_SCHEME, "Delayed picker delegates are an iOS test seam")
   }
 
+  override fun declineNextPickerPresentation() = PickerTestSeams.armPresentationDecline()
+
+  override val pickerPresentationDeclineArmed: Boolean get() = PickerTestSeams.presentationDeclineArmed
+
   override fun failImportWrite(sinkOrdinal: Double) {
     if (sinkOrdinal < 1 || sinkOrdinal != Math.floor(sinkOrdinal)) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "sinkOrdinal must be a positive integer")
