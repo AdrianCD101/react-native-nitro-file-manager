@@ -9,4 +9,6 @@ These were considered and left out before ADRs. What Sharing leaves out is ADR-0
 - **Gallery albums:** free on Android through `RELATIVE_PATH`, but on iOS they need full Photos access, so the permission cost would differ by platform.
 - **iOS-only `excludedActivityTypes`, and in-app preview** (QuickLook has no Android equal): each would work on one platform only (ADR-0029).
 - **Android `res/raw` access and POSIX `mode`:** low value; neither Expo nor this library's backends model them.
-- **Photos-library import and asset copies, and Windows:** the reason was not recorded.
+- **Windows:** the library targets iOS and Android only.
+- **Photos-library import:** picker copy mode already imports photos picked through the document picker.
+- **Photos-library asset copies:** the reason was not recorded.
