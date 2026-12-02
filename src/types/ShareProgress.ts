@@ -4,15 +4,12 @@ import type { ShareOptions } from "./ShareOptions";
 
 /**
  * Aggregate preparation progress delivered through {@linkcode ShareOptions.onProgress}.
- * `bytesDone` counts bytes copied into share storage across the entire batch.
+ * `bytesDone` counts bytes copied into share storage across the entire batch, and `totalBytes`
+ * is the sum of the attachments' sizes as their metadata gives them before copying, undefined
+ * when any size is unknown. As in other progress, the final update sets a known `totalBytes` to
+ * `bytesDone`.
  */
 export interface ShareProgress extends ByteProgress {
-  /**
-   * Source-metadata estimate in bytes for the entire batch, made before copying; undefined when
-   * any size is unavailable. Unlike other progress, the final update does not correct it to
-   * `bytesDone`, so the two can differ if a source changed size during preparation.
-   */
-  totalBytes?: number;
   /** Number of attachments whose preparation has finished. */
   filesDone: number;
   /** Number of requested attachments, including repeated entries. */

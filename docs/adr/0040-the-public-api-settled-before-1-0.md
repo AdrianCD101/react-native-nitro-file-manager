@@ -18,9 +18,10 @@ alias:
   spec method keeps `open`.
 - **`bytesDone` and `filesDone`.** `ShareProgress` said `bytesCopied` and `filesCopied` where
   `ByteProgress` says `bytesDone`: one concept, two names. `ShareProgress` now extends
-  `ByteProgress`. It redeclares `totalBytes`, with the same type, only for its documentation: a
-  share's total is the estimate made before copying, and its final update does not correct it to
-  `bytesDone` as `ByteProgress`'s does.
+  `ByteProgress` and inherits `totalBytes`. A share's total is the estimate made before copying,
+  and its final update sets a known total to `bytesDone`, as `ByteProgress`'s does (decided
+  2026-12-02). Until then it kept the estimate, and `ShareProgress` redeclared `totalBytes` only
+  to say so.
 - **Creation options by kind.** `CreateOptions` mixed a file-only `overwrite` with a
   directory-only `idempotent`, and each kind silently ignored the other's flag. `File.create` takes
   `FileCreateOptions`, `Directory.create` takes `DirectoryCreateOptions`, and both extend
@@ -64,7 +65,7 @@ lowercase kebab-case:
 - The public names and the native spec names differ in three places: the `FileSystemFactory`
   spec, the `open` method of the `Sharing` spec, and the spec's `CreateOptions` struct.
 - Nitrogen lists inherited fields after a struct's own, so the generated `ShareProgress` struct
-  orders its fields `totalBytes`, `filesDone`, `totalFiles`, `bytesDone`. Native code builds it in
+  orders its fields `filesDone`, `totalFiles`, `bytesDone`, `totalBytes`. Native code builds it in
   that order or by name.
 - Adding an error code is a minor change; removing or renaming one still needs a major.
 
@@ -81,9 +82,11 @@ lowercase kebab-case:
   `ByteProgress` (`tests/types/public-api.ts`).
 - Harness calls `Sharing.openWith` for its refusals, such as a missing file and a held gate
   (`example/__tests__/sharing/openWith.harness.ts`), asserts that share progress reports
-  `bytesDone` and `filesDone` that never go down (`example/__tests__/sharing/shareProgress.harness.ts`),
-  and asserts that a handle opened
-  `'readwrite'` reports that mode and reads back what it wrote
+  `bytesDone` and `filesDone` that never go down, and that the final update sets `totalBytes` to
+  `bytesDone` when the estimate made before copying was off
+  (`example/__tests__/sharing/shareProgress.harness.ts`). On Android an unknown total stays
+  unknown in the final update (`example/__tests__/sharing/shareProgress.android.harness.ts`). It
+  asserts that a handle opened `'readwrite'` reports that mode and reads back what it wrote
   (`example/__tests__/fileSystem/FileHandle.harness.ts`), and that `listInfo()` rows carry
   `basename`, the display name for a SAF row (`example/__tests__/fileSystem/Directory.harness.ts`,
   `example/__tests__/picker/safListing.android.harness.ts`).

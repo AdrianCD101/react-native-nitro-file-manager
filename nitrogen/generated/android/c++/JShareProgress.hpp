@@ -31,19 +31,19 @@ namespace margelo::nitro::nitrofilemanager {
     [[nodiscard]]
     ShareProgress toCpp() const {
       static const auto clazz = javaClassStatic();
-      static const auto fieldTotalBytes = clazz->getField<jni::JDouble>("totalBytes");
-      jni::local_ref<jni::JDouble> totalBytes = this->getFieldValue(fieldTotalBytes);
       static const auto fieldFilesDone = clazz->getField<double>("filesDone");
       double filesDone = this->getFieldValue(fieldFilesDone);
       static const auto fieldTotalFiles = clazz->getField<double>("totalFiles");
       double totalFiles = this->getFieldValue(fieldTotalFiles);
       static const auto fieldBytesDone = clazz->getField<double>("bytesDone");
       double bytesDone = this->getFieldValue(fieldBytesDone);
+      static const auto fieldTotalBytes = clazz->getField<jni::JDouble>("totalBytes");
+      jni::local_ref<jni::JDouble> totalBytes = this->getFieldValue(fieldTotalBytes);
       return ShareProgress(
-        totalBytes != nullptr ? std::make_optional(totalBytes->value()) : std::nullopt,
         filesDone,
         totalFiles,
-        bytesDone
+        bytesDone,
+        totalBytes != nullptr ? std::make_optional(totalBytes->value()) : std::nullopt
       );
     }
 
@@ -53,15 +53,15 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JShareProgress::javaobject> fromCpp(const ShareProgress& value) {
-      using JSignature = JShareProgress(jni::alias_ref<jni::JDouble>, double, double, double);
+      using JSignature = JShareProgress(double, double, double, jni::alias_ref<jni::JDouble>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
         clazz,
-        value.totalBytes.has_value() ? jni::JDouble::valueOf(value.totalBytes.value()) : nullptr,
         value.filesDone,
         value.totalFiles,
-        value.bytesDone
+        value.bytesDone,
+        value.totalBytes.has_value() ? jni::JDouble::valueOf(value.totalBytes.value()) : nullptr
       );
     }
   };

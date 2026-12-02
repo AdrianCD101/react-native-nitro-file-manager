@@ -1006,7 +1006,8 @@ try {
   Unsafe or empty names become `shared-file-N`, unknown MIME is sent as a generic
   binary type, and on Android a batch of mixed types is sent as `*/*`.
 - Progress is preparation-only, approximately every 100 ms plus a final update.
-  `totalBytes` is a source-metadata estimate, or `undefined` when any size is unknown.
+  `totalBytes` is a source-metadata estimate, or `undefined` when any size is unknown. The final
+  update sets a known `totalBytes` to `bytesDone`, as other progress does.
   `filesDone` counts completed attachments. There is no artificial size/count cap.
 - The app must be in the foreground: otherwise sharing rejects `notForeground`
   (wait for `AppState` `active`). If the app leaves the foreground during preparation,

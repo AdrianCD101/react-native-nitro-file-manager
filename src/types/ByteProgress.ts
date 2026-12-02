@@ -24,8 +24,9 @@ export interface ByteProgress {
    * The source's size in bytes as the request opened it, or for a folder copy the total of its
    * files' sizes; undefined when any size is unknown, such as some provider files and
    * compressed Android assets. For a download, the length the server announced, counting bytes
-   * a resume already had; undefined without one. For an upload, the whole request body. In the
-   * final update it equals `bytesDone`, even if the source changed size during the request.
+   * a resume already had; undefined without one. For an upload, the whole request body. For a
+   * share, the sum of its attachments' sizes before copying. In the final update a known total
+   * equals `bytesDone`, even if the source changed size during the request.
    */
   totalBytes?: number;
 }

@@ -18,28 +18,16 @@ public extension ShareProgress {
   /**
    * Create a new instance of `ShareProgress`.
    */
-  init(totalBytes: Double?, filesDone: Double, totalFiles: Double, bytesDone: Double) {
-    self.init({ () -> bridge.std__optional_double_ in
+  init(filesDone: Double, totalFiles: Double, bytesDone: Double, totalBytes: Double?) {
+    self.init(filesDone, totalFiles, bytesDone, { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = totalBytes {
         return bridge.create_std__optional_double_(__unwrappedValue)
       } else {
         return .init()
       }
-    }(), filesDone, totalFiles, bytesDone)
+    }())
   }
 
-  @inline(__always)
-  var totalBytes: Double? {
-    return { () -> Double? in
-      if bridge.has_value_std__optional_double_(self.__totalBytes) {
-        let __unwrapped = bridge.get_std__optional_double_(self.__totalBytes)
-        return __unwrapped
-      } else {
-        return nil
-      }
-    }()
-  }
-  
   @inline(__always)
   var filesDone: Double {
     return self.__filesDone
@@ -53,5 +41,17 @@ public extension ShareProgress {
   @inline(__always)
   var bytesDone: Double {
     return self.__bytesDone
+  }
+  
+  @inline(__always)
+  var totalBytes: Double? {
+    return { () -> Double? in
+      if bridge.has_value_std__optional_double_(self.__totalBytes) {
+        let __unwrapped = bridge.get_std__optional_double_(self.__totalBytes)
+        return __unwrapped
+      } else {
+        return nil
+      }
+    }()
   }
 }
