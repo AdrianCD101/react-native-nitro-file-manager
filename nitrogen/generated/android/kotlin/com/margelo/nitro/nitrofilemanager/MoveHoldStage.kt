@@ -16,11 +16,10 @@ import com.facebook.proguard.annotations.DoNotStrip
 @DoNotStrip
 @Keep
 enum class MoveHoldStage(@DoNotStrip @Keep val value: Int) {
-  BEFORE_RENAME(0),
-  AFTER_RENAME(1),
-  BEFORE_DESTINATION_REMOVAL(2),
-  DURING_DESTINATION_REMOVAL(3),
-  DURING_SOURCE_REMOVAL(4);
+  AFTER_RENAME(0),
+  BEFORE_DESTINATION_REMOVAL(1),
+  DURING_DESTINATION_REMOVAL(2),
+  DURING_SOURCE_REMOVAL(3);
 
   companion object
 }

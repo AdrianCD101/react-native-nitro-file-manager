@@ -29,11 +29,10 @@ namespace margelo::nitro::nitrofilemanager {
    * An enum which can be represented as a JavaScript union (MoveHoldStage).
    */
   enum class MoveHoldStage {
-    BEFORE_RENAME      SWIFT_NAME(beforeRename) = 0,
-    AFTER_RENAME      SWIFT_NAME(afterRename) = 1,
-    BEFORE_DESTINATION_REMOVAL      SWIFT_NAME(beforeDestinationRemoval) = 2,
-    DURING_DESTINATION_REMOVAL      SWIFT_NAME(duringDestinationRemoval) = 3,
-    DURING_SOURCE_REMOVAL      SWIFT_NAME(duringSourceRemoval) = 4,
+    AFTER_RENAME      SWIFT_NAME(afterRename) = 0,
+    BEFORE_DESTINATION_REMOVAL      SWIFT_NAME(beforeDestinationRemoval) = 1,
+    DURING_DESTINATION_REMOVAL      SWIFT_NAME(duringDestinationRemoval) = 2,
+    DURING_SOURCE_REMOVAL      SWIFT_NAME(duringSourceRemoval) = 3,
   } CLOSED_ENUM;
 
 } // namespace margelo::nitro::nitrofilemanager
@@ -46,7 +45,6 @@ namespace margelo::nitro {
     static inline margelo::nitro::nitrofilemanager::MoveHoldStage fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
       std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
       switch (hashString(unionValue.c_str(), unionValue.size())) {
-        case hashString("before-rename"): return margelo::nitro::nitrofilemanager::MoveHoldStage::BEFORE_RENAME;
         case hashString("after-rename"): return margelo::nitro::nitrofilemanager::MoveHoldStage::AFTER_RENAME;
         case hashString("before-destination-removal"): return margelo::nitro::nitrofilemanager::MoveHoldStage::BEFORE_DESTINATION_REMOVAL;
         case hashString("during-destination-removal"): return margelo::nitro::nitrofilemanager::MoveHoldStage::DURING_DESTINATION_REMOVAL;
@@ -57,7 +55,6 @@ namespace margelo::nitro {
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, margelo::nitro::nitrofilemanager::MoveHoldStage arg) {
       switch (arg) {
-        case margelo::nitro::nitrofilemanager::MoveHoldStage::BEFORE_RENAME: return JSIConverter<std::string>::toJSI(runtime, "before-rename");
         case margelo::nitro::nitrofilemanager::MoveHoldStage::AFTER_RENAME: return JSIConverter<std::string>::toJSI(runtime, "after-rename");
         case margelo::nitro::nitrofilemanager::MoveHoldStage::BEFORE_DESTINATION_REMOVAL: return JSIConverter<std::string>::toJSI(runtime, "before-destination-removal");
         case margelo::nitro::nitrofilemanager::MoveHoldStage::DURING_DESTINATION_REMOVAL: return JSIConverter<std::string>::toJSI(runtime, "during-destination-removal");
@@ -73,7 +70,6 @@ namespace margelo::nitro {
       }
       std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
       switch (hashString(unionValue.c_str(), unionValue.size())) {
-        case hashString("before-rename"):
         case hashString("after-rename"):
         case hashString("before-destination-removal"):
         case hashString("during-destination-removal"):

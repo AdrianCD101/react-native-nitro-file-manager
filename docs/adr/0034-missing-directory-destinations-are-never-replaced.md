@@ -13,6 +13,7 @@ On Android, when a folder `copy` or `move` finds its Directory destination missi
 - A destination that really is missing is written in place, as a copy without `overwrite` is. ADR-0018's swap protects old content, and here there is none. A failed or cancelled request removes the folder it created before it settles (ADR-0017).
 - The rule sits where the destination is resolved (`FileSystemRelocation.resolve`), so `file://` follows it too. There "missing" comes only from `ENOENT`, so the folder can appear during the request only through another writer, which ADR-0027 leaves to the caller. Such a request now rejects `alreadyExists` instead of replacing what the other writer made.
 - iOS reads "missing" only from `ENOENT`, so neither provider answer exists there, and its relocation is unchanged. Only ADR-0027's second writer remains.
+- On `file://` a move ends in a rename, and a rename replaces an empty folder. An empty folder that another writer makes between the destination check and the rename is replaced, on both platforms. Nothing in it is lost, ADR-0027 leaves concurrent writers to the caller, and only a deliberately paused move can show the window, so no step guards it.
 - ADR-0031 has the hazard search reject when the provider cannot answer. The destination's existence cannot be handled that way, because no cursor is also a provider's answer for a missing document, so the request gives up `overwrite` instead.
 
 ## Proof

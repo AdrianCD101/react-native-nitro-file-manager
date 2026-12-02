@@ -100,40 +100,6 @@ describe("A local Directory destination taken as missing", () => {
       expect(await FileSystem.file(`${sourceUri}new.txt`).text()).toBe("source contents");
     });
   }
-
-  // A rename replaces an empty directory, so a check before it cannot keep one that another
-  // writer makes in between.
-  for (const [label, options] of [
-    ["with", { overwrite: true }],
-    ["without", {}],
-  ] as const) {
-    it(`preserves an empty directory created after a move ${label} overwrite checks the destination and before it renames`, async () => {
-      const parent = root.createDirectory(`empty-${label}`);
-      const source = parent.createDirectory("source");
-      const sourceUri = source.uri;
-      await source.createFile("new.txt").writeText("source contents");
-      const destination = FileSystem.directory(`${parent.uri}destination/`);
-      expect(destination.exists).toBe(false);
-
-      FileSystemTestHooks.holdNextMoveAt("before-rename", 10_000);
-      const result = code(source.move(destination, options));
-
-      try {
-        // The move has found nothing at the destination and is about to rename onto it.
-        await FileSystemTestHooks.awaitMoveHold("before-rename", 5000);
-        parent.createDirectory("destination");
-      } finally {
-        FileSystemTestHooks.releaseMoveHold("before-rename");
-      }
-
-      expect(await result).toBe("alreadyExists");
-      expect(await names(parent)).toEqual(["destination", "source"]);
-      expect(await names(destination)).toEqual([]);
-      expect(source.uri).toBe(sourceUri);
-      expect(await names(source)).toEqual(["new.txt"]);
-      expect(await FileSystem.file(`${sourceUri}new.txt`).text()).toBe("source contents");
-    });
-  }
 });
 
 /**

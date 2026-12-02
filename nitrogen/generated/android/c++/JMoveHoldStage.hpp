@@ -42,9 +42,6 @@ namespace margelo::nitro::nitrofilemanager {
     static jni::alias_ref<JMoveHoldStage> fromCpp(MoveHoldStage value) {
       static const auto clazz = javaClassStatic();
       switch (value) {
-        case MoveHoldStage::BEFORE_RENAME:
-          static const auto fieldBEFORE_RENAME = clazz->getStaticField<JMoveHoldStage>("BEFORE_RENAME");
-          return clazz->getStaticFieldValue(fieldBEFORE_RENAME);
         case MoveHoldStage::AFTER_RENAME:
           static const auto fieldAFTER_RENAME = clazz->getStaticField<JMoveHoldStage>("AFTER_RENAME");
           return clazz->getStaticFieldValue(fieldAFTER_RENAME);
