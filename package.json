@@ -88,7 +88,7 @@
   },
   "scripts": {
     "test": "bob build && bun run --cwd example test",
-    "check": "bun run typecheck && bun run lint && bun run --cwd example test",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run --cwd example test",
     "test:types": "bun run build && tsc --project tests/types/tsconfig.json",
     "lint": "bob build && tsc -p tsconfig.oxlint.json && oxlint . && bun run lint:suppressions",
     "lint:fix": "oxlint --fix .",
