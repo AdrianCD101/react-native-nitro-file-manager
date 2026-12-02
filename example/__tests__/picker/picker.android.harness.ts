@@ -18,7 +18,7 @@ import { BACKING, discard, names, sourceUri, directoryUri } from "./pickerHarnes
 import { gateFree, tracked } from "./pickerHoldSupport";
 
 /**
- * Android-only picker subjects with one test each. They share one test file (ADR 0019);
+ * Android-only picker subjects with one test each. They share one test file;
  * each keeps its own describe and setup, and resets the picker test hooks it relies on.
  */
 

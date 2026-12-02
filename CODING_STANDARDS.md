@@ -46,8 +46,6 @@ Flag:
 
 - A one-platform Harness test lives in `<subject>.ios.harness.ts` or
   `<subject>.android.harness.ts` (ADR 0016).
-- A subject with a single one-platform test is a `describe` in the module's platform file, such
-  as `picker.ios.harness.ts` (ADR 0019).
 - A shared test keeps small per-platform differences, and Android API-level gates, as branches
   inside the test.
 

@@ -8,7 +8,7 @@ import { batchIds, newBatches } from "./sharingHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
 /**
- * Android-only sharing subjects with one test each. They share one test file (ADR 0019);
+ * Android-only sharing subjects with one test each. They share one test file;
  * each keeps its own describe and setup.
  */
 
