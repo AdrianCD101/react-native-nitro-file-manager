@@ -7,7 +7,7 @@ import {
   it,
   waitUntil,
 } from "react-native-harness";
-import { Sharing } from "react-native-nitro-file-manager";
+import { FileSystem, Sharing } from "react-native-nitro-file-manager";
 import type { File } from "react-native-nitro-file-manager";
 import { PickerTestHooks, SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
@@ -114,6 +114,31 @@ describe("iOS error-path seams", () => {
     expect(SharingTestHooks.openInPresentationFailureArmed).toBe(false);
     await expectBalancedLifetime();
     expect(await file.text()).toBe(SOURCE_TEXT);
+  });
+
+  it("ADR-0013: open with makes no share copy and leaves the original as it was", async () => {
+    const staging = FileSystem.directory(SharingTestHooks.stagingDirectory);
+
+    const listStaging = async () =>
+      staging.exists ? (await staging.list()).map((entry) => entry.basename).sort() : [];
+
+    const before = (await batchIds()).sort();
+    const stagedBefore = await listStaging();
+    const hash = await file.hash("sha256");
+    SharingTestHooks.failNextOpenInPresentation();
+
+    expect((await settle(Sharing.openWith(file))).outcome).toBe("noHandler");
+    // The menu was asked to open the original, by its own name.
+    expect(SharingTestHooks.openInPresentationAttempts).toBe(1);
+    expect(SharingTestHooks.lastSharePresentation?.kind).toBe("open");
+    expect(SharingTestHooks.lastSharePresentation?.items.map((item) => item.name)).toEqual([
+      "original.txt",
+    ]);
+    expect((await batchIds()).sort()).toEqual(before);
+    expect(await listStaging()).toEqual(stagedBefore);
+    expect(file.uri).toBe(`${root.uri}original.txt`);
+    expect(await file.hash("sha256")).toBe(hash);
+    await expectBalancedLifetime();
   });
 
   it("AS-3 / ADR-0001: the activity error survives a late abort, retains the batch and frees the gate", async () => {

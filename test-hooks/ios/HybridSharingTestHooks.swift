@@ -97,6 +97,13 @@ final class HybridSharingTestHooks: HybridSharingTestHooksSpec {
     SharingFaultSeams.shared.armCopyFailure(attachment: Int(attachmentIndex))
   }
 
+  func overstateNextShareEstimate(extraBytes: Double) throws {
+    guard extraBytes.isFinite, extraBytes >= 0, extraBytes.rounded() == extraBytes else {
+      throw FileSystemError(.invalidArgument, "extraBytes must be a non-negative integer")
+    }
+    SharingFaultSeams.shared.armEstimateExcess(bytes: extraBytes)
+  }
+
   func declineNextSharePresentation() throws { SharingFaultSeams.shared.armPresentationDecline() }
 
   func failNextOpenInPresentation() throws { SharingFaultSeams.shared.armOpenInPresentationFailure() }

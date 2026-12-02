@@ -45,6 +45,7 @@ public protocol HybridSharingTestHooksSpec_protocol: HybridObject {
   func openInCallbacks() throws -> [OpenInCallback]
   func clearOpenInCallbacks() throws -> Void
   func failNextShareCopy(attachmentIndex: Double) throws -> Void
+  func overstateNextShareEstimate(extraBytes: Double) throws -> Void
   func failNextShareCleanup() throws -> Void
   func failNextSweep() throws -> Void
   func declineNextSharePresentation() throws -> Void

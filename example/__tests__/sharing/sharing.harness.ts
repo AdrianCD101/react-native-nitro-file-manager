@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from "react-native-harness";
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { File } from "react-native-nitro-file-manager";
+import { PickerTestHooks, SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { setupCacheRoot } from "../harnessSupport";
+import { batchIds } from "./sharingHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
 // These cases never need to interact with the system sheet. Actual recipient,
@@ -47,5 +49,24 @@ describe("Sharing preflight and preparation failures", () => {
     expect(missing.exists).toBe(false);
     // A second failure exercises reservation cleanup rather than leaking a busy gate.
     expect(await code(Sharing.share(missing))).toBe("notFound");
+  });
+
+  it("rejects busy while a picker holds the presentation gate, and copies and presents nothing", async () => {
+    await PickerTestHooks.reservePresentation();
+    const attempts = SharingTestHooks.sharePresentationAttempts;
+    const before = (await batchIds()).sort();
+
+    try {
+      expect(await code(Sharing.share(file))).toBe("busy");
+      expect(SharingTestHooks.sharePresentationAttempts).toBe(attempts);
+      expect((await batchIds()).sort()).toEqual(before);
+      // The refusal left the picker's hold in place.
+      expect(await PickerTestHooks.hasPresentation()).toBe(true);
+    } finally {
+      await PickerTestHooks.releasePresentation();
+    }
+
+    expect(await PickerTestHooks.hasPresentation()).toBe(false);
+    expect(await file.text()).toBe("original stays untouched");
   });
 });

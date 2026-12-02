@@ -480,6 +480,17 @@ open class HybridSharingTestHooksSpec_cxx {
   }
   
   @inline(__always)
+  public final func overstateNextShareEstimate(extraBytes: Double) -> bridge.Result_void_ {
+    do {
+      try self.__implementation.overstateNextShareEstimate(extraBytes: extraBytes)
+      return bridge.create_Result_void_()
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_void_(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func failNextShareCleanup() -> bridge.Result_void_ {
     do {
       try self.__implementation.failNextShareCleanup()

@@ -13,7 +13,8 @@ final class SharingProgressReporter {
     self.notify = notify
     count = sources.count
     let sizes = sources.map { $0.estimatedSize() }
-    total = sizes.allSatisfy { $0 != nil } ? sizes.reduce(0) { $0 + ($1 ?? 0) } : nil
+    let excess = SharingFaultSeams.shared.consumeEstimateExcess()
+    total = sizes.allSatisfy { $0 != nil } ? sizes.reduce(0) { $0 + ($1 ?? 0) } + excess : nil
   }
 
   func wrote(_ value: Int) { bytes += Double(value); emit(final: false) }

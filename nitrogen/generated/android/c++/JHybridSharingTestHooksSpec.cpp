@@ -327,6 +327,10 @@ namespace margelo::nitro::nitrofilemanager {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void(double /* attachmentIndex */)>("failNextShareCopy");
     method(_javaPart, attachmentIndex);
   }
+  void JHybridSharingTestHooksSpec::overstateNextShareEstimate(double extraBytes) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<void(double /* extraBytes */)>("overstateNextShareEstimate");
+    method(_javaPart, extraBytes);
+  }
   void JHybridSharingTestHooksSpec::failNextShareCleanup() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("failNextShareCleanup");
     method(_javaPart);

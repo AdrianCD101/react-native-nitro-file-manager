@@ -162,6 +162,10 @@ abstract class HybridSharingTestHooksSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun overstateNextShareEstimate(extraBytes: Double): Unit
+  
+  @DoNotStrip
+  @Keep
   abstract fun failNextShareCleanup(): Unit
   
   @DoNotStrip

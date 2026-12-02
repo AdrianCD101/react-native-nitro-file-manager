@@ -5,7 +5,8 @@ import android.os.SystemClock
 /** Preparation-worker-owned aggregate counters. No file is read to estimate its size. */
 internal class SharingProgressReporter(sources: List<SharingSource>, private val notify: ((ShareProgress) -> Unit)?) {
   private val count = sources.size.toDouble()
-  private val total = if (sources.all { it.size != null }) sources.sumOf { it.size?.toDouble() ?: 0.0 } else null
+  private val excess = SharingFaultSeams.consumeEstimateExcess()
+  private val total = if (sources.all { it.size != null }) sources.sumOf { it.size?.toDouble() ?: 0.0 } + excess else null
   private var bytes = 0.0
   private var files = 0.0
   private var last = 0L

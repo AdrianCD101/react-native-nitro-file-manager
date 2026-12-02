@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "react-native-harness";
 import { FileSystemError, Sharing } from "react-native-nitro-file-manager";
-import type { File } from "react-native-nitro-file-manager";
+import type { File, ShareProgress } from "react-native-nitro-file-manager";
+import { SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { summarizeProgress } from "../../src/sharing/checks/progressSummary";
 import type { ProgressEvent } from "../../src/sharing/checks/progressSummary";
@@ -124,5 +125,33 @@ describe("AS-7 / SH9: batch totals and the complete report without a share sheet
 
   it("AS-7 mixed: the complete report (8389632 bytes, 3 files) arrives before the declined presentation and no later event changes it", async () => {
     await declinedAtPresentation(mixed());
+  });
+
+  it("the complete report gives bytesDone as totalBytes when the estimate made before copying was off", async () => {
+    const excess = 4096;
+    const events: Array<ShareProgress> = [];
+    let code = "fulfilled";
+    SharingTestHooks.overstateNextShareEstimate(excess);
+    SharingTestHooks.declineNextSharePresentation();
+
+    try {
+      await Sharing.share(known().files, {
+        onProgress: (progress) => {
+          events.push({ ...progress });
+        },
+      });
+    } catch (error) {
+      code = error instanceof FileSystemError ? error.code : String(error);
+    }
+
+    expect(code).toBe("ioError");
+    expect(events.length).toBeGreaterThan(1);
+    // The first update carries the wrong estimate, so the seam took effect.
+    expect(events[0]?.totalBytes).toBe(KNOWN_TOTAL + excess);
+    const last = events.at(-1);
+    expect(last?.filesDone).toBe(3);
+    expect(last?.bytesDone).toBe(KNOWN_TOTAL);
+    expect(last?.totalBytes).toBe(last?.bytesDone);
+    expect(await gateReleased()).toBe(true);
   });
 });

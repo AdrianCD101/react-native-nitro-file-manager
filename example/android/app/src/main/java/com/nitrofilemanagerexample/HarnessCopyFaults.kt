@@ -10,8 +10,8 @@ import java.io.File
  *
  * - `next-rename`: `fail` or `suffix` for the next rename.
  * - `next-metadata`: `<failure> <skip> <documentId>`. After `skip` normal answers, the next
- *   metadata query for that document throws `IllegalStateException` (`throw`) or returns no
- *   cursor (`nocursor`).
+ *   metadata query for that document throws `IllegalStateException` (`throw`) or
+ *   `SecurityException` (`deny`), or returns no cursor (`nocursor`).
  * - `next-listing`: a document ID. The next child listing that holds it leaves it out, as a
  *   cloud folder that is still loading does.
  * - `next-is-child`: a folder's document ID. The next `isChildDocument` call about that folder
@@ -45,7 +45,7 @@ internal object HarnessCopyFaults {
 
   /**
    * Whether the metadata query for [documentId] gets a cursor. An armed `next-metadata` fault
-   * naming it counts down its normal answers, then fires once: `throw` throws here and
+   * naming it counts down its normal answers, then fires once: `throw` and `deny` throw here and
    * `nocursor` returns false.
    */
   @Synchronized
@@ -64,6 +64,7 @@ internal object HarnessCopyFaults {
     check(next.delete()) { "Could not consume the next metadata fault" }
     when (failure) {
       "throw" -> throw IllegalStateException("Harness injected metadata failure for $documentId")
+      "deny" -> throw SecurityException("Harness injected metadata denial for $documentId")
       "nocursor" -> return false
       else -> error("Unknown metadata fault: $failure")
     }

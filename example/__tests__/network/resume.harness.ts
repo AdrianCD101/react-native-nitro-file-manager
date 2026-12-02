@@ -306,6 +306,47 @@ describe("Network resumable downloads", () => {
     expect(await namesIn(folder)).toEqual([]);
   });
 
+  it("leaves an unrelated partial file in place while other downloads in its folder finish or stop", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      destination,
+      folder,
+    );
+
+    const kept = partial.size ?? 0;
+    expect(kept).toBeGreaterThan(0);
+
+    // A plain download, and a resumable one that completes, in the same folder.
+    await Network.download(`${BASE}/fixture/${SIZE}`, FileSystem.file(`${folder.uri}b.bin`));
+    await Network.download(`${BASE}/fixture/${SIZE}`, FileSystem.file(`${folder.uri}c.bin`), {
+      resumable: true,
+    });
+
+    // A resumable download that stops leaves its own partial file beside the first.
+    const other = await stopTransfer((signal) =>
+      Network.download(`${BASE}/fixture/${SIZE}`, FileSystem.file(`${folder.uri}d.bin`), {
+        resumable: true,
+        signal,
+      }),
+    );
+
+    expect(other.code).toBe("cancelled");
+    const partials = await partialsIn(folder);
+    expect(partials.length).toBe(2);
+    expect(partials.find((entry) => entry.uri === partial.uri)?.size).toBe(kept);
+    await Network.resumeDownload(resumeData);
+    await expectFixture(destination, SIZE);
+
+    if (other.resumeData !== undefined) {
+      await Network.discardResumeData(other.resumeData);
+    }
+
+    expect(await namesIn(folder)).toEqual(["a.bin", "b.bin", "c.bin"]);
+  });
+
   it("does nothing when resume data is discarded after the download was resumed", async () => {
     const folder = nextDirectory();
     const destination = FileSystem.file(`${folder.uri}a.bin`);

@@ -23,7 +23,7 @@ import {
   sweepPresented,
   writeControl,
 } from "./shareReceiverSupport";
-import { awaitShareHeld } from "./sharingHarnessSupport";
+import { awaitShareHeld, batchIds, newBatches } from "./sharingHarnessSupport";
 import { expectBalancedLifetime, setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
 /**
@@ -45,6 +45,8 @@ const BACK_TO_BACK_ROUNDS = 40;
 const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 const AUTHORITY = "content://com.nitrofilemanagerexample.harness/";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function code(result: Promise<unknown>): Promise<string> {
   try {
@@ -183,6 +185,54 @@ describe("N1: share to the in-repo receiver", () => {
       expect(failure.message).toContain("already in progress");
     } finally {
       await PickerTestHooks.releasePresentation();
+    }
+  });
+
+  it("ADR-0012: a newly presented share expires 24 hours after its presentation", async () => {
+    await resetReceiver();
+    await writeControl({});
+    const file = await source("expiry.txt", "expiry source\n");
+    const before = await batchIds();
+    const started = Date.now();
+    expect((await shareToReceiver(file)).outcome).toBe("handed-off");
+    const settled = Date.now();
+    const id = (await newBatches(before))[0] ?? "";
+    expect(id.length).toBeGreaterThan(0);
+
+    const presented = async () =>
+      (await SharingTestHooks.listBatches()).find(
+        (record) => record.id === id && record.state === "presented",
+      );
+
+    await waitUntil(async () => (await presented()) !== undefined, 5000);
+    const expiresAt = (await presented())?.expiresAt ?? 0;
+    expect(expiresAt).toBeGreaterThanOrEqual(started + DAY_MS - 1000);
+    expect(expiresAt).toBeLessThanOrEqual(settled + DAY_MS + 1000);
+    expect((await awaitReceived("done")).error).toBeUndefined();
+  });
+
+  it("ADR-0039: the receiver reads the bytes of a file shared from noBackupDirectory", async () => {
+    await resetReceiver();
+    await writeControl({});
+
+    const directory = FileSystem.directory(
+      `${FileSystem.noBackupDirectory}harness-share-no-backup/`,
+    );
+
+    await directory.remove({ idempotent: true });
+    directory.create();
+
+    try {
+      const text = "shared from the no-backup folder\n";
+      const file = await source("no-backup.txt", text, directory);
+      const hash = await file.hash("sha256");
+      expect((await shareToReceiver(file)).outcome).toBe("handed-off");
+      const received = await awaitReceived("done");
+      expect(received.error).toBeUndefined();
+      expect(received.streams.map((stream) => stream.sha256)).toEqual([hash]);
+      expect(await savedCopy(received, 0).text()).toBe(text);
+    } finally {
+      await directory.remove({ idempotent: true });
     }
   });
 

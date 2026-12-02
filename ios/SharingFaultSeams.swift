@@ -8,6 +8,7 @@ final class SharingFaultSeams: @unchecked Sendable {
   static let shared = SharingFaultSeams()
   private let lock = NSLock()
   private var copyIndex: Int?
+  private var estimateExcess = 0.0
   private var cleanupArmed = false
   private var sweepArmed = false
   private var attempts = 0
@@ -101,6 +102,15 @@ final class SharingFaultSeams: @unchecked Sendable {
   func openInLeaseReleased() { locked { openLeases -= 1 } }
 
   func armCopyFailure(attachment index: Int) { locked { copyIndex = index } }
+  func armEstimateExcess(bytes: Double) { locked { estimateExcess = bytes } }
+
+  /// Worker-only, where a share makes its byte estimate. The armed excess, once, or 0.
+  func consumeEstimateExcess() -> Double {
+    locked {
+      defer { estimateExcess = 0 }
+      return estimateExcess
+    }
+  }
   func armCleanupFailure() { locked { cleanupArmed = true } }
   func armSweepFailure() { locked { sweepArmed = true } }
 
@@ -144,6 +154,7 @@ final class SharingFaultSeams: @unchecked Sendable {
   func reset() {
     locked {
       copyIndex = nil
+      estimateExcess = 0
       cleanupArmed = false
       sweepArmed = false
       attempts = 0

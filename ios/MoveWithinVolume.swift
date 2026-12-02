@@ -31,6 +31,7 @@ enum MoveWithinVolume {
     to destinationParent: FileSystemDescriptor, named destinationName: String, replacingTree: Bool,
     steps: RequestSteps
   ) throws -> Bool {
+    FirstStepHoldSeam.move(at: .beforeRename).pauseIfArmed()
     try steps.beforeStep()
     let failure = attempt(from: sourceParent, named: sourceName, to: destinationParent, named: destinationName)
     if failure == 0 {

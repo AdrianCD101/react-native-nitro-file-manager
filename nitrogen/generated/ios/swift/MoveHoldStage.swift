@@ -17,6 +17,8 @@ public extension MoveHoldStage {
    */
   init?(fromString string: String) {
     switch string {
+      case "before-rename":
+        self = .beforeRename
       case "after-rename":
         self = .afterRename
       case "before-destination-removal":
@@ -35,6 +37,8 @@ public extension MoveHoldStage {
    */
   var stringValue: String {
     switch self {
+      case .beforeRename:
+        return "before-rename"
       case .afterRename:
         return "after-rename"
       case .beforeDestinationRemoval:

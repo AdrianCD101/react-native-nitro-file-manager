@@ -47,6 +47,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("openInCallbacks", &HybridSharingTestHooksSpec::openInCallbacks);
       prototype.registerHybridMethod("clearOpenInCallbacks", &HybridSharingTestHooksSpec::clearOpenInCallbacks);
       prototype.registerHybridMethod("failNextShareCopy", &HybridSharingTestHooksSpec::failNextShareCopy);
+      prototype.registerHybridMethod("overstateNextShareEstimate", &HybridSharingTestHooksSpec::overstateNextShareEstimate);
       prototype.registerHybridMethod("failNextShareCleanup", &HybridSharingTestHooksSpec::failNextShareCleanup);
       prototype.registerHybridMethod("failNextSweep", &HybridSharingTestHooksSpec::failNextSweep);
       prototype.registerHybridMethod("declineNextSharePresentation", &HybridSharingTestHooksSpec::declineNextSharePresentation);

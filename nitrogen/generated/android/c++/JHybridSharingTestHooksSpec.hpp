@@ -86,6 +86,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::vector<OpenInCallback> openInCallbacks() override;
     void clearOpenInCallbacks() override;
     void failNextShareCopy(double attachmentIndex) override;
+    void overstateNextShareEstimate(double extraBytes) override;
     void failNextShareCleanup() override;
     void failNextSweep() override;
     void declineNextSharePresentation() override;

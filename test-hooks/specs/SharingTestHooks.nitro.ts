@@ -135,6 +135,14 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly shareCopyFailureArmed: boolean;
 
   /**
+   * The next share's byte estimate is `extraBytes` larger than its sources' sizes, as when a
+   * source shrinks after it is measured. A batch with no known total keeps it unknown. Consumed
+   * by the next share that makes its estimate; `reset()` clears it.
+   * @throws `invalidArgument` for a negative or non-integer count.
+   */
+  overstateNextShareEstimate(extraBytes: number): void;
+
+  /**
    * The next batch cleanup (`discard` of a failed, cancelled or declined share) fails
    * with `ioError` and leaves the batch on disk for a later sweep. Consumed exactly once.
    */

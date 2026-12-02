@@ -251,6 +251,12 @@ namespace margelo::nitro::nitrofilemanager {
         std::rethrow_exception(__result.error());
       }
     }
+    inline void overstateNextShareEstimate(double extraBytes) override {
+      auto __result = _swiftPart.overstateNextShareEstimate(std::forward<decltype(extraBytes)>(extraBytes));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    }
     inline void failNextShareCleanup() override {
       auto __result = _swiftPart.failNextShareCleanup();
       if (__result.hasError()) [[unlikely]] {

@@ -100,6 +100,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::vector<OpenInCallback> openInCallbacks() = 0;
       virtual void clearOpenInCallbacks() = 0;
       virtual void failNextShareCopy(double attachmentIndex) = 0;
+      virtual void overstateNextShareEstimate(double extraBytes) = 0;
       virtual void failNextShareCleanup() = 0;
       virtual void failNextSweep() = 0;
       virtual void declineNextSharePresentation() = 0;

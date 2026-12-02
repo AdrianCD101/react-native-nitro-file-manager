@@ -43,8 +43,9 @@ export interface FileSystemTestHooks extends HybridObject<{ ios: "swift"; androi
   /** Clear an unclaimed cross-volume move fault. Safe in finally. */
   resetMoveAcrossVolumes(): void;
   /**
-   * Park a local move at the named stage, or resume it on timeout. The rename stage is
-   * after the syscall and before commit; the removal stages park after the first child.
+   * Park a local move at the named stage, or resume it on timeout. `before-rename` is after the
+   * destination check and before the rename; `after-rename` is after the syscall and before
+   * commit; the removal stages park after the first child.
    */
   holdNextMoveAt(stage: MoveHoldStage, timeoutMs: number): void;
   /** Wait for the move to reach the armed pause. */

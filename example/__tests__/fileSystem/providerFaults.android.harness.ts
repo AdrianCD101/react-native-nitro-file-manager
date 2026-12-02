@@ -65,9 +65,12 @@ describe("One wrong provider answer in an Android picked folder", () => {
     await clear(faults);
   });
 
-  /** After `skip` normal answers, the next metadata query for `documentId` throws or returns no cursor. */
+  /**
+   * After `skip` normal answers, the next metadata query for `documentId` throws, throws a
+   * `SecurityException` (`deny`) or returns no cursor.
+   */
   async function failMetadata(
-    failure: "throw" | "nocursor",
+    failure: "throw" | "deny" | "nocursor",
     documentId: string,
     skip = 0,
   ): Promise<void> {
@@ -345,6 +348,13 @@ describe("One wrong provider answer in an Android picked folder", () => {
         expect(await names(backing)).toEqual([]);
       });
     }
+
+    it("createFile throws permissionDenied and deletes the new document when the name query after the create is denied", async () => {
+      await failMetadata("deny", "root/a.txt");
+      expect(codeOfSync(() => tree.createFile("a.txt"))).toBe("permissionDenied");
+      expect(await names(faults)).toEqual([]);
+      expect(await names(backing)).toEqual([]);
+    });
 
     it("createFile names the document it could not delete when the name query after the create throws", async () => {
       faults.createFile("omit-delete");

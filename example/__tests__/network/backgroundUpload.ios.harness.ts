@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "react-native-harness";
-import { FileSystem, Network } from "react-native-nitro-file-manager";
+import { FileSystem, Network, Picker } from "react-native-nitro-file-manager";
 import type { File } from "react-native-nitro-file-manager";
 
-import { NetworkTestHooks } from "../../../test-hooks/testing";
+import { nativeEntryOf } from "../../../src/internal/nativeEntries";
+import { NetworkTestHooks, PickerTestHooks } from "../../../test-hooks/testing";
 import { rejection, setupCacheRoot } from "../harnessSupport";
 import { backgroundId, eventually, HOLD_TIMEOUT_MS } from "./backgroundDownloadSupport";
 import {
@@ -21,6 +22,19 @@ const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
+
+/** A folder outside the app container, so a file picked from it is reached through its scope. */
+function outsideContainerUri(): string {
+  const match = /^(file:\/\/.*\/data)\/Containers\/Data\/Application\/[^/]+\//.exec(
+    FileSystem.cacheDirectory,
+  );
+
+  if (match === null) {
+    throw new Error(`Unexpected cache directory ${FileSystem.cacheDirectory}`);
+  }
+
+  return `${match[1]}/tmp/nfm-background-upload-picked/`;
+}
 
 /**
  * Start a slow upload recorded under `record`, and return once its body is arriving, with its
@@ -108,5 +122,43 @@ describe("Network background uploads (iOS)", () => {
     expect((await rejection(pending)).code).toBe("cancelled");
     expect(await uploadRecordOf(id)).toBeUndefined();
     expect(await snapshots()).toBe(0);
+  });
+
+  it("sends a snapshot of a file picked in place, reached through its security scope", async () => {
+    const backing = FileSystem.directory(outsideContainerUri());
+    const length = 64 * 1024 + 5;
+    const record = recordId("scoped-source");
+    let picked: File | undefined;
+    PickerTestHooks.reset();
+
+    try {
+      await backing.remove({ idempotent: true });
+      backing.create({ intermediates: true });
+      const original = backing.createFile("picked.bin");
+      await original.writeBytes(pattern(length, 13));
+      PickerTestHooks.scriptNextSelection([original.uri], false);
+      picked = await Picker.pickFile({ mode: "open" });
+
+      if (picked === undefined) {
+        throw new Error("Expected a picked file");
+      }
+
+      const result = await Network.backgroundUpload(picked, `${BASE}/upload?record=${record}`, {
+        id: backgroundId("scoped-source"),
+      });
+
+      expect(result.status).toBe(200);
+      const received = await uploadSummary(record);
+      expect(received.size).toBe(length);
+      expect(received.sha256).toBe(await original.hash("sha256"));
+      expect(await snapshots()).toBe(0);
+    } finally {
+      if (picked !== undefined) {
+        nativeEntryOf(picked).dispose();
+      }
+
+      PickerTestHooks.reset();
+      await backing.remove({ idempotent: true });
+    }
   });
 });

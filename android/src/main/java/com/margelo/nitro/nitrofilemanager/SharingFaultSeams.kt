@@ -10,6 +10,7 @@ import android.system.OsConstants
 internal object SharingFaultSeams {
   private val lock = Any()
   private var copyIndex: Int? = null
+  private var estimateExcess = 0.0
   private var cleanupArmed = false
   private var sweepArmed = false
   private var attempts = 0
@@ -73,6 +74,14 @@ internal object SharingFaultSeams {
   fun openInSessionEnded() = synchronized(lock) { openSessions -= 1; openLeases -= 1 }
 
   fun armCopyFailure(index: Int) = synchronized(lock) { copyIndex = index }
+  fun armEstimateExcess(bytes: Double) = synchronized(lock) { estimateExcess = bytes }
+
+  /** Worker-only, where a share makes its byte estimate. The armed excess, once, or 0. */
+  fun consumeEstimateExcess(): Double = synchronized(lock) {
+    val excess = estimateExcess
+    estimateExcess = 0.0
+    excess
+  }
   fun armCleanupFailure() = synchronized(lock) { cleanupArmed = true }
   fun armSweepFailure() = synchronized(lock) { sweepArmed = true }
 
@@ -119,6 +128,7 @@ internal object SharingFaultSeams {
   fun reset() {
     synchronized(lock) {
       copyIndex = null
+      estimateExcess = 0.0
       cleanupArmed = false
       sweepArmed = false
       attempts = 0

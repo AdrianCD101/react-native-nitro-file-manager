@@ -107,6 +107,7 @@ internal object JavaFileRelocation {
     replacesTree: Boolean,
     control: MoveControl,
   ): Boolean {
+    control.pauseAt?.invoke(MoveHoldStage.BEFORE_RENAME)
     control.beforeRename()
     val failure = attemptRename(source, destination)
     if (failure == null) {

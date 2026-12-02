@@ -109,6 +109,57 @@ describe("Network background uploads (Android)", () => {
     expect(await snapshots()).toBe(0);
   });
 
+  // Sources other than file://, which upload accepts too (ADR-0036)
+
+  it("sends a snapshot of a content:// document", async () => {
+    // The content backend suites create and remove this folder themselves and reject an
+    // existing one, so leave it exactly as found.
+    const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
+    const created = !backing.exists;
+
+    if (created) {
+      backing.create();
+    }
+
+    const name = `background-upload-${Date.now()}.bin`;
+    await FileSystem.file(`${backing.uri}${name}`).writeBytes(pattern(SMALL_SIZE, 11));
+    const document = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${name}`);
+    const record = recordId("content-source");
+
+    try {
+      const result = await Network.backgroundUpload(document, `${BASE}/upload?record=${record}`, {
+        id: backgroundId("content-source"),
+      });
+
+      expect(result.status).toBe(200);
+      const received = await uploadSummary(record);
+      expect(received.size).toBe(SMALL_SIZE);
+      expect(received.sha256).toBe(await document.hash("sha256"));
+      expect(await snapshots()).toBe(0);
+    } finally {
+      if (created) {
+        await backing.remove({ idempotent: true });
+      } else {
+        await FileSystem.file(`${backing.uri}${name}`).remove({ idempotent: true });
+      }
+    }
+  });
+
+  it("sends a snapshot of an asset:// file", async () => {
+    const asset = FileSystem.file("asset:///harness/hello.txt");
+    const record = recordId("asset-source");
+
+    const result = await Network.backgroundUpload(asset, `${BASE}/upload?record=${record}`, {
+      id: backgroundId("asset-source"),
+    });
+
+    expect(result.status).toBe(200);
+    const received = await uploadSummary(record);
+    expect(received.size).toBeGreaterThan(0);
+    expect(received.sha256).toBe(await asset.hash("sha256"));
+    expect(await snapshots()).toBe(0);
+  });
+
   it("fails networkError when nothing listens, and leaves no record or snapshot", async () => {
     const id = backgroundId("refused");
 

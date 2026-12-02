@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { beforeEach, describe, expect, it } from "react-native-harness";
 import { FileSystem } from "react-native-nitro-file-manager";
 import type { FileHandle } from "react-native-nitro-file-manager";
@@ -7,6 +8,22 @@ import { code, rejection, setupCacheRoot } from "../harnessSupport";
 import { cancelCopy, stopCopy } from "./copyCancelHarnessSupport";
 
 const CONTENTS = "copy contents".repeat(20_000);
+
+/**
+ * ADR-0018's fallback sets the old tree aside, installs the staged tree, then removes the old
+ * tree. iOS takes it only when the atomic swap fails, so the seam forces it there.
+ */
+function forceSwapFallback(): void {
+  if (Platform.OS === "ios") {
+    FileSystemTestHooks.forceNextCopySwapFallback();
+  }
+}
+
+function resetSwapFallback(): void {
+  if (Platform.OS === "ios") {
+    FileSystemTestHooks.resetCopySwapFallback();
+  }
+}
 
 describe("Copy cancellation", () => {
   const root = setupCacheRoot("harness-copy-cancel");
@@ -220,6 +237,78 @@ describe("Copy cancellation", () => {
       }
     });
   }
+
+  it("restores the old tree and rejects when installing the staged tree fails", async () => {
+    // Only empty files, so the copy has no chunk and parks just before its commit.
+    const source = root.createDirectory("source");
+    source.createDirectory("nested").createFile("new.txt");
+    const parent = root.createDirectory("destination");
+    const target = parent.createDirectory("source");
+    await target.createDirectory("old").createFile("keep.txt").writeText("old content");
+    forceSwapFallback();
+    FileSystemTestHooks.holdNextRequest(10_000);
+    const pending = rejection(source.copy(parent, { overwrite: true }));
+
+    try {
+      await FileSystemTestHooks.awaitRequestHold(5000);
+      const staged = (await parent.list()).find((entry) => entry.basename.startsWith(".nfm-copy-"));
+
+      if (staged === undefined || !staged.isDirectory) {
+        throw new Error("Expected a staged tree beside the destination");
+      }
+
+      // With the staged tree gone, the install fails after the old tree is set aside.
+      await staged.remove();
+    } finally {
+      FileSystemTestHooks.releaseRequestHold();
+    }
+
+    try {
+      const error = await pending;
+      expect(error.code).toBe("notFound");
+      expect(error.message).toContain("Replace copy");
+      expect((await parent.list()).map((entry) => entry.basename)).toEqual(["source"]);
+      expect((await target.list()).map((entry) => entry.basename)).toEqual(["old"]);
+      expect(await FileSystem.file(`${target.uri}old/keep.txt`).text()).toBe("old content");
+    } finally {
+      resetSwapFallback();
+    }
+  });
+
+  it("resolves with the new tree in place when removing the old tree fails after the install", async () => {
+    const source = root.createDirectory("source");
+    await source.createDirectory("nested").createFile("new.txt").writeText("new content");
+    const parent = root.createDirectory("destination");
+    const target = parent.createDirectory("source");
+    const locked = target.createDirectory("locked");
+    await locked.createFile("keep.txt").writeText("old content");
+    // A folder that cannot be listed cannot be removed.
+    FileSystemTestHooks.setCacheFolderReadable(locked.uri, false);
+    let leftover: string | undefined;
+    forceSwapFallback();
+
+    try {
+      await source.copy(parent, { overwrite: true });
+      const names = (await parent.list()).map((entry) => entry.basename).sort();
+      leftover = names.find((name) => name.startsWith(".nfm-copy-old-"));
+      expect(names).toEqual([leftover, "source"]);
+      expect((await target.list()).map((entry) => entry.basename)).toEqual(["nested"]);
+      expect(await FileSystem.file(`${target.uri}nested/new.txt`).text()).toBe("new content");
+    } finally {
+      resetSwapFallback();
+
+      const folder =
+        leftover === undefined ? locked : FileSystem.directory(`${parent.uri}${leftover}/locked/`);
+
+      if (folder.exists) {
+        FileSystemTestHooks.setCacheFolderReadable(folder.uri, true);
+      }
+    }
+
+    expect(await FileSystem.file(`${parent.uri}${leftover}/locked/keep.txt`).text()).toBe(
+      "old content",
+    );
+  });
 
   it("removes a new file created with overwrite enabled after a stop", async () => {
     const source = root.createFile("new-overwrite-source.txt");

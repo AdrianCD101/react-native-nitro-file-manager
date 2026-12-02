@@ -18,6 +18,7 @@ final class FirstStepHoldSeam: @unchecked Sendable {
   static let backgroundUploadChunk = FirstStepHoldSeam(subject: "background upload")
   /// Parks a background upload once its reply arrived, before its outcome is stored or delivered.
   static let backgroundUploadSettle = FirstStepHoldSeam(subject: "background upload")
+  private static let beforeRename = FirstStepHoldSeam(subject: "move before rename")
   private static let afterRename = FirstStepHoldSeam(subject: "move after rename")
   private static let beforeDestinationRemoval = FirstStepHoldSeam(subject: "move before destination removal")
   private static let duringDestinationRemoval = FirstStepHoldSeam(subject: "move during destination removal")
@@ -26,6 +27,7 @@ final class FirstStepHoldSeam: @unchecked Sendable {
   /// Selects the independent test barrier for a move stage.
   static func move(at stage: MoveHoldStage) -> FirstStepHoldSeam {
     switch stage {
+    case .beforeRename: return beforeRename
     case .afterRename: return afterRename
     case .beforeDestinationRemoval: return beforeDestinationRemoval
     case .duringDestinationRemoval: return duringDestinationRemoval

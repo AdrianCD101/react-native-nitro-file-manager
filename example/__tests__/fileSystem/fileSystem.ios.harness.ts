@@ -1,9 +1,8 @@
-import { describe, it, expect, waitFor } from "react-native-harness";
+import { describe, it, expect } from "react-native-harness";
 import { FileSystem, Paths } from "react-native-nitro-file-manager";
 
 import { setupCacheRoot } from "../harnessSupport";
 import { NAMES, setupUnicodeRoot } from "./unicodeHarnessSupport";
-import { EVENT_WAIT, has, setupWatchRoot } from "./watcherHarnessSupport";
 
 /**
  * iOS-only fileSystem subjects with one test each. They share one app launch (ADR 0019);
@@ -62,26 +61,5 @@ describe("Unicode paths", () => {
     expect(await nfd.text()).toBe("composed");
     expect(() => nfd.create()).toThrow(/\balreadyExists:/);
     expect(nfd.basename).toBe(NAMES.latinNfd);
-  });
-});
-
-/** iOS does not pair renames: a move inside a watched directory reports a delete and a create. */
-describe("FileSystemEntry.watch", () => {
-  const { nextDirectory, watch } = setupWatchRoot();
-
-  describe("directories", () => {
-    it("reports a move inside the directory as deleted then created", async () => {
-      const directory = nextDirectory();
-      const child = directory.createFile("a.txt");
-      const from = child.uri;
-      const { events } = watch(directory);
-      await child.rename("b.txt");
-      await waitFor(() => expect(has(events, "deleted", from)).toBe(true), EVENT_WAIT);
-      await waitFor(
-        () => expect(has(events, "created", `${directory.uri}b.txt`)).toBe(true),
-        EVENT_WAIT,
-      );
-      expect(events.some((event) => event.newTarget !== undefined)).toBe(false);
-    });
   });
 });

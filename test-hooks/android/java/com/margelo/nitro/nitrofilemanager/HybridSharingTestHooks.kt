@@ -86,6 +86,13 @@ class HybridSharingTestHooks : HybridSharingTestHooksSpec() {
     SharingFaultSeams.armCopyFailure(attachmentIndex.toInt())
   }
 
+  override fun overstateNextShareEstimate(extraBytes: Double) {
+    if (!extraBytes.isFinite() || extraBytes < 0 || extraBytes != Math.floor(extraBytes)) {
+      throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "extraBytes must be a non-negative integer")
+    }
+    SharingFaultSeams.armEstimateExcess(extraBytes)
+  }
+
   override fun declineNextSharePresentation() = SharingFaultSeams.armPresentationDecline()
 
   override fun failNextOpenInPresentation() {
