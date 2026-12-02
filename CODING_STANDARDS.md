@@ -34,6 +34,8 @@ Flag:
 - A system-UI, foreign-storage or lifecycle change with no real-OS check: the saved Argent tests
   for that screen, or a one-off `argent-test-ui-flow` check.
 - A new saved Argent test for an OS fact the saved tests already cover.
+- A Harness suite that asserts on a test hook it does not reset. Only the JS runtime resets between
+  test files (`resetEnvironmentBetweenTestFiles: "runtime"`), so native state carries over.
 - An Argent test that checks more than its one OS fact, such as settlement counts, staging or
   hashes.
 - An Argent test that drives another app's screens, taps coordinates in the app's own screens,
