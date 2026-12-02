@@ -19,9 +19,10 @@ On Android, a picked-folder entry reads as missing only when the provider gives 
 
 ## Proof
 
-- Android Harness makes one metadata query throw, through the example provider's `next-metadata` fault. It asserts that `info()` throws `ioError`, that `remove()` rejects `ioError` and keeps the entry, with or without `idempotent`, and that an overwriting folder `copy` onto an existing destination rejects `ioError` with both trees kept. `exists` reads `false` and the other getters read `undefined` (`example/__tests__/fileSystem/providerFaults.android.harness.ts`).
+- Android Harness makes one metadata query throw, through the example provider's `next-metadata` fault. It asserts that `info()` throws `ioError`, that `remove()` rejects `ioError` and keeps the entry, with or without `idempotent`, and that an overwriting folder `copy` onto an existing destination rejects `ioError` with both trees kept. `exists` reads `false` and the other getters read `undefined`. With no cursor instead, `info()` reads missing (`example/__tests__/fileSystem/providerFaults.android.harness.ts`).
 - The same suite asserts that a folder still loading rejects `ioError` for `list()`, `listInfo()` and `createFile()`, and that nothing is created.
 - It asserts that a name check after a create that gets no answer throws `ioError` and deletes the new document, that one the provider denies with `SecurityException` throws `permissionDenied` and deletes it too, and that the message names the document when the delete fails.
 - It asserts that a rename the provider completes under another name rejects `ioError` with that name in the message, that the entry stays under it, and that the object's `uri` is unchanged.
 - It asserts that a name check that gets no answer resolves, after a rename and after an overwriting copy's install, and that a folder copy whose progress walk fails a metadata query resolves with no total.
+- Android Harness asserts that an overwriting copy whose install the provider completes under another name rejects with that name in the message and keeps the copy under it (`example/__tests__/fileSystem/copyPickedFailure.android.harness.ts`).
 - Untested: `permissionDenied` from a metadata query other than the name check after a create, `IllegalArgumentException` read as missing, a different name after a create, and a failed size read for one file's progress.

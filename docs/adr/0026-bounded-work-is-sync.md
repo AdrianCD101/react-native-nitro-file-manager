@@ -11,3 +11,5 @@ Calls whose cost does not grow with a file's size or a directory's entry count a
 ## Proof
 
 - Harness asserts that a handle read returns its `ArrayBuffer` directly and that sequential reads move the offset in order (`example/__tests__/fileSystem/FileHandle.harness.ts`).
+- Jest asserts that each readable-stream pull is one `FileHandle.readBytes` call (`example/__tests__/unit/streams.test.ts`).
+- Untested: the Java heap limit on Android's whole-file `bytes()`.

@@ -4,7 +4,7 @@ Picker, `share()` and `openWith()` share one presentation gate. A second call wh
 
 ## Consequences
 
-- The two refusals have codes of their own (decided 2026-12-01): `busy` for a held gate and `notForeground` for an app that is not the foreground app. Both were `invalidArgument` until then, the code for a bad argument, so a caller could tell a refusal worth retrying from a programmer error only by parsing the message. Callers branch on the code, not the message. Nothing was released yet, so no app depended on the old code. The rule itself, fail and never queue, is unchanged.
+- The two refusals have codes of their own (decided 2026-12-01): `busy` for a held gate and `notForeground` for an app that is not the foreground app. Both were `invalidArgument` until then, the code for a bad argument, so a caller could tell a refusal worth retrying from a programmer error only by parsing the message. Callers branch on the code, not the message. Only the `1.0.0-next.1` prerelease shipped the old code. The rule itself, fail and never queue, is unchanged.
 
 Two more are Android-only and accepted:
 

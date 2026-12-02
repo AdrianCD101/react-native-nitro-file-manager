@@ -17,3 +17,4 @@ On Android, MediaStore makes a display name's extension match the row's MIME typ
 ## Proof
 
 - Harness asserts that `Invoice`, `Invoice.pdf` and `Invoice.zzz` from a text source keep their names, that `Invoice.pdf` reports `application/pdf` on both platforms while `Invoice` and `Invoice.zzz` report no type on iOS and `application/octet-stream` on Android, and that a name over 231 bytes or a folder over 255 is rejected (`example/__tests__/fileSystem/publish.harness.ts`). On Android it asserts that a name whose extension matches the source's type in another case keeps the source's type (`example/__tests__/fileSystem/publish.android.harness.ts`).
+- Untested: that MediaStore changes a name's extension to the row's type, and shortens or fails a pending name over 255 bytes. No saved test lets a mismatched type or a longer name reach MediaStore.

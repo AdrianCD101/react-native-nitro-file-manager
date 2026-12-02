@@ -13,3 +13,5 @@ A cancellation follows the same rule once the import has started copying: the ab
 ## Proof
 
 - Harness asserts that a failed import settles only after its staging is empty, that a cancel after copying rejects `cancelled` with staging empty, and that a cancel with the chooser up rejects while the hold is still parked (`example/__tests__/picker/pickerHolds.harness.ts`, `example/__tests__/picker/pickerImport.harness.ts`, `example/__tests__/picker/picker.android.harness.ts`). It also asserts that a failing cleanup keeps the import's error and that the next import sweeps the leftover (`example/__tests__/picker/pickerFaults.harness.ts`).
+- Harness asserts that an abort during a blocked provider open (Android) or file coordination (iOS) rejects `cancelled` promptly, with staging empty (`example/__tests__/picker/picker.android.harness.ts`, `example/__tests__/picker/picker.ios.harness.ts`).
+- Untested: a provider that stalls in the middle of a read.

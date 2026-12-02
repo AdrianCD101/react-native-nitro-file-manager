@@ -1,6 +1,6 @@
 # The file-type filter is strict
 
-When `types` is given, a picked file must have a known, specific MIME type that matches it. An unknown or generic type fails with `invalidArgument`, and so does a filter the platform cannot apply. The type comes from source, provider or OS metadata, never from reading the file content, and the filter is never quietly widened. The reason was not recorded when this was decided (picker interview, 2026-09-10).
+When `types` is given, a picked file must have a known, specific MIME type that matches it. An unknown or generic type fails with `invalidArgument`, and so does a filter the platform cannot apply. The type comes from source, provider or OS metadata, never from reading the file content, and the filter is never quietly widened. We chose strict because a caller that passes `types` relies on getting only those types, and a file whose type is unknown or generic could be anything.
 
 ## Proof
 

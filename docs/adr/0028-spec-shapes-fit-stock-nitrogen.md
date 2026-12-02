@@ -12,4 +12,5 @@ Specs use shapes that stock Nitrogen generates cleanly, and the repo carries no 
 ## Proof
 
 - Harness asserts that `list()` returns `File` and `Directory` instances (`example/__tests__/fileSystem/Directory.harness.ts`).
+- Jest asserts that a listed child's calls reach its listing by index (`example/__tests__/unit/wrappers.test.ts`).
 - Untested: the shared native listing. The suite that exercised it at 20,000 entries was removed on 2026-11-27.

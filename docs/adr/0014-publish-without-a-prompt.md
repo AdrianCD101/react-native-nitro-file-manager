@@ -11,7 +11,7 @@
 ## Consequences
 
 - The copy's lifetime differs: on Android it survives uninstall, on iOS it is deleted with the app, because Documents belongs to the app. Both reach the user, so parity holds; it is documented.
-- Below Android API 29 the insert needs `WRITE_EXTERNAL_STORAGE`. The library does not request it and rejects `unsupported`, as `Gallery` does, and `FileSystem.supportsPublish` is `false` there (decided 2026-12-01). Until then the rejection was `permissionDenied`, which sent apps to request a permission that changes nothing; callers branch on the code, not the message, and ADR-0029 asks for a capability flag where a platform cannot do something. Nothing was released yet. A missing iOS host key still rejects `permissionDenied`: the host can fix that.
+- Below Android API 29 the insert needs `WRITE_EXTERNAL_STORAGE`. The library does not request it and rejects `unsupported`, as `Gallery` does, and `FileSystem.supportsPublish` is `false` there (decided 2026-12-01). Until then the rejection was `permissionDenied`, which sent apps to request a permission that changes nothing; callers branch on the code, not the message, and ADR-0029 asks for a capability flag where a platform cannot do something. Only the `1.0.0-next.1` prerelease shipped `permissionDenied`. A missing iOS host key still rejects `permissionDenied`: the host can fix that.
 - A name clash gets an automatic suffix (`report (1).pdf`) on both platforms. There is no overwrite: on Android an app cannot overwrite a Downloads file another app made, so overwrite would behave differently on each platform.
 
 ## Proof

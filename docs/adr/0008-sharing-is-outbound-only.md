@@ -7,4 +7,5 @@
 - **MIME override:** `File.type` already gives the type.
 - **Title:** iOS mostly ignores it.
 - **Public anchor:** a UI-scope choice. Nitro could carry a rectangle; iPad uses a bottom-centre anchor instead.
-- **Text-only or link-only payloads, chosen target app, file name override, public cache API:** the reason was not recorded.
+- **Chosen target app:** iOS cannot aim the share sheet at one app, and ADR-0029 leaves out what one platform cannot honour.
+- **Text-only or link-only payloads, file name override, public cache API:** the reason was not recorded.

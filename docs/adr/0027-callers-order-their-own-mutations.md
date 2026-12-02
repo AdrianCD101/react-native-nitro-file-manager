@@ -1,6 +1,6 @@
 # Callers order their own mutations
 
-The library does not serialize work on one file. A caller awaits each mutation before starting another operation on the same location, including through another object for the same URI. The async queue does not order synchronous calls or writers outside the library. Whole-file writes give no atomic replacement and no rollback: replacing truncates, appending keeps the contents, and a failed write can leave a partial file. This was decided before ADRs; the reason was not recorded.
+The library does not serialize work on one file. A caller awaits each mutation before starting another operation on the same location, including through another object for the same URI. Whole-file writes give no atomic replacement and no rollback: replacing truncates, appending keeps the contents, and a failed write can leave a partial file. This was decided before ADRs; the reason was not recorded.
 
 ## Consequences
 

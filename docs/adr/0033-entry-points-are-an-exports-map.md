@@ -21,5 +21,6 @@ That earlier decision held back for two reasons. Both are met:
 ## Proof
 
 - `bun run lint:package` builds and packs the package, then checks that every entry point in the `exports` map resolves to matching types under each TypeScript module resolution (`scripts/check-package-types.mjs`).
-- The public-API type test assigns `createMockFile()` and `createMockDirectory()` from `/mock` to the root's `File` and `Directory` types (`tests/types/public-api.ts`).
+- The public-API type test assigns `createMockFile()` and `createMockDirectory()` from the mock's `import` declarations to the root's `File` and `Directory` types (`tests/types/public-api.ts`).
 - Untested: Jest's native ES module mode in a packed consumer that imports the root and `/mock` and sees one mock state. Jest runs only the CommonJS consumer (`example/__tests__/unit/mock.test.cjs`).
+- Untested: which build a consumer's Metro bundles. The example's Babel alias sends the root to `src` (`example/babel.config.js`).

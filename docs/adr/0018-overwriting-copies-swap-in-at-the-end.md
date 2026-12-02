@@ -18,13 +18,14 @@
 - If a failure comes after the old document is deleted, cleanup keeps the completed new copy, even when the provider renamed it. The error identifies that copy so callers can recover it.
 - A crash can leave a temporary copy behind. Nothing sweeps it; the README says so.
 - The swap applies with or without a `signal`, so a failed overwrite is safe too.
-- A same-volume `move` is unchanged: it renames over a file and removes an existing tree first. It cannot be cancelled once started, so the swap does not apply.
+- A same-volume `move` is unchanged: it renames over a file and removes an existing non-empty tree first. It cannot be cancelled once started, so the swap does not apply.
 
 ## Proof
 
 - Harness asserts that a stopped or failed overwrite keeps the old file or tree (`example/__tests__/fileSystem/copyCancel.harness.ts`). On Android picked folders it asserts that a provider without rename or delete support, and a single picked document, are overwritten in place, and that a failed installation keeps the new copy and names it in the error (`example/__tests__/fileSystem/copyPickedFailure.android.harness.ts`, `example/__tests__/fileSystem/copyPicked.android.harness.ts`).
 - On iOS and Android, Harness parks a `file://` overwrite after the first chunk. The old file is unchanged and a partial `.nfm-copy-*` file sits beside it. After release, only the destination name remains. An open handle to the old file still reads the old bytes, and a write through the staged file's handle reaches the installed destination, proving the staged file itself was swapped in (`example/__tests__/fileSystem/copyCancel.harness.ts`).
 - On iOS, Harness forces the directory-swap fallback and checks that it replaces the old tree and leaves no staging (`example/__tests__/fileSystem/copyCancel.ios.harness.ts`, `forceNextCopySwapFallback()`).
-- Untested directly: the swap of a folder tree, and on Android picked folders the temporary document; only their outcome is asserted.
+- Untested directly: the atomic folder swap on iOS, and on Android picked folders the temporary document while it copies; only their outcome is asserted.
 - Harness forces the folder fallback, on iOS through `forceNextCopySwapFallback()` while Android always takes it. When installing the staged tree fails, the copy rejects with the install's error and the old tree is back in place. When the old tree cannot be removed after the install, the copy resolves with the new tree in place and the old tree left beside it (`example/__tests__/fileSystem/copyCancel.harness.ts`).
 - Untested: the attributes an overwrite loses. No test sets POSIX permissions, `isExcludedFromBackup` or a file protection class on the old file and reads them after.
+- Untested: a stop or failure during the in-place overwrite of a picked folder whose provider lacks rename or delete (only a single picked document is stopped part-way), what a watcher sees of an overwrite, and an overwrite that fails `ioError` for lack of space.

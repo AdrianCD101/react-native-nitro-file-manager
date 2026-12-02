@@ -1,6 +1,6 @@
 # Picker copies files by default on both platforms
 
-The default `mode: 'copy'` imports the picked file into app-owned cache on iOS and Android. `mode: 'open'` returns the original. Directories always open in place. This replaces an earlier decision where Android ignored `mode` and always opened in place. The reason was not recorded (picker interview, 2026-09-10).
+The default `mode: 'copy'` imports the picked file into app-owned cache on iOS and Android. `mode: 'open'` returns the original. Directories always open in place. We keep copy as the default because an import is a plain `file://` the app owns, while an original needs security scope on iOS and stays a `content://` document behind its provider on Android.
 
 ## Proof
 

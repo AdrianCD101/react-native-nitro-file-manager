@@ -1,6 +1,6 @@
 # Native code frees native objects, not JS
 
-Kotlin Nitro `dispose()` is only called by hand. Natural cleanup uses JVM reachability, never a JS `FinalizationRegistry`. Cleanup is eventual, not tied to a JS scope; closing a handle is the only exact release. Native holders can outlive their JS objects, for example across a React reload, which is not process death, so JS cannot be the one that decides when access is released.
+Kotlin Nitro `dispose()` is only called by hand. Natural cleanup uses native reachability (ARC on iOS, the JVM collector on Android), never a JS `FinalizationRegistry`. Cleanup is eventual, not tied to a JS scope; closing a handle is the only exact release. Native holders can outlive their JS objects, for example across a React reload, which is not process death, so JS cannot be the one that decides when access is released.
 
 ## Proof
 

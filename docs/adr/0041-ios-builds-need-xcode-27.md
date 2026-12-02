@@ -31,5 +31,6 @@ app's build compiles it.
 - The `#error` guard in `ios/XcodeRequirement.swift` fails the build on any compiler older than
   Swift 6.4 with an explicit toolchain error. It sets no order among the diagnostics, so errors
   in the generated code may be reported too, before or after it.
-- The iOS Harness suites pass on Xcode 27.2.
+- The iOS Harness workflow builds the example app and runs the suites on the `xcode-27` runner
+  image (`.github/workflows/harness-ios.yml`).
 - Untested: an Xcode 26 build of the current code.

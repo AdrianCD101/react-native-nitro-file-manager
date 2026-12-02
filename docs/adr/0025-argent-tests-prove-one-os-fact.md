@@ -4,7 +4,7 @@ An Argent e2e test proves one fact that only the real OS can supply, and reads i
 
 The saved tests are a small set, about one per OS fact per platform. They run when a new iOS or Android version ships and when a change touches a system screen; they are not proof for every behaviour change. Checking a new feature against the real OS is a one-off `argent-test-ui-flow` run through its QA driver, with no saved test.
 
-We chose this because the tests failed more often on the simulator, the OS version or a screen layout than on a library change: each one walked deep through system and other apps' screens and checked dozens of library rows on the way. Once, a stale Files index on an iOS 27.2 simulator stalled two tests, while the tests that drove little system UI passed on the same simulator. And each bug they found came the first time a feature met the real OS, such as the iOS share that reported success while no app received anything (AS-1); after the fix, a Harness test held it.
+We chose this because the tests failed more often on the simulator, the OS version or a screen layout than on a library change: each one walked deep through system and other apps' screens and checked dozens of library rows on the way. Once, a stale Files index on an iOS 27.2 simulator stalled two tests, while the tests that drove little system UI passed on the same simulator. And each bug they found came the first time a feature met the real OS, such as the iOS share that reported success while no app received anything (AS-1); after the fix, a Harness test held it (`example/__tests__/sharing/shareCopies.ios.harness.ts`).
 
 ## Limits
 

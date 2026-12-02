@@ -42,4 +42,6 @@ app. Narrowing after 1.0 would be a breaking change. Widening would not.
   FileProvider skips an element it does not know (`example/__tests__/unit/androidManifest.test.ts`).
 - Android Harness shares a file from `noBackupDirectory` to the in-repo receiver, which reads the
   original bytes (`example/__tests__/sharing/shareReceiver.android.harness.ts`).
+- iOS Harness asserts that `contentUri()` returns the file's own `file://` URI
+  (`example/__tests__/fileSystem/fileSystem.ios.harness.ts`).
 - Untested: a file on a secondary volume. The emulator has none.

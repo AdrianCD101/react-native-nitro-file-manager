@@ -1,9 +1,8 @@
 # The public API settled before 1.0
 
-A review of the public API before the first release found names and shapes that would each cost a
-major version once released, and they were changed (decided 2026-12-01 and 2026-12-02, before the
-first release). Nothing was released yet, so no app depended on the old forms, and none keeps an
-alias:
+A review of the public API before 1.0 found names and shapes that would each cost a
+major version once released, and they were changed (decided 2026-12-01 and 2026-12-02, before
+1.0). Only prereleases shipped the old forms, and none keeps an alias:
 
 - **`FileSystem.file(uri)` and `FileSystem.directory(uri)`.** The root's `createFile(uri)` and
   `createDirectory(uri)` only built an object, while `Directory.createFile(name)` and
@@ -51,7 +50,7 @@ lowercase kebab-case:
 
 ## Considered options
 
-- **Keep the old names as deprecated aliases.** There was no released contract to protect, and
+- **Keep the old names as deprecated aliases.** Only prereleases had shipped the old names, and
   an alias added now would have to stay for a whole major.
 - **Keep `createFile(uri)` and explain it.** The README's Quick start needed "nothing touches the
   disk until you ask" to say why the same verb created nothing on the root.
@@ -63,7 +62,8 @@ lowercase kebab-case:
 ## Consequences
 
 - The public names and the native spec names differ in three places: the `FileSystemFactory`
-  spec, the `open` method of the `Sharing` spec, and the spec's `CreateOptions` struct.
+  spec and its `createFile` and `createDirectory` methods, the `open` method of the `Sharing` spec,
+  and the spec's `CreateOptions` struct.
 - Nitrogen lists inherited fields after a struct's own, so the generated `ShareProgress` struct
   orders its fields `filesDone`, `totalFiles`, `bytesDone`, `totalBytes`. Native code builds it in
   that order or by name.
