@@ -825,7 +825,10 @@ its partial files, so a retry starts clean. Late results are discarded. Native c
 later abort, so an abort cannot undo an already-committed success.
 
 Only one chooser can be presented at a time; a second pick rejects
-`busy`. A cancelled chooser keeps its slot until it is actually dismissed.
+`busy`. A cancelled chooser keeps its slot until it is actually dismissed. A pick or
+export while your app is not the foreground app rejects `notForeground` at once, on both
+platforms, and the chooser is not shown when the app returns; retry once `AppState` is
+`active`.
 The native chooser may cover your app's Cancel button; once it returns, that button
 can cancel a still-running import. There is **no byte-progress API** for picking or
 importing in v1.

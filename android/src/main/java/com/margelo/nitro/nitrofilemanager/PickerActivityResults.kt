@@ -26,6 +26,8 @@ internal object PickerActivityResults {
       operation.requireRunning()
       if (pending != null) throw alreadyOpen()
       if (nextCode > 0xFFFE) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Picker request IDs are exhausted; restart the app")
+      // Before the shared gate, so this refusal holds nothing that it must release.
+      SystemScreenForeground.require()
       val activity = NitroModules.applicationContext?.currentActivity
         ?: throw FileSystemException(FileSystemErrorCode.UNKNOWN, "No Activity is available to present the picker")
       val owner = PickerResultFragment.forActivity(activity)

@@ -12,10 +12,11 @@ import type { PickerOperation } from "./PickerOperation.nitro";
 
 /**
  * The system document picker. A separate root from `FileSystemFactory` because
- * presenting UI needs the app's window or Activity. One picker can be open at a
- * time; a second call while one is presented rejects `invalidArgument`. Every
- * method validates its options before showing anything, so an invalid MIME type
- * rejects without UI.
+ * presenting UI needs the app's window or Activity. One chooser, share sheet or
+ * open-with menu can be open at a time; a call while one is open rejects `busy`,
+ * and a call while the app is not the foreground app rejects `notForeground`
+ * (ADR-0002). Every method validates its options before showing anything, so an
+ * invalid MIME type rejects without UI.
  */
 export interface Picker extends HybridObject<{ ios: "swift"; android: "kotlin" }> {
   /** A fresh, single-use native operation for AbortSignal binding in PickerClient. */

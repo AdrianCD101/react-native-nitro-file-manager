@@ -41,6 +41,11 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
       completion(.failure(FileSystemError(.busy, "A picker is already open")))
       return
     }
+    // Before the shared gate, so this refusal holds nothing that it must release.
+    do { try SystemScreenForeground.require() } catch {
+      completion(.failure(FileSystemError.convert(error)))
+      return
+    }
     let session = DocumentPickerSession(operation: operation, configuration: configuration, completion: completion)
     do { try FileSystemPresentationGate.acquire(session.token) } catch {
       completion(.failure(FileSystemError.convert(error)))

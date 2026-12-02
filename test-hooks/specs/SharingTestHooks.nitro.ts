@@ -68,9 +68,10 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   /**
    * Behave as if the app went to the background while its screen stays in front: the native
    * background observers run, which fires a `releaseHoldOnBackground()` arm, and until
-   * `simulateForeground()` or `reset()` every sharing presenter check (`share` and `open`, at
-   * the start and before presenting) fails as it does with no foreground host, with
-   * `invalidArgument` on both platforms. Resolves once the observers have run on the main thread.
+   * `simulateForeground()` or `reset()` every presenter check (`share` and `openWith`, at the
+   * start and before presenting, and every pick and export before its chooser) fails as it
+   * does when the app is not the foreground app, with `notForeground` on both platforms.
+   * Resolves once the observers have run on the main thread.
    */
   simulateBackground(): Promise<void>;
 
