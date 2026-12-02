@@ -1,6 +1,6 @@
 # Bounded work is sync, everything else is a Promise
 
-Calls whose cost does not grow with a file's size or a directory's entry count are synchronous: stat-style getters, `create()`, `info()`, `touch()`, `open()` and every `FileHandle` byte operation. Anything that grows with contents returns a Promise and runs off the JS thread. There are no `*Sync` twins of async calls. This was decided before ADRs; no reason beyond keeping unbounded work off the JS thread was recorded.
+Calls whose cost does not grow with a file's size or a directory's entry count are synchronous: stat-style getters, `create()`, `info()`, `touch()`, `open()` and every `FileHandle` byte operation. Anything that grows with contents returns a Promise and runs off the JS thread. There are no `*Sync` twins of async calls. `rename()` is the exception: its cost does not grow, but it returns a Promise. The reason was not recorded. This was decided before ADRs; no reason beyond keeping unbounded work off the JS thread was recorded.
 
 ## Consequences
 

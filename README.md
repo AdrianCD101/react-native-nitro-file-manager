@@ -55,8 +55,8 @@ Three rules hold everywhere:
   `size`, `type` and `modificationTime`, `create()`, `info()`, `touch()`, `open()` and every
   `FileHandle` byte operation are synchronous. Anything that scales with contents returns a
   Promise and runs off the JS thread: reads, writes, hashing, `list()`, `listInfo()`,
-  `getSize()`, `copy`, `move`, `rename` and `remove`. Pickers, sharing, the gallery and
-  network transfers are asynchronous.
+  `getSize()`, `copy`, `move` and `remove`. `rename` is a Promise too. Pickers, sharing, the
+  gallery and network transfers are asynchronous.
 - **Bytes are `ArrayBuffer`s**, not base64 strings or number arrays. `bytes()` and
   `FileHandle.readBytes()` return one; wrap a result in `new Uint8Array(buffer)` to inspect it.
   `writeBytes()` and stream writers take an `ArrayBuffer` or a view such as `Uint8Array`, and write
