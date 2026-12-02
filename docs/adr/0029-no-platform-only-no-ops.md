@@ -6,7 +6,7 @@ No member may do nothing, or return `undefined`, because one platform lacks the 
 
 - Storage-location getters are exceptions, beside the watch events below: `libraryDirectory` and the Android public directories such as `downloadDirectory` predate the rule, and `externalFilesDirectory` (`undefined` on iOS) was added under the same exception on 2026-09-15.
 - An option one platform cannot honour rejects there rather than being ignored, with a capability flag for branching. An iOS Data Protection option would follow this too.
-- `touch()` sets no creation time, because Android cannot. On iOS the kernel keeps the creation time no later than the modification time, so touching to an earlier time moves the creation time back to it.
+- `touch()` sets no creation time, because Android cannot.
 - No entry reports a creation time (decided 2026-12-01). `creationTime` on entries and in `info()` was always `undefined` on Android, because Linux `stat` has no birth time and `android.system.Os` has no `statx`, so it was removed before the first release. Adding it back later, once both platforms can read it, is additive.
 - Watching has three exceptions, kept because each follows from what the OS reports and the event still means the same thing on both platforms (decided 2026-12-01):
   - `WatchEvent.newTarget` is set only on Android. Android's inotify pairs the two halves of a move inside the watched directory, so the library reports one `renamed` with `newTarget`. iOS watches a directory through one kqueue vnode source, which says only that the directory's entries changed; the library diffs listings by name and cannot pair a vanished name with a new one.
