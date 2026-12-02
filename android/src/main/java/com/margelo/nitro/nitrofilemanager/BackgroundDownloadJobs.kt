@@ -26,8 +26,10 @@ internal object BackgroundDownloadJobs {
     return scheduler.forNamespace(NAMESPACE)
   }
 
-  /** Schedules the job of [record]. False when the system refuses it, as it does for an app that is not visible. */
+  /** Schedules the job of [record]. False when the system refuses it; [refusal] says why. */
   fun schedule(record: StoredBackgroundDownload): Boolean {
+    // Test seam: refused, as the system refuses a job while the app op is denied.
+    if (BackgroundDownloadSeams.userInitiatedJobsDenied) return false
     val context = ApplicationContext.application()
     val extras = PersistableBundle()
     extras.putString(EXTRA_ID, record.id)
@@ -40,6 +42,9 @@ internal object BackgroundDownloadJobs {
       .build()
     return scheduler().schedule(job) == JobScheduler.RESULT_SUCCESS
   }
+
+  /** The error for a job that [schedule] could not schedule. */
+  fun refusal(): FileSystemException = UserInitiatedJobRefusal.of(scheduler(), "download")
 
   /** Whether the system still holds the job, waiting or running. */
   fun isScheduled(jobId: Int): Boolean = scheduler().getPendingJob(jobId) != null

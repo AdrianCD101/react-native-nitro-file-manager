@@ -90,6 +90,32 @@ describe("Network background downloads (Android)", () => {
     expect(await recorded(record)).toEqual([]);
   });
 
+  it("rejects permissionDenied, not notForeground, when the system denies user-initiated jobs, and leaves no record", async () => {
+    const destination = nextFile();
+    const id = backgroundId("jobs-denied");
+    const record = recordId("jobs-denied");
+    NetworkTestHooks.denyUserInitiatedJobs(true);
+
+    try {
+      const error = await rejection(
+        Network.backgroundDownload(`${BASE}/fixture/100?record=${record}`, destination, { id }),
+      );
+
+      // The app is the foreground app, so waiting for AppState 'active' would not help.
+      expect(error.code).toBe("permissionDenied");
+      expect(error.message).toContain("RUN_USER_INITIATED_JOBS");
+      expect(await recordOf(id)).toBeUndefined();
+      expect(await recorded(record)).toEqual([]);
+      expect(destination.exists).toBe(false);
+    } finally {
+      NetworkTestHooks.denyUserInitiatedJobs(false);
+    }
+
+    // Once the system allows the jobs again, the same call starts.
+    await Network.backgroundDownload(`${BASE}/fixture/100`, destination, { id });
+    await expectFixture(destination, 100);
+  });
+
   // Connection failures are judged by progress
 
   it("completes after the connection dropped mid-body, without rejecting", async () => {

@@ -46,6 +46,10 @@ class HybridNetworkTestHooks : HybridNetworkTestHooksSpec() {
     BackgroundDownloadSeams.backgroundSimulated = simulated
   }
 
+  override fun denyUserInitiatedJobs(denied: Boolean) {
+    BackgroundDownloadSeams.userInitiatedJobsDenied = denied
+  }
+
   override fun detachBackgroundDownloadWaiters(id: String): Promise<Unit> = seam { BackgroundDownloads.detachWaiters(id) }
 
   override fun dropBackgroundDownloadTransfer(id: String): Promise<Unit> = seam { BackgroundDownloads.dropTransfer(id) }

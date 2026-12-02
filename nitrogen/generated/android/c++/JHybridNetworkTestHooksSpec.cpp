@@ -104,6 +104,10 @@ namespace margelo::nitro::nitrofilemanager {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* simulated */)>("simulateBackgroundApp");
     method(_javaPart, simulated);
   }
+  void JHybridNetworkTestHooksSpec::denyUserInitiatedJobs(bool denied) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* denied */)>("denyUserInitiatedJobs");
+    method(_javaPart, denied);
+  }
   std::shared_ptr<Promise<void>> JHybridNetworkTestHooksSpec::detachBackgroundDownloadWaiters(const std::string& id) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* id */)>("detachBackgroundDownloadWaiters");
     auto __result = method(_javaPart, jni::make_jstring(id));

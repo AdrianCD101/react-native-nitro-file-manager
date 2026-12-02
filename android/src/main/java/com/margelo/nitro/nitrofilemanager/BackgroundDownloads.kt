@@ -140,9 +140,7 @@ internal object BackgroundDownloads {
     download.waiters.add(waiter)
     live[record.id] = download
     try {
-      if (!scheduleJob(record)) {
-        throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The system refused the download's job; the app must be visible")
-      }
+      if (!scheduleJob(record)) throw refusedJob()
     } catch (error: Throwable) {
       live.remove(record.id)
       BackgroundDownloadStore.delete(record.id)
@@ -406,6 +404,14 @@ internal object BackgroundDownloads {
 
   private fun scheduleJob(record: StoredBackgroundDownload): Boolean =
     BackgroundDownloadSupport.hasJobs && BackgroundDownloadJobs.schedule(record)
+
+  /** Why the system refused a job that [scheduleJob] could not schedule. */
+  private fun refusedJob(): FileSystemException =
+    if (BackgroundDownloadSupport.hasJobs) {
+      BackgroundDownloadJobs.refusal()
+    } else {
+      FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background downloads need Android 14 (API 34) or later")
+    }
 
   private fun jobScheduled(jobId: Int): Boolean =
     BackgroundDownloadSupport.hasJobs && BackgroundDownloadJobs.isScheduled(jobId)

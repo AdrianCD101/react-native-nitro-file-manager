@@ -45,6 +45,10 @@ final class HybridNetworkTestHooks: HybridNetworkTestHooksSpec {
     BackgroundDownloadSeams.backgroundSimulated = simulated
   }
 
+  func denyUserInitiatedJobs(denied: Bool) throws {
+    throw FileSystemError(.unsupportedScheme, "iOS has no user-initiated jobs; background transfers use a URLSession")
+  }
+
   func detachBackgroundDownloadWaiters(id: String) throws -> Promise<Void> {
     BackgroundDownloads.shared.detachWaiters(of: id)
   }

@@ -41,9 +41,18 @@ export interface NetworkTestHooks extends HybridObject<{ ios: "swift"; android: 
   /**
    * Behave as if the app were not the foreground app, until called with `false`,
    * `resetBackgroundDownloads()` or `resetBackgroundUploads()`: a background download or upload
-   * start rejects `invalidArgument`, and Android schedules no job for a record that lost one.
+   * start rejects `notForeground`, and Android schedules no job for a record that lost one.
    */
   simulateBackgroundApp(simulated: boolean): void;
+
+  /**
+   * Android only: behave as if the system denied this app user-initiated jobs (the
+   * `RUN_USER_INITIATED_JOBS` app op), until called with `false`, `resetBackgroundDownloads()`
+   * or `resetBackgroundUploads()`: `JobScheduler` refuses every background download and upload
+   * job, and the library reads the app as one that cannot run user-initiated jobs, so a start in
+   * the foreground rejects `permissionDenied`. iOS has no such jobs and throws `unsupportedScheme`.
+   */
+  denyUserInitiatedJobs(denied: boolean): void;
 
   /**
    * Drop every promise waiting on `id` without settling it, as a JS reload does. The download

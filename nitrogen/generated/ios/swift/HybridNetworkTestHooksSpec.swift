@@ -21,6 +21,7 @@ public protocol HybridNetworkTestHooksSpec_protocol: HybridObject {
   func releaseBackgroundDownloadHolds() throws -> Void
   func setBackgroundDownloadsUnsupported(unsupported: Bool) throws -> Void
   func simulateBackgroundApp(simulated: Bool) throws -> Void
+  func denyUserInitiatedJobs(denied: Bool) throws -> Void
   func detachBackgroundDownloadWaiters(id: String) throws -> Promise<Void>
   func dropBackgroundDownloadTransfer(id: String) throws -> Promise<Void>
   func pressBackgroundDownloadCancel(id: String) throws -> Promise<Void>

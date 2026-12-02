@@ -1289,9 +1289,11 @@ for (const { id } of await Network.pendingBackgroundDownloads()) {
   the same outcome. An unknown `id` rejects `notFound`. Options are `signal` and `onProgress`.
 - A start rejects before anything begins, and leaves no record, with `alreadyExists` when the
   `id` still has a record or the destination file exists without `overwrite` (the message says
-  which); with `notForeground` when your app is not the foreground app; with `invalidArgument`
-  for a destination outside your app's storage, an empty `id` or a bad URL; and with `cancelled` for an aborted
-  signal. Wait for `AppState` `active` before you start one.
+  which); with `notForeground` when your app is not the foreground app; on Android with
+  `permissionDenied` when the system does not let your app run user-initiated jobs (the
+  `RUN_USER_INITIATED_JOBS` app op is denied), which waiting does not fix; with `invalidArgument`
+  for a destination outside your app's storage, an empty `id` or a bad URL; and with `cancelled`
+  for an aborted signal. Wait for `AppState` `active` before you start one.
 - An abort on the start or on an attach cancels the download for every promise waiting on it:
   the transfer stops, its partial data and its record are removed, then the promises reject
   `cancelled`. A signal that is already aborted at an attach cancels an `active` download too.
@@ -1443,8 +1445,10 @@ for (const { id } of await Network.pendingBackgroundUploads()) {
   change or be deleted, and the upload still sends the original bytes. Until then, leave it in
   place. No path to the snapshot reaches your app.
 - A start rejects, and leaves no record, with `alreadyExists` when the `id` still has a record;
-  with `notForeground` when your app is not the foreground app; with `invalidArgument` for an
-  empty `id`, a bad URL, a `Directory` or an object this library did not create; with `cancelled` for an aborted
+  with `notForeground` when your app is not the foreground app; on Android with
+  `permissionDenied` when the system does not let your app run user-initiated jobs; with
+  `invalidArgument` for an empty `id`, a bad URL, a `Directory` or an object this library did
+  not create; with `cancelled` for an aborted
   signal; and with the snapshot's own code when it cannot be written while the start's promise
   waits, such as `notFound` for a missing file. Wait for `AppState` `active` before you start.
 - `Network.pendingBackgroundUploads()` resolves with one `{ id, url, state }` per record, with

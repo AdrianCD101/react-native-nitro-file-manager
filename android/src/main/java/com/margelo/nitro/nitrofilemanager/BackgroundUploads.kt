@@ -160,9 +160,7 @@ internal object BackgroundUploads {
     upload.snapshotWrite = CompletableDeferred()
     live[record.id] = upload
     try {
-      if (!scheduleJob(record)) {
-        throw FileSystemException(FileSystemErrorCode.NOT_FOREGROUND, "The system refused the upload's job; the app must be visible")
-      }
+      if (!scheduleJob(record)) throw refusedJob()
     } catch (error: Throwable) {
       live.remove(record.id)
       BackgroundUploadStore.delete(record.id)
@@ -399,6 +397,14 @@ internal object BackgroundUploads {
 
   private fun scheduleJob(record: StoredBackgroundUpload): Boolean =
     BackgroundDownloadSupport.hasJobs && BackgroundUploadJobs.schedule(record)
+
+  /** Why the system refused a job that [scheduleJob] could not schedule. */
+  private fun refusedJob(): FileSystemException =
+    if (BackgroundDownloadSupport.hasJobs) {
+      BackgroundUploadJobs.refusal()
+    } else {
+      FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background uploads need Android 14 (API 34) or later")
+    }
 
   private fun jobScheduled(jobId: Int): Boolean =
     BackgroundDownloadSupport.hasJobs && BackgroundUploadJobs.isScheduled(jobId)

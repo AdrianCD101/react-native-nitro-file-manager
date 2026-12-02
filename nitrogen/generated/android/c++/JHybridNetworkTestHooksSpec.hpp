@@ -62,6 +62,7 @@ namespace margelo::nitro::nitrofilemanager {
     void releaseBackgroundDownloadHolds() override;
     void setBackgroundDownloadsUnsupported(bool unsupported) override;
     void simulateBackgroundApp(bool simulated) override;
+    void denyUserInitiatedJobs(bool denied) override;
     std::shared_ptr<Promise<void>> detachBackgroundDownloadWaiters(const std::string& id) override;
     std::shared_ptr<Promise<void>> dropBackgroundDownloadTransfer(const std::string& id) override;
     std::shared_ptr<Promise<void>> pressBackgroundDownloadCancel(const std::string& id) override;

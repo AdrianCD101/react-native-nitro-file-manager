@@ -22,6 +22,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("releaseBackgroundDownloadHolds", &HybridNetworkTestHooksSpec::releaseBackgroundDownloadHolds);
       prototype.registerHybridMethod("setBackgroundDownloadsUnsupported", &HybridNetworkTestHooksSpec::setBackgroundDownloadsUnsupported);
       prototype.registerHybridMethod("simulateBackgroundApp", &HybridNetworkTestHooksSpec::simulateBackgroundApp);
+      prototype.registerHybridMethod("denyUserInitiatedJobs", &HybridNetworkTestHooksSpec::denyUserInitiatedJobs);
       prototype.registerHybridMethod("detachBackgroundDownloadWaiters", &HybridNetworkTestHooksSpec::detachBackgroundDownloadWaiters);
       prototype.registerHybridMethod("dropBackgroundDownloadTransfer", &HybridNetworkTestHooksSpec::dropBackgroundDownloadTransfer);
       prototype.registerHybridMethod("pressBackgroundDownloadCancel", &HybridNetworkTestHooksSpec::pressBackgroundDownloadCancel);

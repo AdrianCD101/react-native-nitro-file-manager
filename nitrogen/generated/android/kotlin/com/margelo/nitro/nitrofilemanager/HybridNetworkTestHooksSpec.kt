@@ -64,6 +64,10 @@ abstract class HybridNetworkTestHooksSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun denyUserInitiatedJobs(denied: Boolean): Unit
+  
+  @DoNotStrip
+  @Keep
   abstract fun detachBackgroundDownloadWaiters(id: String): Promise<Unit>
   
   @DoNotStrip

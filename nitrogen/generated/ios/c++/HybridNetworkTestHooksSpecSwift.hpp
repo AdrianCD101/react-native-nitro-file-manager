@@ -121,6 +121,12 @@ namespace margelo::nitro::nitrofilemanager {
         std::rethrow_exception(__result.error());
       }
     }
+    inline void denyUserInitiatedJobs(bool denied) override {
+      auto __result = _swiftPart.denyUserInitiatedJobs(std::forward<decltype(denied)>(denied));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    }
     inline std::shared_ptr<Promise<void>> detachBackgroundDownloadWaiters(const std::string& id) override {
       auto __result = _swiftPart.detachBackgroundDownloadWaiters(id);
       if (__result.hasError()) [[unlikely]] {

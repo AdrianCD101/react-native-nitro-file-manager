@@ -54,6 +54,32 @@ describe("Network background uploads (Android)", () => {
     await NetworkTestHooks.resetBackgroundUploads();
   });
 
+  it("rejects permissionDenied, not notForeground, when the system denies user-initiated jobs, and leaves no record or snapshot", async () => {
+    const file = await source(64);
+    const id = backgroundId("jobs-denied");
+    const record = recordId("jobs-denied");
+    NetworkTestHooks.denyUserInitiatedJobs(true);
+
+    try {
+      const error = await rejection(
+        Network.backgroundUpload(file, `${BASE}/upload?record=${record}`, { id }),
+      );
+
+      // The app is the foreground app, so waiting for AppState 'active' would not help.
+      expect(error.code).toBe("permissionDenied");
+      expect(error.message).toContain("RUN_USER_INITIATED_JOBS");
+      expect(await uploadRecordOf(id)).toBeUndefined();
+      expect(await uploadRequests(record)).toEqual([]);
+      expect(await snapshots()).toBe(0);
+    } finally {
+      NetworkTestHooks.denyUserInitiatedJobs(false);
+    }
+
+    // Once the system allows the jobs again, the same call starts.
+    const result = await Network.backgroundUpload(file, `${BASE}/upload?record=${record}`, { id });
+    expect(result.status).toBe(200);
+  });
+
   // Connection failures are judged by progress
 
   it("fails networkError after two requests when the server drops every request at the same byte, with no snapshot left", async () => {
