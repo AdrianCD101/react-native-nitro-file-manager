@@ -6,16 +6,19 @@ enum FileSystemIOQueue {
   // Keep file work four-wide, matching Android's dispatcher.
   private static let maximumConcurrentOperations = 4
 
+  // The SDK declares `underlyingQueue` as `unowned(unsafe)`, so this owns the workers.
+  private static let workers = DispatchQueue(
+    label: "nitro.filesystem.io.workers",
+    qos: .userInitiated,
+    attributes: .concurrent
+  )
+
   private static let queue: OperationQueue = {
     let queue = OperationQueue()
     queue.name = "nitro.filesystem.io"
     queue.qualityOfService = .userInitiated
     queue.maxConcurrentOperationCount = Self.maximumConcurrentOperations
-    queue.underlyingQueue = DispatchQueue(
-      label: "nitro.filesystem.io.workers",
-      qos: .userInitiated,
-      attributes: .concurrent
-    )
+    queue.underlyingQueue = Self.workers
     return queue
   }()
 

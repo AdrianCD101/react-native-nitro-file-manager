@@ -12,16 +12,17 @@ final class SharingSubjectItemSource: NSObject, UIActivityItemSource {
     super.init()
   }
 
-  func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+  // UIKit does not promise to ask an item source on main, and these only read immutable values.
+  nonisolated func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
     url
   }
 
-  func activityViewController(_ activityViewController: UIActivityViewController,
+  nonisolated func activityViewController(_ activityViewController: UIActivityViewController,
     itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
     url
   }
 
-  func activityViewController(_ activityViewController: UIActivityViewController,
+  nonisolated func activityViewController(_ activityViewController: UIActivityViewController,
     subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
     subject
   }

@@ -5,7 +5,9 @@ import Foundation
 /// the source basename, so both platforms propose the same filename. Lives in the
 /// import store's staging area under a fresh ID and is removed when the request ends;
 /// abandoned copies are swept by a later import like any other staging directory.
-final class PickerExportStaging {
+/// Unchecked because one owner at a time holds it: the request hands it from queue
+/// to queue and only the last holder calls `discard()`.
+final class PickerExportStaging: @unchecked Sendable {
   private let id: String
   private let directory: URL
   let url: URL

@@ -5,7 +5,7 @@ import UIKit
 /// Main owns the menu and delegate. Selection settles JS; native sending still
 /// owns the original's scope and controller until both sending and dismissal end.
 @MainActor
-final class OpenInSession: NSObject, UIDocumentInteractionControllerDelegate {
+final class OpenInSession: NSObject, @MainActor UIDocumentInteractionControllerDelegate {
   private static var sessions: [UUID: OpenInSession] = [:]
   private static let log = Logger(subsystem: "react-native-nitro-file-manager", category: "OpenIn")
   private let operation: HybridSharingOperation

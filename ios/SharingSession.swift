@@ -42,7 +42,6 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
 
   func present(_ attachments: [SharingAttachment], text: String?, subject: String?,
     worker: DispatchQueue) throws {
-    let store = self.store
     let presenter = try Self.presenter()
     try operation.requireRunning()
     // Keep staged URLs as the actual items, including the subject-bearing source.
