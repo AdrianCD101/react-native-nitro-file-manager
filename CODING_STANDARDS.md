@@ -2,6 +2,22 @@
 
 Read during review. Judgement rules only: nothing lint, typecheck or CI can check.
 
+## Worth fixing
+
+A finding becomes a fix only with a real-app **repro**: the steps a shipping app and its user
+take on a supported device to reach it, and a test that goes red on it with real inputs. Fix it
+when it loses or corrupts data, crashes, or gives a wrong result the app cannot detect. Fix a
+wrong error code or message only when the docs promise otherwise and the change is small.
+
+A finding whose only repro needs a seam that pauses native code, an OS setting no user changes,
+a faked provider answer, or a concurrent writer at the same path is a **gap**: record it as an
+`Untested:` line or one ADR sentence, and leave the code as it is.
+
+Flag:
+
+- A behaviour change whose commit or PR names no repro.
+- A review or audit report that queues gaps as work.
+
 ## Harness or Argent
 
 Every behaviour change ships with proof.
