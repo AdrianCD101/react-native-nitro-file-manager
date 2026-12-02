@@ -152,7 +152,6 @@ internal object FileSystemRelocation {
           cleanup.disarm()
         },
         pauseAt = { stage -> FirstStepHoldSeam.move(stage).pauseIfArmed() },
-        reservesDestination = resolved.takenAsMissing,
       )
       source.moveTo(destination, isDirectory, overwrite, control)
       location.replace(destination)

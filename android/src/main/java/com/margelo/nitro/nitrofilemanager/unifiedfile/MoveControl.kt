@@ -2,7 +2,7 @@ package com.margelo.nitro.nitrofilemanager.unifiedfile
 
 import com.margelo.nitro.nitrofilemanager.MoveHoldStage
 
-/** Request callbacks and options for one move, independent of Nitro. */
+/** Request callbacks for one move, independent of Nitro and destination policy. */
 class MoveControl(
   /** Checks for a stop right before a rename that commits once it is done. Throws `cancelled` after a stop. */
   val beforeRename: () -> Unit,
@@ -14,10 +14,4 @@ class MoveControl(
   val copy: () -> Unit,
   /** Optional test pause for a local move request. */
   val pauseAt: ((MoveHoldStage) -> Unit)? = null,
-  /**
-   * The destination was taken as missing (ADR 0034). A local move makes it with an exclusive
-   * `mkdir` and renames onto that, because a rename replaces an empty folder that another writer
-   * made after the check.
-   */
-  val reservesDestination: Boolean = false,
 )
