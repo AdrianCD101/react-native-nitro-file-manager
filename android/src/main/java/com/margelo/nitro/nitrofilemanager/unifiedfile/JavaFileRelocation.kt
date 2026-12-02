@@ -109,6 +109,7 @@ internal object JavaFileRelocation {
   ): Boolean {
     control.pauseAt?.invoke(MoveHoldStage.BEFORE_RENAME)
     control.beforeRename()
+    if (control.reservesDestination) return renameOntoReservation(source, destination, control)
     val failure = attemptRename(source, destination)
     if (failure == null) {
       control.pauseAt?.invoke(MoveHoldStage.AFTER_RENAME)
@@ -128,6 +129,53 @@ internal object JavaFileRelocation {
     removeTree(destination) { control.pauseAt?.invoke(MoveHoldStage.DURING_DESTINATION_REMOVAL) }
     io("Move entry") { Os.rename(source, destination) }
     return true
+  }
+
+  /**
+   * Renames onto an empty folder made for the move, so a folder that another writer made after the
+   * destination check is never replaced (ADR 0034): the exclusive `mkdir` fails on it instead. A
+   * writer that fills the reservation before the rename makes the rename fail, and what it wrote
+   * stays. Returns false, with the reservation removed, when the rename would cross filesystems.
+   */
+  private fun renameOntoReservation(source: String, destination: String, control: MoveControl): Boolean {
+    reserve(destination)
+    val failure = attemptRename(source, destination)
+    if (failure == null) {
+      control.pauseAt?.invoke(MoveHoldStage.AFTER_RENAME)
+      control.commitCompletedRename()
+      return true
+    }
+    releaseReservation(destination)
+    if (failure.errno == OsConstants.EXDEV) return false
+    if (failure.errno == OsConstants.ENOTEMPTY || failure.errno == OsConstants.EEXIST) {
+      throw FileSystemException(FileSystemErrorCode.ALREADY_EXISTS, "Move entry: the destination directory was filled", failure)
+    }
+    throw FileSystemException.errno("Move entry", failure)
+  }
+
+  /** Makes the empty folder a move renames onto; an entry already there rejects as an existing destination does. */
+  private fun reserve(destination: String) {
+    try {
+      Os.mkdir(destination, MODE_DIRECTORY)
+    } catch (error: ErrnoException) {
+      if (error.errno == OsConstants.EEXIST) {
+        throw FileSystemException(FileSystemErrorCode.ALREADY_EXISTS, "Destination directory already exists", error)
+      }
+      throw FileSystemException.errno("Reserve destination", error)
+    }
+  }
+
+  /**
+   * Removes the reservation only while it is an empty folder. `android.system.Os` has no `rmdir`,
+   * and remove(3) on "name/" can only rmdir: unlink of a trailing-slash path fails with ENOTDIR for
+   * a file, and rmdir refuses a folder another writer filled.
+   */
+  private fun releaseReservation(destination: String) {
+    try {
+      Os.remove("$destination/")
+    } catch (_: ErrnoException) {
+      // Kept: it holds another writer's entries, or it is gone or no longer a folder.
+    }
   }
 
   /** One rename: null when it happened, or the error that refused it. The cross-volume test seam answers EXDEV. */
