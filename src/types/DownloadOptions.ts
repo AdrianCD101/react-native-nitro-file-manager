@@ -19,8 +19,10 @@ export interface DownloadOptions {
   overwrite?: boolean;
   /**
    * Keep the bytes received so far when the download stops early. An abort then rejects
-   * `cancelled` and a dropped connection `networkError`, and both errors carry
-   * `FileSystemError.resumeData` for `Network.resumeDownload`. The partial file belongs to
+   * `cancelled` and a dropped connection `networkError`, and once a 2xx reply arrived, which
+   * makes the partial file, both errors carry `FileSystemError.resumeData` for
+   * `Network.resumeDownload`. On Android a picked document without its folder has no room for a
+   * partial file, so `resumable` rejects `invalidArgument` for one. The partial file belongs to
    * the app from then on: resume it, or delete it with `Network.discardResumeData`.
    * Without it, a stopped or failed download deletes its partial file before it rejects.
    * @default false

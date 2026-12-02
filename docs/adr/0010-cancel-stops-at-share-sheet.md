@@ -1,6 +1,6 @@
 # Cancel stops working once the share sheet shows
 
-Aborting before the sheet shows rejects with `cancelled` and the sheet never appears. After the sheet shows, abort does nothing. An earlier proposal had abort close the sheet too. We dropped that because force-closing the Android chooser can race with the user choosing an app and affect that app, so we could not promise the same behaviour on both platforms.
+An abort that lands before the presentation commit, the native step just before the library asks the system to show the sheet, rejects with `cancelled` and the sheet never appears. After that commit, abort does nothing, also while the system is still bringing the sheet up, and the request settles from the sheet. An earlier proposal had abort close the sheet too. We dropped that because force-closing the Android chooser can race with the user choosing an app and affect that app, so we could not promise the same behaviour on both platforms.
 
 ## Proof
 

@@ -5,7 +5,7 @@ No member may do nothing, or return `undefined`, because one platform lacks the 
 ## Consequences
 
 - Storage-location getters are exceptions, beside the watch events below: `libraryDirectory` and the Android public directories such as `downloadDirectory` predate the rule, and `externalFilesDirectory` (`undefined` on iOS) was added under the same exception on 2026-09-15.
-- An option one platform cannot honour rejects there rather than being ignored, with a capability flag for branching. An iOS Data Protection option would follow this too.
+- An option one platform cannot honour rejects there rather than being ignored. A capability a whole device lacks also gets a flag for branching before the call, such as `Network.supportsBackgroundDownloads`. A single value the platform cannot represent gets no flag: an iOS picker filter for a MIME type with no platform type rejects `invalidArgument`, and that rejection is how the caller learns of it. An iOS Data Protection option would follow this too.
 - `touch()` sets no creation time, because Android cannot.
 - No entry reports a creation time (decided 2026-12-01). `creationTime` on entries and in `info()` was always `undefined` on Android, because Linux `stat` has no birth time and `android.system.Os` has no `statx`, so it was removed before the first release. Adding it back later, once both platforms can read it, is additive.
 - Watching has three exceptions, kept because each follows from what the OS reports and the event still means the same thing on both platforms (decided 2026-12-01):

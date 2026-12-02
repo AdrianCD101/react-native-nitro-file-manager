@@ -995,11 +995,13 @@ try {
 - **Resolution means reported handoff or dismissal**, not successful delivery or
   completed recipient reads. The `ShareResult` reports `outcome: 'handed-off'` with
   the platform `activity` identifier when known (an iOS activity type or an Android
-  component name), or `outcome: 'dismissed'` with no activity. Backing out of a
-  chosen activity, such as Print then Cancel, is a dismissal.
-- **Cancellation ends at presentation.** Before the sheet starts, accepted abort
-  rejects `cancelled` promptly and prevents late presentation. After it starts,
-  abort has no effect and cannot dismiss the recipient's UI or recall attachments.
+  component name), or `outcome: 'dismissed'` with no activity. On iOS, backing out of a
+  chosen activity, such as Print then Cancel, is a dismissal; Android reports the choice
+  itself, so the same steps there are a handoff.
+- **Cancellation ends at presentation.** Until the library asks the system to show the
+  sheet, accepted abort rejects `cancelled` promptly and prevents late presentation. After
+  that, even while the sheet is still appearing, abort has no effect and cannot dismiss the
+  recipient's UI or recall attachments.
 - Every attachment must finish preparation before any UI appears. Keep originals
   stable during preparation. Batches preserve order, repeated entries, usable
   names and known MIME metadata; duplicate names are supported without renaming.
@@ -1221,18 +1223,21 @@ await Network.discardResumeData(resumeData);
 ```
 
 With `resumable: true`, an abort rejects `cancelled` and a dropped connection rejects
-`networkError`, and both keep the partial file and set `error.resumeData`. Pause is an abort of a
-resumable download. The partial file belongs to your app from then on: the library never deletes
-it except through `discardResumeData`, which does nothing when the file is already gone.
+`networkError`, and once a 2xx reply arrived, which makes the partial file, both keep it and set
+`error.resumeData`; before that there is nothing to keep. On Android a picked document without its
+folder has no room for a partial file, so `resumable: true` for one rejects `invalidArgument`.
+Pause is an abort of a resumable download. The partial file belongs to your app from then on: the
+library never deletes it except through `discardResumeData`, which does nothing when the file is
+already gone.
 
 `Network.resumeDownload(resumeData, options?)` continues into the same destination with the same
 `overwrite`. Options are `url` (a new URL for the same file, such as a re-signed one), `headers`
 (default: the original request's), `signal` and `onProgress`, whose `bytesDone` counts the bytes
-already received. Each resumed request sends `Range` and `If-Range` with the first reply's
-`ETag`, or its `Last-Modified` when it had no `ETag`; `If-Range` needs a strong validator, so a weak
-`ETag` counts as none. The download starts over when the server
-sends the whole file (the file changed, or the server ignores ranges), when the first reply had
-no validator, or when the partial file is gone. A resumed download is always resumable: a failure,
+already received. A resumed request that continues the partial file sends `Range` and `If-Range`
+with the first reply's `ETag`, or its `Last-Modified` when it had no `ETag`; `If-Range` needs a
+strong validator, so a weak `ETag` counts as none. The download starts over when the server sends
+the whole file (the file changed, or the server ignores ranges), when the first reply had no
+validator, or when the partial file is gone. A resumed download is always resumable: a failure,
 such as `httpError` 403 from an expired signed URL, keeps the partial file and sets `resumeData`
 again. Resume data is only valid on the platform that made it; anything else rejects
 `invalidArgument`.

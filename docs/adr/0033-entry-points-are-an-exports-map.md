@@ -12,7 +12,7 @@ That earlier decision held back for two reasons. Both are met:
 ## Consequences
 
 - **No `react-native` condition.** `@react-native/jest-preset` and `@react-native/typescript-config` assert that condition as Metro does, so it would send a consumer's Jest and tsc to `src`. Without it, a Metro that reads `exports` bundles `lib/module`; the `react-native` field still sends an older Metro to `src`.
-- **`/mock` has both conditions, like the root.** `File` and `Directory` have private members, so a declaration from one set is not assignable to the other. With both entries on the same condition, `createMockFile()` from `/mock` still fits `FileSystem.file` from the root.
+- **`/mock` has both conditions, like the root.** `File` and `Directory` have private members, so a declaration from one set is not assignable to the other. With both entries on the same condition, `createMockFile()` from `/mock` is assignable to the root's `File` type.
 - **The Jest setup is `jest/setup.cjs`**, with `jest/setup.d.cts` beside it, because a `.js` file under a module package is an ES module and Jest loads `setupFiles` with `require`. Consumers still write `react-native-nitro-file-manager/jest/setup`. The root `mock.js` is gone: the map points `/mock` at the builds.
 - **The setup also registers the mock for Jest's native ES module mode.** There `import` takes the root from `lib/module`, which `jest.mock` does not reach, so the setup sends both the root and `/mock` to the one CommonJS mock with `jest.unstable_mockModule`. Otherwise the root would load Nitro, and the two names would hold separate mock state.
 - **`mock.d.ts` and `jest/setup.d.ts` stay** for TypeScript's `node10` resolution, which does not read the map.
@@ -21,3 +21,4 @@ That earlier decision held back for two reasons. Both are met:
 ## Proof
 
 - `bun run lint:package` builds and packs the package, then checks that every entry point in the `exports` map resolves to matching types under each TypeScript module resolution (`scripts/check-package-types.mjs`).
+- The public-API type test assigns `createMockFile()` and `createMockDirectory()` from `/mock` to the root's `File` and `Directory` types (`tests/types/public-api.ts`).

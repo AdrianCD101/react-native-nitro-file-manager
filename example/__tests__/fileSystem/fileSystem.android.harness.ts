@@ -11,7 +11,7 @@ import {
 import { NAMES, setupUnicodeRoot } from "./unicodeHarnessSupport";
 
 /**
- * Android-only fileSystem subjects with one test each. They share one app launch (ADR 0019);
+ * Android-only fileSystem subjects with one test each. They share one test file (ADR 0019);
  * each keeps its own describe and setup.
  */
 

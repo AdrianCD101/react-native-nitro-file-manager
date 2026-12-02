@@ -85,12 +85,13 @@ export class NetworkClient {
 
   /**
    * Continue a download that kept its partial file, from the `resumeData` of its
-   * `FileSystemError`. Each resumed request asks for the missing bytes with `Range` and
+   * `FileSystemError`. A resumed request asks for the missing bytes with `Range` and
    * `If-Range`, so a file that changed on the server starts over instead of being spliced. It
-   * also starts over when the server sends the whole file, when the first reply had no `ETag`
-   * or `Last-Modified`, or when the partial file is gone. A resumed download is always
-   * resumable: a failure keeps the partial file and sets `resumeData` again. `If-Range` needs a
-   * strong validator (RFC 9110), so a weak `ETag` counts as none and `Last-Modified` is used.
+   * starts over instead, sending neither, when the first reply had no `ETag` or
+   * `Last-Modified` or the partial file is gone, and also when the server sends the whole
+   * file. A resumed download is always resumable: a failure keeps the partial file and sets
+   * `resumeData` again. `If-Range` needs a strong validator (RFC 9110), so a weak `ETag` counts
+   * as none and `Last-Modified` is used.
    * @param resumeData The `FileSystemError.resumeData` of the stopped download.
    * @param options A new URL or headers, cancellation and progress; see
    * {@linkcode ResumeDownloadOptions}.

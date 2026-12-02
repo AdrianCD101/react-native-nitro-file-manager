@@ -1,6 +1,12 @@
 # A share result means handoff, not delivery
 
-`share()` and `openWith()` resolve with `handed-off` when the user chose an app, or `dismissed` otherwise. Neither means the file arrived or was read. On Android only the chooser's selection broadcast counts as a handoff; the chooser's activity result is ignored, because it is `RESULT_CANCELED` after a handoff and after a dismissal alike. We chose this because neither platform can report delivery, and a result that claimed more would be wrong.
+`share()` and `openWith()` resolve with `handed-off` or `dismissed`, and neither means the file arrived or was read. Each screen decides from what its platform reports:
+
+- The iOS share sheet resolves from UIKit's completion handler: `handed-off` when it reports the chosen activity completed, `dismissed` when it reports it did not. Choosing an activity is not enough, so choosing Print and then cancelling the print dialog resolves `dismissed`. A completion that carries an error rejects with that error.
+- iOS open with resolves `handed-off` when the open-in menu begins sending the file to the chosen app, and `dismissed` when the menu closes without sending.
+- On Android, `share()` and `openWith()` count only the chooser's selection broadcast as a handoff, so choosing Print and then cancelling the print dialog still resolves `handed-off`. The chooser's activity result is ignored, because it is `RESULT_CANCELED` after a handoff and after a dismissal alike.
+
+We chose this because neither platform can report delivery, and a result that claimed more would be wrong.
 
 ## Proof
 
