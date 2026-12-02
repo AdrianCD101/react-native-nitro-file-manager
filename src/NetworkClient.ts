@@ -175,7 +175,11 @@ export class NetworkClient {
    * again. After a JS reload or a relaunch this promise is gone, so the app attaches by id.
    *
    * The app must be the foreground app. A stop from outside (the system, low memory, a reboot,
-   * the app switcher) is not an error: the download stays `active` and continues. A reply
+   * the app switcher) is not an error: the download stays `active` and continues. On Android, a
+   * download whose job the system dropped continues only after the app, as the foreground app,
+   * loads this library again, calls {@linkcode NetworkClient.pendingBackgroundDownloads}, or
+   * attaches to it with {@linkcode NetworkClient.attachBackgroundDownload}; if the system refuses
+   * the new job, the download stays `active` and the next such call asks again. A reply
    * outside 2xx, a destination problem and a connection that fails without progress end it as
    * `failed`.
    * @param url An absolute `http` or `https` URL.
@@ -223,7 +227,9 @@ export class NetworkClient {
   /**
    * List the background downloads the library still holds: one record for each download that
    * still runs or whose outcome has not reached the app. Call it at launch to find downloads
-   * to attach to. On a device without background downloads it resolves `[]`.
+   * to attach to. On a device without background downloads it resolves `[]`. On Android, called
+   * by the foreground app, it also asks the system for a new job for each `active` download
+   * whose job was dropped.
    */
   pendingBackgroundDownloads(): Promise<Array<BackgroundDownloadRecord>> {
     return guardAsync(() => nativeOf(this).pendingBackgroundDownloads());
@@ -234,7 +240,9 @@ export class NetworkClient {
    * settles at once: it resolves with the file, or rejects with the stored error. A download
    * that still runs keeps the promise pending and reports progress until it ends. Several
    * promises may wait on one id; all settle with the same outcome. Once the outcome is
-   * delivered the record is gone.
+   * delivered the record is gone. On Android, an attach by the foreground app to a download that
+   * still runs also asks the system for a new job for each `active` download whose job was
+   * dropped.
    * @param id The id given to {@linkcode NetworkClient.backgroundDownload}.
    * @param options Cancellation and progress; see {@linkcode AttachBackgroundDownloadOptions}.
    * @throws {FileSystemError} `notFound` for an id with no record, also on a device without
@@ -284,9 +292,12 @@ export class NetworkClient {
    * upload fails `networkError`. Being offline is not an attempt: the upload waits. On iOS the
    * system may send the body again by itself, and then it decides when to give up. A stop from
    * outside (the system, low memory, a reboot, the app switcher) is not an error: the upload
-   * stays `active` and the snapshot is sent again from its first byte. So the server can
-   * receive the same request more than once; an app that needs one effect per upload sends a
-   * header its server can recognise.
+   * stays `active` and the snapshot is sent again from its first byte; on Android, for a job the
+   * system dropped, only after the app, as the foreground app, loads this library again, calls
+   * {@linkcode NetworkClient.pendingBackgroundUploads}, or attaches to it with
+   * {@linkcode NetworkClient.attachBackgroundUpload}, best effort as for a download. So the
+   * server can receive the same request more than once; an app that needs one effect per
+   * upload sends a header its server can recognise.
    * @param file Any `File` {@linkcode NetworkClient.upload} accepts.
    * @param url An absolute `http` or `https` URL.
    * @param options The id, `allowMetered`, method, headers, body shape, content type,
@@ -329,7 +340,9 @@ export class NetworkClient {
   /**
    * List the background uploads the library still holds: one record for each upload that
    * still runs or whose outcome has not reached the app. Call it at launch to find uploads to
-   * attach to. On a device without background uploads it resolves `[]`.
+   * attach to. On a device without background uploads it resolves `[]`. On Android, called by
+   * the foreground app, it also asks the system for a new job for each `active` upload whose job
+   * was dropped.
    */
   pendingBackgroundUploads(): Promise<Array<BackgroundUploadRecord>> {
     return guardAsync(() => nativeOf(this).pendingBackgroundUploads());
@@ -340,7 +353,9 @@ export class NetworkClient {
    * once: it resolves with the reply's status and headers, or rejects with the stored error. An
    * upload that still runs keeps the promise pending and reports progress until it ends.
    * Several promises may wait on one id; all settle with the same outcome. Once the outcome is
-   * delivered the record is gone.
+   * delivered the record is gone. On Android, an attach by the foreground app to an upload that
+   * still runs also asks the system for a new job for each `active` upload whose job was
+   * dropped.
    * @param id The id given to {@linkcode NetworkClient.backgroundUpload}.
    * @param options Cancellation and progress; see {@linkcode AttachBackgroundUploadOptions}.
    * @throws {FileSystemError} `notFound` for an id with no record, also on a device without

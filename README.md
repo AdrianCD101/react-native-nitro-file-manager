@@ -1298,14 +1298,17 @@ for (const { id } of await Network.pendingBackgroundDownloads()) {
   the transfer stops, its partial data and its record are removed, then the promises reject
   `cancelled`. A signal that is already aborted at an attach cancels an `active` download too.
   A download that already finished stays finished.
-- A stop from outside is not an error. After a system stop, a low-memory kill, a stop from
-  Android's Task Manager, a reboot or a swipe in the iOS app switcher, the record stays
-  `active` and the download continues: on iOS at the latest when your app next runs, on Android
-  when the system runs its job again or, for a job the system dropped, when your app is next the
-  foreground app and uses `Network`. After a low-memory kill Android may hold the transfer until
-  it next checks its jobs, often at your app's next launch. On iOS the library starts a
-  transfer the system cancelled again at once. If the system cancels that one too before a
-  single byte arrived, the library waits for the next launch.
+- A stop from outside is not an error. After a system stop, a low-memory kill, a stop from Android's
+  Task Manager, a reboot or a swipe in the iOS app switcher, the record stays `active` and the
+  download continues: on iOS at the latest when your app next runs, on Android when the system runs
+  its job again or, for a job the system dropped, when your app next loads this library, calls
+  `pendingBackgroundDownloads()`, or attaches to a download that is still `active` while it is the
+  foreground app. Coming to the foreground alone does not. That new job is best effort: if the
+  system refuses it, the record stays `active`, an attach keeps waiting, and the next of those calls
+  asks again. After a low-memory kill Android may hold the transfer until it next checks its jobs,
+  often at your app's next launch. On iOS the library starts a transfer the system cancelled again
+  at once. If the system cancels that one too before a single byte arrived, the library waits for
+  the next launch.
 - A reply outside 2xx ends the download as `failed` with `httpError`, and a destination problem
   with `download`'s code. A failed download keeps no partial data, with `download`'s one
   exception: a file that was complete when its swap failed is kept beside the destination, and
@@ -1462,15 +1465,17 @@ for (const { id } of await Network.pendingBackgroundUploads()) {
   as `failed` with `networkError`. Being offline is not an attempt: the upload waits for a
   network. On iOS the system may send the body again by itself, and then it decides when to give
   up. **Progress starts again from zero** whenever the body is sent again.
-- A stop from outside (the system, low memory, a reboot, the app switcher, Android's Task
-  Manager) is not an error: the record stays `active` and the snapshot is sent again from its
-  first byte, on iOS at the latest when your app next runs, on Android when the system runs its job
-  again or, for a job the system dropped, when your app is next the foreground app and uses
-  `Network`. After a low-memory kill Android may hold the transfer until it next checks its jobs,
-  often at your app's next launch. On iOS a transfer the system cancelled is sent again at once;
-  if the system cancels that one too before a byte went out, the library waits for the next
-  launch. A snapshot a killed process did not finish is made again when your app next runs; if the
-  file cannot be read by then, the upload ends as `failed` with that error.
+- A stop from outside (the system, low memory, a reboot, the app switcher, Android's Task Manager)
+  is not an error: the record stays `active` and the snapshot is sent again from its first byte, on
+  iOS at the latest when your app next runs, on Android when the system runs its job again or, for a
+  job the system dropped, when your app next loads this library or calls
+  `pendingBackgroundUploads()` or attaches to an upload that is still `active` while it is the
+  foreground app, best effort as for a download. After a low-memory kill Android may hold the
+  transfer until it next checks its jobs, often at your app's next launch. On iOS a transfer the
+  system cancelled is sent again at once; if the system cancels that one too before a byte went out,
+  the library waits for the next launch. A snapshot a killed process did not finish is made again
+  when your app next runs; if the file cannot be read by then, the upload ends as `failed` with that
+  error.
 - **The server can receive the same request more than once**: after a dropped connection, after a
   stop from outside, and when a reply was lost on its way back or arrived just before the process
   died. The library cannot tell these apart. If your server must act once per upload, send a
