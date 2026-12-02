@@ -12,3 +12,4 @@ The library does not serialize work on one file. A caller awaits each mutation b
 
 - Harness asserts that a replacing write truncates and an appending write keeps the contents (`example/__tests__/fileSystem/File.harness.ts`).
 - No test covers overlapping mutations on one file: the library promises nothing about their outcome, so there is nothing to assert.
+- Untested: a whole-file write that fails part-way and leaves part of its bytes. No seam fails a `File` write after some bytes are written.

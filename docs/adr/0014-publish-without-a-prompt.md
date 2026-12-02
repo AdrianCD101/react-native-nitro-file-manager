@@ -17,3 +17,4 @@
 ## Proof
 
 - Harness asserts that the copy appears under `downloadDirectory` on Android and in Documents on iOS, that three same-name publishes get ` (1)` and ` (2)` suffixes, and `unsupported` with `supportsPublish` `false` on API 28 (`example/__tests__/fileSystem/publish.harness.ts`), and `permissionDenied` for each missing iOS host key (`example/__tests__/fileSystem/publish.ios.harness.ts`).
+- Untested: that the copy is visible in the system file browser with no prompt, and what happens to it on uninstall, kept on Android and removed with the app on iOS. Both need the real OS, and no saved Argent test checks them; Harness checks only where the file lands.

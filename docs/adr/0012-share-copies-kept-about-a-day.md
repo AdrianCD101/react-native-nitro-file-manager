@@ -4,4 +4,5 @@ Share copies become eligible for deletion 24 hours after the sheet shows, and ar
 
 ## Proof
 
-- Harness asserts, with an injected clock, a 24-hour expiry, removal by a sweep after it, and survival of a younger batch (`example/__tests__/sharing/shareRecovery.harness.ts`, `example/__tests__/sharing/shareErrorPaths.ios.harness.ts`).
+- Harness asserts, with an injected clock, that a sweep gives an armed orphan a 24-hour expiry, removes a batch after its expiry and keeps a younger one (`example/__tests__/sharing/shareRecovery.harness.ts`).
+- Harness asserts that a newly presented share gets an expiry 24 hours after its presentation, on iOS (`example/__tests__/sharing/shareErrorPaths.ios.harness.ts`) and on Android (`example/__tests__/sharing/shareReceiver.android.harness.ts`).

@@ -40,4 +40,6 @@ app. Narrowing after 1.0 would be a breaking change. Widening would not.
   pending before the call (`example/__tests__/sharing/openProviderRoots.android.harness.ts`).
 - Jest asserts that the provider paths are exactly the four roots, each with `path="."`, because
   FileProvider skips an element it does not know (`example/__tests__/unit/androidManifest.test.ts`).
+- Android Harness shares a file from `noBackupDirectory` to the in-repo receiver, which reads the
+  original bytes (`example/__tests__/sharing/shareReceiver.android.harness.ts`).
 - Untested: a file on a secondary volume. The emulator has none.

@@ -6,3 +6,4 @@ An abort that lands before the presentation commit, the native step just before 
 
 - Harness asserts that an abort before the sheet rejects `cancelled` (`example/__tests__/sharing/sharePresentation.harness.ts`).
 - In a one-off Argent check on iPhone 18 Pro (iOS 27.2) and Pixel 10 (Android API 37), the SH8 **Abort under sheet** driver verified that the real sheet stayed open and the request stayed pending after abort. Dismissing the sheet then resolved the request once with `dismissed` (`example/src/sharing/checks/SharingWindowChecks.ts`).
+- Untested: an abort while the real sheet is up and the request pending, in a saved test. The SH8 check above is one-off, and the saved late-abort cases abort after the native outcome (`example/__tests__/sharing/shareReceiver.android.harness.ts`, `example/__tests__/sharing/shareErrorPaths.ios.harness.ts`).
