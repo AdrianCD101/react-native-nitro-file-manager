@@ -52,7 +52,7 @@ iOS usage description (see [Gallery](#gallery)); apps that use App Groups list t
 Three rules hold everywhere:
 
 - **Synchronous for metadata, asynchronous for content.** Constructing objects, reading `exists`,
-  `size`, `type` and the timestamps, `create()`, `info()`, `touch()`, `open()` and every
+  `size`, `type` and `modificationTime`, `create()`, `info()`, `touch()`, `open()` and every
   `FileHandle` byte operation are synchronous. Anything that scales with contents returns a
   Promise and runs off the JS thread: reads, writes, hashing, `list()`, `listInfo()`,
   `getSize()`, `copy`, `move`, `rename` and `remove`. Pickers, sharing, the gallery and
@@ -1080,7 +1080,7 @@ try {
   the extension saved the file: iOS only reports sending to apps.
 
 For consumer tests, configure `Sharing.openWith.mockResolvedValue({ outcome: 'dismissed' })`
-or a handoff result. `open` and `share` mocks are independent and strict by default.
+or a handoff result. `openWith` and `share` mocks are independent and strict by default.
 
 ## Gallery
 
@@ -1527,10 +1527,10 @@ try {
   descriptor length. Directory `getSize()` still counts all bytes asynchronously.
 - `content://` is a single document served by a `ContentProvider`. The URI is kept as
   given (only the scheme is lowercased); `basename` is the provider's display name,
-  `type` is the provider's type, `parentUri` is `undefined`, and there is no
-  creation time. `Directory` objects reject with `unsupportedScheme`; `rename`
-  rejects with `permissionDenied`. Documents are never created: a write to a missing
-  document is `notFound`, and providers create documents through their own APIs.
+  `type` is the provider's type, and `parentUri` is `undefined`. `Directory` objects reject
+  with `unsupportedScheme`; `rename` rejects with `permissionDenied`. Documents are never
+  created: a write to a missing document is `notFound`, and providers create documents
+  through their own APIs.
   Whether a document can be written or deleted is the provider's decision, surfaced
   as `permissionDenied`. Handles need a provider that serves seekable descriptors.
   A `move` across backends is copy then delete and is not atomic.

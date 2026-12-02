@@ -12,6 +12,7 @@ export function createMockFile(
     isDirectory: false as const,
     size: overrides.size,
     type: overrides.type,
+    create: mockSync<File["create"]>("File.create"),
     open: mockSync<File["open"]>("File.open"),
     text: mockAsync<File["text"]>("File.text"),
     base64: mockAsync<File["base64"]>("File.base64"),

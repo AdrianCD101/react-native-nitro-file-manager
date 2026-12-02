@@ -7,19 +7,21 @@ export type EntryMetadata = Pick<
   "basename" | "exists" | "modificationTime" | "parentUri"
 >;
 
+/** The members both kinds share. `create` is each kind's own, as its options differ. */
+type MockEntry = Omit<jest.Mocked<FileSystemEntry>, "create"> & { size?: number; type?: string };
+
 export function createMockEntry(
   uri: string,
   isDirectory: boolean,
   overrides: Partial<EntryMetadata>,
-): jest.Mocked<FileSystemEntry> & { size?: number; type?: string } {
-  const entry: jest.Mocked<FileSystemEntry> & { size?: number; type?: string } = {
+): MockEntry {
+  const entry: MockEntry = {
     uri,
     isDirectory,
     basename: overrides.basename ?? uri.replace(/\/+$/, "").split("/").pop() ?? "",
     exists: overrides.exists ?? false,
     modificationTime: overrides.modificationTime,
     parentUri: overrides.parentUri,
-    create: mockSync<FileSystemEntry["create"]>("FileSystemEntry.create"),
     info: jest.fn<EntryInfo, []>(() => ({
       uri: entry.uri,
       basename: entry.basename,

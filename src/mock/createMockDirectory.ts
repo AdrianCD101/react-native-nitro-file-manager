@@ -12,6 +12,7 @@ export function createMockDirectory(
 ): jest.Mocked<Directory> {
   const directory: jest.Mocked<Directory> = Object.assign(createMockEntry(uri, true, overrides), {
     isDirectory: true as const,
+    create: mockSync<Directory["create"]>("Directory.create"),
     getSize: mockCancellableAsync<Directory["getSize"]>(
       "Directory.getSize",
       (options) => options?.signal,

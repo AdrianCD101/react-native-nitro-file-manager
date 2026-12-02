@@ -42,8 +42,8 @@ export class SharingClient {
    * @throws {FileSystemError} `noHandler` if no app can open the file, `notFound`
    * for a missing source, `unsupportedScheme` for Android assets, or
    * `invalidArgument` for foreign/directory inputs or an Android local file outside
-   * those directories (such as `noBackupDirectory`); `busy` for a competing
-   * presentation (retry once it settles); `notForeground` when the app is not the
+   * those directories (such as `noBackupDirectory`); `busy` while another chooser, share or
+   * open-with session is showing (retry once it ends); `notForeground` when the app is not the
    * foreground app (wait for `AppState` `active`, then retry).
    * Other access and presentation failures retain their filesystem error codes.
    */
@@ -63,9 +63,9 @@ export class SharingClient {
    *
    * Resolution means reported handoff or normal dismissal, never successful
    * delivery or completed recipient reads. The {@linkcode ShareResult} says which
-   * happened and names the chosen target when the platform reports it. A
-   * foreground presenter is required: with none the share rejects `notForeground`,
-   * and with a competing picker/share presentation it rejects `busy`. Wait for
+   * happened and names the chosen target when the platform reports it. The app must be
+   * the foreground app: otherwise the share rejects `notForeground`, and while another
+   * chooser, share or open-with session is showing it rejects `busy`. Wait for
    * `AppState` to report `active` before sharing.
    * @param files One file or a nonempty batch; no artificial count/byte cap.
    * @param options Accompanying text/subject, preparation cancellation and progress;

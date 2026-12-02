@@ -191,7 +191,8 @@ test("directory metadata supports overrides and trailing-slash basenames", () =>
 });
 
 test.each([
-  ["FileSystemEntry.create", () => createMockFile("file:///a").create()],
+  ["File.create", () => createMockFile("file:///a").create()],
+  ["Directory.create", () => createMockDirectory("file:///a/").create()],
   ["File.open", () => createMockFile("file:///a").open("read")],
   ["File.readableStream", () => createMockFile("file:///a").readableStream()],
   ["File.writableStream", () => createMockFile("file:///a").writableStream()],

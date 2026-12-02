@@ -103,12 +103,12 @@ export const directory: Directory = createMockDirectory("file:///consumer/");
 
 export const handle: FileHandle = createMockFileHandle();
 
-export const factory: FileSystemClient = FileSystem;
+export const fileSystem: FileSystemClient = FileSystem;
 
 // The root builds objects with file() and directory(); creating on disk is Directory's.
-export const rootFile: File = factory.file("file:///consumer.txt");
+export const rootFile: File = fileSystem.file("file:///consumer.txt");
 
-export const rootDirectory: Directory = factory.directory("file:///consumer/");
+export const rootDirectory: Directory = fileSystem.directory("file:///consumer/");
 
 // Each kind takes only the creation options it honours.
 file.create({ intermediates: true, overwrite: true });
@@ -153,10 +153,10 @@ void file.creationTime;
 void file.info().creationTime;
 
 // @ts-expect-error The root has no createFile; FileSystem.file() touches no disk.
-void factory.createFile;
+void fileSystem.createFile;
 
 // @ts-expect-error The root has no createDirectory; FileSystem.directory() touches no disk.
-void factory.createDirectory;
+void fileSystem.createDirectory;
 
 export const picker: PickerClient = createMockPicker();
 

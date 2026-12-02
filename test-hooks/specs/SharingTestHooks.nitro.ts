@@ -161,8 +161,8 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly sharePresentationAttempts: number;
 
   /**
-   * Open In (`Sharing.openWith`) presentation attempts since the last `reset()`. Incremented
-   * immediately before asking the system to present the open-in menu (iOS) or start the
+   * Open-with (`Sharing.openWith`) presentation attempts since the last `reset()`. Incremented
+   * immediately before asking the system to present the open-with menu (iOS) or start the
    * viewer chooser (Android), including attempts it refuses. Counts `Sharing.openWith` only,
    * never `Sharing.share`. Same lifetime rules as `sharePresentationAttempts`.
    */
@@ -176,14 +176,14 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly liveOperations: number;
 
   /**
-   * Open In sessions that still own a native controller and gate reservation (iOS:
+   * Open-with sessions that still own a native controller and gate reservation (iOS:
    * `OpenInSession.sessions`; Android: open sessions in `SharingSession.sessions`). A gauge;
    * `reset()` does not zero it. Zero when idle.
    */
   readonly openInSessionsLive: number;
 
   /**
-   * Access leases held on Open In sources. iOS: one per `OpenInSource` from its capture until
+   * Access leases held on open-with sources. iOS: one per `OpenInSource` from its capture until
    * the last copy of the source is released, so a lease outlives the JS settlement while
    * native sending continues. Android: the source backend an open session retains until the
    * originating Activity returns, so it moves with `openInSessionsLive`. A gauge;

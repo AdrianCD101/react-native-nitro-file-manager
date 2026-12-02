@@ -619,7 +619,7 @@ function fakeRequestOperation(): jest.Mocked<RequestOperation> {
 
 function fakeFactory(): jest.Mocked<FileSystemFactorySpec> {
   return {
-    ...hybrid("FileSystemClient"),
+    ...hybrid("FileSystemFactory"),
     createRequestOperation:
       stub<FileSystemFactorySpec["createRequestOperation"]>(fakeRequestOperation),
     createPublishOperation: stub<FileSystemFactorySpec["createPublishOperation"]>(() => ({

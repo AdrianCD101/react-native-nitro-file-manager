@@ -257,9 +257,9 @@ const NATIVE_FILE_SYSTEM = Symbol("nativeFileSystem");
 
 type Attached = { readonly [NATIVE_FILE_SYSTEM]?: FileSystemFactorySpec };
 
-function nativeOf(factory: FileSystemClient): FileSystemFactorySpec {
+function nativeOf(fileSystem: FileSystemClient): FileSystemFactorySpec {
   // SAFETY: only the constructor defines the symbol, always with a FileSystemFactorySpec; foreign objects and copies read undefined.
-  const native = readSlot(factory as Attached, NATIVE_FILE_SYSTEM);
+  const native = readSlot(fileSystem as Attached, NATIVE_FILE_SYSTEM);
 
   if (native === undefined) {
     throw new TypeError("Expected the FileSystem exported by react-native-nitro-file-manager");

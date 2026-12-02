@@ -50,7 +50,6 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
   override fun fileMetadata(): EntryMetadata? {
     val value = lstatOrNull("Read file metadata") ?: return null
     requireRegular(value)
-    // Linux stat carries no birth time and Os exposes no statx: creation time is unavailable.
     return EntryMetadata(size = value.st_size, modificationTime = modificationTime(value))
   }
 
