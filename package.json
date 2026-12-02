@@ -1,6 +1,6 @@
 {
   "name": "react-native-nitro-file-manager",
-  "version": "1.0.0-next.4",
+  "version": "1.0.0",
   "description": "File system for React Native on Nitro Modules: File, Directory, Paths and FileHandle objects plus system pickers, sharing and the media library, in Swift and Kotlin",
   "keywords": [
     "android",
