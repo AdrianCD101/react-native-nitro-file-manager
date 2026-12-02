@@ -198,7 +198,7 @@ const digest = await file.hash("sha256", {
 ### File handles
 
 `file.open(mode?)` returns a `FileHandle` for incremental, synchronous byte access. Modes are
-`'read'` (the default), `'write'`, `'read-write'`, `'append'` and `'truncate'`. Opening never
+`'read'` (the default), `'write'`, `'readwrite'`, `'append'` and `'truncate'`. Opening never
 creates a file, so a missing file throws `notFound`. `truncate` clears existing contents on
 open and permits writes starting at byte zero; reading throws `permissionDenied`. The first
 three modes preserve existing contents and start at byte zero. `append` preserves contents,

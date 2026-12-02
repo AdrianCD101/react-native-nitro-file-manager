@@ -35,7 +35,7 @@ import kotlin.concurrent.thread
  * through a pipe and then close it with `closeWithError`, simulating a
  * remote/cloud source whose connection drops mid-copy (AG-6 Gallery QA).
  *
- * `unsupportedmode-` names refuse the append and read-write modes (`wa`, `rw`) by
+ * `unsupportedmode-` names refuse the `append` and `readwrite` modes (`wa`, `rw`) by
  * throwing `FileNotFoundException("Unsupported mode: <mode>")` before looking at the
  * document, exactly as Google Drive's provider does (T-63): the exception type says
  * "missing" although the document exists and stays readable.

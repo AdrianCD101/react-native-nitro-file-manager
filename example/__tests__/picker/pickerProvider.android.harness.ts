@@ -126,7 +126,7 @@ describe("Picker registrations on a controlled provider (Android)", () => {
     }
 
     const uriCreated = FileSystem.file(documentUri("ap15-file.txt"));
-    const handle = restored.open("read-write");
+    const handle = restored.open("readwrite");
 
     try {
       await Picker.forget(token);
@@ -165,7 +165,7 @@ describe("Picker registrations on a controlled provider (Android)", () => {
     await created.writeText("created");
     const uriCreated = FileSystem.file(documentUri("ap15-dir/listed.txt"));
     const readHandle = listed.open("read");
-    const writeHandle = created.open("read-write");
+    const writeHandle = created.open("readwrite");
 
     try {
       await Picker.forget(token);

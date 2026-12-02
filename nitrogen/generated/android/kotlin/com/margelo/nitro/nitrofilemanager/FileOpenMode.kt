@@ -18,7 +18,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 enum class FileOpenMode(@DoNotStrip @Keep val value: Int) {
   READ(0),
   WRITE(1),
-  READ_WRITE(2),
+  READWRITE(2),
   APPEND(3),
   TRUNCATE(4);
 

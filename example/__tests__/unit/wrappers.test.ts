@@ -781,9 +781,9 @@ describe("File", () => {
   it("wraps the handle returned by open", () => {
     const native = fakeFile("file:///root/a.txt");
     const file = File.fromNative(native);
-    const handle = file.open("read-write");
+    const handle = file.open("readwrite");
     expect(handle).toBeInstanceOf(FileHandle);
-    expect(native.open).toHaveBeenCalledWith("read-write");
+    expect(native.open).toHaveBeenCalledWith("readwrite");
     native.open.mockImplementation(() => {
       throw nativeFailure("notFound");
     });

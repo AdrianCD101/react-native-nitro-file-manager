@@ -118,7 +118,7 @@ describe("Copy cancellation", () => {
         "target.txt",
       ]);
       expect(await target.text()).toBe("old contents");
-      stagedHandle = staged.open("read-write");
+      stagedHandle = staged.open("readwrite");
       expect(stagedHandle.getSize()).toBeGreaterThan(0);
       expect(stagedHandle.getSize()).toBeLessThan(CONTENTS.length);
 

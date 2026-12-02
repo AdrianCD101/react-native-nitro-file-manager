@@ -24,7 +24,7 @@ class HybridFileHandle(backend: FileHandleBackend, override val mode: FileOpenMo
   override fun getSize(): Double = use { it.size().toDouble() }
 
   override fun readBytes(length: Double): ArrayBuffer = use { backend ->
-    if (mode != FileOpenMode.READ && mode != FileOpenMode.READ_WRITE) {
+    if (mode != FileOpenMode.READ && mode != FileOpenMode.READWRITE) {
       throw FileSystemException(FileSystemErrorCode.PERMISSION_DENIED, "The file handle was not opened for reading")
     }
     backend.read(FileSystemByteCount.parse(length, "length"))

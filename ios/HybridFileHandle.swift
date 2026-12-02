@@ -60,7 +60,7 @@ final class HybridFileHandle: HybridFileHandleSpec {
 
   func readBytes(length: Double) throws -> ArrayBuffer {
     let descriptor = try openDescriptor()
-    guard mode == .read || mode == .readWrite else {
+    guard mode == .read || mode == .readwrite else {
       throw FileSystemError(.permissionDenied, "The file handle was not opened for reading")
     }
     let count = try FileSystemByteCount.parse(length, describedAs: "length")

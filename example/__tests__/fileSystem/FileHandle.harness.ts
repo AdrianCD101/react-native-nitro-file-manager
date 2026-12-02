@@ -64,21 +64,21 @@ describe("FileHandle", () => {
   it("reports the requested mode", () => {
     expect(open("read").mode).toBe("read");
     expect(open("write").mode).toBe("write");
-    expect(open("read-write").mode).toBe("read-write");
+    expect(open("readwrite").mode).toBe("readwrite");
     expect(open("append").mode).toBe("append");
     expect(open("truncate").mode).toBe("truncate");
   });
 
-  it("preserves contents when opening in read, write, read-write and append modes", () => {
-    for (const mode of ["read", "write", "read-write", "append"] as const) {
+  it("preserves contents when opening in read, write, readwrite and append modes", () => {
+    for (const mode of ["read", "write", "readwrite", "append"] as const) {
       open(mode).close();
       expect(file.size).toBe(10);
     }
   });
 
-  it("starts write and read-write modes at offset zero and append at the end", () => {
+  it("starts write and readwrite modes at offset zero and append at the end", () => {
     expect(open("write").getOffset()).toBe(0);
-    expect(open("read-write").getOffset()).toBe(0);
+    expect(open("readwrite").getOffset()).toBe(0);
     expect(open("append").getOffset()).toBe(10);
   });
 
@@ -270,8 +270,8 @@ describe("FileHandle", () => {
     expect(toArray(await file.bytes())).toEqual([50, 51, 52, 4, 5, 6, 7, 8, 9, 10]);
   });
 
-  it("reads back what it wrote in read-write mode", () => {
-    const handle = open("read-write");
+  it("reads back what it wrote in readwrite mode", () => {
+    const handle = open("readwrite");
     handle.seek(4);
     handle.writeBytes(bytesOf([70, 71]));
     handle.seek(0);
@@ -311,7 +311,7 @@ describe("FileHandle", () => {
   // Truncating
 
   it("shrinks the file to the first size bytes", () => {
-    const handle = open("read-write");
+    const handle = open("readwrite");
     handle.truncate(4);
     expect(handle.getSize()).toBe(4);
     expect(file.size).toBe(4);
@@ -324,7 +324,7 @@ describe("FileHandle", () => {
   });
 
   it("extends the file with zeros", async () => {
-    const handle = open("read-write");
+    const handle = open("readwrite");
     handle.truncate(14);
     expect(handle.getSize()).toBe(14);
     expect(handle.getOffset()).toBe(0);
@@ -336,7 +336,7 @@ describe("FileHandle", () => {
   it("extends past 2 GiB and shrinks back without writing the gap", () => {
     // The gap is a hole, so the file passes 2 GiB without 2 GiB of data.
     const size = 2 ** 31 + 5;
-    const handle = open("read-write");
+    const handle = open("readwrite");
     handle.truncate(size);
     expect(handle.getSize()).toBe(size);
     handle.seek(size - 8);
@@ -425,7 +425,7 @@ describe("FileHandle", () => {
   });
 
   it("rejects invalid sizes and leaves the size and offset alone", () => {
-    const handle = open("read-write");
+    const handle = open("readwrite");
     handle.seek(3);
 
     for (const size of [
@@ -468,7 +468,7 @@ describe("FileHandle", () => {
     expect(reader.getSize()).toBeGreaterThan(0);
     expect(reader.readBytes(4).byteLength).toBe(4);
     expect(() => bundleFile.open("write")).toThrow(/\bpermissionDenied:/);
-    expect(() => bundleFile.open("read-write")).toThrow(/\bpermissionDenied:/);
+    expect(() => bundleFile.open("readwrite")).toThrow(/\bpermissionDenied:/);
     expect(() => bundleFile.open("append")).toThrow(/\bpermissionDenied:/);
     expect(() => bundleFile.open("truncate")).toThrow(/\bpermissionDenied:/);
     expect(reader.getSize()).toBeGreaterThan(0);
@@ -560,10 +560,10 @@ describe("FileHandle", () => {
   // Lifecycle
 
   it("closes the handle and keeps isOpen and mode readable", () => {
-    const handle = open("read-write");
+    const handle = open("readwrite");
     handle.close();
     expect(handle.isOpen).toBe(false);
-    expect(handle.mode).toBe("read-write");
+    expect(handle.mode).toBe("readwrite");
   });
 
   it("tolerates repeated close", () => {
@@ -575,7 +575,7 @@ describe("FileHandle", () => {
   });
 
   it("rejects every byte operation on a closed handle", () => {
-    const handle = open("read-write");
+    const handle = open("readwrite");
     handle.close();
     expect(() => handle.getOffset()).toThrow(/\bhandleClosed:/);
     expect(() => handle.seek(0)).toThrow(/\bhandleClosed:/);
@@ -603,7 +603,7 @@ describe("FileHandle", () => {
 
   it("leaves the file intact after opening and closing many handles", () => {
     for (let index = 0; index < 300; index++) {
-      const handle = file.open("read-write");
+      const handle = file.open("readwrite");
       handle.close();
     }
 

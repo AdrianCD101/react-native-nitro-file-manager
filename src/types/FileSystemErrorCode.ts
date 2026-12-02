@@ -51,8 +51,8 @@ export const FILE_SYSTEM_ERROR_CODES = [
  * - `notForeground`: the app is not the foreground app; retry once `AppState` is `active`.
  * - `unknown`: the failure carried no recognizable code.
  *
- * The codes are camelCase identifiers for comparing in code, unlike the kebab-case option values
- * elsewhere in the API, such as `'read-write'`. Each code also prefixes the error's message.
+ * The codes are camelCase identifiers for comparing in code, unlike the kebab-case string values
+ * elsewhere in the API, such as `'handed-off'`. Each code also prefixes the error's message.
  *
  * Minor releases may add codes, so give every `switch` on a code a `default` branch. Compare
  * codes, never messages: the message after the code is for people and may change.

@@ -323,7 +323,7 @@ describe("asset:// backend", () => {
     it("rejects write modes and missing assets at open", () => {
       const file = FileSystem.file(HELLO_URI);
       expect(() => file.open("write")).toThrow(/\bpermissionDenied:/);
-      expect(() => file.open("read-write")).toThrow(/\bpermissionDenied:/);
+      expect(() => file.open("readwrite")).toThrow(/\bpermissionDenied:/);
       expect(() => file.open("append")).toThrow(/\bpermissionDenied:/);
       expect(() => file.open("truncate")).toThrow(/\bpermissionDenied:/);
       expect(() => FileSystem.file("asset:///harness/missing.txt").open()).toThrow(/\bnotFound:/);
@@ -764,7 +764,7 @@ describe("content:// backend", () => {
       writer.close();
       expect(await file.text()).toBe("ab23456789");
 
-      const both = open(file, "read-write");
+      const both = open(file, "readwrite");
       both.seek(8);
       both.writeBytes(new Uint8Array([88, 89, 90]).buffer);
       both.seek(0);
@@ -794,7 +794,7 @@ describe("content:// backend", () => {
 
     it("truncates a content document through a handle", async () => {
       const file = await document(name("cut.txt"), "0123456789");
-      const both = open(file, "read-write");
+      const both = open(file, "readwrite");
       both.seek(8);
       both.truncate(4);
       expect(both.getSize()).toBe(4);
@@ -821,7 +821,7 @@ describe("content:// backend", () => {
 
     it("reports a provider's read-only descriptor as ioError on truncate", async () => {
       const file = await document(ignoredModeName("h.txt"), "kept");
-      const handle = open(file, "read-write");
+      const handle = open(file, "readwrite");
       expect(() => handle.truncate(2)).toThrow(/\bioError:/);
       expect(handle.getSize()).toBe(4);
       expect(await backingFile(ignoredModeName("h.txt")).text()).toBe("kept");
@@ -837,11 +837,11 @@ describe("content:// backend", () => {
       const locked = await document(readOnlyName("h.txt"), "locked");
       expect(ascii(open(locked, "read").readBytes(6))).toBe("locked");
       expect(() => locked.open("write")).toThrow(/\bpermissionDenied:/);
-      expect(() => locked.open("read-write")).toThrow(/\bpermissionDenied:/);
+      expect(() => locked.open("readwrite")).toThrow(/\bpermissionDenied:/);
       expect(() => locked.open("append")).toThrow(/\bpermissionDenied:/);
       expect(() => locked.open("truncate")).toThrow(/\bpermissionDenied:/);
       expect(await locked.text()).toBe("locked");
-      expect(() => contentFile(name("missing.txt")).open("read-write")).toThrow(/\bnotFound:/);
+      expect(() => contentFile(name("missing.txt")).open("readwrite")).toThrow(/\bnotFound:/);
       expect(() => contentFile(name("missing.txt")).open("truncate")).toThrow(/\bnotFound:/);
       expect(backingFile(name("missing.txt")).exists).toBe(false);
     });
@@ -849,7 +849,7 @@ describe("content:// backend", () => {
     it("rejects handle modes the provider refuses on an existing document as permissionDenied", async () => {
       const file = await document(unsupportedModeName("h.txt"), "kept");
       expect(() => file.open("append")).toThrow(/\bpermissionDenied:/);
-      expect(() => file.open("read-write")).toThrow(/\bpermissionDenied:/);
+      expect(() => file.open("readwrite")).toThrow(/\bpermissionDenied:/);
       expect(() => file.open("write")).toThrow(/\bpermissionDenied:/);
       expect(ascii(open(file, "read").readBytes(4))).toBe("kept");
       expect(() => contentFile(unsupportedModeName("gone.txt")).open("append")).toThrow(

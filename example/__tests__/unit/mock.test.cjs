@@ -252,7 +252,7 @@ test("records a Uint8Array passed to File.writeBytes and FileHandle.writeBytes a
 });
 
 test("records a configured FileHandle.truncate without simulating the new size", () => {
-  const handle = createMockFileHandle({ mode: "read-write" });
+  const handle = createMockFileHandle({ mode: "readwrite" });
   handle.getSize.mockReturnValue(10);
   handle.truncate.mockImplementation(() => {});
   expect(handle.truncate(4)).toBeUndefined();

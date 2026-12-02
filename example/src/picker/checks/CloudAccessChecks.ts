@@ -121,7 +121,7 @@ export const cloudChecks = {
     );
     check((await listed.text()) === text, "Post-restart fixture bytes changed or access was lost.");
     const byUri = FileSystem.file(listed.uri);
-    const handle = listed.open("read-write");
+    const handle = listed.open("readwrite");
 
     const lines = [
       state.uri,

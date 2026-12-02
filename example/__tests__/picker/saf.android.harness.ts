@@ -302,7 +302,7 @@ describe("SAF tree backend", () => {
           "permissionDenied",
         );
         expect(thrown(() => file.open("append")).code).toBe("permissionDenied");
-        expect(thrown(() => file.open("read-write")).code).toBe("permissionDenied");
+        expect(thrown(() => file.open("readwrite")).code).toBe("permissionDenied");
         expect(await file.text()).toBe("kept");
         expect(file.exists).toBe(true);
       }

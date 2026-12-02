@@ -342,7 +342,7 @@ class SAFDocumentFile private constructor(
     val document = requireFile("Open document")
     val providerMode = when (mode) {
       FileOpenMode.READ -> "r"
-      FileOpenMode.WRITE, FileOpenMode.READ_WRITE -> "rw"
+      FileOpenMode.WRITE, FileOpenMode.READWRITE -> "rw"
       FileOpenMode.APPEND -> "wa"
       FileOpenMode.TRUNCATE -> "wt"
     }
