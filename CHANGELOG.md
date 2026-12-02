@@ -1,3 +1,10 @@
+## [1.0.0-next.3](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.0-next.2...v1.0.0-next.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **ios:** clear the Swift isolation and queue lifetime warnings ([2df05dd](https://github.com/[secure]/react-native-nitro-file-manager/commit/2df05ddf2761a70119b83412316071d1013a2fbb))
+* **ios:** require Xcode 27 and say so when the build uses an older one ([74d04fc](https://github.com/[secure]/react-native-nitro-file-manager/commit/74d04fced5cb5f832e7f3f32dd22e4cd2bebbdfc))
+
 ## [1.0.0-next.2](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.0-next.1...v1.0.0-next.2) (2026-12-01)
 
 ### ✨ Features
