@@ -33,7 +33,7 @@ jobs:
           bun-version: latest
       # semantic-release 26 requires Node 26.13 or later.
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "26"
       - name: Cache bun dependencies
