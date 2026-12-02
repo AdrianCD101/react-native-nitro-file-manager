@@ -20,34 +20,34 @@ import java.util.Objects
 data class ShareProgress(
   @DoNotStrip
   @Keep
-  val bytesDone: Double,
-  @DoNotStrip
-  @Keep
   val totalBytes: Double?,
   @DoNotStrip
   @Keep
   val filesDone: Double,
   @DoNotStrip
   @Keep
-  val totalFiles: Double
+  val totalFiles: Double,
+  @DoNotStrip
+  @Keep
+  val bytesDone: Double
 ) {
   /* primary constructor */
 
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is ShareProgress) return false
-    return Objects.deepEquals(this.bytesDone, other.bytesDone)
-      && Objects.deepEquals(this.totalBytes, other.totalBytes)
+    return Objects.deepEquals(this.totalBytes, other.totalBytes)
       && Objects.deepEquals(this.filesDone, other.filesDone)
       && Objects.deepEquals(this.totalFiles, other.totalFiles)
+      && Objects.deepEquals(this.bytesDone, other.bytesDone)
   }
 
   override fun hashCode(): Int {
     return arrayOf<Any?>(
-      bytesDone,
       totalBytes,
       filesDone,
-      totalFiles
+      totalFiles,
+      bytesDone
     ).contentDeepHashCode()
   }
 
@@ -59,8 +59,8 @@ data class ShareProgress(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(bytesDone: Double, totalBytes: Double?, filesDone: Double, totalFiles: Double): ShareProgress {
-      return ShareProgress(bytesDone, totalBytes, filesDone, totalFiles)
+    private fun fromCpp(totalBytes: Double?, filesDone: Double, totalFiles: Double, bytesDone: Double): ShareProgress {
+      return ShareProgress(totalBytes, filesDone, totalFiles, bytesDone)
     }
   }
 }

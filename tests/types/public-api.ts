@@ -10,7 +10,15 @@ import {
   NetworkClient,
   WatchSubscription,
 } from "../../lib/typescript/module/src/index";
-import type { FileSystemEntry, PickerRegistration } from "../../lib/typescript/module/src/index";
+import type {
+  ByteProgress,
+  DirectoryCreateOptions,
+  EntryCreateOptions,
+  FileCreateOptions,
+  FileSystemEntry,
+  PickerRegistration,
+  ShareProgress,
+} from "../../lib/typescript/module/src/index";
 import {
   createMockFile,
   createMockDirectory,
@@ -119,6 +127,24 @@ someEntry.create({ intermediates: true });
 
 // @ts-expect-error The base takes only intermediates; narrow to File or Directory first.
 someEntry.create({ overwrite: true });
+
+// The base creation options are public, and both kinds' options are assignable to them.
+export const baseCreateOptions: EntryCreateOptions = { intermediates: true };
+
+someEntry.create(baseCreateOptions);
+
+declare const fileCreateOptions: FileCreateOptions;
+
+declare const directoryCreateOptions: DirectoryCreateOptions;
+
+someEntry.create(fileCreateOptions);
+
+someEntry.create(directoryCreateOptions);
+
+// A share's progress is byte progress, so one handler can render both.
+declare const shareProgress: ShareProgress;
+
+export const shareBytes: ByteProgress = shareProgress;
 
 // @ts-expect-error Android has no creation time, so no entry reports one (ADR-0029).
 void file.creationTime;

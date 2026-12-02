@@ -5,6 +5,7 @@ import { withProgressGate } from "./internal/progressGate";
 import { createRequestOperation, withAbortSignal } from "./internal/requestOperation";
 import { requireNoNul } from "./internal/requireNoNul";
 import type { DeleteOptions } from "./types/DeleteOptions";
+import type { EntryCreateOptions } from "./types/EntryCreateOptions";
 import type { EntryInfo } from "./types/EntryInfo";
 import type { RelocationOptions } from "./types/RelocationOptions";
 import type { WatchEvent } from "./types/WatchEvent";
@@ -56,10 +57,10 @@ export abstract class FileSystemEntry {
   /**
    * Create an empty file or directory synchronously. {@linkcode File.create} and
    * {@linkcode Directory.create} also take the option that decides an existing entry.
-   * @param options `intermediates` creates missing parent directories.
+   * @param options Missing parents; see {@linkcode EntryCreateOptions}.
    * @throws {FileSystemError} `notFound` when a parent is missing, `alreadyExists` on conflict, `permissionDenied` for read-only locations.
    */
-  abstract create(options?: { intermediates?: boolean }): void;
+  abstract create(options?: EntryCreateOptions): void;
 
   /**
    * Read a metadata snapshot synchronously without traversing directory contents.

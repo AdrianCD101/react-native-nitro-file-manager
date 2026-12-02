@@ -16,6 +16,6 @@ internal class SharingProgressReporter(sources: List<SharingSource>, private val
     val now = SystemClock.elapsedRealtime()
     if (!final && now - last < 100) return
     last = now
-    notify?.invoke(ShareProgress(bytes, total, files, count))
+    notify?.invoke(ShareProgress(bytesDone = bytes, totalBytes = total, filesDone = files, totalFiles = count))
   }
 }
