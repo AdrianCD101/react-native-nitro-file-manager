@@ -1,6 +1,5 @@
 package com.margelo.nitro.nitrofilemanager
 
-import com.margelo.nitro.nitrofilemanager.unifiedfile.JavaFile
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 import org.json.JSONObject
@@ -92,7 +91,7 @@ internal data class StoredBackgroundDownload(
       }
       val target = FileSystemRelocation.target(destination.resolve())
         ?: throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Destination must be a File or Directory from this library")
-      if (target.file !is JavaFile) {
+      if (!AppOwnStorage.contains(target.file)) {
         throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "A background download's destination must be inside the app's own storage")
       }
       val headers = request.headers.orEmpty()
