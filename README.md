@@ -448,6 +448,8 @@ for (const row of rows) {
 
 - `row.basename` is the name to show: the same as the child's `basename`, which for an Android
   picked folder is the provider's display name rather than anything in the `content://` URI.
+  It is a name, not a path: a provider can call a document `../x`. Do not join it onto a folder
+  URI yourself; `copy`, `move`, `createFile` and `createDirectory` reject such a name.
 
 - Enumeration is shallow and has no ordering guarantee. It uses the same selection rules
   as `list()`: regular files and directories, including dotfiles, but no symlinks or special files.
@@ -1153,8 +1155,13 @@ disk, progress, cancellation, resume and carrying a download or upload on while 
 server or of the user's account stays with your app: retries, authentication and token refresh,
 and server-specific upload protocols such as tus or S3 multipart. Pass `headers` per request.
 
-Redirects are followed, certificates are validated and the platform's idle timeouts apply; none of
-them has an option. For a deadline, pass `AbortSignal.timeout(ms)` where the runtime provides it, or
+Redirects are followed within the URL's origin. A redirect to another scheme, host or port is not
+followed, so your `headers` and an upload's body never reach a server you did not name: a download
+rejects `httpError` with the 3xx `status`, and an upload resolves with the 3xx reply, whose
+`location` header you can follow yourself
+([ADR-0042](docs/adr/0042-transfers-stop-at-a-redirect-to-another-origin.md)). Background transfers
+on iOS are the exception: the system follows their redirects itself, to any origin. Certificates are
+validated and the platform's idle timeouts apply; none of these has an option. For a deadline, pass `AbortSignal.timeout(ms)` where the runtime provides it, or
 abort a controller from a timer. A started transfer runs until it
 settles even when nothing holds its promise. Each transfer follows the request rules of `copy`:
 an aborted signal starts nothing, an abort stops it soon and it rejects `cancelled` only after its
@@ -1189,7 +1196,9 @@ try {
 
 - `to` is a `File`, the exact destination, or a `Directory`, which gets a file named from the
   reply's `Content-Disposition`, then the last segment of the final URL's path, then `download`.
-  The name keeps its Unicode form.
+  The name keeps its Unicode form. The server chooses that name, so with `overwrite: true` it also
+  chooses which file in the folder is replaced: pass a `File`, or a folder that holds nothing
+  else, when you do not trust the server.
 - The body goes to a partial file named `.nfm-download-…` in the destination's folder and is
   swapped in when complete, so an existing file stays untouched until then (ADR-0018). An existing
   file rejects `alreadyExists` unless `overwrite`; a folder in the way rejects `isADirectory`; a
@@ -1386,7 +1395,8 @@ if (result.status !== 201) console.warn(result.body);
 ```
 
 `Network.upload(file, url, options?)` resolves with `{ status, headers, body }` for any status,
-since an error reply often carries a body the app needs; header names are lowercase. `method` is
+since an error reply often carries a body the app needs; header names are lowercase. The reply's
+body is kept in memory, so one larger than 16 MiB rejects `networkError`. `method` is
 `POST` (default), `PUT` or `PATCH`. `body` is `{ type: "binary" }` (default: the file's bytes are
 the whole body) or `{ type: "multipart", fieldName?, fields? }`, which sends `fields` as text parts
 in key order and then the file as a part named `fieldName` (default `file`). `mimeType` sets the
@@ -1522,6 +1532,9 @@ other scheme is `unsupportedScheme`.
 On iOS a symlink as the final path component is rejected, while symlinked parents are followed.
 Writes into the app bundle are blocked by a resolved-path check; that is a guard against mistakes,
 not a security boundary against hard links or concurrent external changes.
+
+On Android, removing, copying and listing a `file://` folder walk it by path. That too is no
+security boundary against another app that changes the folder while the walk runs.
 
 ```ts
 const file = FileSystem.file(`${FileSystem.cacheDirectory}example.txt`);

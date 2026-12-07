@@ -26,3 +26,4 @@ On Android, a picked-folder entry reads as missing only when the provider gives 
 - It asserts that a name check that gets no answer resolves, after a rename and after an overwriting copy's install, and that a folder copy whose progress walk fails a metadata query resolves with no total.
 - Android Harness asserts that an overwriting copy whose install the provider completes under another name rejects with that name in the message and keeps the copy under it (`example/__tests__/fileSystem/copyPickedFailure.android.harness.ts`).
 - Untested: `permissionDenied` from a metadata query other than the name check after a create, `IllegalArgumentException` read as missing, a different name after a create, and a failed size read for one file's progress.
+- Untested: a provider whose stream for `bytes()`, `text()` or `base64()` never ends. A `content://` read has no size limit, where a `file://` read stops at 2 GiB.
