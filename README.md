@@ -860,7 +860,9 @@ if (saved !== undefined) {
   both platforms propose the same name; that staging is removed when the request ends.
 - `initialDirectory` and `signal` behave as for `pickFile`. Only one chooser can be
   presented at a time, a pre-aborted signal shows no UI, and an abort after the
-  destination is written cannot undo it.
+  destination is written cannot undo it. On Android, an abort while the file is
+  copied into the destination rejects only after the export has tried to remove the
+  partial destination.
 - The destination is **opened in place** for the current workflow, like an
   `open`-mode pick: later writes reach the chosen location, and `Picker.persist`
   can register it for later launches. On iOS it is a security-scoped `file://`
