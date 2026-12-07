@@ -6,6 +6,8 @@ import NitroModules
 /// not stop it (ADR-0003). It resolves with the reply for any status. The operation commits once
 /// the reply has arrived, so an abort after that is too late.
 final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+  /// The largest reply body an upload keeps, in bytes.
+  private static let replyLimit = 16 * 1024 * 1024
   private let operation: HybridTransferOperation
   private let plan: UploadPlan
   private let holds: TransferHolds
@@ -82,6 +84,14 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
 
   // MARK: Session callbacks
 
+  /// Follows a redirect within the request's origin and stops at one to another origin.
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+  ) {
+    completionHandler(response.fileSystemFollowUp(request))
+  }
+
   func urlSession(
     _ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
     totalBytesSent: Int64, totalBytesExpectedToSend: Int64
@@ -98,7 +108,14 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     }
   }
 
+  /// Keeps the reply's body in memory, so one over `replyLimit` ends the upload `networkError`.
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+    guard failure == nil else { return }
+    guard reply.count + data.count <= Self.replyLimit else {
+      failure = FileSystemError(.networkError, "The reply's body is larger than 16 MiB")
+      dataTask.cancel()
+      return
+    }
     reply.append(data)
   }
 

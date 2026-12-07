@@ -17,7 +17,9 @@ import type { TransferOperation } from "./TransferOperation.nitro";
 /**
  * Downloads into and uploads from the filesystem over plain HTTP (ADR-0024). A root separate
  * from `FileSystemFactory`, so an app that never transfers never loads URLSession or OkHttp.
- * Redirects are followed, certificates are validated and platform idle timeouts apply.
+ * Redirects are followed only within the URL's origin (scheme, host and port). For iOS background
+ * transfers, the system follows redirects itself. Certificates are validated and platform idle
+ * timeouts apply.
  * Native code keeps a started transfer alive until it settles.
  */
 export interface Network extends HybridObject<{ ios: "swift"; android: "kotlin" }> {

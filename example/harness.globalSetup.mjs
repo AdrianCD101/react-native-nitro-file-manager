@@ -1,4 +1,8 @@
-import { HARNESS_SERVER_PORTS, startHarnessServer } from "./harness-server.mjs";
+import {
+  HARNESS_OTHER_ORIGIN_PORTS,
+  HARNESS_SERVER_PORTS,
+  startHarnessServer,
+} from "./harness-server.mjs";
 
 /** The runner this Harness run targets: `--harnessRunner <name>`, as the Harness CLI reads it. */
 function runnerName(argv) {
@@ -14,9 +18,10 @@ function runnerName(argv) {
   return inline === undefined ? "android" : inline.slice("--harnessRunner=".length);
 }
 
-// Starts this runner's fixture server. Each runner has its own port, so an iOS and an Android run
-// at the same time never share or stop each other's server. If the port is taken, a server from an
-// earlier run is still listening, and it is used instead.
+// Starts this runner's fixture server on its two ports, the second being another origin for
+// redirects. Each runner has its own ports, so an iOS and an Android run at the same time never
+// share or stop each other's server. If a port is taken, a server from an earlier run is still
+// listening, and it is used instead.
 export default async function globalSetup() {
   const runner = runnerName(process.argv);
   const port = HARNESS_SERVER_PORTS[runner];
@@ -25,11 +30,15 @@ export default async function globalSetup() {
     throw new Error(`No fixture server port for the Harness runner "${runner}"`);
   }
 
-  try {
-    globalThis.__HARNESS_SERVER__ = await startHarnessServer(port);
-  } catch (error) {
-    if (error?.code !== "EADDRINUSE") {
-      throw error;
+  globalThis.__HARNESS_SERVERS__ = [];
+
+  for (const each of [port, HARNESS_OTHER_ORIGIN_PORTS[runner]]) {
+    try {
+      globalThis.__HARNESS_SERVERS__.push(await startHarnessServer(each));
+    } catch (error) {
+      if (error?.code !== "EADDRINUSE") {
+        throw error;
+      }
     }
   }
 }

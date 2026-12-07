@@ -101,6 +101,14 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
 
   // MARK: Session callbacks
 
+  /// Follows a redirect within the request's origin and stops at one to another origin.
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+  ) {
+    completionHandler(response.fileSystemFollowUp(request))
+  }
+
   func urlSession(
     _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void

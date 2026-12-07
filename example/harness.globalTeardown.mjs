@@ -1,12 +1,8 @@
 export default async function globalTeardown() {
-  const server = globalThis.__HARNESS_SERVER__;
-
-  if (server === undefined) {
-    return;
+  for (const server of globalThis.__HARNESS_SERVERS__ ?? []) {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
   }
-
-  server.closeAllConnections?.();
-  await new Promise((resolve) => {
-    server.close(resolve);
-  });
 }

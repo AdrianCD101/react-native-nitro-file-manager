@@ -10,6 +10,6 @@ export interface UploadResult {
   status: number;
   /** Response headers with lowercase names; a repeated header's values are joined with `, `. */
   headers: Record<string, string>;
-  /** The response body decoded as UTF-8. */
+  /** The response body decoded as UTF-8; at most 16 MiB. */
   body: string;
 }

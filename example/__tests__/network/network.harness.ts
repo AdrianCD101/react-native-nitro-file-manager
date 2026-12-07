@@ -13,6 +13,7 @@ import {
   CLOSED,
   expectFixture,
   namesIn,
+  OTHER_ORIGIN,
   partialsIn,
   recordId,
   recorded,
@@ -132,6 +133,30 @@ describe("Network downloads", () => {
     const destination = nextFile();
     await Network.download(`${BASE}/redirect/3/512`, destination);
     await expectFixture(destination, 512);
+  });
+
+  it("stops at a redirect to another origin with httpError and its status, and sends that origin nothing", async () => {
+    const record = recordId("cross-origin");
+    const target = `${OTHER_ORIGIN}/fixture/512?record=${record}`;
+
+    // The other origin records what reaches it: one request for a direct download.
+    await Network.download(target, nextFile());
+    expect(await recorded(record)).toHaveLength(1);
+
+    const directory = nextDirectory();
+
+    const error = await rejection(
+      Network.download(
+        `${BASE}/redirect-to?status=302&url=${encodeURIComponent(target)}`,
+        directory,
+        { headers: { "X-Api-Key": "secret" } },
+      ),
+    );
+
+    expect(error.code).toBe("httpError");
+    expect(error.status).toBe(302);
+    expect(await namesIn(directory)).toEqual([]);
+    expect(await recorded(record)).toHaveLength(1);
   });
 
   it("downloads several files in parallel", async () => {

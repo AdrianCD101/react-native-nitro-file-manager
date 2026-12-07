@@ -51,8 +51,13 @@ internal class UploadTransfer(
     return form.build()
   }
 
+  /** The reply's body, kept in memory, so one over [REPLY_LIMIT] is `networkError`. */
   private fun text(response: Response): String = try {
-    response.body?.string() ?: ""
+    val body = response.body
+    if (body != null && body.source().request(REPLY_LIMIT + 1)) {
+      throw FileSystemException(FileSystemErrorCode.NETWORK_ERROR, "The reply's body is larger than 16 MiB")
+    }
+    body?.string() ?: ""
   } catch (error: IOException) {
     TransferCalls.networkFailure(error, operation)
   }
@@ -63,5 +68,6 @@ internal class UploadTransfer(
 
   private companion object {
     const val OCTET_STREAM = "application/octet-stream"
+    const val REPLY_LIMIT = 16L * 1024 * 1024
   }
 }

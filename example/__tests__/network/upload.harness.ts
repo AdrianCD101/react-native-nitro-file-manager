@@ -12,9 +12,13 @@ import {
   abortedSignal,
   BASE,
   CLOSED,
+  OTHER_ORIGIN,
   recordId,
   stopTransfer,
 } from "./networkHarnessSupport";
+
+/** The largest reply body `upload` keeps. */
+const REPLY_LIMIT = 16 * 1024 * 1024;
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
@@ -64,6 +68,37 @@ describe("Network uploads", () => {
     expect(summary.sha256).toBe(await file.hash("sha256"));
     expect(summary.contentType).toBe("application/octet-stream");
     expect(summary.parts).toBeNull();
+  });
+
+  it("resolves with a redirect's reply when it points at another origin, and sends that origin nothing", async () => {
+    const record = recordId("upload-cross-origin");
+    const target = `${OTHER_ORIGIN}/upload?record=${record}`;
+    const file = await source(4096);
+    // The other origin records what reaches it: one request for a direct upload.
+    await Network.upload(file, target);
+    expect(await uploadRequests(record)).toHaveLength(1);
+
+    const result = await Network.upload(
+      file,
+      `${BASE}/upload?status=307&location=${encodeURIComponent(target)}`,
+      { headers: { "X-Api-Key": "secret" } },
+    );
+
+    expect(result.status).toBe(307);
+    expect(result.headers.location).toBe(target);
+    expect(await uploadRequests(record)).toHaveLength(1);
+  });
+
+  it("resolves with a reply body of 16 MiB and rejects networkError for a larger one", async () => {
+    const file = await source(16);
+    const kept = await Network.upload(file, `${BASE}/upload?replySize=${REPLY_LIMIT}`);
+    expect(kept.body.length).toBe(REPLY_LIMIT);
+
+    const error = await rejection(
+      Network.upload(file, `${BASE}/upload?replySize=${REPLY_LIMIT + 1}`),
+    );
+
+    expect(error.code).toBe("networkError");
   });
 
   it("sends an empty file", async () => {

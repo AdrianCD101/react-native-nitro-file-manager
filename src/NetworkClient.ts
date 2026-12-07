@@ -29,8 +29,10 @@ import type { UploadResult } from "./types/UploadResult";
  * Downloads into and uploads from the filesystem over plain HTTP, exposed as the `Network` root.
  * A transfer moves one file's bytes between a local file and one URL. Retries, authentication
  * refresh and server-specific upload protocols stay with the app, which passes `headers` per
- * request. Redirects are followed, certificates are validated and the platform's idle timeouts
- * apply; none of them has an option. A started transfer runs until it settles even when the app
+ * request. Redirects are followed within the URL's origin; one to another scheme, host or port is
+ * not, so `headers` and an upload's body never reach a server the app did not name. Background
+ * transfers on iOS are the exception: the system follows their redirects itself. Certificates are
+ * validated and the platform's idle timeouts apply; none of these has an option. A started transfer runs until it settles even when the app
  * drops every reference to its promise. A background download or upload also outlives the app's
  * process.
  * Failures are `FileSystemError`s.
@@ -55,7 +57,8 @@ export class NetworkClient {
    * Any destination `copy` can write to, Android picked folders included.
    * @param options Headers, `overwrite`, `resumable`, cancellation and progress; see
    * {@linkcode DownloadOptions}.
-   * @throws {FileSystemError} `httpError` with `status` for a reply outside 2xx; `networkError`
+   * @throws {FileSystemError} `httpError` with `status` for a reply outside 2xx, a redirect to
+   * another origin included; `networkError`
    * when the server cannot be reached or the connection fails; `cancelled` after an abort;
    * `alreadyExists` without `overwrite`, `isADirectory` for a folder in the way and `notFound`
    * for a missing parent folder; `invalidArgument` for a bad URL or a destination this library
@@ -126,14 +129,15 @@ export class NetworkClient {
   }
 
   /**
-   * Send `file` to `url` and resolve with the server's reply for any status.
+   * Send `file` to `url` and resolve with the server's reply for any status. A redirect to
+   * another origin is not followed: its 3xx reply is the result.
    * @param file Any `File` this library can read: `file://`, and on Android `content://` and
    * `asset://`.
    * @param url An absolute `http` or `https` URL.
    * @param options Method, headers, body shape, content type, cancellation and progress; see
    * {@linkcode UploadOptions}.
    * @throws {FileSystemError} `notFound` for a missing file; `networkError` when the server
-   * cannot be reached or the connection fails; `cancelled` after an abort; `invalidArgument`
+   * cannot be reached, the connection fails or the reply's body is larger than 16 MiB; `cancelled` after an abort; `invalidArgument`
    * for a bad URL, a `Directory`, or a file this library did not create.
    */
   upload(file: File, url: string, options?: UploadOptions): Promise<UploadResult> {

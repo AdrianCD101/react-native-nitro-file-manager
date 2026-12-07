@@ -21,6 +21,12 @@ const PORT = Platform.OS === "android" ? 8766 : 8765;
 
 export const BASE = `http://${HOST}:${PORT}`;
 
+/**
+ * The same fixture server on its second port (harness-server.mjs): another origin than
+ * {@linkcode BASE}, with the same routes and the same records.
+ */
+export const OTHER_ORIGIN = `http://${HOST}:${Platform.OS === "android" ? 8768 : 8767}`;
+
 /** A port nothing listens on. */
 export const CLOSED = `http://${HOST}:1`;
 

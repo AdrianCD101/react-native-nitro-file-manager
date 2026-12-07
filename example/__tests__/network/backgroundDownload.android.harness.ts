@@ -17,6 +17,7 @@ import {
   CLOSED,
   expectFixture,
   namesIn,
+  OTHER_ORIGIN,
   partialsIn,
   recordId,
   recorded,
@@ -76,6 +77,8 @@ describe("Network background downloads (Android)", () => {
       FileSystem.directory(TREE),
       FileSystem.file(`${TREE}/document/root%2Fpicked.bin`),
       FileSystem.file("asset:///harness/hello.txt"),
+      // A file:// path outside the app's own storage.
+      FileSystem.file("file:///storage/emulated/0/Download/nfm-not-sandbox.bin"),
     ];
 
     for (const destination of destinations) {
@@ -88,6 +91,31 @@ describe("Network background downloads (Android)", () => {
 
     expect(await recordOf(id)).toBeUndefined();
     expect(await recorded(record)).toEqual([]);
+  });
+
+  it("stops at a redirect to another origin with httpError and its status, and sends that origin nothing", async () => {
+    const id = backgroundId("cross-origin");
+    const record = recordId("background-cross-origin");
+    const target = `${OTHER_ORIGIN}/fixture/512?record=${record}`;
+
+    // The other origin records what reaches it: one request for a direct download.
+    await Network.download(target, nextFile());
+    expect(await recorded(record)).toHaveLength(1);
+
+    const folder = nextDirectory();
+
+    const error = await rejection(
+      Network.backgroundDownload(
+        `${BASE}/redirect-to?status=302&url=${encodeURIComponent(target)}`,
+        folder,
+        { id, headers: { "X-Api-Key": "secret" } },
+      ),
+    );
+
+    expect(error.code).toBe("httpError");
+    expect(error.status).toBe(302);
+    expect(await namesIn(folder)).toEqual([]);
+    expect(await recorded(record)).toHaveLength(1);
   });
 
   it("rejects permissionDenied, not notForeground, when the system denies user-initiated jobs, and leaves no record", async () => {

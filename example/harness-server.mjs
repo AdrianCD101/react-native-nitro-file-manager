@@ -17,6 +17,12 @@ import { resolve as resolvePath } from "node:path";
  */
 export const HARNESS_SERVER_PORTS = { ios: 8765, android: 8766 };
 
+/**
+ * A second port per runner that serves the same routes and shares the same records: another
+ * origin, for redirects that leave the first one.
+ */
+export const HARNESS_OTHER_ORIGIN_PORTS = { ios: 8767, android: 8768 };
+
 const CHUNK = 64 * 1024;
 
 /** Byte `index` of a fixture body; `version` stands for a file that changed on the server. */
@@ -327,6 +333,20 @@ async function handle(request, response) {
     return;
   }
 
+  // ANY /redirect-to?status=<code>&url=<absolute URL>&record=<id> -> that status with the URL as Location
+  if (parts[0] === "redirect-to") {
+    const status = Number(url.searchParams.get("status") ?? "302");
+    record(url, request, status);
+    response.writeHead(status, {
+      Location: url.searchParams.get("url") ?? "/",
+      "Content-Length": "0",
+    });
+
+    response.end();
+
+    return;
+  }
+
   // GET /set-cookie[?clear=1] -> sets, or with clear expires, the cookie nfm-test for this host
   if (parts[0] === "set-cookie") {
     const cookie =
@@ -337,7 +357,7 @@ async function handle(request, response) {
     return;
   }
 
-  // POST|PUT|PATCH /upload?status=<code>&location=<value>&cutReply=1&slow=<ms>&record=<id>&dropAfter=<bytes>&drops=<n>
+  // POST|PUT|PATCH /upload?status=<code>&location=<value>&cutReply=1&replySize=<bytes>&slow=<ms>&record=<id>&dropAfter=<bytes>&drops=<n>
   //   -> JSON describing the request. See receiveUpload for the record and the drops.
   if (parts[0] === "upload") {
     if (!["POST", "PUT", "PATCH"].includes(request.method ?? "")) {
@@ -383,6 +403,22 @@ async function handle(request, response) {
       response.write(text, () => {
         request.socket.destroy();
       });
+
+      return;
+    }
+
+    // ?replySize=<bytes> replies with that many bytes of text instead of the summary.
+    const replySize = url.searchParams.get("replySize");
+
+    if (replySize !== null) {
+      const text = Buffer.alloc(Number(replySize), "a");
+      response.writeHead(replyStatus, {
+        ...extra,
+        "Content-Type": "text/plain",
+        "Content-Length": text.length,
+      });
+
+      response.end(text);
 
       return;
     }
@@ -561,4 +597,11 @@ if (process.argv[1] !== undefined && resolvePath(process.argv[1]) === import.met
   const port = standalonePort(process.argv[2]);
   await startHarnessServer(port);
   process.stdout.write(`Fixture server listening on port ${port}\n`);
+
+  const otherOrigin = HARNESS_OTHER_ORIGIN_PORTS[process.argv[2]];
+
+  if (otherOrigin !== undefined) {
+    await startHarnessServer(otherOrigin);
+    process.stdout.write(`Fixture server's other origin listening on port ${otherOrigin}\n`);
+  }
 }

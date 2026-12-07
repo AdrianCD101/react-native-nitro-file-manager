@@ -16,7 +16,7 @@ import {
   uploadRequests,
   uploadSummary,
 } from "./backgroundUploadSupport";
-import { BASE, CLOSED, recordId } from "./networkHarnessSupport";
+import { BASE, CLOSED, OTHER_ORIGIN, recordId } from "./networkHarnessSupport";
 
 const SIZE = 2 * 1024 * 1024;
 
@@ -52,6 +52,26 @@ describe("Network background uploads (Android)", () => {
 
   afterEach(async () => {
     await NetworkTestHooks.resetBackgroundUploads();
+  });
+
+  it("resolves with a redirect's status when it points at another origin, and sends that origin nothing", async () => {
+    const id = backgroundId("upload-cross-origin");
+    const record = recordId("background-upload-cross-origin");
+    const target = `${OTHER_ORIGIN}/upload?record=${record}`;
+    const file = await source(SMALL_SIZE);
+    // The other origin records what reaches it: one request for a direct upload.
+    await Network.upload(file, target);
+    expect(await uploadRequests(record)).toHaveLength(1);
+
+    const result = await Network.backgroundUpload(
+      file,
+      `${BASE}/upload?status=307&location=${encodeURIComponent(target)}`,
+      { id, headers: { "X-Api-Key": "secret" } },
+    );
+
+    expect(result.status).toBe(307);
+    expect(result.headers.location).toBe(target);
+    expect(await uploadRequests(record)).toHaveLength(1);
   });
 
   it("rejects permissionDenied, not notForeground, when the system denies user-initiated jobs, and leaves no record or snapshot", async () => {
