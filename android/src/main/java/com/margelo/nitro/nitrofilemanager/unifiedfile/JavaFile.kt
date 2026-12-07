@@ -61,7 +61,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
 
   override fun setModificationTime(milliseconds: Double) {
     // NaN would otherwise become 0 (1970) and a negative time an IllegalArgumentException.
-    if (!milliseconds.isFinite() || milliseconds < 0 || milliseconds > LATEST_MILLISECONDS) {
+    if (!milliseconds.isFinite() || milliseconds < 0 || milliseconds > MAX_DATE_MILLISECONDS) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "modificationTime must be a finite number of milliseconds from 0 to 8.64e15")
     }
     io("Touch entry") { Os.lstat(path) }
@@ -284,7 +284,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
 
   companion object {
     /** The latest instant a JS `Date` holds, in milliseconds since the epoch. */
-    private const val LATEST_MILLISECONDS = 8_640_000_000_000_000.0
+    private const val MAX_DATE_MILLISECONDS = 8_640_000_000_000_000.0
 
     /** Native-only provenance for the returned import; URI reconstruction and
      * listing intentionally construct ordinary extension-inferred local backends. */

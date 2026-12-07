@@ -84,7 +84,8 @@ export interface FileSystemEntry extends HybridObject<{ ios: "swift"; android: "
 
   /**
    * Set the modification time of an existing entry to `modificationTime`, milliseconds
-   * since the epoch, or to now when omitted. Throws `notFound` when nothing is there and
+   * since the epoch, or to now when omitted. Throws `invalidArgument` for a time that is not
+   * finite, before 1970 or past the latest `Date`, `notFound` when nothing is there and
    * `unsupportedScheme` for entries that are not `file://`.
    */
   touch(modificationTime?: number): void;
