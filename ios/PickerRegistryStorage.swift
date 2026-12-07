@@ -39,6 +39,8 @@ final class PickerRegistryStorage {
     let data = try JSONEncoder().encode(state)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
       attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+    // Set on every save: a restore from backup recreates the directory without the flag.
+    try directory.setFileSystemExcludedFromBackup(true)
     let temporary = directory.appendingPathComponent("write-" + UUID().uuidString.lowercased())
     let descriptor = Darwin.open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode_t(0o600))
     guard descriptor >= 0 else { throw FileSystemError.posix("Create picker registry transaction") }

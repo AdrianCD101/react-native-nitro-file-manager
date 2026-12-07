@@ -54,7 +54,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
       // completed == false without an error, so it must not become a rejection.
       let activity = activityType?.rawValue ?? "none"
       let failure = error.map { String(describing: $0) } ?? "nil"
-      Self.log.info("share sheet finished activityType=\(activity, privacy: .public) completed=\(completed) error=\(failure, privacy: .public)")
+      Self.log.info("share sheet finished activityType=\(activity, privacy: .public) completed=\(completed) error=\(failure, privacy: .private)")
       let result = ShareResult(activityType: activityType, completed: completed)
       // UIKit documents when this callback runs, but not its queue. Re-enter the session owner once.
       DispatchQueue.main.async {
