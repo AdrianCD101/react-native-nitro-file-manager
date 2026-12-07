@@ -1,0 +1,74 @@
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: "AP-24 (iOS). One OS fact (ADR-0025): pickMediaFile presents Apple's real photo
+      picker (PHPickerViewController) and imports the blue PNG chosen there."
+  # Use a dedicated simulator in portrait with the default sample library and no added photos.
+  # Before running, grant the example app Photos access for Gallery.save and test-hook cleanup:
+  # xcrun simctl privacy <device> grant photos com.nitrofilemanagerexample
+  # xcrun simctl privacy <device> grant photos-add com.nitrofilemanagerexample
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Open Pickers and scroll to the AP-24 link.
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerMediaImport } }
+  - await: { visible: { id: nav-PickerMediaImport } }
+  - echo: Open AP-24 and wait for its blue PNG fixture.
+  - tap: { id: nav-PickerMediaImport }
+  - await: { visible: { id: media-check-single-run }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: "ap24 fixture ready: blue PNG" }, timeout: 15000 }
+  - echo: Tap Pick one photo or video; expect Apple's system photo picker.
+  - tap: { id: media-check-single-run }
+  # PHPicker is out of process. The grid and thumbnails exist in describe, but the
+  # runner's native tree only sees the example app behind the picker.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { identifier: PXGGridLayout-Group }
+      timeoutMs: 20000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { identifier: PXGGridLayout-Info }
+      timeoutMs: 20000
+  - tool: await-screen-idle
+    args: { timeoutMs: 5000, minStableMs: 400 }
+  - echo: Tap the blue PNG in the first grid cell, ahead of the simulator's sample photos.
+  # iPhone 18 Pro (iOS 27.2, portrait): describe gave the first "Photo" cell
+  # frame (0, 0.160, 0.331, 0.152). The blue thumbnail was visible in that cell.
+  - tool: gesture-tap
+    args: { x: 0.1655, y: 0.236 }
+  - await: { visible: { text: { matches: '^single/1 result: imported 1$' } }, timeout: 15000 }
+  - await: { idle: true }
+shutdown:
+  - echo: Leave AP-24 and confirm deletion of its photo.
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { text: "to delete this photo?" }
+      timeoutMs: 15000
+  - await: { idle: true, stableFor: 500 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { text: Delete, role: Button }
+      timeoutMs: 15000
+  # System alert on the same iPhone 18 Pro (iOS 27.2): describe gave Delete
+  # frame (0.510, 0.693, 0.348, 0.055). The runner sees Pickers behind it, and
+  # accessibility exposes Delete before the system alert accepts taps.
+  - tool: gesture-tap
+    args: { x: 0.684, y: 0.7205 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector: { text: "to delete this photo?" }
+      timeoutMs: 15000
+  - await: { visible: { id: nav-PickerMediaImport }, timeout: 20000 }
+  - await: { idle: true }

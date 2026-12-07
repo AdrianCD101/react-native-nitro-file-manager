@@ -1,0 +1,65 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - echo: "AP-24 (Android). One OS fact (ADR-0025): pickMediaFile presents the Android
+      system photo picker and imports the blue PNG chosen there."
+  # Use a dedicated emulator in portrait with no other media and the picker's
+  # access notice still enabled. The notice affects the thumbnail's position.
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Pickers }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Open Pickers and scroll to the AP-24 link.
+  - tap: { id: nav-Pickers }
+  - await: { visible: { id: nav-PickerImport }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-PickerMediaImport } }
+  - await: { visible: { id: nav-PickerMediaImport } }
+  - echo: Open AP-24 and wait for its blue PNG fixture.
+  - tap: { id: nav-PickerMediaImport }
+  - await: { visible: { id: media-check-single-run }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: "ap24 fixture ready: blue PNG" }, timeout: 15000 }
+  - echo: Tap Pick one photo or video; expect the Android system photo picker.
+  - tap: { id: media-check-single-run }
+  # Medium_Phone_API_37.0 (Android 17, API 37, 1080x2400): PICK_IMAGES resolved to
+  # com.google.android.photopicker/com.android.photopicker.MainActivity, the platform
+  # picker on this image. The Google Play services backport did not open.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { text: Media grid }
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { text: Photo taken on }
+      timeoutMs: 15000
+  - tool: await-screen-idle
+    args: { timeoutMs: 5000, minStableMs: 400 }
+  - echo: Tap the blue PNG, the only photo in the picker.
+  # describe on the same emulator gave the photo frame (0, 0.530, 0.331, 0.149).
+  # The thumbnail's accessibility label contains a changing timestamp.
+  - tool: gesture-tap
+    args: { x: 0.1655, y: 0.6045 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { text: Selected Photo taken on }
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector: { text: Done }
+      timeoutMs: 15000
+  - echo: Confirm the selection with Done and check the single/1 result row.
+  # describe on the same emulator gave the Done frame (0.744, 0.905, 0.194, 0.052).
+  - tool: gesture-tap
+    args: { x: 0.841, y: 0.931 }
+  - await: { visible: { text: { matches: '^single/1 result: imported 1$' } }, timeout: 15000 }
+  - await: { idle: true }
+shutdown:
+  - echo: Leave AP-24 so the driver removes its photo from MediaStore.
+  - tap: { text: Navigate up }
+  - await: { visible: { id: nav-PickerMediaImport }, timeout: 20000 }
+  - await: { idle: true }
