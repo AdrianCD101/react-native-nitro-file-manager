@@ -1,6 +1,6 @@
 # Features left out on purpose
 
-These were considered and left out before ADRs. What Sharing leaves out is ADR-0008; network scope is ADR-0024.
+These were considered and left out before ADRs. What Sharing leaves out is ADR-0008; network scope is ADR-0024; picking from the media library is ADR-0043.
 
 - **Expo's legacy functional API.** The library takes ideas from Expo's new `File` / `Directory` API and is not a drop-in replacement for it.
 - **`sha224` and `sha384` hashes, and `Blob` interop** (declined 2026-10-03). Bytes stay `ArrayBuffer`.
@@ -10,5 +10,4 @@ These were considered and left out before ADRs. What Sharing leaves out is ADR-0
 - **iOS-only `excludedActivityTypes`, and in-app preview** (QuickLook has no Android equal): each would work on one platform only (ADR-0029).
 - **Android `res/raw` access and POSIX `mode`:** low value; neither Expo nor this library's backends model them.
 - **Windows:** the library targets iOS and Android only.
-- **Photos-library import:** picker copy mode already imports photos picked through the document picker.
-- **Photos-library asset copies:** the reason was not recorded.
+- **Media library asset copies** (decided 2026-12-07): copying an item by its identifier, such as one `Gallery.save` returned, needs read access to the media library, which the library never asks for. `Picker.pickMediaFile()` reaches the same items with no permission (ADR-0043).

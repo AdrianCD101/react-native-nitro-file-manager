@@ -1,8 +1,8 @@
 # The public repo starts at one squashed commit
 
 The public `AdrianCD101/react-native-nitro-file-manager` begins with one commit holding the tree as
-it stood before the first release (decided 2026-12-01). The development history, 357 commits with
-their issues and pull requests, stays in a private archive repo. That history holds local absolute
+it stood before the first release (decided 2026-12-01). The development history before it, 357 commits with
+their issues and pull requests, is not published. That history holds local absolute
 paths, simulator and emulator identifiers and the name of an unrelated app on the development
 simulator, though no credentials. Rewriting it in place would not hide them: GitHub keeps
 pull-request refs read-only and old commits reachable by SHA, and GitHub Support removes only
@@ -17,8 +17,8 @@ credentials.
 
 ## Consequences
 
-- Issue numbers from before this point belong to the archive, so docs, tests and scripts carry no
+- Issue numbers from before this point belong to that unpublished history, so docs, tests and scripts carry no
   `#NN` references. Each was rewritten to stand on its own.
-- The public repo is pushed from an orphan branch. A clone that holds the old history pushes only to
-  the archive.
+- The public repo is pushed from an orphan branch. A clone that holds the old history never pushes
+  here.
 - ADR dates and "decided before ADRs" notes refer to history that is not public.

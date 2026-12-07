@@ -10,10 +10,6 @@ How the engineering skills should consume this repo's domain documentation when 
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
-## Decisions older than the ADRs
-
-`ROADMAP.md` held the decisions made before ADRs and was deleted on 2026-11-26. The rules carried over from it are ADR-0026 to ADR-0030; the README and the code hold the rest. To read what an older ADR says it replaced, run `git show 7fc19e3:ROADMAP.md`.
-
 ## Proof sections in ADRs
 
 An ADR's `## Proof` names the tests that assert it and the gaps found. It covers only what it names: a behaviour it does not mention was not checked. Update it when a cited test moves or a gap gets a test.

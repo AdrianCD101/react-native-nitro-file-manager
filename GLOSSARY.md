@@ -42,6 +42,10 @@ _Avoid_: eviction, garbage collection
 Placing a copy of a file where the user can find it in the system file browser, with no prompt. Differs from an **Export**, where the user picks the place.
 _Avoid_: download, save, export
 
+**Media library**:
+The device's shared store of photos and videos, which the user browses in the system photos app. The app can save into it and **Pick** from it.
+_Avoid_: photo library, camera roll, gallery
+
 ### Picker
 
 **Pick**:
@@ -49,7 +53,7 @@ The user chooses existing files or a directory in the chooser and gives them to 
 _Avoid_: select, import (for the act itself)
 
 **Chooser**:
-The system screen for picking or exporting files.
+The system screen for picking files from storage or the **Media library**, or for exporting files.
 _Avoid_: picker dialog, file browser
 
 **Copy mode**:
