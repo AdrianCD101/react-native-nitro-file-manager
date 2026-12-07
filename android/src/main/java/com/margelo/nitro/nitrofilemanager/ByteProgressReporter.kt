@@ -26,14 +26,10 @@ internal class ByteProgressReporter(private val notify: (ByteProgress) -> Unit) 
   }
 
   /**
-   * Skips the throttle. Call only once the request has committed. A known total becomes the
-   * bytes actually read, so a source that changed size, or a provider that misreported it,
-   * still ends with the two equal.
+   * The completion count. A known total becomes the bytes actually read, so a source
+   * that changed size, or a provider that misreported it, still ends with the two equal.
    */
-  fun finish() {
-    if (total != null) total = bytes
-    emit()
-  }
+  fun finish() = ByteProgress(bytes, total?.let { bytes })
 
   private fun emit() = notify(ByteProgress(bytes, total))
 

@@ -68,10 +68,10 @@ final class RequestSteps {
   }
 
   /// Ordinary requests commit at return; overwrites already committed before their swap.
-  /// The final progress update follows the commit, so a cancelled request never sends one.
+  /// The final progress update is saved for JS to deliver before the public promise resolves.
   func complete() throws {
     if !committed { try commit() }
-    progress?.finish()
+    if let progress { operation.recordFinalProgress(progress.finish()) }
   }
 
   func finish() { hold?.release() }

@@ -614,7 +614,12 @@ function fakeDirectory(uri: string): jest.Mocked<DirectorySpec> {
 }
 
 function fakeRequestOperation(): jest.Mocked<RequestOperation> {
-  return { ...hybrid("RequestOperation"), cancel: stub<RequestOperation["cancel"]>(() => {}) };
+  return {
+    ...hybrid("RequestOperation"),
+    cancel: stub<RequestOperation["cancel"]>(() => {}),
+    finalBytesDone: undefined,
+    finalTotalBytes: undefined,
+  };
 }
 
 function fakeFactory(): jest.Mocked<FileSystemFactorySpec> {
@@ -1918,6 +1923,91 @@ describe("Hash progress gate", () => {
       expect(onProgress).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("delivers final progress recorded on the operation before resolving", async () => {
+    const native = fakeFile("file:///hash.txt");
+    const operation = fakeRequestOperation();
+    setRequestOperationFactory(() => operation);
+    const result = deferred<string>();
+    native.hash.mockReturnValue(result.promise);
+    const events: Array<string> = [];
+
+    const onProgress = jest.fn((progress: { bytesDone: number; totalBytes?: number }) => {
+      events.push(`progress:${progress.bytesDone}/${String(progress.totalBytes)}`);
+    });
+
+    const pending = File.fromNative(native)
+      .hash("sha256", { onProgress })
+      .then((digest) => {
+        events.push(`resolved:${digest}`);
+
+        return digest;
+      });
+
+    Object.assign(operation, { finalBytesDone: 20, finalTotalBytes: 20 });
+    result.resolve("digest");
+
+    expect(await pending).toBe("digest");
+    expect(events).toEqual(["progress:20/20", "resolved:digest"]);
+  });
+
+  it("delivers final progress with an unknown total and skips it on rejection", async () => {
+    const native = fakeFile("file:///hash.txt");
+    const okOperation = fakeRequestOperation();
+    setRequestOperationFactory(() => okOperation);
+    const okResult = deferred<string>();
+    native.hash.mockReturnValueOnce(okResult.promise);
+    const onProgress = jest.fn();
+    const okPending = File.fromNative(native).hash("sha256", { onProgress });
+    Object.assign(okOperation, { finalBytesDone: 20, finalTotalBytes: undefined });
+    okResult.resolve("digest");
+
+    expect(await okPending).toBe("digest");
+    expect(onProgress).toHaveBeenCalledWith({ bytesDone: 20, totalBytes: undefined });
+
+    const failOperation = fakeRequestOperation();
+    setRequestOperationFactory(() => failOperation);
+    const failResult = deferred<string>();
+    native.hash.mockReturnValueOnce(failResult.promise);
+    const failProgress = jest.fn();
+    const failPending = File.fromNative(native).hash("sha256", { onProgress: failProgress });
+    Object.assign(failOperation, { finalBytesDone: 20, finalTotalBytes: 20 });
+    failResult.reject(nativeFailure("cancelled"));
+
+    await expect(failPending).rejects.toMatchObject({ code: "cancelled" });
+    expect(failProgress).not.toHaveBeenCalled();
+  });
+
+  it("still resolves when onProgress throws on the final delivery", async () => {
+    const native = fakeFile("file:///hash.txt");
+    const operation = fakeRequestOperation();
+    setRequestOperationFactory(() => operation);
+    const result = deferred<string>();
+    native.hash.mockReturnValue(result.promise);
+    const boom = new Error("listener failed");
+    const scheduled: Array<() => void> = [];
+
+    const microtaskSpy = jest.spyOn(globalThis, "queueMicrotask").mockImplementation((callback) => {
+      scheduled.push(callback);
+    });
+
+    try {
+      const pending = File.fromNative(native).hash("sha256", {
+        onProgress: () => {
+          throw boom;
+        },
+      });
+
+      Object.assign(operation, { finalBytesDone: 20, finalTotalBytes: 20 });
+      result.resolve("digest");
+
+      expect(await pending).toBe("digest");
+      expect(scheduled).toHaveLength(1);
+      expect(() => scheduled[0]()).toThrow(boom);
+    } finally {
+      microtaskSpy.mockRestore();
+    }
+  });
 });
 
 describe("Copy signal wiring", () => {

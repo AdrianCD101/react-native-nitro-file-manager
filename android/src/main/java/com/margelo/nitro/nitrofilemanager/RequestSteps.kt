@@ -88,11 +88,11 @@ internal class RequestSteps(
 
   /**
    * Ordinary requests commit at return; overwrites commit before their swap. The final
-   * progress update follows the commit, so a cancelled request never sends one.
+   * progress update is saved for JS to deliver before the public promise resolves.
    */
   fun complete() {
     if (!committed) commit()
-    progress?.finish()
+    progress?.let { operation.recordFinalProgress(it.finish()) }
   }
 
   override fun close() { hold?.release() }

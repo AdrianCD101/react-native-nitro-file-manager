@@ -24,11 +24,9 @@ final class ByteProgressReporter {
     emit()
   }
 
-  /// Skips the throttle. Call only once the request has committed. A known total becomes the
-  /// bytes actually read, so a source that changed size still ends with the two equal.
-  func finish() {
-    if total != nil { total = bytes }
-    emit()
+  /// The completion count, with any known total set to the actual number of bytes read.
+  func finish() -> ByteProgress {
+    ByteProgress(bytesDone: bytes, totalBytes: total.map { _ in bytes })
   }
 
   private func emit() { notify(ByteProgress(bytesDone: bytes, totalBytes: total)) }

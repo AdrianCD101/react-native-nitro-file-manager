@@ -10,7 +10,8 @@ import NitroModules
 /// See ``HybridRequestOperationSpec``
 public protocol HybridRequestOperationSpec_protocol: HybridObject {
   // Properties
-  
+  var finalBytesDone: Double? { get }
+  var finalTotalBytes: Double? { get }
 
   // Methods
   func cancel() throws -> Void

@@ -26,7 +26,13 @@ import com.margelo.nitro.core.HybridObject
 )
 abstract class HybridRequestOperationSpec: HybridObject() {
   // Properties
+  @get:DoNotStrip
+  @get:Keep
+  abstract val finalBytesDone: Double?
   
+  @get:DoNotStrip
+  @get:Keep
+  abstract val finalTotalBytes: Double?
 
   // Methods
   @DoNotStrip

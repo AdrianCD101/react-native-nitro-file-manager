@@ -1,8 +1,11 @@
 import { guard, guardAsync } from "./internal/guard";
 import { relocateEntry } from "./internal/listedEntries";
 import { nativeEntryOf } from "./internal/nativeEntries";
-import { withProgressGate } from "./internal/progressGate";
-import { createRequestOperation, withAbortSignal } from "./internal/requestOperation";
+import {
+  createRequestOperation,
+  withAbortSignal,
+  withRequestProgress,
+} from "./internal/requestOperation";
 import { requireNoNul } from "./internal/requireNoNul";
 import type { DeleteOptions } from "./types/DeleteOptions";
 import type { EntryCreateOptions } from "./types/EntryCreateOptions";
@@ -97,7 +100,7 @@ export abstract class FileSystemEntry {
    */
   copy(to: FileSystemEntry, options?: RelocationOptions): Promise<void> {
     return withAbortSignal(options?.signal, createRequestOperation, (operation) =>
-      withProgressGate(options?.onProgress, (notify) =>
+      withRequestProgress(operation, options?.onProgress, (notify) =>
         relocateEntry("copy", nativeEntryOf(this), nativeEntryOf(to), operation, options, notify),
       ),
     );
@@ -118,7 +121,7 @@ export abstract class FileSystemEntry {
    */
   move(to: FileSystemEntry, options?: RelocationOptions): Promise<void> {
     return withAbortSignal(options?.signal, createRequestOperation, (operation) =>
-      withProgressGate(options?.onProgress, (notify) =>
+      withRequestProgress(operation, options?.onProgress, (notify) =>
         relocateEntry("move", nativeEntryOf(this), nativeEntryOf(to), operation, options, notify),
       ),
     );

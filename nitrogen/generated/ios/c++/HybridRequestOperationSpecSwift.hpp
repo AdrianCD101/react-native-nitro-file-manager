@@ -14,7 +14,7 @@ namespace NitroFileManager { class HybridRequestOperationSpec_cxx; }
 
 
 
-
+#include <optional>
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"
 
@@ -62,7 +62,14 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
-    
+    inline std::optional<double> getFinalBytesDone() noexcept override {
+      auto __result = _swiftPart.getFinalBytesDone();
+      return __result;
+    }
+    inline std::optional<double> getFinalTotalBytes() noexcept override {
+      auto __result = _swiftPart.getFinalTotalBytes();
+      return __result;
+    }
 
   public:
     // Methods

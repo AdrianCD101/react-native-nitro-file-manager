@@ -14,6 +14,8 @@ namespace margelo::nitro::nitrofilemanager {
     HybridObject::loadHybridMethods();
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
+      prototype.registerHybridGetter("finalBytesDone", &HybridRequestOperationSpec::getFinalBytesDone);
+      prototype.registerHybridGetter("finalTotalBytes", &HybridRequestOperationSpec::getFinalTotalBytes);
       prototype.registerHybridMethod("cancel", &HybridRequestOperationSpec::cancel);
     });
   }

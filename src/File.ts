@@ -3,8 +3,11 @@ import { FileSystemEntry } from "./FileSystemEntry";
 import { guard, guardAsync } from "./internal/guard";
 import { attachNativeEntry, nativeEntryOf } from "./internal/nativeEntries";
 import { attachNativeFile, nativeFileOf as nativeOf } from "./internal/nativeFiles";
-import { withProgressGate } from "./internal/progressGate";
-import { createRequestOperation, withAbortSignal } from "./internal/requestOperation";
+import {
+  createRequestOperation,
+  withAbortSignal,
+  withRequestProgress,
+} from "./internal/requestOperation";
 import { toArrayBuffer } from "./internal/toArrayBuffer";
 import type { File as FileSpec } from "./specs/File.nitro";
 import { ensureReadableStream, ensureWritableStream } from "./streams/ensureStreams";
@@ -132,7 +135,7 @@ export class File extends FileSystemEntry {
    */
   hash(algorithm: HashAlgorithm, options?: HashOptions): Promise<string> {
     return withAbortSignal(options?.signal, createRequestOperation, (operation) =>
-      withProgressGate(options?.onProgress, (notify) =>
+      withRequestProgress(operation, options?.onProgress, (notify) =>
         nativeOf(this).hash(algorithm, operation, notify),
       ),
     );

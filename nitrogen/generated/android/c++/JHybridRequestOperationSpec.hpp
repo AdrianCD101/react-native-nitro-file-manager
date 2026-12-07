@@ -50,7 +50,8 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Properties
-    
+    std::optional<double> getFinalBytesDone() override;
+    std::optional<double> getFinalTotalBytes() override;
 
   public:
     // Methods

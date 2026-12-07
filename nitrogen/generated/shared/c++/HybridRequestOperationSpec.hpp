@@ -15,7 +15,7 @@
 
 
 
-
+#include <optional>
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -44,7 +44,8 @@ namespace margelo::nitro::nitrofilemanager {
 
     public:
       // Properties
-      
+      virtual std::optional<double> getFinalBytesDone() = 0;
+      virtual std::optional<double> getFinalTotalBytes() = 0;
 
     public:
       // Methods

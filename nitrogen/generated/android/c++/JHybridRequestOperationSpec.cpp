@@ -9,7 +9,7 @@
 
 
 
-
+#include <optional>
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -41,7 +41,16 @@ namespace margelo::nitro::nitrofilemanager {
   }
 
   // Properties
-  
+  std::optional<double> JHybridRequestOperationSpec::getFinalBytesDone() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JDouble>()>("getFinalBytesDone");
+    auto __result = method(_javaPart);
+    return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
+  }
+  std::optional<double> JHybridRequestOperationSpec::getFinalTotalBytes() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JDouble>()>("getFinalTotalBytes");
+    auto __result = method(_javaPart);
+    return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
+  }
 
   // Methods
   void JHybridRequestOperationSpec::cancel() {

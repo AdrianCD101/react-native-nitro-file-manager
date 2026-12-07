@@ -1,6 +1,8 @@
 import { FileSystemError } from "../errors/FileSystemError";
 import type { RequestOperation } from "../specs/RequestOperation.nitro";
+import type { ByteProgress } from "../types/ByteProgress";
 import { guardAsync } from "./guard";
+import { withProgressGate } from "./progressGate";
 
 let factory: (() => RequestOperation) | undefined;
 
@@ -15,6 +17,32 @@ export function createRequestOperation(): RequestOperation {
   }
 
   return factory();
+}
+
+/** Delivers the completion count before settling, even if queued updates arrive late. */
+export async function withRequestProgress<T>(
+  operation: RequestOperation,
+  onProgress: ((progress: ByteProgress) => void) | undefined,
+  work: (notify: ((progress: ByteProgress) => void) | undefined) => Promise<T>,
+): Promise<T> {
+  const result = await withProgressGate(onProgress, work);
+
+  if (onProgress !== undefined) {
+    const bytesDone = operation.finalBytesDone;
+
+    if (bytesDone !== undefined) {
+      try {
+        onProgress({ bytesDone, totalBytes: operation.finalTotalBytes });
+      } catch (error) {
+        // Report a listener exception without changing the outcome of the completed request.
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
+  }
+
+  return result;
 }
 
 /** Native decides the result; JS only connects the signal for the lifetime of the request. */
