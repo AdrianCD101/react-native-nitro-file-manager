@@ -1393,63 +1393,63 @@ describe("PickerClient", () => {
     });
   });
 
-  it.each(["pickFile", "pickFiles"] as const)(
-    "%s gates onImportStart until settlement and omits it in open mode",
-    async (method) => {
-      const native = fakePicker();
-      const picker = PickerClient.fromNative(native);
-      const pendingCopy = deferred<FileSpec | undefined>();
-      const pendingFiles = deferred<Array<FileSpec>>();
+  it.each([
+    {
+      name: "pickFile",
+      start(native: jest.Mocked<PickerSpec>, picker: PickerClient, onImportStart: jest.Mock) {
+        const pending = deferred<FileSpec | undefined>();
+        native.pickFile.mockReturnValueOnce(pending.promise);
+        const run = picker.pickFile({ onImportStart });
 
-      if (method === "pickFile") {
-        native.pickFile.mockReturnValueOnce(pendingCopy.promise);
-      } else {
-        native.pickFiles.mockReturnValueOnce(pendingFiles.promise);
-      }
+        return {
+          run,
+          notify: native.pickFile.mock.calls[0][2],
+          finish: () => pending.resolve(undefined),
+          openNotify: async () => {
+            await picker.pickFile({ mode: "open", onImportStart: jest.fn() });
 
-      const onImportStart = jest.fn();
-
-      const run =
-        method === "pickFile"
-          ? picker.pickFile({ onImportStart })
-          : picker.pickFiles({ onImportStart });
-
-      const notify =
-        method === "pickFile"
-          ? native.pickFile.mock.calls[0][2]
-          : native.pickFiles.mock.calls[0][2];
-
-      expect(notify).toBeDefined();
-      notify?.(3);
-      expect(onImportStart).toHaveBeenCalledTimes(1);
-      expect(onImportStart).toHaveBeenLastCalledWith(3);
-
-      if (method === "pickFile") {
-        pendingCopy.resolve(undefined);
-      } else {
-        pendingFiles.resolve([]);
-      }
-
-      await run;
-      notify?.(3);
-      expect(onImportStart).toHaveBeenCalledTimes(1);
-
-      const openCallback = jest.fn();
-
-      if (method === "pickFile") {
-        await picker.pickFile({ mode: "open", onImportStart: openCallback });
-      } else {
-        await picker.pickFiles({ mode: "open", onImportStart: openCallback });
-      }
-
-      const openNotify =
-        method === "pickFile"
-          ? native.pickFile.mock.calls[1][2]
-          : native.pickFiles.mock.calls[1][2];
-
-      expect(openNotify).toBeUndefined();
+            return native.pickFile.mock.calls[1][2];
+          },
+        };
+      },
     },
-  );
+    {
+      name: "pickFiles",
+      start(native: jest.Mocked<PickerSpec>, picker: PickerClient, onImportStart: jest.Mock) {
+        const pending = deferred<Array<FileSpec>>();
+        native.pickFiles.mockReturnValueOnce(pending.promise);
+        const run = picker.pickFiles({ onImportStart });
+
+        return {
+          run,
+          notify: native.pickFiles.mock.calls[0][2],
+          finish: () => pending.resolve([]),
+          openNotify: async () => {
+            await picker.pickFiles({ mode: "open", onImportStart: jest.fn() });
+
+            return native.pickFiles.mock.calls[1][2];
+          },
+        };
+      },
+    },
+  ])("$name gates onImportStart until settlement and omits it in open mode", async (entry) => {
+    const native = fakePicker();
+    const picker = PickerClient.fromNative(native);
+    const onImportStart = jest.fn();
+    const handle = entry.start(native, picker, onImportStart);
+
+    expect(handle.notify).toBeDefined();
+    handle.notify?.(3);
+    expect(onImportStart).toHaveBeenCalledTimes(1);
+    expect(onImportStart).toHaveBeenLastCalledWith(3);
+
+    handle.finish();
+    await handle.run;
+    handle.notify?.(3);
+    expect(onImportStart).toHaveBeenCalledTimes(1);
+
+    expect(await handle.openNotify()).toBeUndefined();
+  });
 
   it("exports through the native file, unwraps the initial directory, and wraps the destination", async () => {
     const native = fakePicker();

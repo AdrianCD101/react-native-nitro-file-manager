@@ -44,6 +44,19 @@ async function names(directory: Directory): Promise<Array<string>> {
   return (await directory.list()).map((entry) => entry.basename).sort();
 }
 
+async function removePublishedBatch(
+  published: Directory,
+  files: ReadonlyArray<{ uri: string }>,
+): Promise<void> {
+  // Remove the whole request folder, not only the copies: an empty folder left here
+  // would be swept by C5's failed import (ADR-0007) and change its published baseline.
+  const request = files[0]?.uri.slice(published.uri.length).split("/")[0];
+
+  if (request) {
+    await FileSystem.directory(`${published.uri}${request}/`).remove();
+  }
+}
+
 describe("Picker import failure", () => {
   let backing: Directory;
   let staging: Directory;
@@ -81,14 +94,7 @@ describe("Picker import failure", () => {
     }
 
     expect(await names(staging)).toEqual([]);
-
-    // Remove the whole request folder, not only the copies: an empty folder left here
-    // would be swept by C5's failed import (ADR-0007) and change its published baseline.
-    const request = files[0]?.uri.slice(published.uri.length).split("/")[0];
-
-    if (request) {
-      await FileSystem.directory(`${published.uri}${request}/`).remove();
-    }
+    await removePublishedBatch(published, files);
   });
 
   it("C5: a later destination write failure rejects, publishes nothing, and cleans every output", async () => {
@@ -185,12 +191,7 @@ describe("Picker import failure", () => {
     expect(files).toHaveLength(3);
     expect(counts).toEqual([3]);
     expect(PickerTestHooks.importSinksOpened).toBe(3);
-
-    const request = files[0]?.uri.slice(published.uri.length).split("/")[0];
-
-    if (request) {
-      await FileSystem.directory(`${published.uri}${request}/`).remove();
-    }
+    await removePublishedBatch(published, files);
   });
 
   it("does not call onImportStart when pickFile is dismissed or pickFiles uses open mode", async () => {
