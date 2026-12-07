@@ -2,6 +2,7 @@ import type { HybridObject } from "react-native-nitro-modules";
 
 import type { EntryReference } from "../types/EntryReference";
 import type { ExportFileRequest } from "../types/ExportFileRequest";
+import type { NitroFileManagerPickMediaRequest } from "../types/NitroFileManagerPickMediaRequest";
 import type { PickDirectoryRequest } from "../types/PickDirectoryRequest";
 import type { PickerRegistration } from "../types/PickerRegistration";
 import type { PickFileRequest } from "../types/PickFileRequest";
@@ -34,6 +35,27 @@ export interface Picker extends HybridObject<{ ios: "swift"; android: "kotlin" }
     operation: PickerOperation,
     request?: PickFileRequest,
     onImportStart?: (count: number) => void,
+  ): Promise<Array<File>>;
+
+  /**
+   * Let the user choose one photo or video through the system photo picker and import a copy.
+   * Resolves `undefined` when the picker is dismissed. `onImportStart` runs once, with the
+   * number of files, after the picker closes with a selection and before the first copy.
+   */
+  pickMediaFile(
+    operation: PickerOperation,
+    request: NitroFileManagerPickMediaRequest | undefined,
+    onImportStart: (count: number) => void,
+  ): Promise<File | undefined>;
+
+  /**
+   * Let the user choose photos and videos through the system photo picker and import copies, all
+   * or none. Resolves `[]` when the picker is dismissed. `onImportStart` as for `pickMediaFile`.
+   */
+  pickMediaFiles(
+    operation: PickerOperation,
+    request: NitroFileManagerPickMediaRequest | undefined,
+    onImportStart: (count: number) => void,
   ): Promise<Array<File>>;
 
   /**

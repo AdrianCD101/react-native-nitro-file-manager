@@ -52,6 +52,24 @@ abstract class HybridPickerSpec: HybridObject() {
     return __result
   }
   
+  abstract fun pickMediaFile(operation: HybridPickerOperationSpec, request: NitroFileManagerPickMediaRequest?, onImportStart: (count: Double) -> Unit): Promise<HybridFileSpec?>
+  
+  @DoNotStrip
+  @Keep
+  private fun pickMediaFile_cxx(operation: HybridPickerOperationSpec, request: NitroFileManagerPickMediaRequest?, onImportStart: Func_void_double): Promise<HybridFileSpec?> {
+    val __result = pickMediaFile(operation, request, onImportStart)
+    return __result
+  }
+  
+  abstract fun pickMediaFiles(operation: HybridPickerOperationSpec, request: NitroFileManagerPickMediaRequest?, onImportStart: (count: Double) -> Unit): Promise<Array<HybridFileSpec>>
+  
+  @DoNotStrip
+  @Keep
+  private fun pickMediaFiles_cxx(operation: HybridPickerOperationSpec, request: NitroFileManagerPickMediaRequest?, onImportStart: Func_void_double): Promise<Array<HybridFileSpec>> {
+    val __result = pickMediaFiles(operation, request, onImportStart)
+    return __result
+  }
+  
   @DoNotStrip
   @Keep
   abstract fun pickDirectory(operation: HybridPickerOperationSpec, request: PickDirectoryRequest?): Promise<HybridDirectorySpec?>

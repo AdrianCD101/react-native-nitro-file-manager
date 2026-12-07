@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Network transfers. A normal permission: no prompt. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -34,6 +35,19 @@
             android:name="com.margelo.nitro.nitrofilemanager.BackgroundDownloadJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
+        <!-- Asks Google Play to install the photo picker backport on Android 4.4 to 10, for
+             Picker.pickMediaFile() and pickMediaFiles() (ADR-0043). Disabled: nothing runs it.
+             An app can drop it with tools:node="remove". -->
+        <service
+            android:name="com.google.android.gms.metadata.ModuleDependencies"
+            android:enabled="false"
+            android:exported="false"
+            tools:ignore="MissingClass">
+            <intent-filter>
+                <action android:name="com.google.android.gms.metadata.MODULE_DEPENDENCIES" />
+            </intent-filter>
+            <meta-data android:name="photopicker_activity:0:required" android:value="" />
+        </service>
         <!-- Serves file:// files in the app's own storage as content:// for File.contentUri() and
              Sharing.openWith(); a subclass so the entry never collides. -->
         <provider

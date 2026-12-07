@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 internal object PickerTestSeams {
   private val lock = Any()
   private var scriptedResult: Intent? = null
+  private var scriptedMediaResult: Intent? = null
   private var failingSink = 0
   private var failGalleryRevealArmed = false
   private var cleanupArmed = false
@@ -43,6 +44,22 @@ internal object PickerTestSeams {
   }
 
   fun scriptResult(uris: List<Uri>, flags: Int) {
+    val intent = selectionIntent(uris, flags)
+    synchronized(lock) { scriptedResult = intent }
+  }
+
+  /** The Intent a scripted pick delivers instead of presenting, or null to present normally. */
+  fun takeScriptedResult(): Intent? = synchronized(lock) { scriptedResult.also { scriptedResult = null } }
+
+  /** A photo picker result for the next media pick; document picks never consume it. */
+  fun scriptMediaResult(uris: List<Uri>) {
+    val intent = selectionIntent(uris, 0)
+    synchronized(lock) { scriptedMediaResult = intent }
+  }
+
+  fun takeScriptedMediaResult(): Intent? = synchronized(lock) { scriptedMediaResult.also { scriptedMediaResult = null } }
+
+  private fun selectionIntent(uris: List<Uri>, flags: Int): Intent {
     val intent = Intent()
     intent.flags = flags
     if (uris.isNotEmpty()) {
@@ -51,11 +68,8 @@ internal object PickerTestSeams {
       for (uri in uris.drop(1)) clip.addItem(ClipData.Item(uri))
       intent.clipData = clip
     }
-    synchronized(lock) { scriptedResult = intent }
+    return intent
   }
-
-  /** The Intent a scripted pick delivers instead of presenting, or null to present normally. */
-  fun takeScriptedResult(): Intent? = synchronized(lock) { scriptedResult.also { scriptedResult = null } }
 
   fun failWrite(sinkOrdinal: Int) { synchronized(lock) { failingSink = sinkOrdinal } }
 
@@ -165,6 +179,7 @@ internal object PickerTestSeams {
     synchronized(lock) {
       grantCounterEpoch++
       scriptedResult = null
+      scriptedMediaResult = null
       failingSink = 0
       failGalleryRevealArmed = false
       cleanupArmed = false

@@ -25,6 +25,7 @@ import type { RequestOperation } from "../../../src/specs/RequestOperation.nitro
 import type { Sharing as SharingSpec } from "../../../src/specs/Sharing.nitro";
 import type { SharingOperation } from "../../../src/specs/SharingOperation.nitro";
 import type { EntryInfo } from "../../../src/types/EntryInfo";
+import type { MediaKind } from "../../../src/types/MediaKind";
 import type { PickDirectoryOptions } from "../../../src/types/PickDirectoryOptions";
 import type { ShareResult } from "../../../src/types/ShareResult";
 import type { WatchChange } from "../../../src/types/WatchChange";
@@ -1240,7 +1241,13 @@ describe("watch", () => {
   });
 });
 
-type PickerMethod = "pickFile" | "pickFiles" | "pickDirectory" | "exportFile";
+type PickerMethod =
+  | "pickFile"
+  | "pickFiles"
+  | "pickDirectory"
+  | "exportFile"
+  | "pickMediaFile"
+  | "pickMediaFiles";
 
 /** The option fields every chooser method shares. */
 type PickerCallOptions = PickDirectoryOptions;
@@ -1263,6 +1270,8 @@ describe("PickerClient", () => {
       pickFiles: stub<PickerSpec["pickFiles"]>(async () => []),
       pickDirectory: stub<PickerSpec["pickDirectory"]>(async () => undefined),
       exportFile: stub<PickerSpec["exportFile"]>(async () => undefined),
+      pickMediaFile: stub<PickerSpec["pickMediaFile"]>(async () => undefined),
+      pickMediaFiles: stub<PickerSpec["pickMediaFiles"]>(async () => []),
       persist: stub<PickerSpec["persist"]>(async () => token),
       listRegistrations: stub<PickerSpec["listRegistrations"]>(async () => []),
       restore: stub<PickerSpec["restore"]>(async () => fakeFile("file:///restored/a.txt")),
@@ -1303,6 +1312,12 @@ describe("PickerClient", () => {
     );
     native.exportFile.mockImplementation(() =>
       completion.promise.then(() => fakeFile("file:///exported/a.txt")),
+    );
+    native.pickMediaFile.mockImplementation(() =>
+      completion.promise.then(() => fakeFile("file:///picked/IMG_0001.HEIC")),
+    );
+    native.pickMediaFiles.mockImplementation(() =>
+      completion.promise.then(() => [fakeFile("file:///picked/IMG_0001.HEIC")]),
     );
 
     return {
@@ -1453,6 +1468,98 @@ describe("PickerClient", () => {
     expect(await handle.openNotify()).toBeUndefined();
   });
 
+  it("wraps picked media and passes dismissals through", async () => {
+    const native = fakePicker();
+    const picker = PickerClient.fromNative(native);
+    expect(await picker.pickMediaFile()).toBeUndefined();
+    expect(await picker.pickMediaFiles()).toEqual([]);
+
+    native.pickMediaFile.mockResolvedValue(fakeFile("file:///picked/IMG_0001.HEIC"));
+    native.pickMediaFiles.mockResolvedValue([
+      fakeFile("file:///picked/IMG_0001.HEIC"),
+      fakeFile("file:///picked/IMG_0002.MOV"),
+    ]);
+    const photo = await picker.pickMediaFile();
+    expect(photo).toBeInstanceOf(File);
+    expect(photo?.uri).toBe("file:///picked/IMG_0001.HEIC");
+    expect((await picker.pickMediaFiles()).map((entry) => entry.uri)).toEqual([
+      "file:///picked/IMG_0001.HEIC",
+      "file:///picked/IMG_0002.MOV",
+    ]);
+  });
+
+  it("sends kinds and limit to native, treating an empty kinds like a missing one", async () => {
+    const native = fakePicker();
+    const picker = PickerClient.fromNative(native);
+    const controller = new AbortController();
+    await picker.pickMediaFile({ kinds: ["video"], signal: controller.signal });
+    await picker.pickMediaFiles({ kinds: ["image", "video"], limit: 5 });
+    await picker.pickMediaFiles({ kinds: [], limit: 1 });
+    await picker.pickMediaFile({ kinds: [] });
+    await picker.pickMediaFile();
+
+    expect(native.pickMediaFile.mock.calls.map((args) => args[1])).toEqual([
+      { kinds: ["video"] },
+      { kinds: undefined },
+      undefined,
+    ]);
+    expect(native.pickMediaFiles.mock.calls.map((args) => args[1])).toEqual([
+      { kinds: ["image", "video"], limit: 5 },
+      { kinds: undefined, limit: 1 },
+    ]);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects limit %p before any native call",
+    async (limit) => {
+      const native = fakePicker();
+      const result = PickerClient.fromNative(native).pickMediaFiles({ limit });
+      expect(result).toBeInstanceOf(Promise);
+      expect((await rejection(result)).code).toBe("invalidArgument");
+      expect(native.createOperation).not.toHaveBeenCalled();
+      expect(native.pickMediaFiles).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["pickMediaFile", "pickMediaFiles"] as const)(
+    "%s rejects a kind other than image or video before any native call",
+    async (method) => {
+      const native = fakePicker();
+      // SAFETY: deliberately invalid; JavaScript callers can pass any string.
+      const kinds = JSON.parse('["image","audio"]') as Array<MediaKind>;
+      const result = PickerClient.fromNative(native)[method]({ kinds });
+      expect((await rejection(result)).code).toBe("invalidArgument");
+      expect(native.createOperation).not.toHaveBeenCalled();
+      expect(native[method]).not.toHaveBeenCalled();
+    },
+  );
+
+  it("forwards the native import start count to onImportStart", async () => {
+    const native = fakePicker();
+    native.pickMediaFiles.mockImplementation(async (_operation, _request, onImportStart) => {
+      onImportStart(2);
+
+      return [fakeFile("file:///picked/a.heic"), fakeFile("file:///picked/b.mov")];
+    });
+    const onImportStart = jest.fn<void, [number]>();
+    const picked = await PickerClient.fromNative(native).pickMediaFiles({ onImportStart });
+    expect(picked).toHaveLength(2);
+    expect(onImportStart).toHaveBeenCalledTimes(1);
+    expect(onImportStart).toHaveBeenCalledWith(2);
+  });
+
+  it("gives native a listener to call when the caller passes no onImportStart", async () => {
+    const native = fakePicker();
+    native.pickMediaFile.mockImplementation(async (_operation, _request, onImportStart) => {
+      onImportStart(1);
+
+      return fakeFile("file:///picked/a.heic");
+    });
+    expect((await PickerClient.fromNative(native).pickMediaFile())?.uri).toBe(
+      "file:///picked/a.heic",
+    );
+  });
+
   it("exports through the native file, unwraps the initial directory, and wraps the destination", async () => {
     const native = fakePicker();
     const picker = PickerClient.fromNative(native);
@@ -1549,23 +1656,171 @@ describe("PickerClient", () => {
     return picker[method](options);
   }
 
+  describe.each([
+    "pickFile",
+    "pickFiles",
+    "pickDirectory",
+    "exportFile",
+    "pickMediaFile",
+    "pickMediaFiles",
+  ] as const)("%s", (method) => {
+    it("rejects a pre-aborted signal before creating an operation or calling the chooser", async () => {
+      const native = fakePicker();
+      const controller = new AbortController();
+      controller.abort();
+      const result = call(PickerClient.fromNative(native), method, { signal: controller.signal });
+      expect(result).toBeInstanceOf(Promise);
+      expect((await rejection(result)).code).toBe("cancelled");
+      expect(native.createOperation).not.toHaveBeenCalled();
+      expect(native.pickFile).not.toHaveBeenCalled();
+      expect(native.pickFiles).not.toHaveBeenCalled();
+      expect(native.pickDirectory).not.toHaveBeenCalled();
+      expect(native.exportFile).not.toHaveBeenCalled();
+      expect(native.pickMediaFile).not.toHaveBeenCalled();
+      expect(native.pickMediaFiles).not.toHaveBeenCalled();
+    });
+
+    it("removes the abort listener after successful native completion", async () => {
+      const { native, operation, picker, commit } = pendingPicker();
+      const { controller, expectDetached } = observedSignal();
+      const result = call(picker, method, { signal: controller.signal });
+      expect(native.createOperation).toHaveBeenCalledTimes(1);
+      expect(native[method].mock.calls[0][0]).toBe(operation);
+      commit()();
+      const picked = await result;
+
+      const expected = {
+        pickFile: expect.any(File),
+        pickFiles: [expect.any(File)],
+        pickDirectory: expect.any(Directory),
+        exportFile: expect.any(File),
+        pickMediaFile: expect.any(File),
+        pickMediaFiles: [expect.any(File)],
+      };
+
+      expect(picked).toEqual(expected[method]);
+      expectDetached();
+      controller.abort();
+      expect(operation.cancel).not.toHaveBeenCalled();
+    });
+
+    it("removes the abort listener after normal chooser dismissal", async () => {
+      const native = fakePicker();
+      const operation = fakeOperation();
+      native.createOperation.mockReturnValueOnce(operation);
+      const { controller, expectDetached } = observedSignal();
+
+      const result = await call(PickerClient.fromNative(native), method, {
+        signal: controller.signal,
+      });
+
+      expect(result).toEqual(
+        method === "pickFiles" || method === "pickMediaFiles" ? [] : undefined,
+      );
+      expectDetached();
+      controller.abort();
+      expect(native.createOperation).toHaveBeenCalledTimes(1);
+      expect(operation.cancel).not.toHaveBeenCalled();
+    });
+
+    it("wraps a native rejection and removes the abort listener after failure", async () => {
+      const { operation, picker, fail } = pendingPicker();
+      const { controller, expectDetached } = observedSignal();
+      const result = call(picker, method, { signal: controller.signal });
+      const error = rejection(result);
+      fail(nativeFailure("permissionDenied"));
+      expect(await error).toMatchObject({
+        code: "permissionDenied",
+        message: "permissionDenied: native detail",
+      });
+      expectDetached();
+      controller.abort();
+      expect(operation.cancel).not.toHaveBeenCalled();
+    });
+
+    it("wraps a synchronous native throw as a rejection and removes the abort listener", async () => {
+      const native = fakePicker();
+      const operation = fakeOperation();
+      native.createOperation.mockReturnValueOnce(operation);
+      native[method].mockImplementation(() => {
+        throw nativeFailure("invalidArgument");
+      });
+      const { controller, expectDetached } = observedSignal();
+      const result = call(PickerClient.fromNative(native), method, { signal: controller.signal });
+      expect(result).toBeInstanceOf(Promise);
+      expect((await rejection(result)).code).toBe("invalidArgument");
+      expectDetached();
+      controller.abort();
+      expect(native.createOperation).toHaveBeenCalledTimes(1);
+      expect(operation.cancel).not.toHaveBeenCalled();
+    });
+
+    it("rejects operation-creation failures asynchronously without invoking the chooser", async () => {
+      const native = fakePicker();
+      native.createOperation.mockImplementation(() => {
+        throw nativeFailure("ioError");
+      });
+      const result = call(PickerClient.fromNative(native), method);
+      expect(result).toBeInstanceOf(Promise);
+      expect((await rejection(result)).code).toBe("ioError");
+      expect(native[method]).not.toHaveBeenCalled();
+    });
+
+    it("aborts through the native operation before provider completion and ignores late callbacks", async () => {
+      const { picker, operation, commit, fail } = pendingPicker();
+      const { controller, expectDetached } = observedSignal();
+      const result = call(picker, method, { signal: controller.signal });
+      const fulfilled = jest.fn();
+      const rejected = jest.fn<void, [FileSystemError]>();
+      const settled = result.then(fulfilled, rejected);
+
+      controller.abort();
+      // Await cancellation before releasing any provider callback: no timer or
+      // late completion is needed to make the public Promise reject.
+      await settled;
+      expect(operation.cancel).toHaveBeenCalledTimes(1);
+      expect(rejected).toHaveBeenCalledTimes(1);
+      expect(rejected).toHaveBeenCalledWith(expect.any(FileSystemError));
+      expect(rejected.mock.calls[0][0].code).toBe("cancelled");
+      expect(fulfilled).not.toHaveBeenCalled();
+      expectDetached();
+
+      commit()(); // Late successful provider callback.
+      fail(nativeFailure("ioError")); // Late provider failure.
+      await settled;
+      expect(rejected).toHaveBeenCalledTimes(1);
+      expect(fulfilled).not.toHaveBeenCalled();
+    });
+
+    it("preserves native committed success when abort arrives before Promise delivery", async () => {
+      const { picker, operation, commit } = pendingPicker();
+      const { controller, expectDetached } = observedSignal();
+      const result = call(picker, method, { signal: controller.signal });
+      const deliver = commit();
+      controller.abort();
+      expect(operation.cancel).toHaveBeenCalledTimes(1);
+      // Native has already committed; cancellation cannot change that outcome.
+      // A JS Promise.race against AbortSignal would incorrectly reject here.
+      deliver();
+      const picked = await result;
+
+      const expected = {
+        pickFile: expect.objectContaining({ uri: "file:///picked/a.txt" }),
+        pickFiles: [expect.objectContaining({ uri: "file:///picked/a.txt" })],
+        pickDirectory: expect.objectContaining({ uri: "file:///picked/dir/" }),
+        exportFile: expect.objectContaining({ uri: "file:///exported/a.txt" }),
+        pickMediaFile: expect.objectContaining({ uri: "file:///picked/IMG_0001.HEIC" }),
+        pickMediaFiles: [expect.objectContaining({ uri: "file:///picked/IMG_0001.HEIC" })],
+      };
+
+      expect(picked).toEqual(expected[method]);
+      expectDetached();
+    });
+  });
+
   describe.each(["pickFile", "pickFiles", "pickDirectory", "exportFile"] as const)(
     "%s",
     (method) => {
-      it("rejects a pre-aborted signal before creating an operation or calling the chooser", async () => {
-        const native = fakePicker();
-        const controller = new AbortController();
-        controller.abort();
-        const result = call(PickerClient.fromNative(native), method, { signal: controller.signal });
-        expect(result).toBeInstanceOf(Promise);
-        expect((await rejection(result)).code).toBe("cancelled");
-        expect(native.createOperation).not.toHaveBeenCalled();
-        expect(native.pickFile).not.toHaveBeenCalled();
-        expect(native.pickFiles).not.toHaveBeenCalled();
-        expect(native.pickDirectory).not.toHaveBeenCalled();
-        expect(native.exportFile).not.toHaveBeenCalled();
-      });
-
       it("rejects a foreign initialDirectory asynchronously before any native call", async () => {
         const native = fakePicker();
         // SAFETY: deliberately forged; the picker must reject a Directory it didn't create.
@@ -1575,137 +1830,6 @@ describe("PickerClient", () => {
         expect((await rejection(result)).code).toBe("invalidArgument");
         expect(native.createOperation).not.toHaveBeenCalled();
         expect(native[method]).not.toHaveBeenCalled();
-      });
-
-      it("removes the abort listener after successful native completion", async () => {
-        const { native, operation, picker, commit } = pendingPicker();
-        const { controller, expectDetached } = observedSignal();
-        const result = call(picker, method, { signal: controller.signal });
-        expect(native.createOperation).toHaveBeenCalledTimes(1);
-        expect(native[method].mock.calls[0][0]).toBe(operation);
-        commit()();
-        const picked = await result;
-
-        const expected = {
-          pickFile: expect.any(File),
-          pickFiles: [expect.any(File)],
-          pickDirectory: expect.any(Directory),
-          exportFile: expect.any(File),
-        };
-
-        expect(picked).toEqual(expected[method]);
-        expectDetached();
-        controller.abort();
-        expect(operation.cancel).not.toHaveBeenCalled();
-      });
-
-      it("removes the abort listener after normal chooser dismissal", async () => {
-        const native = fakePicker();
-        const operation = fakeOperation();
-        native.createOperation.mockReturnValueOnce(operation);
-        const { controller, expectDetached } = observedSignal();
-
-        const result = await call(PickerClient.fromNative(native), method, {
-          signal: controller.signal,
-        });
-
-        expect(result).toEqual(method === "pickFiles" ? [] : undefined);
-        expectDetached();
-        controller.abort();
-        expect(native.createOperation).toHaveBeenCalledTimes(1);
-        expect(operation.cancel).not.toHaveBeenCalled();
-      });
-
-      it("wraps a native rejection and removes the abort listener after failure", async () => {
-        const { operation, picker, fail } = pendingPicker();
-        const { controller, expectDetached } = observedSignal();
-        const result = call(picker, method, { signal: controller.signal });
-        const error = rejection(result);
-        fail(nativeFailure("permissionDenied"));
-        expect(await error).toMatchObject({
-          code: "permissionDenied",
-          message: "permissionDenied: native detail",
-        });
-        expectDetached();
-        controller.abort();
-        expect(operation.cancel).not.toHaveBeenCalled();
-      });
-
-      it("wraps a synchronous native throw as a rejection and removes the abort listener", async () => {
-        const native = fakePicker();
-        const operation = fakeOperation();
-        native.createOperation.mockReturnValueOnce(operation);
-        native[method].mockImplementation(() => {
-          throw nativeFailure("invalidArgument");
-        });
-        const { controller, expectDetached } = observedSignal();
-        const result = call(PickerClient.fromNative(native), method, { signal: controller.signal });
-        expect(result).toBeInstanceOf(Promise);
-        expect((await rejection(result)).code).toBe("invalidArgument");
-        expectDetached();
-        controller.abort();
-        expect(native.createOperation).toHaveBeenCalledTimes(1);
-        expect(operation.cancel).not.toHaveBeenCalled();
-      });
-
-      it("rejects operation-creation failures asynchronously without invoking the chooser", async () => {
-        const native = fakePicker();
-        native.createOperation.mockImplementation(() => {
-          throw nativeFailure("ioError");
-        });
-        const result = call(PickerClient.fromNative(native), method);
-        expect(result).toBeInstanceOf(Promise);
-        expect((await rejection(result)).code).toBe("ioError");
-        expect(native[method]).not.toHaveBeenCalled();
-      });
-
-      it("aborts through the native operation before provider completion and ignores late callbacks", async () => {
-        const { picker, operation, commit, fail } = pendingPicker();
-        const { controller, expectDetached } = observedSignal();
-        const result = call(picker, method, { signal: controller.signal });
-        const fulfilled = jest.fn();
-        const rejected = jest.fn<void, [FileSystemError]>();
-        const settled = result.then(fulfilled, rejected);
-
-        controller.abort();
-        // Await cancellation before releasing any provider callback: no timer or
-        // late completion is needed to make the public Promise reject.
-        await settled;
-        expect(operation.cancel).toHaveBeenCalledTimes(1);
-        expect(rejected).toHaveBeenCalledTimes(1);
-        expect(rejected).toHaveBeenCalledWith(expect.any(FileSystemError));
-        expect(rejected.mock.calls[0][0].code).toBe("cancelled");
-        expect(fulfilled).not.toHaveBeenCalled();
-        expectDetached();
-
-        commit()(); // Late successful provider callback.
-        fail(nativeFailure("ioError")); // Late provider failure.
-        await settled;
-        expect(rejected).toHaveBeenCalledTimes(1);
-        expect(fulfilled).not.toHaveBeenCalled();
-      });
-
-      it("preserves native committed success when abort arrives before Promise delivery", async () => {
-        const { picker, operation, commit } = pendingPicker();
-        const { controller, expectDetached } = observedSignal();
-        const result = call(picker, method, { signal: controller.signal });
-        const deliver = commit();
-        controller.abort();
-        expect(operation.cancel).toHaveBeenCalledTimes(1);
-        // Native has already committed; cancellation cannot change that outcome.
-        // A JS Promise.race against AbortSignal would incorrectly reject here.
-        deliver();
-        const picked = await result;
-
-        const expected = {
-          pickFile: expect.objectContaining({ uri: "file:///picked/a.txt" }),
-          pickFiles: [expect.objectContaining({ uri: "file:///picked/a.txt" })],
-          pickDirectory: expect.objectContaining({ uri: "file:///picked/dir/" }),
-          exportFile: expect.objectContaining({ uri: "file:///exported/a.txt" }),
-        };
-
-        expect(picked).toEqual(expected[method]);
-        expectDetached();
       });
     },
   );

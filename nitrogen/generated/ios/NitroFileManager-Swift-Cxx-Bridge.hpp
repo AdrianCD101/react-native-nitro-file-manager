@@ -86,6 +86,10 @@ namespace margelo::nitro::nitrofilemanager { class HybridTransferOperationSpec; 
 namespace margelo::nitro::nitrofilemanager { struct MultipartRequest; }
 // Forward declaration of `NativeProcessIdentity` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct NativeProcessIdentity; }
+// Forward declaration of `NitroFileManagerMediaKind` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { enum class NitroFileManagerMediaKind; }
+// Forward declaration of `NitroFileManagerPickMediaRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct NitroFileManagerPickMediaRequest; }
 // Forward declaration of `OpenInCallbackKind` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class OpenInCallbackKind; }
 // Forward declaration of `OpenInCallback` to properly resolve imports.
@@ -232,6 +236,8 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "HybridTransferOperationSpec.hpp"
 #include "MultipartRequest.hpp"
 #include "NativeProcessIdentity.hpp"
+#include "NitroFileManagerMediaKind.hpp"
+#include "NitroFileManagerPickMediaRequest.hpp"
 #include "OpenInCallback.hpp"
 #include "OpenInCallbackKind.hpp"
 #include "PickDirectoryRequest.hpp"
@@ -1658,6 +1664,47 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   Func_void_std__vector_std__shared_ptr_HybridFileSpec__ create_Func_void_std__vector_std__shared_ptr_HybridFileSpec__(void* NON_NULL swiftClosureWrapper) noexcept;
   inline Func_void_std__vector_std__shared_ptr_HybridFileSpec___Wrapper wrap_Func_void_std__vector_std__shared_ptr_HybridFileSpec__(Func_void_std__vector_std__shared_ptr_HybridFileSpec__ value) noexcept {
     return Func_void_std__vector_std__shared_ptr_HybridFileSpec___Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::vector<NitroFileManagerMediaKind>
+  /**
+   * Specialized version of `std::vector<NitroFileManagerMediaKind>`.
+   */
+  using std__vector_NitroFileManagerMediaKind_ = std::vector<NitroFileManagerMediaKind>;
+  inline std::vector<NitroFileManagerMediaKind> create_std__vector_NitroFileManagerMediaKind_(size_t size) noexcept {
+    std::vector<NitroFileManagerMediaKind> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::optional<std::vector<NitroFileManagerMediaKind>>
+  /**
+   * Specialized version of `std::optional<std::vector<NitroFileManagerMediaKind>>`.
+   */
+  using std__optional_std__vector_NitroFileManagerMediaKind__ = std::optional<std::vector<NitroFileManagerMediaKind>>;
+  inline std::optional<std::vector<NitroFileManagerMediaKind>> create_std__optional_std__vector_NitroFileManagerMediaKind__(const std::vector<NitroFileManagerMediaKind>& value) noexcept {
+    return std::optional<std::vector<NitroFileManagerMediaKind>>(value);
+  }
+  inline bool has_value_std__optional_std__vector_NitroFileManagerMediaKind__(const std::optional<std::vector<NitroFileManagerMediaKind>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::vector<NitroFileManagerMediaKind> get_std__optional_std__vector_NitroFileManagerMediaKind__(const std::optional<std::vector<NitroFileManagerMediaKind>>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::optional<NitroFileManagerPickMediaRequest>
+  /**
+   * Specialized version of `std::optional<NitroFileManagerPickMediaRequest>`.
+   */
+  using std__optional_NitroFileManagerPickMediaRequest_ = std::optional<NitroFileManagerPickMediaRequest>;
+  inline std::optional<NitroFileManagerPickMediaRequest> create_std__optional_NitroFileManagerPickMediaRequest_(const NitroFileManagerPickMediaRequest& value) noexcept {
+    return std::optional<NitroFileManagerPickMediaRequest>(value);
+  }
+  inline bool has_value_std__optional_NitroFileManagerPickMediaRequest_(const std::optional<NitroFileManagerPickMediaRequest>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline NitroFileManagerPickMediaRequest get_std__optional_NitroFileManagerPickMediaRequest_(const std::optional<NitroFileManagerPickMediaRequest>& optional) noexcept {
+    return optional.value();
   }
   
   // pragma MARK: std::optional<std::shared_ptr<HybridDirectorySpec>>

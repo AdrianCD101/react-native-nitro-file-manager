@@ -16,6 +16,8 @@ public protocol HybridPickerSpec_protocol: HybridObject {
   func createOperation() throws -> (any HybridPickerOperationSpec)
   func pickFile(operation: (any HybridPickerOperationSpec), request: PickFileRequest?, onImportStart: ((_ count: Double) -> Void)?) throws -> Promise<(any HybridFileSpec)?>
   func pickFiles(operation: (any HybridPickerOperationSpec), request: PickFileRequest?, onImportStart: ((_ count: Double) -> Void)?) throws -> Promise<[(any HybridFileSpec)]>
+  func pickMediaFile(operation: (any HybridPickerOperationSpec), request: NitroFileManagerPickMediaRequest?, onImportStart: @escaping (_ count: Double) -> Void) throws -> Promise<(any HybridFileSpec)?>
+  func pickMediaFiles(operation: (any HybridPickerOperationSpec), request: NitroFileManagerPickMediaRequest?, onImportStart: @escaping (_ count: Double) -> Void) throws -> Promise<[(any HybridFileSpec)]>
   func pickDirectory(operation: (any HybridPickerOperationSpec), request: PickDirectoryRequest?) throws -> Promise<(any HybridDirectorySpec)?>
   func exportFile(operation: (any HybridPickerOperationSpec), file: EntryReference, request: ExportFileRequest?) throws -> Promise<(any HybridFileSpec)?>
   func persist(entry: EntryReference) throws -> Promise<String>

@@ -45,6 +45,8 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
     PickerTestSeams.scriptResult(parsed, flags)
   }
 
+  override fun scriptNextMediaSelection(uris: Array<String>) = PickerTestSeams.scriptMediaResult(uris.map(Uri::parse))
+
   override fun scriptNextPickerDisappearance(uris: Array<String>, callbackDelayMs: Double) {
     throw FileSystemException(FileSystemErrorCode.UNSUPPORTED_SCHEME, "Delayed picker delegates are an iOS test seam")
   }

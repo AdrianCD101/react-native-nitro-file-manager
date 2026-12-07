@@ -110,6 +110,12 @@ export type { PickFileOptions } from "./types/PickFileOptions";
 
 export type { PickDirectoryOptions } from "./types/PickDirectoryOptions";
 
+export type { MediaKind } from "./types/MediaKind";
+
+export type { PickMediaOptions } from "./types/PickMediaOptions";
+
+export type { PickMediaFilesOptions } from "./types/PickMediaFilesOptions";
+
 export type { ExportFileOptions } from "./types/ExportFileOptions";
 
 export type { PublishOptions } from "./types/PublishOptions";

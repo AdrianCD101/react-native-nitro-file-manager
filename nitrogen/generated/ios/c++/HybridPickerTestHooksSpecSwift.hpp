@@ -191,6 +191,12 @@ namespace margelo::nitro::nitrofilemanager {
         std::rethrow_exception(__result.error());
       }
     }
+    inline void scriptNextMediaSelection(const std::vector<std::string>& uris) override {
+      auto __result = _swiftPart.scriptNextMediaSelection(uris);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    }
     inline void scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) override {
       auto __result = _swiftPart.scriptNextPickerDisappearance(uris, std::forward<decltype(callbackDelayMs)>(callbackDelayMs));
       if (__result.hasError()) [[unlikely]] {

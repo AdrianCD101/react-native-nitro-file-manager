@@ -17,6 +17,8 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("createOperation", &HybridPickerSpec::createOperation);
       prototype.registerHybridMethod("pickFile", &HybridPickerSpec::pickFile);
       prototype.registerHybridMethod("pickFiles", &HybridPickerSpec::pickFiles);
+      prototype.registerHybridMethod("pickMediaFile", &HybridPickerSpec::pickMediaFile);
+      prototype.registerHybridMethod("pickMediaFiles", &HybridPickerSpec::pickMediaFiles);
       prototype.registerHybridMethod("pickDirectory", &HybridPickerSpec::pickDirectory);
       prototype.registerHybridMethod("exportFile", &HybridPickerSpec::exportFile);
       prototype.registerHybridMethod("persist", &HybridPickerSpec::persist);

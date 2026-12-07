@@ -16,7 +16,10 @@ import type {
   EntryCreateOptions,
   FileCreateOptions,
   FileSystemEntry,
+  MediaKind,
   PickerRegistration,
+  PickMediaFilesOptions,
+  PickMediaOptions,
   ShareProgress,
 } from "../../lib/typescript/module/src/index";
 import {
@@ -169,6 +172,26 @@ export const network: NetworkClient = createMockNetwork();
 export const watcher: WatchSubscription = createMockWatchSubscription(() => {});
 
 export const registrations: Promise<Array<PickerRegistration>> = picker.listRegistrations();
+
+// Media picks: kinds are only images and videos, and only the multiple pick takes a limit.
+export const mediaKinds: Array<MediaKind> = ["image", "video"];
+
+// @ts-expect-error The photo picker offers images and videos only.
+export const audioKind: MediaKind = "audio";
+
+export const mediaOptions: PickMediaOptions = { kinds: ["video"], onImportStart: () => {} };
+
+export const mediaFilesOptions: PickMediaFilesOptions = { ...mediaOptions, limit: 5 };
+
+export const pickedMedia: Promise<File | undefined> = picker.pickMediaFile(mediaOptions);
+
+export const pickedMediaFiles: Promise<Array<File>> = picker.pickMediaFiles(mediaFilesOptions);
+
+// @ts-expect-error A single media pick has no limit.
+void picker.pickMediaFile({ limit: 2 });
+
+// @ts-expect-error Media picks always import a copy; there is no mode.
+void picker.pickMediaFiles({ mode: "open" });
 
 // The background download surface: a required id, a plain record, and a writable flag on the mock.
 export const backgroundFile: Promise<File> = network.backgroundDownload("https://x.test/a", file, {

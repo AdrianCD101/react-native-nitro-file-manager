@@ -14,8 +14,13 @@ internal object PickerActivityResults {
   // Never reuse an ID in this process: duplicate/late results cannot become new picks.
   private var nextCode = 0x4E46
 
-  suspend fun launch(intent: Intent, operation: HybridPickerOperation): Intent? {
-    PickerTestSeams.takeScriptedResult()?.let { scripted ->
+  /** [scripted] is the test seam a scripted selection comes from; media picks have their own. */
+  suspend fun launch(
+    intent: Intent,
+    operation: HybridPickerOperation,
+    scripted: () -> Intent? = PickerTestSeams::takeScriptedResult,
+  ): Intent? {
+    scripted()?.let { scripted ->
       PickerTestSeams.presentationStarted(intent)
       operation.requireRunning()
       holdScriptedDismissal()

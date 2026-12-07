@@ -96,6 +96,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<void>> reservePresentation() = 0;
       virtual std::shared_ptr<Promise<void>> releasePresentation() = 0;
       virtual void scriptNextSelection(const std::vector<std::string>& uris, bool persistable) = 0;
+      virtual void scriptNextMediaSelection(const std::vector<std::string>& uris) = 0;
       virtual void scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) = 0;
       virtual void declineNextPickerPresentation() = 0;
       virtual void failImportWrite(double sinkOrdinal) = 0;

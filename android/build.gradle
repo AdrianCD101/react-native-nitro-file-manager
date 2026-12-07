@@ -157,6 +157,11 @@ dependencies {
   // Network transfers run on OkHttp, which React Native already ships as an `api` dependency;
   // declaring it keeps the compile classpath explicit. Gradle resolves to the highest requested version.
   implementation "com.squareup.okhttp3:okhttp:4.9.2"
+
+  // Media library picks use the photo picker contracts' intents (ADR-0043). 1.7.0 is the first
+  // release that finds the Google Play backport; it needs compileSdk 33, and React Native's
+  // appcompat already brings it. Gradle resolves to the highest requested version.
+  implementation "androidx.activity:activity:1.7.0"
 }
 
 if (isNewArchitectureEnabled()) {

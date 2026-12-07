@@ -40,6 +40,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("reservePresentation", &HybridPickerTestHooksSpec::reservePresentation);
       prototype.registerHybridMethod("releasePresentation", &HybridPickerTestHooksSpec::releasePresentation);
       prototype.registerHybridMethod("scriptNextSelection", &HybridPickerTestHooksSpec::scriptNextSelection);
+      prototype.registerHybridMethod("scriptNextMediaSelection", &HybridPickerTestHooksSpec::scriptNextMediaSelection);
       prototype.registerHybridMethod("scriptNextPickerDisappearance", &HybridPickerTestHooksSpec::scriptNextPickerDisappearance);
       prototype.registerHybridMethod("declineNextPickerPresentation", &HybridPickerTestHooksSpec::declineNextPickerPresentation);
       prototype.registerHybridMethod("failImportWrite", &HybridPickerTestHooksSpec::failImportWrite);

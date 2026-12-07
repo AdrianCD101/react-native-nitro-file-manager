@@ -7,10 +7,12 @@ const PICKER_CANCELLED = "The picker was cancelled";
 /**
  * Create a fresh {@linkcode PickerClient} mock. Every method rejects with the
  * not-configured error until a test resolves it: `mockResolvedValue(undefined)`
- * stands for a dismissed chooser, `mockResolvedValue(createMockFile(...))` for a pick or export;
+ * stands for a dismissed chooser, `mockResolvedValue(createMockFile(...))` for a pick or export,
+ * and `pickMediaFiles` takes `mockResolvedValue([])` for a dismissed photo picker;
  * `persist`, `listRegistrations`, `restore`, and `forget` are asynchronous and take `mockResolvedValue`.
- * As the real picker does, an unconfigured `pickFile`, `pickFiles`, `pickDirectory` or
- * `exportFile` rejects `cancelled` for an already-aborted signal.
+ * As the real picker does, an unconfigured `pickFile`, `pickFiles`, `pickMediaFile`,
+ * `pickMediaFiles`, `pickDirectory` or `exportFile` rejects `cancelled` for an
+ * already-aborted signal.
  */
 export function createMockPicker(): jest.Mocked<PickerClient> {
   return {
@@ -32,6 +34,16 @@ export function createMockPicker(): jest.Mocked<PickerClient> {
     exportFile: mockCancellableAsync<PickerClient["exportFile"]>(
       "Picker.exportFile",
       (_file, options) => options?.signal,
+      PICKER_CANCELLED,
+    ),
+    pickMediaFile: mockCancellableAsync<PickerClient["pickMediaFile"]>(
+      "Picker.pickMediaFile",
+      (options) => options?.signal,
+      PICKER_CANCELLED,
+    ),
+    pickMediaFiles: mockCancellableAsync<PickerClient["pickMediaFiles"]>(
+      "Picker.pickMediaFiles",
+      (options) => options?.signal,
       PICKER_CANCELLED,
     ),
     persist: mockAsync<PickerClient["persist"]>("Picker.persist"),
