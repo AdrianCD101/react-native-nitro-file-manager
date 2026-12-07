@@ -14,7 +14,7 @@ public protocol HybridFileSystemWatcherSpec_protocol: HybridObject {
 
   // Methods
   func stop() throws -> Void
-  func addOnChangeListener(listener: @escaping (_ change: WatchChange) -> Void) throws -> ListenerSubscription
+  func addOnChangeListener(listener: @escaping (_ change: WatchChange) -> Void) throws -> WatcherListenerSubscription
 }
 
 public extension HybridFileSystemWatcherSpec_protocol {

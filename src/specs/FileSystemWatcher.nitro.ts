@@ -1,7 +1,7 @@
 import type { HybridObject } from "react-native-nitro-modules";
 
-import type { ListenerSubscription } from "../types/ListenerSubscription";
 import type { WatchChange } from "../types/WatchChange";
+import type { WatcherListenerSubscription } from "../types/WatcherListenerSubscription";
 
 /**
  * An active observation of one file or directory, created by `FileSystemEntry.watch`.
@@ -25,5 +25,5 @@ export interface FileSystemWatcher extends HybridObject<{ ios: "swift"; android:
    * listener receives that change and the watcher stops. Nothing is delivered after
    * `stop()` or after the subscription is removed.
    */
-  addOnChangeListener(listener: (change: WatchChange) => void): ListenerSubscription;
+  addOnChangeListener(listener: (change: WatchChange) => void): WatcherListenerSubscription;
 }

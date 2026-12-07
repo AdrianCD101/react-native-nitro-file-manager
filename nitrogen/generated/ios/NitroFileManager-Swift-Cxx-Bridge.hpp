@@ -82,8 +82,6 @@ namespace margelo::nitro::nitrofilemanager { class HybridSharingSpec; }
 namespace margelo::nitro::nitrofilemanager { class HybridSharingTestHooksSpec; }
 // Forward declaration of `HybridTransferOperationSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridTransferOperationSpec; }
-// Forward declaration of `ListenerSubscription` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct ListenerSubscription; }
 // Forward declaration of `MultipartRequest` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct MultipartRequest; }
 // Forward declaration of `NativeProcessIdentity` to properly resolve imports.
@@ -148,6 +146,8 @@ namespace margelo::nitro::nitrofilemanager { struct WatchChange; }
 namespace margelo::nitro::nitrofilemanager { enum class WatchEventType; }
 // Forward declaration of `WatchOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WatchOptions; }
+// Forward declaration of `WatcherListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct WatcherListenerSubscription; }
 // Forward declaration of `WriteOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 
@@ -232,7 +232,6 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "HybridSharingSpec.hpp"
 #include "HybridSharingTestHooksSpec.hpp"
 #include "HybridTransferOperationSpec.hpp"
-#include "ListenerSubscription.hpp"
 #include "MultipartRequest.hpp"
 #include "NativeProcessIdentity.hpp"
 #include "OpenInCallback.hpp"
@@ -265,6 +264,7 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "WatchChange.hpp"
 #include "WatchEventType.hpp"
 #include "WatchOptions.hpp"
+#include "WatcherListenerSubscription.hpp"
 #include "WriteOptions.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
 #include <NitroModules/ArrayBufferHolder.hpp>
@@ -1189,13 +1189,13 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return Func_void_WatchChange_Wrapper(std::move(value));
   }
   
-  // pragma MARK: Result<ListenerSubscription>
-  using Result_ListenerSubscription_ = Result<ListenerSubscription>;
-  inline Result_ListenerSubscription_ create_Result_ListenerSubscription_(const ListenerSubscription& value) noexcept {
-    return Result<ListenerSubscription>::withValue(value);
+  // pragma MARK: Result<WatcherListenerSubscription>
+  using Result_WatcherListenerSubscription_ = Result<WatcherListenerSubscription>;
+  inline Result_WatcherListenerSubscription_ create_Result_WatcherListenerSubscription_(const WatcherListenerSubscription& value) noexcept {
+    return Result<WatcherListenerSubscription>::withValue(value);
   }
-  inline Result_ListenerSubscription_ create_Result_ListenerSubscription_(const std::exception_ptr& error) noexcept {
-    return Result<ListenerSubscription>::withError(error);
+  inline Result_WatcherListenerSubscription_ create_Result_WatcherListenerSubscription_(const std::exception_ptr& error) noexcept {
+    return Result<WatcherListenerSubscription>::withError(error);
   }
   
   // pragma MARK: std::shared_ptr<HybridGallerySpec>

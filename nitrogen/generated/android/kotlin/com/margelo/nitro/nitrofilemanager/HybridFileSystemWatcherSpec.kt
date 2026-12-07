@@ -35,11 +35,11 @@ abstract class HybridFileSystemWatcherSpec: HybridObject() {
   @Keep
   abstract fun stop(): Unit
   
-  abstract fun addOnChangeListener(listener: (change: WatchChange) -> Unit): ListenerSubscription
+  abstract fun addOnChangeListener(listener: (change: WatchChange) -> Unit): WatcherListenerSubscription
   
   @DoNotStrip
   @Keep
-  private fun addOnChangeListener_cxx(listener: Func_void_WatchChange): ListenerSubscription {
+  private fun addOnChangeListener_cxx(listener: Func_void_WatchChange): WatcherListenerSubscription {
     val __result = addOnChangeListener(listener)
     return __result
   }

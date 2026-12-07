@@ -65,9 +65,9 @@ class HybridFileSystemWatcher internal constructor(
     deactivate()
   }
 
-  override fun addOnChangeListener(listener: (change: WatchChange) -> Unit): ListenerSubscription {
+  override fun addOnChangeListener(listener: (change: WatchChange) -> Unit): WatcherListenerSubscription {
     scope.launch { if (active) listeners.add(listener) }
-    return ListenerSubscription { scope.launch { listeners.remove(listener) } }
+    return WatcherListenerSubscription { scope.launch { listeners.remove(listener) } }
   }
 
   override fun dispose() {

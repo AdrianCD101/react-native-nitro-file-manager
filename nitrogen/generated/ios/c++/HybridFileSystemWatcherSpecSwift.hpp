@@ -12,14 +12,14 @@
 // Forward declaration of `HybridFileSystemWatcherSpec_cxx` to properly resolve imports.
 namespace NitroFileManager { class HybridFileSystemWatcherSpec_cxx; }
 
-// Forward declaration of `ListenerSubscription` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct ListenerSubscription; }
+// Forward declaration of `WatcherListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct WatcherListenerSubscription; }
 // Forward declaration of `WatchChange` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WatchChange; }
 // Forward declaration of `WatchEventType` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class WatchEventType; }
 
-#include "ListenerSubscription.hpp"
+#include "WatcherListenerSubscription.hpp"
 #include <functional>
 #include "WatchChange.hpp"
 #include "WatchEventType.hpp"
@@ -84,7 +84,7 @@ namespace margelo::nitro::nitrofilemanager {
         std::rethrow_exception(__result.error());
       }
     }
-    inline ListenerSubscription addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) override {
+    inline WatcherListenerSubscription addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) override {
       auto __result = _swiftPart.addOnChangeListener(listener);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());

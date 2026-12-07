@@ -90,8 +90,6 @@ namespace margelo::nitro::nitrofilemanager { class HybridSharingSpec; }
 namespace margelo::nitro::nitrofilemanager { class HybridSharingTestHooksSpec; }
 // Forward declaration of `HybridTransferOperationSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridTransferOperationSpec; }
-// Forward declaration of `ListenerSubscription` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct ListenerSubscription; }
 // Forward declaration of `MoveHoldStage` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class MoveHoldStage; }
 // Forward declaration of `MultipartRequest` to properly resolve imports.
@@ -168,6 +166,8 @@ namespace margelo::nitro::nitrofilemanager { struct WatchChange; }
 namespace margelo::nitro::nitrofilemanager { enum class WatchEventType; }
 // Forward declaration of `WatchOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WatchOptions; }
+// Forward declaration of `WatcherListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct WatcherListenerSubscription; }
 // Forward declaration of `WriteOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 
@@ -213,7 +213,6 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "HybridSharingSpec.hpp"
 #include "HybridSharingTestHooksSpec.hpp"
 #include "HybridTransferOperationSpec.hpp"
-#include "ListenerSubscription.hpp"
 #include "MoveHoldStage.hpp"
 #include "MultipartRequest.hpp"
 #include "NativeProcessIdentity.hpp"
@@ -252,6 +251,7 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "WatchChange.hpp"
 #include "WatchEventType.hpp"
 #include "WatchOptions.hpp"
+#include "WatcherListenerSubscription.hpp"
 #include "WriteOptions.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
 #include <NitroModules/Promise.hpp>

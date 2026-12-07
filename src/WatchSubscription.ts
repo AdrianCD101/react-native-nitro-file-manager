@@ -2,8 +2,8 @@ import { resolveEntry } from "./internal/entryResolver";
 import { guard } from "./internal/guard";
 import { readSlot } from "./internal/readSlot";
 import type { FileSystemWatcher as FileSystemWatcherSpec } from "./specs/FileSystemWatcher.nitro";
-import type { ListenerSubscription } from "./types/ListenerSubscription";
 import type { WatchChange } from "./types/WatchChange";
+import type { WatcherListenerSubscription } from "./types/WatcherListenerSubscription";
 import type { WatchEvent } from "./types/WatchEvent";
 
 /**
@@ -72,7 +72,7 @@ const LISTENER = Symbol("watchListener");
 
 type Attached = {
   readonly [NATIVE_WATCHER]?: FileSystemWatcherSpec;
-  readonly [LISTENER]?: ListenerSubscription;
+  readonly [LISTENER]?: WatcherListenerSubscription;
 };
 
 function nativeOf(subscription: WatchSubscription): FileSystemWatcherSpec {
@@ -86,7 +86,7 @@ function nativeOf(subscription: WatchSubscription): FileSystemWatcherSpec {
   return native;
 }
 
-function listenerOf(subscription: WatchSubscription): ListenerSubscription | undefined {
-  // SAFETY: only the constructor defines the symbol, always with a ListenerSubscription or the cleared undefined marker.
+function listenerOf(subscription: WatchSubscription): WatcherListenerSubscription | undefined {
+  // SAFETY: only the constructor defines the symbol, always with a WatcherListenerSubscription or the cleared undefined marker.
   return readSlot(subscription as Attached, LISTENER);
 }

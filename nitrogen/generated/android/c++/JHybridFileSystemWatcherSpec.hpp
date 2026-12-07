@@ -55,7 +55,7 @@ namespace margelo::nitro::nitrofilemanager {
   public:
     // Methods
     void stop() override;
-    ListenerSubscription addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) override;
+    WatcherListenerSubscription addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) override;
 
   private:
     jni::global_ref<JHybridFileSystemWatcherSpec::JavaPart> _javaPart;

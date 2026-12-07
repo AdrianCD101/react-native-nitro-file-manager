@@ -7,15 +7,15 @@
 
 #include "JHybridFileSystemWatcherSpec.hpp"
 
-// Forward declaration of `ListenerSubscription` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct ListenerSubscription; }
+// Forward declaration of `WatcherListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct WatcherListenerSubscription; }
 // Forward declaration of `WatchChange` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WatchChange; }
 // Forward declaration of `WatchEventType` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class WatchEventType; }
 
-#include "ListenerSubscription.hpp"
-#include "JListenerSubscription.hpp"
+#include "WatcherListenerSubscription.hpp"
+#include "JWatcherListenerSubscription.hpp"
 #include <functional>
 #include "JFunc_void.hpp"
 #include <NitroModules/JNICallable.hpp>
@@ -68,8 +68,8 @@ namespace margelo::nitro::nitrofilemanager {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("stop");
     method(_javaPart);
   }
-  ListenerSubscription JHybridFileSystemWatcherSpec::addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JFunc_void_WatchChange::javaobject> /* listener */)>("addOnChangeListener_cxx");
+  WatcherListenerSubscription JHybridFileSystemWatcherSpec::addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JWatcherListenerSubscription>(jni::alias_ref<JFunc_void_WatchChange::javaobject> /* listener */)>("addOnChangeListener_cxx");
     auto __result = method(_javaPart, JFunc_void_WatchChange_cxx::fromCpp(listener));
     return __result->toCpp();
   }

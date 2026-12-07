@@ -102,17 +102,17 @@ final class HybridFileSystemWatcher: HybridFileSystemWatcherSpec {
     deactivate()
   }
 
-  func addOnChangeListener(listener: @escaping (WatchChange) -> Void) throws -> ListenerSubscription {
+  func addOnChangeListener(listener: @escaping (WatchChange) -> Void) throws -> WatcherListenerSubscription {
     lock.lock()
     guard active else {
       lock.unlock()
-      return ListenerSubscription(remove: {})
+      return WatcherListenerSubscription(remove: {})
     }
     let id = nextListenerId
     nextListenerId += 1
     listeners[id] = listener
     lock.unlock()
-    return ListenerSubscription(remove: { [weak self] in
+    return WatcherListenerSubscription(remove: { [weak self] in
       guard let self else { return }
       self.lock.lock()
       self.listeners.removeValue(forKey: id)

@@ -13,12 +13,12 @@
 #error NitroModules cannot be found! Are you sure you installed NitroModules properly?
 #endif
 
-// Forward declaration of `ListenerSubscription` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct ListenerSubscription; }
+// Forward declaration of `WatcherListenerSubscription` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct WatcherListenerSubscription; }
 // Forward declaration of `WatchChange` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct WatchChange; }
 
-#include "ListenerSubscription.hpp"
+#include "WatcherListenerSubscription.hpp"
 #include "WatchChange.hpp"
 #include <functional>
 
@@ -54,7 +54,7 @@ namespace margelo::nitro::nitrofilemanager {
     public:
       // Methods
       virtual void stop() = 0;
-      virtual ListenerSubscription addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) = 0;
+      virtual WatcherListenerSubscription addOnChangeListener(const std::function<void(const WatchChange& /* change */)>& listener) = 0;
 
     protected:
       // Hybrid Setup
