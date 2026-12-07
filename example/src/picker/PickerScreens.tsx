@@ -7,6 +7,7 @@ import { ExternalProviderScreen } from "./ExternalProviderScreen";
 import { GrantKillScreen } from "./GrantKillScreen";
 import { ImportScreen } from "./ImportScreen";
 import { InPlaceCopyScreen } from "./InPlaceCopyScreen";
+import { MediaImportScreen } from "./MediaImportScreen";
 import { MultiImportScreen } from "./MultiImportScreen";
 import { PickersScreen } from "./PickersScreen";
 import { ProcessDeathScreen } from "./ProcessDeathScreen";
@@ -57,6 +58,11 @@ export function pickerScreens(): React.JSX.Element {
         name="PickerInPlaceCopy"
         component={InPlaceCopyScreen}
         options={{ title: "AP-23" }}
+      />
+      <Stack.Screen
+        name="PickerMediaImport"
+        component={MediaImportScreen}
+        options={{ title: "AP-24" }}
       />
     </Stack.Group>
   );

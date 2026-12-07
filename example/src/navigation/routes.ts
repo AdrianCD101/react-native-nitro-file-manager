@@ -17,6 +17,7 @@ export const pickerTestRoutes = [
   "PickerChooserAbort",
   "PickerProcessDeath",
   "PickerInPlaceCopy",
+  "PickerMediaImport",
 ] as const;
 
 /** Gallery QA driver screens, linked from the Gallery screen. */
@@ -90,6 +91,7 @@ export const routePaths: Record<RouteName, string> = {
   PickerChooserAbort: "pickers/abort-under-chooser",
   PickerProcessDeath: "pickers/process-death",
   PickerInPlaceCopy: "pickers/in-place-copy",
+  PickerMediaImport: "pickers/media-import",
   Sharing: "sharing",
   SharingOpenChecks: "sharing/open-checks",
   SharingOpenViewerChecks: "sharing/open-viewer-checks",
@@ -130,6 +132,7 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   PickerChooserAbort: "Abort under a real chooser · C2",
   PickerProcessDeath: "Recover an import after process death · C6",
   PickerInPlaceCopy: "Copy a folder picked in place · AP-23",
+  PickerMediaImport: "Photos and videos through the photo picker · AP-24",
   SharingOpenChecks: "Open with, no handler · AS-20",
   SharingOpenViewerChecks: "Open viewer, dismiss and reopen · AS-18/AS-19",
   SharingExclusionChecks: "Competing UI exclusion · AS-4/AS-13/AS-21",
@@ -180,6 +183,8 @@ export const routeDescriptions: Record<RouteName, string> = {
     "Kill an import before publication, inspect the abandoned staging after relaunch, then recover through another import.",
   PickerInPlaceCopy:
     "Pick an empty folder outside the app, copy it into the app, and refuse copying it into itself; run on a physical iPhone.",
+  PickerMediaImport:
+    "Pick photos and videos through the system photo picker; copies keep their format, onImportStart fires before loading, and cancel works mid-download.",
   SharingOpenChecks:
     "Open a file with no installed handler (noHandler, nothing shown), then open one that has a viewer.",
   SharingOpenViewerChecks:

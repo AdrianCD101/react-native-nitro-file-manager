@@ -18,7 +18,8 @@ picker, the share sheet, "open in another app" and the media library, all behind
   for the file-timestamp and disk-space APIs it uses; see
   [iOS privacy manifest](#ios-privacy-manifest).
 - Android: `minSdkVersion` 23. `FileSystem.publish` and `Gallery.save` need API 29 or later;
-  `FileSystem.supportsPublish` and `Gallery.supportsSave` report it.
+  `FileSystem.supportsPublish` and `Gallery.supportsSave` report it. The library depends on
+  `androidx.activity` 1.7.0 or later for the photo picker, so apps compile against SDK 33 or later.
 - `File.readableStream()` and `File.writableStream()` need a WHATWG streams polyfill; see
   [Streams](#streams).
 
@@ -31,9 +32,11 @@ cd ios && pod install
 
 Both platforms autolink; there is nothing to register by hand. The Android library manifest
 contributes two non-exported `FileProvider` entries and a `<queries>` element, used by
-`File.contentUri()`, `Sharing.share()` and `Sharing.openWith()`. Apps that call `Gallery.save` add an
-iOS usage description (see [Gallery](#gallery)); apps that use App Groups list them in Info.plist
-(see [iOS shared containers](#ios-shared-containers)).
+`File.contentUri()`, `Sharing.share()` and `Sharing.openWith()`, and a disabled
+`com.google.android.gms.metadata.ModuleDependencies` service that asks Google Play to install the
+photo picker on Android 4.4 to 10; drop it with `tools:node="remove"` if you do not want that.
+Apps that call `Gallery.save` add an iOS usage description (see [Gallery](#gallery)); apps that
+use App Groups list them in Info.plist (see [iOS shared containers](#ios-shared-containers)).
 
 ## Overview
 
@@ -43,7 +46,7 @@ iOS usage description (see [Gallery](#gallery)); apps that use App Groups list t
 | `File`, `Directory`, `FileSystemEntry`       | Locations that may or may not exist yet: metadata, create, read, write, copy, move, rename, remove, watch. |
 | `FileHandle`                                 | Synchronous, chunked byte access returned by `File.open()`.                                                |
 | `Paths`                                      | Pure POSIX-style helpers for paths and URIs.                                                               |
-| `Picker`                                     | The system document chooser: pick files and directories, export a copy, keep access across launches.       |
+| `Picker`                                     | System choosers: pick files, directories, photos and videos, export a copy, keep access across launches.   |
 | `Sharing`                                    | The system share sheet and "open in another app".                                                          |
 | `Gallery`                                    | Save images and videos to the media library.                                                               |
 | `Network`                                    | Download a URL into a file and upload a file to a URL, also in the background, over plain HTTP.            |
@@ -722,7 +725,8 @@ shows a chooser and lets the user choose the destination.
 ## Pickers
 
 `Picker` is a second root beside `FileSystem`: the system document
-chooser. `Picker.pickFile(options?)` resolves with a `File` or `undefined` when the
+chooser, and the system photo picker for the media library (see
+[Photos and videos](#photos-and-videos)). `Picker.pickFile(options?)` resolves with a `File` or `undefined` when the
 chooser is dismissed, `Picker.pickFiles(options?)` resolves with a `File[]` that is
 empty on dismissal, and `Picker.pickDirectory(options?)` resolves with a `Directory`
 or `undefined`. Dismissal is a normal outcome, not an error.
@@ -799,6 +803,51 @@ location is not reusable: once its folder is swept, writing to that path rejects
 imports use a separate library-owned staging area; cleanup is retried on a later
 import without sweeping active requests or successful copies. If cleanup also
 fails, the original import error remains the rejection.
+
+### Photos and videos
+
+`Picker.pickMediaFile(options?)` and `Picker.pickMediaFiles(options?)` open the system photo
+picker: Apple's on iOS, and Android's photo picker, or Google Play's backport of it, on Android.
+Neither needs a permission. They resolve like `pickFile` and `pickFiles`: `undefined` or `[]` on
+dismissal ([ADR-0043](docs/adr/0043-media-library-picks-import-through-the-system-photo-picker.md)).
+
+```ts
+const controller = new AbortController();
+let timer: ReturnType<typeof setTimeout> | undefined;
+try {
+  const media = await Picker.pickMediaFiles({
+    kinds: ["image", "video"],
+    limit: 5,
+    signal: controller.signal,
+    onImportStart: (count) => {
+      showSpinner(`Importing ${count} items…`);
+      // Time spent browsing doesn't count: the deadline starts with the import.
+      timer = setTimeout(() => controller.abort(), 60_000);
+    },
+  });
+} finally {
+  clearTimeout(timer);
+}
+```
+
+- Every result is an import, as with `mode: 'copy'`: an app-owned `file://` copy, published all
+  together or not at all. There is no open mode.
+- `kinds` takes `'image'` and `'video'`. Left out or empty, the picker offers both.
+- `limit` (only `pickMediaFiles`) is the most files the user may choose, a whole number of 1 or
+  more. Without it the picker allows as many as it can: no limit on iOS, the photo picker's maximum
+  on Android (100 on stock Android). A larger limit allows that maximum. On an Android device
+  without the photo picker, the file chooser that stands in cannot cap the count, so an
+  unspecified `limit` of the selected files is imported.
+- Files keep their original format: an iPhone photo arrives as HEIC and a video as HEVC. A Live
+  Photo arrives as its still image. Location metadata stays as the OS hands it over: Android
+  removes it by default and iOS keeps it.
+- The order of the result is unspecified.
+- `onImportStart(count)` runs once, after the picker closes with a selection and before the
+  first copy. The photo picker closes before files load, and an item stored only in iCloud
+  downloads first, so this is when to show progress. It never runs on dismissal.
+- If one item cannot be loaded, such as an iCloud photo while offline, the whole pick rejects
+  `ioError` after its partial copies are removed. The library sets no timeout; abort through
+  `signal` as above.
 
 ### Cancellation
 
