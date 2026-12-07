@@ -23,10 +23,18 @@ export interface Picker extends HybridObject<{ ios: "swift"; android: "kotlin" }
   createOperation(): PickerOperation;
 
   /** Let the user choose one file. Resolves `undefined` when the chooser is dismissed. */
-  pickFile(operation: PickerOperation, request?: PickFileRequest): Promise<File | undefined>;
+  pickFile(
+    operation: PickerOperation,
+    request?: PickFileRequest,
+    onImportStart?: (count: number) => void,
+  ): Promise<File | undefined>;
 
   /** Let the user choose any number of files. Resolves `[]` when the chooser is dismissed. */
-  pickFiles(operation: PickerOperation, request?: PickFileRequest): Promise<Array<File>>;
+  pickFiles(
+    operation: PickerOperation,
+    request?: PickFileRequest,
+    onImportStart?: (count: number) => void,
+  ): Promise<Array<File>>;
 
   /**
    * Let the user grant a directory. Resolves `undefined` when the chooser is dismissed.

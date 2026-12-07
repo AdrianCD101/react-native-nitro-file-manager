@@ -10,7 +10,12 @@ import java.io.InputStream
 
 /** One request owns every output until an atomic rename publishes the whole batch. */
 internal object PickerImport {
-  suspend fun copy(sources: List<PickerSource>, resolver: ContentResolver, operation: HybridPickerOperation): Array<HybridFileSpec> {
+  suspend fun copy(
+    sources: List<PickerSource>,
+    resolver: ContentResolver,
+    operation: HybridPickerOperation,
+    onImportStart: ((Double) -> Unit)? = null,
+  ): Array<HybridFileSpec> {
     if (sources.isEmpty()) return emptyArray()
     val paths = PickerCachePaths()
     val id = PickerStaging.reserve()
@@ -37,6 +42,7 @@ internal object PickerImport {
       operation.ownCleanup()
       paths.directory(staging, exclusive = true)
       ownsStaging = true
+      onImportStart?.invoke(sources.size.toDouble())
       PickerHoldSeams.pass(PickHoldStage.BEFORECOPY, id, operation)
       val destination = File(paths.published, id)
       val files = sources.mapIndexed { index, source ->

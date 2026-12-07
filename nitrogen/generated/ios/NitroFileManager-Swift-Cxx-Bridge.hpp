@@ -1603,6 +1603,21 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return optional.value();
   }
   
+  // pragma MARK: std::optional<std::function<void(double /* count */)>>
+  /**
+   * Specialized version of `std::optional<std::function<void(double / * count * /)>>`.
+   */
+  using std__optional_std__function_void_double____count______ = std::optional<std::function<void(double /* count */)>>;
+  inline std::optional<std::function<void(double /* count */)>> create_std__optional_std__function_void_double____count______(const std::function<void(double /* count */)>& value) noexcept {
+    return std::optional<std::function<void(double /* count */)>>(value);
+  }
+  inline bool has_value_std__optional_std__function_void_double____count______(const std::optional<std::function<void(double /* count */)>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::function<void(double /* count */)> get_std__optional_std__function_void_double____count______(const std::optional<std::function<void(double /* count */)>>& optional) noexcept {
+    return optional.value();
+  }
+  
   // pragma MARK: std::vector<std::shared_ptr<HybridFileSpec>>
   /**
    * Specialized version of `std::vector<std::shared_ptr<HybridFileSpec>>`.

@@ -55,6 +55,9 @@ namespace margelo::nitro::nitrofilemanager { struct ExportFileRequest; }
 #include "JHybridDirectoryListingSpec.hpp"
 #include "PickMode.hpp"
 #include "JPickMode.hpp"
+#include <functional>
+#include "JFunc_void_double.hpp"
+#include <NitroModules/JNICallable.hpp>
 #include "PickDirectoryRequest.hpp"
 #include "JPickDirectoryRequest.hpp"
 #include "ExportFileRequest.hpp"
@@ -98,9 +101,9 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart);
     return __result->getJHybridPickerOperationSpec();
   }
-  std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JPickFileRequest> /* request */)>("pickFile");
-    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JPickFileRequest::fromCpp(request.value()) : nullptr);
+  std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JPickFileRequest> /* request */, jni::alias_ref<JFunc_void_double::javaobject> /* onImportStart */)>("pickFile_cxx");
+    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JPickFileRequest::fromCpp(request.value()) : nullptr, onImportStart.has_value() ? JFunc_void_double_cxx::fromCpp(onImportStart.value()) : nullptr);
     return [&]() {
       auto __promise = Promise<std::optional<std::shared_ptr<HybridFileSpec>>>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
@@ -114,9 +117,9 @@ namespace margelo::nitro::nitrofilemanager {
       return __promise;
     }();
   }
-  std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JPickFileRequest> /* request */)>("pickFiles");
-    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JPickFileRequest::fromCpp(request.value()) : nullptr);
+  std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JPickFileRequest> /* request */, jni::alias_ref<JFunc_void_double::javaobject> /* onImportStart */)>("pickFiles_cxx");
+    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JPickFileRequest::fromCpp(request.value()) : nullptr, onImportStart.has_value() ? JFunc_void_double_cxx::fromCpp(onImportStart.value()) : nullptr);
     return [&]() {
       auto __promise = Promise<std::vector<std::shared_ptr<HybridFileSpec>>>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {

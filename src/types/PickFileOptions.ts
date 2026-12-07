@@ -35,4 +35,10 @@ export interface PickFileOptions {
    * abort. Dismissing the chooser itself remains a normal empty result.
    */
   signal?: AbortSignal;
+
+  /**
+   * Called once when the chooser closes with a selection and before the first copy starts,
+   * with the number of selected files. Never called on dismissal or with `mode: 'open'`.
+   */
+  onImportStart?: (count: number) => void;
 }

@@ -18,14 +18,24 @@ final class HybridPicker: HybridPickerSpec {
     return operation
   }
 
-  func pickFile(operation: any HybridPickerOperationSpec, request: PickFileRequest?) throws -> Promise<(any HybridFileSpec)?> {
-    PickerRequest.start(operation: operation, owner: lifetime, configure: { try PickerConfiguration(file: request, multiple: false) }) {
+  func pickFile(
+    operation: any HybridPickerOperationSpec, request: PickFileRequest?, onImportStart: ((Double) -> Void)?
+  ) throws -> Promise<(any HybridFileSpec)?> {
+    PickerRequest.start(
+      operation: operation, owner: lifetime, configure: { try PickerConfiguration(file: request, multiple: false) },
+      onImportStart: onImportStart
+    ) {
       $0.first.map { HybridFile(snapshot: $0.snapshot, importedType: $0.importedType) }
     }
   }
 
-  func pickFiles(operation: any HybridPickerOperationSpec, request: PickFileRequest?) throws -> Promise<[any HybridFileSpec]> {
-    PickerRequest.start(operation: operation, owner: lifetime, configure: { try PickerConfiguration(file: request, multiple: true) }) {
+  func pickFiles(
+    operation: any HybridPickerOperationSpec, request: PickFileRequest?, onImportStart: ((Double) -> Void)?
+  ) throws -> Promise<[any HybridFileSpec]> {
+    PickerRequest.start(
+      operation: operation, owner: lifetime, configure: { try PickerConfiguration(file: request, multiple: true) },
+      onImportStart: onImportStart
+    ) {
       $0.map { HybridFile(snapshot: $0.snapshot, importedType: $0.importedType) }
     }
   }

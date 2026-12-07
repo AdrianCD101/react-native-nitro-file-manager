@@ -1,11 +1,20 @@
 import { Platform } from "react-native";
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from "react-native-harness";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  beforeEach,
+  afterAll,
+  waitUntil,
+} from "react-native-harness";
 import { FileSystem, Picker } from "react-native-nitro-file-manager";
 import type { Directory } from "react-native-nitro-file-manager";
 import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { rejection } from "../harnessSupport";
 import { expectNothingPublished } from "./pickerHarnessSupport";
+import { awaitHeldAt, HOLD_TIMEOUT } from "./pickerHoldSupport";
 
 /**
  * Import copy failure and cleanup (manual case C5, and the recoverable half of
@@ -145,5 +154,99 @@ describe("Picker import failure", () => {
     } finally {
       await imported.remove();
     }
+  });
+
+  it("calls onImportStart once with the selection count before any copy", async () => {
+    await backing.createFile("third.txt").writeText("third source\n");
+    PickerTestHooks.scriptNextSelection(
+      [sourceUri("first.txt"), sourceUri("second.txt"), sourceUri("third.txt")],
+      false,
+    );
+    PickerTestHooks.holdNextPick("beforeCopy", HOLD_TIMEOUT);
+
+    const counts: Array<number> = [];
+
+    const pending = Picker.pickFiles({
+      onImportStart: (count) => {
+        counts.push(count);
+      },
+    });
+
+    try {
+      await awaitHeldAt("beforeCopy");
+      await waitUntil(() => counts.length === 1);
+      expect(counts).toEqual([3]);
+      expect(PickerTestHooks.importSinksOpened).toBe(0);
+    } finally {
+      PickerTestHooks.releasePickHold();
+    }
+
+    const files = await pending;
+    expect(files).toHaveLength(3);
+    expect(counts).toEqual([3]);
+    expect(PickerTestHooks.importSinksOpened).toBe(3);
+
+    const request = files[0]?.uri.slice(published.uri.length).split("/")[0];
+
+    if (request) {
+      await FileSystem.directory(`${published.uri}${request}/`).remove();
+    }
+  });
+
+  it("does not call onImportStart when pickFile is dismissed or pickFiles uses open mode", async () => {
+    const dismissedCounts: Array<number> = [];
+    PickerTestHooks.scriptNextSelection([], false);
+
+    const dismissed = await Picker.pickFile({
+      onImportStart: (count) => {
+        dismissedCounts.push(count);
+      },
+    });
+
+    expect(dismissed).toBeUndefined();
+    expect(dismissedCounts).toEqual([]);
+
+    const openCounts: Array<number> = [];
+    PickerTestHooks.scriptNextSelection([sourceUri("first.txt"), sourceUri("second.txt")], false);
+
+    const opened = await Picker.pickFiles({
+      mode: "open",
+      onImportStart: (count) => {
+        openCounts.push(count);
+      },
+    });
+
+    expect(opened).toHaveLength(2);
+    expect(openCounts).toEqual([]);
+  });
+
+  it("rejects cancelled after cleanup when aborted after onImportStart", async () => {
+    const publishedBefore = await names(published);
+    PickerTestHooks.scriptNextSelection([sourceUri("first.txt"), sourceUri("second.txt")], false);
+    PickerTestHooks.holdNextPick("beforeCopy", HOLD_TIMEOUT);
+
+    const controller = new AbortController();
+    const counts: Array<number> = [];
+
+    const pending = Picker.pickFiles({
+      signal: controller.signal,
+      onImportStart: (count) => {
+        counts.push(count);
+      },
+    });
+
+    try {
+      await awaitHeldAt("beforeCopy");
+      await waitUntil(() => counts.length === 1);
+      expect(counts).toEqual([2]);
+      controller.abort();
+    } finally {
+      PickerTestHooks.releasePickHold();
+    }
+
+    const error = await rejection(pending);
+    expect(error.code).toBe("cancelled");
+    expect(await names(staging)).toEqual([]);
+    await expectNothingPublished(published, publishedBefore);
   });
 });

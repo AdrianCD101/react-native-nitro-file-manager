@@ -16,11 +16,17 @@ class HybridPicker : HybridPickerSpec() {
 
   override fun createOperation(): HybridPickerOperationSpec = HybridPickerOperation()
 
-  override fun pickFile(operation: HybridPickerOperationSpec, request: PickFileRequest?): Promise<HybridFileSpec?> =
-    files(operation, request, multiple = false) { it.firstOrNull() }
+  override fun pickFile(
+    operation: HybridPickerOperationSpec,
+    request: PickFileRequest?,
+    onImportStart: ((count: Double) -> Unit)?,
+  ): Promise<HybridFileSpec?> = files(operation, request, multiple = false, onImportStart) { it.firstOrNull() }
 
-  override fun pickFiles(operation: HybridPickerOperationSpec, request: PickFileRequest?): Promise<Array<HybridFileSpec>> =
-    files(operation, request, multiple = true) { it }
+  override fun pickFiles(
+    operation: HybridPickerOperationSpec,
+    request: PickFileRequest?,
+    onImportStart: ((count: Double) -> Unit)?,
+  ): Promise<Array<HybridFileSpec>> = files(operation, request, multiple = true, onImportStart) { it }
 
   override fun pickDirectory(operation: HybridPickerOperationSpec, request: PickDirectoryRequest?): Promise<HybridDirectorySpec?> {
     val initial = PickerInitialLocation(request?.initialDirectory?.resolve())
@@ -50,9 +56,15 @@ class HybridPicker : HybridPickerSpec() {
   override fun listRegistrations(): Promise<Array<PickerRegistration>> = saved { PickerAccessRegistry.listRegistrations() }
   override fun forget(token: String): Promise<Unit> = saved { PickerAccessRegistry.forget(token) }
 
-  private fun <T> files(operation: HybridPickerOperationSpec, request: PickFileRequest?, multiple: Boolean, project: (Array<HybridFileSpec>) -> T): Promise<T> {
+  private fun <T> files(
+    operation: HybridPickerOperationSpec,
+    request: PickFileRequest?,
+    multiple: Boolean,
+    onImportStart: ((Double) -> Unit)?,
+    project: (Array<HybridFileSpec>) -> T,
+  ): Promise<T> {
     val initial = PickerInitialLocation(request?.initialDirectory?.resolve())
-    return pick(operation) { project(PickerWorkflow.files(it, request, multiple, initial)) }
+    return pick(operation) { project(PickerWorkflow.files(it, request, multiple, initial, onImportStart)) }
   }
 
   private fun <T> pick(operation: HybridPickerOperationSpec, work: suspend (HybridPickerOperation) -> T): Promise<T> {

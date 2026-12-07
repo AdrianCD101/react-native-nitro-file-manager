@@ -3,7 +3,13 @@ package com.margelo.nitro.nitrofilemanager
 import android.net.Uri
 
 internal object PickerWorkflow {
-  suspend fun files(operation: HybridPickerOperation, request: PickFileRequest?, multiple: Boolean, initial: PickerInitialLocation): Array<HybridFileSpec> {
+  suspend fun files(
+    operation: HybridPickerOperation,
+    request: PickFileRequest?,
+    multiple: Boolean,
+    initial: PickerInitialLocation,
+    onImportStart: ((Double) -> Unit)? = null,
+  ): Array<HybridFileSpec> {
     val types = PickerMimeType.validate(request?.types)
     val intent = PickerIntents.openDocument(types, initial, multiple)
     PickerTestSeams.requestsStarted.incrementAndGet()
@@ -19,7 +25,7 @@ internal object PickerWorkflow {
         return@map PickerSource.read(Uri.parse(file.uri), file, resolver, types)
       }
       operation.requireRunning()
-      if (request?.mode != PickMode.OPEN) return PickerImport.copy(sources, resolver, operation)
+      if (request?.mode != PickMode.OPEN) return PickerImport.copy(sources, resolver, operation, onImportStart)
       files.forEach { file ->
         operation.requireRunning()
         PickerEntryValidation.requireExists(file, false, resolver, operation.cancellationSignal)

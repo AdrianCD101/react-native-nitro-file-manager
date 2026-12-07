@@ -517,11 +517,14 @@ describe("Picker mock", () => {
     const directory = createMockDirectory("file:///mock/documents/", { exists: true });
     const controller = new AbortController();
 
+    const onImportStart = jest.fn();
+
     const options = {
       types: ["application/pdf"],
       mode: "copy",
       initialDirectory: directory,
       signal: controller.signal,
+      onImportStart,
     };
 
     Picker.pickFile.mockResolvedValueOnce(file).mockResolvedValueOnce(undefined);

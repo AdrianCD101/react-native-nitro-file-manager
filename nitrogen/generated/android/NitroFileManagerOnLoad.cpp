@@ -28,6 +28,7 @@
 #include "JHybridGallerySpec.hpp"
 #include "JHybridNetworkSpec.hpp"
 #include "JHybridPickerSpec.hpp"
+#include "JFunc_void_double.hpp"
 #include "JHybridPickerOperationSpec.hpp"
 #include "JHybridPublishOperationSpec.hpp"
 #include "JHybridRequestOperationSpec.hpp"
@@ -109,6 +110,7 @@ void registerAllNatives() {
   margelo::nitro::nitrofilemanager::JHybridGallerySpec::CxxPart::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridNetworkSpec::CxxPart::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridPickerSpec::CxxPart::registerNatives();
+  margelo::nitro::nitrofilemanager::JFunc_void_double_cxx::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridPickerOperationSpec::CxxPart::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridPublishOperationSpec::CxxPart::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridRequestOperationSpec::CxxPart::registerNatives();

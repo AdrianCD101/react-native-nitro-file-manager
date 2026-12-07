@@ -38,6 +38,7 @@ namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 #include <optional>
 #include <NitroModules/Promise.hpp>
 #include "PickFileRequest.hpp"
+#include <functional>
 #include <vector>
 #include "HybridDirectorySpec.hpp"
 #include "PickDirectoryRequest.hpp"
@@ -79,8 +80,8 @@ namespace margelo::nitro::nitrofilemanager {
     public:
       // Methods
       virtual std::shared_ptr<HybridPickerOperationSpec> createOperation() = 0;
-      virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request) = 0;
-      virtual std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request) = 0;
+      virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) = 0;
+      virtual std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) = 0;
       virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridDirectorySpec>>>> pickDirectory(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickDirectoryRequest>& request) = 0;
       virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> exportFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const EntryReference& file, const std::optional<ExportFileRequest>& request) = 0;
       virtual std::shared_ptr<Promise<std::string>> persist(const EntryReference& entry) = 0;

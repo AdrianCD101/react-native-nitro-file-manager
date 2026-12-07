@@ -6,6 +6,7 @@ import { guardAsync } from "./internal/guard";
 import { entryReference } from "./internal/listedEntries";
 import { nativeEntryOf } from "./internal/nativeEntries";
 import { nativeFileOf } from "./internal/nativeFiles";
+import { withProgressGate } from "./internal/progressGate";
 import { readSlot } from "./internal/readSlot";
 import type { Directory as DirectorySpec } from "./specs/Directory.nitro";
 import type { File as FileSpec } from "./specs/File.nitro";
@@ -48,9 +49,10 @@ export class PickerClient {
     return guardAsync(async () => {
       const request = toFileRequest(options);
       const native = nativeOf(this);
+      const onImportStart = importStartOf(options);
 
       const picked = await runPick(native, options?.signal, (operation) =>
-        native.pickFile(operation, request),
+        withProgressGate(onImportStart, (notify) => native.pickFile(operation, request, notify)),
       );
 
       return picked === undefined ? undefined : File.fromNative(picked);
@@ -66,9 +68,10 @@ export class PickerClient {
     return guardAsync(async () => {
       const request = toFileRequest(options);
       const native = nativeOf(this);
+      const onImportStart = importStartOf(options);
 
       const picked = await runPick(native, options?.signal, (operation) =>
-        native.pickFiles(operation, request),
+        withProgressGate(onImportStart, (notify) => native.pickFiles(operation, request, notify)),
       );
 
       return picked.map((file) => File.fromNative(file));
@@ -198,6 +201,12 @@ async function runPick<T>(
   } finally {
     signal?.removeEventListener("abort", cancel);
   }
+}
+
+function importStartOf(
+  options: PickFileOptions | undefined,
+): ((count: number) => void) | undefined {
+  return options?.mode === "open" ? undefined : options?.onImportStart;
 }
 
 function toFileRequest(options: PickFileOptions | undefined): PickFileRequest | undefined {

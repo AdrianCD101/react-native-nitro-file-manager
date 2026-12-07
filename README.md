@@ -775,7 +775,10 @@ const file = await Picker.pickFile({
 `pickFiles({ mode: 'copy' })` publishes all imported files together. If any selection
 or import fails, the request rejects without returning files and attempts cleanup
 of every output it owns, never the originals. Provider reads and copying run off
-the JS and main/UI threads.
+the JS and main/UI threads. Pass `onImportStart(count)` to `pickFile` or `pickFiles`
+to be notified once after the chooser closes with a selection and before the first
+copy starts (for example, to show an importing indicator or start an abort timer);
+it never fires on dismissal or with `mode: 'open'`.
 
 The returned copy's `File.type` retains its source MIME metadata, including an
 explicitly unknown or generic type. This matters for extensionless documents or

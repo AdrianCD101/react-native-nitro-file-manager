@@ -47,6 +47,7 @@ namespace margelo::nitro::nitrofilemanager { struct PickerRegistration; }
 #include "HybridFileSystemEntrySpec.hpp"
 #include "HybridDirectoryListingSpec.hpp"
 #include "PickMode.hpp"
+#include <functional>
 #include "HybridDirectorySpec.hpp"
 #include "PickDirectoryRequest.hpp"
 #include "ExportFileRequest.hpp"
@@ -110,16 +111,16 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request) override {
-      auto __result = _swiftPart.pickFile(operation, request);
+    inline std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) override {
+      auto __result = _swiftPart.pickFile(operation, request, onImportStart);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request) override {
-      auto __result = _swiftPart.pickFiles(operation, request);
+    inline std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) override {
+      auto __result = _swiftPart.pickFiles(operation, request, onImportStart);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

@@ -1339,11 +1339,15 @@ describe("PickerClient", () => {
     const file = await picker.pickFile({ types: ["image/*"], mode: "open" });
     expect(file).toBeInstanceOf(File);
     expect(file?.uri).toBe("file:///picked/a.txt");
-    expect(native.pickFile).toHaveBeenLastCalledWith(operation, {
-      types: ["image/*"],
-      mode: "open",
-      initialDirectory: undefined,
-    });
+    expect(native.pickFile).toHaveBeenLastCalledWith(
+      operation,
+      {
+        types: ["image/*"],
+        mode: "open",
+        initialDirectory: undefined,
+      },
+      undefined,
+    );
     expect((await picker.pickFiles()).map((entry) => entry.uri)).toEqual([
       "file:///picked/a.txt",
       "file:///picked/b.txt",
@@ -1366,20 +1370,86 @@ describe("PickerClient", () => {
     );
 
     expect(new Set(operations).size).toBe(3);
-    expect(native.pickFile).toHaveBeenCalledWith(operations[0], {
-      initialDirectory: { entry: start },
-      types: ["text/plain"],
-      mode: "copy",
-    });
-    expect(native.pickFiles).toHaveBeenCalledWith(operations[1], {
-      initialDirectory: { entry: start },
-      types: [],
-      mode: "open",
-    });
+    expect(native.pickFile).toHaveBeenCalledWith(
+      operations[0],
+      {
+        initialDirectory: { entry: start },
+        types: ["text/plain"],
+        mode: "copy",
+      },
+      undefined,
+    );
+    expect(native.pickFiles).toHaveBeenCalledWith(
+      operations[1],
+      {
+        initialDirectory: { entry: start },
+        types: [],
+        mode: "open",
+      },
+      undefined,
+    );
     expect(native.pickDirectory).toHaveBeenCalledWith(operations[2], {
       initialDirectory: { entry: start },
     });
   });
+
+  it.each(["pickFile", "pickFiles"] as const)(
+    "%s gates onImportStart until settlement and omits it in open mode",
+    async (method) => {
+      const native = fakePicker();
+      const picker = PickerClient.fromNative(native);
+      const pendingCopy = deferred<FileSpec | undefined>();
+      const pendingFiles = deferred<Array<FileSpec>>();
+
+      if (method === "pickFile") {
+        native.pickFile.mockReturnValueOnce(pendingCopy.promise);
+      } else {
+        native.pickFiles.mockReturnValueOnce(pendingFiles.promise);
+      }
+
+      const onImportStart = jest.fn();
+
+      const run =
+        method === "pickFile"
+          ? picker.pickFile({ onImportStart })
+          : picker.pickFiles({ onImportStart });
+
+      const notify =
+        method === "pickFile"
+          ? native.pickFile.mock.calls[0][2]
+          : native.pickFiles.mock.calls[0][2];
+
+      expect(notify).toBeDefined();
+      notify?.(3);
+      expect(onImportStart).toHaveBeenCalledTimes(1);
+      expect(onImportStart).toHaveBeenLastCalledWith(3);
+
+      if (method === "pickFile") {
+        pendingCopy.resolve(undefined);
+      } else {
+        pendingFiles.resolve([]);
+      }
+
+      await run;
+      notify?.(3);
+      expect(onImportStart).toHaveBeenCalledTimes(1);
+
+      const openCallback = jest.fn();
+
+      if (method === "pickFile") {
+        await picker.pickFile({ mode: "open", onImportStart: openCallback });
+      } else {
+        await picker.pickFiles({ mode: "open", onImportStart: openCallback });
+      }
+
+      const openNotify =
+        method === "pickFile"
+          ? native.pickFile.mock.calls[1][2]
+          : native.pickFiles.mock.calls[1][2];
+
+      expect(openNotify).toBeUndefined();
+    },
+  );
 
   it("exports through the native file, unwraps the initial directory, and wraps the destination", async () => {
     const native = fakePicker();

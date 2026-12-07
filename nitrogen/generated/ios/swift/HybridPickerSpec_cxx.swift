@@ -140,13 +140,25 @@ open class HybridPickerSpec_cxx {
   }
   
   @inline(__always)
-  public final func pickFile(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_PickFileRequest_) -> bridge.Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec_____ {
+  public final func pickFile(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_PickFileRequest_, onImportStart: bridge.std__optional_std__function_void_double____count______) -> bridge.Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec_____ {
     do {
       let __result = try self.__implementation.pickFile(operation: { () -> any HybridPickerOperationSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridPickerOperationSpec_(operation)
         let __instance = HybridPickerOperationSpec_cxx.fromUnsafe(__unsafePointer)
         return __instance.getHybridPickerOperationSpec()
-      }(), request: request.value)
+      }(), request: request.value, onImportStart: { () -> ((_ count: Double) -> Void)? in
+        if bridge.has_value_std__optional_std__function_void_double____count______(onImportStart) {
+          let __unwrapped = bridge.get_std__optional_std__function_void_double____count______(onImportStart)
+          return { () -> (Double) -> Void in
+            let __wrappedFunction = bridge.wrap_Func_void_double(__unwrapped)
+            return { (__count: Double) -> Void in
+              __wrappedFunction.call(__count)
+            }
+          }()
+        } else {
+          return nil
+        }
+      }())
       let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec____ in
         let __promise = bridge.create_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec____()
         let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec____(__promise)
@@ -172,13 +184,25 @@ open class HybridPickerSpec_cxx {
   }
   
   @inline(__always)
-  public final func pickFiles(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_PickFileRequest_) -> bridge.Result_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec_____ {
+  public final func pickFiles(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_PickFileRequest_, onImportStart: bridge.std__optional_std__function_void_double____count______) -> bridge.Result_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec_____ {
     do {
       let __result = try self.__implementation.pickFiles(operation: { () -> any HybridPickerOperationSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridPickerOperationSpec_(operation)
         let __instance = HybridPickerOperationSpec_cxx.fromUnsafe(__unsafePointer)
         return __instance.getHybridPickerOperationSpec()
-      }(), request: request.value)
+      }(), request: request.value, onImportStart: { () -> ((_ count: Double) -> Void)? in
+        if bridge.has_value_std__optional_std__function_void_double____count______(onImportStart) {
+          let __unwrapped = bridge.get_std__optional_std__function_void_double____count______(onImportStart)
+          return { () -> (Double) -> Void in
+            let __wrappedFunction = bridge.wrap_Func_void_double(__unwrapped)
+            return { (__count: Double) -> Void in
+              __wrappedFunction.call(__count)
+            }
+          }()
+        } else {
+          return nil
+        }
+      }())
       let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec____ in
         let __promise = bridge.create_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec____()
         let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec____(__promise)

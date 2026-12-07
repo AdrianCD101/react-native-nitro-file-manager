@@ -6,6 +6,7 @@ enum PickerRequest {
   /// operation is the only terminal arbiter; this code never races JS Promises.
   static func start<T>(operation spec: any HybridPickerOperationSpec, owner: PickerRuntimeLifetime,
     configure: () throws -> PickerConfiguration,
+    onImportStart: ((Double) -> Void)? = nil,
     result: @escaping @Sendable ([PickerPreparedEntry]) -> T) -> Promise<T> {
     let promise = Promise<T>()
     guard let operation = spec as? HybridPickerOperation, operation.belongs(to: owner) else {
@@ -25,7 +26,9 @@ enum PickerRequest {
       DispatchQueue.main.async {
         DocumentPickerSession.present(operation: operation, configuration: configuration) { selected in
           worker.async {
-            complete(selected, configuration: configuration, operation: operation, promise: promise, result: result)
+            complete(
+              selected, configuration: configuration, operation: operation, promise: promise,
+              onImportStart: onImportStart, result: result)
           }
         }
       }
@@ -37,7 +40,8 @@ enum PickerRequest {
   /// before cleanup, so a cancellation during slow cleanup cannot replace it, and
   /// reported after it, so the caller never sees the failed request's staging (ADR 0021).
   private static func complete<T>(_ selected: Result<[URL], FileSystemError>, configuration: PickerConfiguration,
-    operation: HybridPickerOperation, promise: Promise<T>, result: ([PickerPreparedEntry]) -> T) {
+    operation: HybridPickerOperation, promise: Promise<T>,
+    onImportStart: ((Double) -> Void)?, result: ([PickerPreparedEntry]) -> T) {
     var transaction: PickerImportTransaction?
     do {
       try operation.requireRunning()
@@ -49,6 +53,7 @@ enum PickerRequest {
         // From here a cancellation is reported only after this staging is removed (ADR 0021).
         operation.ownCleanup()
         transaction = try PickerImportTransaction()
+        onImportStart?(Double(urls.count))
       }
       if transaction != nil { try PickerHoldSeams.shared.pass(.beforecopy, cancelling: operation) }
       let prepared = try urls.map {

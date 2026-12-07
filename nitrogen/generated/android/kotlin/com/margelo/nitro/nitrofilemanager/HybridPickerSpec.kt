@@ -34,13 +34,23 @@ abstract class HybridPickerSpec: HybridObject() {
   @Keep
   abstract fun createOperation(): HybridPickerOperationSpec
   
-  @DoNotStrip
-  @Keep
-  abstract fun pickFile(operation: HybridPickerOperationSpec, request: PickFileRequest?): Promise<HybridFileSpec?>
+  abstract fun pickFile(operation: HybridPickerOperationSpec, request: PickFileRequest?, onImportStart: ((count: Double) -> Unit)?): Promise<HybridFileSpec?>
   
   @DoNotStrip
   @Keep
-  abstract fun pickFiles(operation: HybridPickerOperationSpec, request: PickFileRequest?): Promise<Array<HybridFileSpec>>
+  private fun pickFile_cxx(operation: HybridPickerOperationSpec, request: PickFileRequest?, onImportStart: Func_void_double?): Promise<HybridFileSpec?> {
+    val __result = pickFile(operation, request, onImportStart?.let { it })
+    return __result
+  }
+  
+  abstract fun pickFiles(operation: HybridPickerOperationSpec, request: PickFileRequest?, onImportStart: ((count: Double) -> Unit)?): Promise<Array<HybridFileSpec>>
+  
+  @DoNotStrip
+  @Keep
+  private fun pickFiles_cxx(operation: HybridPickerOperationSpec, request: PickFileRequest?, onImportStart: Func_void_double?): Promise<Array<HybridFileSpec>> {
+    val __result = pickFiles(operation, request, onImportStart?.let { it })
+    return __result
+  }
   
   @DoNotStrip
   @Keep
