@@ -256,11 +256,7 @@ export class SharingBackgroundChecks {
 
   /** Reads the verdict after launch-app returns from Home; safe to press more than once. */
   async inspectBackground(): Promise<void> {
-    if (this.inspection !== undefined) {
-      return this.inspection;
-    }
-
-    this.inspection = this.inspectBackgroundAfterReturn(this.backgroundId)
+    this.inspection ??= this.inspectBackgroundAfterReturn(this.backgroundId)
       .catch((cause: unknown) => {
         this.failBackground(cause);
       })
