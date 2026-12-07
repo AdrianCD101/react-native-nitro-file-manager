@@ -4,6 +4,8 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import com.margelo.nitro.nitrofilemanager.unifiedfile.EntryKind
+import com.margelo.nitro.nitrofilemanager.unifiedfile.FileCopyControl
+import com.margelo.nitro.nitrofilemanager.unifiedfile.FileReadControl
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 
@@ -20,7 +22,9 @@ internal object PickerExport {
       }
       val intent = PickerIntents.createDocument(source.mimeType ?: DEFAULT_MIME_TYPE, name, initial)
       val result = PickerActivityResults.launch(intent, operation) ?: return null
-      operation.requireRunning()
+      // The chooser has created the destination document. From here an abort is reported
+      // only after this export has removed it (ADR 0021).
+      operation.ownCleanup()
       val uri = result.data
         ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "The export chooser returned no destination")
       if (uri.scheme != "content") {
@@ -31,7 +35,7 @@ internal object PickerExport {
       val destination = UnifiedFileResolver.resolve(uri.toString(), isDirectory = false)
       try {
         operation.requireRunning()
-        destination.writeFrom(source)
+        destination.writeFrom(source, copyControl(operation))
         operation.requireRunning()
       } catch (error: Throwable) {
         // The system already created the document; a partial copy must not be left behind.
@@ -46,6 +50,10 @@ internal object PickerExport {
       initial.keepAlive()
     }
   }
+
+  /** Stops the copy at its next chunk once the export is aborted. */
+  private fun copyControl(operation: HybridPickerOperation) =
+    FileCopyControl(FileReadControl(operation::requireRunning, operation.cancellationSignal), afterChunk = {}, didCreate = {})
 
   private fun requireUsableName(name: String) {
     try { FileSystemEntryName.validate(name) } catch (_: FileSystemException) {

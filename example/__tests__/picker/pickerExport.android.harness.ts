@@ -11,10 +11,18 @@ import {
 } from "./pickerExportHarnessSupport";
 import { names } from "./pickerHarnessSupport";
 
+/** Resolves `false` after a few milliseconds, to race against a settling promise. */
+function pause(): Promise<boolean> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(false), 5);
+  });
+}
+
 /**
  * `Picker.exportFile` cases that only Android can reach: a source path swapped for a directory
- * after the File object exists, and a compressed bundled asset whose size is unavailable. The
- * shared cases are in pickerExport.harness.ts.
+ * after the File object exists, a compressed bundled asset whose size is unavailable, and an
+ * abort during the copy into the destination (iOS writes nothing after its chooser). The shared
+ * cases are in pickerExport.harness.ts.
  */
 describe("Picker export validation", () => {
   const root = setupExportRoot();
@@ -29,7 +37,41 @@ describe("Picker export validation", () => {
 });
 
 describe("Picker export with scripted destinations", () => {
-  const { staging } = setupScriptedDestinations();
+  const { root: sources, staging } = setupScriptedDestinations();
+
+  it("rejects an abort during the copy only after the destination is removed", async () => {
+    // 128 MiB keeps the copy into the provider running long enough to abort it partway.
+    const source = sources.createFile("large.bin");
+    const chunk = new Uint8Array(8 * 1024 * 1024).fill(0x5a);
+
+    for (let index = 0; index < 16; index += 1) {
+      await source.writeBytes(chunk, { append: true });
+    }
+
+    const destination = backingFile("large.bin");
+    destination.create();
+    PickerTestHooks.scriptNextSelection([destinationUri("large.bin")], false);
+    const controller = new AbortController();
+    const exported = Picker.exportFile(source, { signal: controller.signal });
+
+    const finished = exported.then(
+      () => true,
+      () => true,
+    );
+
+    // Abort once the first bytes reach the destination, or stop waiting if the export ended.
+    while ((destination.size ?? 0) === 0) {
+      if (await Promise.race([finished, pause()])) {
+        break;
+      }
+    }
+
+    controller.abort();
+    expect((await rejection(exported)).code).toBe("cancelled");
+    expect(destination.exists).toBe(false);
+    expect(await names(staging)).toEqual([]);
+    expect(await PickerTestHooks.hasPresentation()).toBe(false);
+  });
 
   it("exports a compressed bundled asset with unavailable size", async () => {
     const asset = FileSystem.file("asset:///harness/hello.txt");
