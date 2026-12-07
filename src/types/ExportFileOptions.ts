@@ -22,9 +22,11 @@ export interface ExportFileOptions {
 
   /**
    * Cancel the export with a `cancelled` FileSystemError. An already aborted
-   * signal shows no chooser. Native completion wins against a later abort: an
-   * abort after the destination is written cannot undo it. Dismissing the
-   * chooser itself remains a normal `undefined` result.
+   * signal shows no chooser. On Android, an abort while the file is copied into the
+   * chosen destination rejects only after that partial destination is removed.
+   * Native completion wins against a later abort: an abort after the destination is
+   * written cannot undo it. Dismissing the chooser itself remains a normal
+   * `undefined` result.
    */
   signal?: AbortSignal;
 }
