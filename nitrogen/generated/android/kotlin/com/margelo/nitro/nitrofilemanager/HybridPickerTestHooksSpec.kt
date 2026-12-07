@@ -134,6 +134,10 @@ abstract class HybridPickerTestHooksSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun scriptNextMediaSelection(uris: Array<String>): Unit
+  
+  @DoNotStrip
+  @Keep
   abstract fun scriptNextPickerDisappearance(uris: Array<String>, callbackDelayMs: Double): Unit
   
   @DoNotStrip

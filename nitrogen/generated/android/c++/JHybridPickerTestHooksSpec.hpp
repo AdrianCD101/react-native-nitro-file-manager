@@ -79,6 +79,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::shared_ptr<Promise<void>> reservePresentation() override;
     std::shared_ptr<Promise<void>> releasePresentation() override;
     void scriptNextSelection(const std::vector<std::string>& uris, bool persistable) override;
+    void scriptNextMediaSelection(const std::vector<std::string>& uris) override;
     void scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) override;
     void declineNextPickerPresentation() override;
     void failImportWrite(double sinkOrdinal) override;

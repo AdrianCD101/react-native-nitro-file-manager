@@ -38,6 +38,7 @@ public protocol HybridPickerTestHooksSpec_protocol: HybridObject {
   func reservePresentation() throws -> Promise<Void>
   func releasePresentation() throws -> Promise<Void>
   func scriptNextSelection(uris: [String], persistable: Bool) throws -> Void
+  func scriptNextMediaSelection(uris: [String]) throws -> Void
   func scriptNextPickerDisappearance(uris: [String], callbackDelayMs: Double) throws -> Void
   func declineNextPickerPresentation() throws -> Void
   func failImportWrite(sinkOrdinal: Double) throws -> Void

@@ -26,6 +26,10 @@ namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 // Forward declaration of `PickMode` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class PickMode; }
+// Forward declaration of `NitroFileManagerPickMediaRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct NitroFileManagerPickMediaRequest; }
+// Forward declaration of `NitroFileManagerMediaKind` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { enum class NitroFileManagerMediaKind; }
 // Forward declaration of `HybridDirectorySpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectorySpec; }
 // Forward declaration of `PickDirectoryRequest` to properly resolve imports.
@@ -48,6 +52,8 @@ namespace margelo::nitro::nitrofilemanager { struct PickerRegistration; }
 #include "HybridDirectoryListingSpec.hpp"
 #include "PickMode.hpp"
 #include <functional>
+#include "NitroFileManagerPickMediaRequest.hpp"
+#include "NitroFileManagerMediaKind.hpp"
 #include "HybridDirectorySpec.hpp"
 #include "PickDirectoryRequest.hpp"
 #include "ExportFileRequest.hpp"
@@ -121,6 +127,22 @@ namespace margelo::nitro::nitrofilemanager {
     }
     inline std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) override {
       auto __result = _swiftPart.pickFiles(operation, request, onImportStart);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickMediaFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<NitroFileManagerPickMediaRequest>& request, const std::function<void(double /* count */)>& onImportStart) override {
+      auto __result = _swiftPart.pickMediaFile(operation, request, onImportStart);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickMediaFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<NitroFileManagerPickMediaRequest>& request, const std::function<void(double /* count */)>& onImportStart) override {
+      auto __result = _swiftPart.pickMediaFiles(operation, request, onImportStart);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

@@ -244,6 +244,19 @@ namespace margelo::nitro::nitrofilemanager {
       return __array;
     }(uris), persistable);
   }
+  void JHybridPickerTestHooksSpec::scriptNextMediaSelection(const std::vector<std::string>& uris) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JArrayClass<jni::JString>> /* uris */)>("scriptNextMediaSelection");
+    method(_javaPart, [&](auto&& __input) {
+      size_t __size = __input.size();
+      jni::local_ref<jni::JArrayClass<jni::JString>> __array = jni::JArrayClass<jni::JString>::newArray(__size);
+      for (size_t __i = 0; __i < __size; __i++) {
+        const auto& __element = __input[__i];
+        auto __elementJni = jni::make_jstring(__element);
+        __array->setElement(__i, *__elementJni);
+      }
+      return __array;
+    }(uris));
+  }
   void JHybridPickerTestHooksSpec::scriptNextPickerDisappearance(const std::vector<std::string>& uris, double callbackDelayMs) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JArrayClass<jni::JString>> /* uris */, double /* callbackDelayMs */)>("scriptNextPickerDisappearance");
     method(_javaPart, [&](auto&& __input) {

@@ -9,6 +9,7 @@ final class PickerTestSeams: @unchecked Sendable {
   static let shared = PickerTestSeams()
   private let lock = NSLock()
   private var scriptedSelection: PickerScriptedSelection?
+  private var scriptedMediaSelection: [URL]?
   private var lateCallbacks = 0
   private var failingSink = 0
   private(set) var grantsAcquired = 0
@@ -35,6 +36,19 @@ final class PickerTestSeams: @unchecked Sendable {
     lock.lock(); defer { lock.unlock() }
     let selection = scriptedSelection
     scriptedSelection = nil
+    return selection
+  }
+
+  func scriptMediaSelection(_ urls: [URL]) {
+    lock.lock(); defer { lock.unlock() }
+    scriptedMediaSelection = urls
+  }
+
+  /// Consume a photo picker substitute, or return nil to present normally.
+  func takeScriptedMediaSelection() -> [URL]? {
+    lock.lock(); defer { lock.unlock() }
+    let selection = scriptedMediaSelection
+    scriptedMediaSelection = nil
     return selection
   }
 
@@ -157,6 +171,7 @@ final class PickerTestSeams: @unchecked Sendable {
     lock.lock(); defer { lock.unlock() }
     grantCounterEpoch += 1
     scriptedSelection = nil
+    scriptedMediaSelection = nil
     lateCallbacks = 0
     failingSink = 0
     grantsAcquired = 0

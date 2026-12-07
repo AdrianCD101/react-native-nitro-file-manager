@@ -40,6 +40,22 @@ final class HybridPicker: HybridPickerSpec {
     }
   }
 
+  func pickMediaFile(operation: any HybridPickerOperationSpec, request: NitroFileManagerPickMediaRequest?,
+    onImportStart: @escaping (Double) -> Void) throws -> Promise<(any HybridFileSpec)?> {
+    MediaPickerRequest.start(operation: operation, owner: lifetime, request: request, multiple: false,
+      onImportStart: onImportStart) {
+      $0.first.map { HybridFile(snapshot: $0.snapshot, importedType: $0.importedType) }
+    }
+  }
+
+  func pickMediaFiles(operation: any HybridPickerOperationSpec, request: NitroFileManagerPickMediaRequest?,
+    onImportStart: @escaping (Double) -> Void) throws -> Promise<[any HybridFileSpec]> {
+    MediaPickerRequest.start(operation: operation, owner: lifetime, request: request, multiple: true,
+      onImportStart: onImportStart) {
+      $0.map { HybridFile(snapshot: $0.snapshot, importedType: $0.importedType) }
+    }
+  }
+
   func pickDirectory(operation: any HybridPickerOperationSpec, request: PickDirectoryRequest?) throws -> Promise<(any HybridDirectorySpec)?> {
     PickerRequest.start(operation: operation, owner: lifetime, configure: { try PickerConfiguration(directory: request) }) {
       $0.first.map { HybridDirectory(snapshot: $0.snapshot) }

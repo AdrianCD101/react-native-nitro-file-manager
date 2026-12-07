@@ -28,6 +28,20 @@ class HybridPicker : HybridPickerSpec() {
     onImportStart: ((count: Double) -> Unit)?,
   ): Promise<Array<HybridFileSpec>> = files(operation, request, multiple = true, onImportStart) { it }
 
+  override fun pickMediaFile(
+    operation: HybridPickerOperationSpec,
+    request: NitroFileManagerPickMediaRequest?,
+    onImportStart: (count: Double) -> Unit,
+  ): Promise<HybridFileSpec?> =
+    pick(operation) { PickerMediaWorkflow.files(it, request, multiple = false, onImportStart).firstOrNull() }
+
+  override fun pickMediaFiles(
+    operation: HybridPickerOperationSpec,
+    request: NitroFileManagerPickMediaRequest?,
+    onImportStart: (count: Double) -> Unit,
+  ): Promise<Array<HybridFileSpec>> =
+    pick(operation) { PickerMediaWorkflow.files(it, request, multiple = true, onImportStart) }
+
   override fun pickDirectory(operation: HybridPickerOperationSpec, request: PickDirectoryRequest?): Promise<HybridDirectorySpec?> {
     val initial = PickerInitialLocation(request?.initialDirectory?.resolve())
     return pick(operation) { PickerWorkflow.directory(it, initial) }

@@ -19,6 +19,8 @@ namespace margelo::nitro::nitrofilemanager { class HybridPickerOperationSpec; }
 namespace margelo::nitro::nitrofilemanager { class HybridFileSpec; }
 // Forward declaration of `PickFileRequest` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct PickFileRequest; }
+// Forward declaration of `NitroFileManagerPickMediaRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct NitroFileManagerPickMediaRequest; }
 // Forward declaration of `HybridDirectorySpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectorySpec; }
 // Forward declaration of `PickDirectoryRequest` to properly resolve imports.
@@ -40,6 +42,7 @@ namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 #include "PickFileRequest.hpp"
 #include <functional>
 #include <vector>
+#include "NitroFileManagerPickMediaRequest.hpp"
 #include "HybridDirectorySpec.hpp"
 #include "PickDirectoryRequest.hpp"
 #include "EntryReference.hpp"
@@ -82,6 +85,8 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<HybridPickerOperationSpec> createOperation() = 0;
       virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) = 0;
       virtual std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) = 0;
+      virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> pickMediaFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<NitroFileManagerPickMediaRequest>& request, const std::function<void(double /* count */)>& onImportStart) = 0;
+      virtual std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> pickMediaFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<NitroFileManagerPickMediaRequest>& request, const std::function<void(double /* count */)>& onImportStart) = 0;
       virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridDirectorySpec>>>> pickDirectory(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickDirectoryRequest>& request) = 0;
       virtual std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> exportFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const EntryReference& file, const std::optional<ExportFileRequest>& request) = 0;
       virtual std::shared_ptr<Promise<std::string>> persist(const EntryReference& entry) = 0;

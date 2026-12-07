@@ -52,6 +52,16 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
     PickerTestSeams.shared.scriptSelection(try PickerScriptedSelection.makeImmediate(uris: uris))
   }
 
+  func scriptNextMediaSelection(uris: [String]) throws {
+    let urls = try uris.map { uri -> URL in
+      guard let url = URL(string: uri), url.isFileURL else {
+        throw FileSystemError(.invalidArgument, "Scripted media selections must be file:// URLs")
+      }
+      return url
+    }
+    PickerTestSeams.shared.scriptMediaSelection(urls)
+  }
+
   func scriptNextPickerDisappearance(uris: [String], callbackDelayMs: Double) throws {
     PickerTestSeams.shared.scriptSelection(
       try PickerScriptedSelection.makeAfterDisappearance(uris: uris, callbackDelayMs: callbackDelayMs))

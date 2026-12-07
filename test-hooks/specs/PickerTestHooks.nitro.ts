@@ -34,6 +34,15 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   scriptNextSelection(uris: Array<string>, persistable: boolean): void;
 
   /**
+   * The next media pick resolves as if the user had chosen these items in the photo picker,
+   * without presenting it. iOS takes `file://` URLs and loads each through an item provider,
+   * as the photo picker's results are loaded; Android takes `content://` URIs of a provider
+   * this app owns. An empty array is a dismissal. One-shot and cleared by `reset()`.
+   * @throws `invalidArgument` on iOS for a URI that is not `file://`.
+   */
+  scriptNextMediaSelection(uris: Array<string>): void;
+
+  /**
    * iOS only: the next picker acquires then releases its real UI reservation as if its
    * view disappeared, without presenting OS UI. After callbackDelayMs it sends these
    * file:// URLs through that session's selection delegate. Empty URIs send no delegate

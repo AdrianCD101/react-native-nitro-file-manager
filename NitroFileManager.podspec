@@ -31,7 +31,7 @@ Pod::Spec.new do |s|
   # Swift in this module sees the app-delegate hook through the umbrella header.
   s.public_header_files = ["ios/**/*.h"]
 
-  s.frameworks = 'Photos'
+  s.frameworks = ['Photos', 'PhotosUI']
 
   # Required-reason API declarations (file timestamps, disk space); see ios/PrivacyInfo.xcprivacy.
   s.resource_bundles = { 'NitroFileManager_privacy' => ['ios/PrivacyInfo.xcprivacy'] }

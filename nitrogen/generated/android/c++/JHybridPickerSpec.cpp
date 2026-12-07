@@ -25,6 +25,10 @@ namespace margelo::nitro::nitrofilemanager { struct EntryReference; }
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 // Forward declaration of `PickMode` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class PickMode; }
+// Forward declaration of `NitroFileManagerPickMediaRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct NitroFileManagerPickMediaRequest; }
+// Forward declaration of `NitroFileManagerMediaKind` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { enum class NitroFileManagerMediaKind; }
 // Forward declaration of `PickDirectoryRequest` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct PickDirectoryRequest; }
 // Forward declaration of `ExportFileRequest` to properly resolve imports.
@@ -58,6 +62,10 @@ namespace margelo::nitro::nitrofilemanager { struct ExportFileRequest; }
 #include <functional>
 #include "JFunc_void_double.hpp"
 #include <NitroModules/JNICallable.hpp>
+#include "NitroFileManagerPickMediaRequest.hpp"
+#include "JNitroFileManagerPickMediaRequest.hpp"
+#include "NitroFileManagerMediaKind.hpp"
+#include "JNitroFileManagerMediaKind.hpp"
 #include "PickDirectoryRequest.hpp"
 #include "JPickDirectoryRequest.hpp"
 #include "ExportFileRequest.hpp"
@@ -120,6 +128,47 @@ namespace margelo::nitro::nitrofilemanager {
   std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<PickFileRequest>& request, const std::optional<std::function<void(double /* count */)>>& onImportStart) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JPickFileRequest> /* request */, jni::alias_ref<JFunc_void_double::javaobject> /* onImportStart */)>("pickFiles_cxx");
     auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JPickFileRequest::fromCpp(request.value()) : nullptr, onImportStart.has_value() ? JFunc_void_double_cxx::fromCpp(onImportStart.value()) : nullptr);
+    return [&]() {
+      auto __promise = Promise<std::vector<std::shared_ptr<HybridFileSpec>>>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<jni::JArrayClass<JHybridFileSpec::JavaPart>>(__boxedResult);
+        __promise->resolve([&](auto&& __input) {
+          size_t __size = __input->size();
+          std::vector<std::shared_ptr<HybridFileSpec>> __vector;
+          __vector.reserve(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            auto __element = __input->getElement(__i);
+            __vector.push_back(__element->getJHybridFileSpec());
+          }
+          return __vector;
+        }(__result));
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<std::optional<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickMediaFile(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<NitroFileManagerPickMediaRequest>& request, const std::function<void(double /* count */)>& onImportStart) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JNitroFileManagerPickMediaRequest> /* request */, jni::alias_ref<JFunc_void_double::javaobject> /* onImportStart */)>("pickMediaFile_cxx");
+    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JNitroFileManagerPickMediaRequest::fromCpp(request.value()) : nullptr, JFunc_void_double_cxx::fromCpp(onImportStart));
+    return [&]() {
+      auto __promise = Promise<std::optional<std::shared_ptr<HybridFileSpec>>>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JHybridFileSpec::JavaPart>(__boxedResult);
+        __promise->resolve(__result != nullptr ? std::make_optional(__result->getJHybridFileSpec()) : std::nullopt);
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<std::vector<std::shared_ptr<HybridFileSpec>>>> JHybridPickerSpec::pickMediaFiles(const std::shared_ptr<HybridPickerOperationSpec>& operation, const std::optional<NitroFileManagerPickMediaRequest>& request, const std::function<void(double /* count */)>& onImportStart) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridPickerOperationSpec::JavaPart> /* operation */, jni::alias_ref<JNitroFileManagerPickMediaRequest> /* request */, jni::alias_ref<JFunc_void_double::javaobject> /* onImportStart */)>("pickMediaFiles_cxx");
+    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridPickerOperationSpec>(operation)->getJavaPart(), request.has_value() ? JNitroFileManagerPickMediaRequest::fromCpp(request.value()) : nullptr, JFunc_void_double_cxx::fromCpp(onImportStart));
     return [&]() {
       auto __promise = Promise<std::vector<std::shared_ptr<HybridFileSpec>>>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {

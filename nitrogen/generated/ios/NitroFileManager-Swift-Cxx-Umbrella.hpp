@@ -96,6 +96,10 @@ namespace margelo::nitro::nitrofilemanager { enum class MoveHoldStage; }
 namespace margelo::nitro::nitrofilemanager { struct MultipartRequest; }
 // Forward declaration of `NativeProcessIdentity` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct NativeProcessIdentity; }
+// Forward declaration of `NitroFileManagerMediaKind` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { enum class NitroFileManagerMediaKind; }
+// Forward declaration of `NitroFileManagerPickMediaRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct NitroFileManagerPickMediaRequest; }
 // Forward declaration of `OpenInCallbackKind` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class OpenInCallbackKind; }
 // Forward declaration of `OpenInCallback` to properly resolve imports.
@@ -214,6 +218,8 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "MoveHoldStage.hpp"
 #include "MultipartRequest.hpp"
 #include "NativeProcessIdentity.hpp"
+#include "NitroFileManagerMediaKind.hpp"
+#include "NitroFileManagerPickMediaRequest.hpp"
 #include "OpenInCallback.hpp"
 #include "OpenInCallbackKind.hpp"
 #include "PickDirectoryRequest.hpp"

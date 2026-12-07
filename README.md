@@ -1683,8 +1683,8 @@ Use `mockResolvedValue(undefined)` for single-file/directory dismissal and
 `createMockFile(...)`, an array of files, or `createMockDirectory(...)` as appropriate.
 Configure `persist` with `mockResolvedValue(token)`, `restore` with
 `mockResolvedValue(entry)`, and `forget` with `mockResolvedValue(undefined)`.
-An unconfigured `pickFile`, `pickFiles`, `pickDirectory` or `exportFile` rejects
-`cancelled` for an already-aborted signal. Use `mockRejectedValue(new FileSystemError(...))`
+An unconfigured `pickFile`, `pickFiles`, `pickMediaFile`, `pickMediaFiles`, `pickDirectory`
+or `exportFile` rejects `cancelled` for an already-aborted signal. Use `mockRejectedValue(new FileSystemError(...))`
 for other failures, including an abort while the chooser is open; the mock does not simulate
 choosers, imports, registrations, or grants.
 The constructor is `new FileSystemError(code, detail, options?)`, where the optional

@@ -539,6 +539,8 @@ describe("Picker mock", () => {
     ["pickFiles", []],
     ["pickDirectory", []],
     ["exportFile", [createMockFile("file:///mock/a.txt")]],
+    ["pickMediaFile", []],
+    ["pickMediaFiles", []],
     ["persist", [createMockFile("file:///mock/a.txt")]],
     ["restore", [token]],
     ["forget", [token]],
@@ -557,6 +559,8 @@ describe("Picker mock", () => {
   test.each([
     ["pickFile", (signal) => [{ signal }]],
     ["pickFiles", (signal) => [{ signal }]],
+    ["pickMediaFile", (signal) => [{ signal }]],
+    ["pickMediaFiles", (signal) => [{ signal }]],
     ["pickDirectory", (signal) => [{ signal }]],
     ["exportFile", (signal) => [createMockFile("file:///mock/a.txt"), { signal }]],
   ])("unconfigured %s rejects cancelled for an already-aborted signal", async (method, argsOf) => {
@@ -616,6 +620,22 @@ describe("Picker mock", () => {
     expect(await consumer.Picker.exportFile(file, exportOptions)).toBe(exported);
     expect(Picker.exportFile).toHaveBeenLastCalledWith(file, exportOptions);
     expect(await Picker.exportFile(file)).toBeUndefined();
+
+    const photo = createMockFile("file:///mock/imports/IMG_0001.HEIC", { exists: true });
+    const clip = createMockFile("file:///mock/imports/IMG_0002.MOV", { exists: true });
+    const onImportStart = jest.fn();
+    const mediaOptions = { kinds: ["image"], onImportStart, signal: controller.signal };
+    Picker.pickMediaFile.mockResolvedValueOnce(photo).mockResolvedValueOnce(undefined);
+    expect(await consumer.Picker.pickMediaFile(mediaOptions)).toBe(photo);
+    expect(Picker.pickMediaFile).toHaveBeenLastCalledWith(mediaOptions);
+    expect(await Picker.pickMediaFile()).toBeUndefined();
+
+    const mediaFilesOptions = { ...mediaOptions, kinds: ["image", "video"], limit: 2 };
+    Picker.pickMediaFiles.mockResolvedValueOnce([photo, clip]).mockResolvedValueOnce([]);
+    expect(await consumer.Picker.pickMediaFiles(mediaFilesOptions)).toEqual([photo, clip]);
+    expect(Picker.pickMediaFiles).toHaveBeenLastCalledWith(mediaFilesOptions);
+    expect(await Picker.pickMediaFiles()).toEqual([]);
+    expect(onImportStart).not.toHaveBeenCalled();
   });
 
   test("supports an explicitly configured async persist, restore, and forget workflow", async () => {
@@ -650,6 +670,8 @@ describe("Picker mock", () => {
       { method: "pickFiles", args: [], code: "invalidArgument" },
       { method: "pickDirectory", args: [], code: "cancelled" },
       { method: "exportFile", args: [file], code: "notFound" },
+      { method: "pickMediaFile", args: [], code: "ioError" },
+      { method: "pickMediaFiles", args: [], code: "cancelled" },
       { method: "persist", args: [file], code: "permissionDenied" },
       { method: "listRegistrations", args: [], code: "ioError" },
       { method: "restore", args: [token], code: "notFound" },

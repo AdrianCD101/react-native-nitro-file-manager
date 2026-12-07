@@ -228,6 +228,80 @@ open class HybridPickerSpec_cxx {
   }
   
   @inline(__always)
+  public final func pickMediaFile(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_NitroFileManagerPickMediaRequest_, onImportStart: bridge.Func_void_double) -> bridge.Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec_____ {
+    do {
+      let __result = try self.__implementation.pickMediaFile(operation: { () -> any HybridPickerOperationSpec in
+        let __unsafePointer = bridge.get_std__shared_ptr_HybridPickerOperationSpec_(operation)
+        let __instance = HybridPickerOperationSpec_cxx.fromUnsafe(__unsafePointer)
+        return __instance.getHybridPickerOperationSpec()
+      }(), request: request.value, onImportStart: { () -> (Double) -> Void in
+        let __wrappedFunction = bridge.wrap_Func_void_double(onImportStart)
+        return { (__count: Double) -> Void in
+          __wrappedFunction.call(__count)
+        }
+      }())
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec____ in
+        let __promise = bridge.create_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec____()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec____(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve({ () -> bridge.std__optional_std__shared_ptr_HybridFileSpec__ in
+              if let __unwrappedValue = __result {
+                return bridge.create_std__optional_std__shared_ptr_HybridFileSpec__({ () -> bridge.std__shared_ptr_HybridFileSpec_ in
+                  let __cxxWrapped = __unwrappedValue.getCxxWrapper()
+                  return __cxxWrapped.getCxxPart()
+                }())
+              } else {
+                return .init()
+              }
+            }()) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec_____(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridFileSpec_____(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
+  public final func pickMediaFiles(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_NitroFileManagerPickMediaRequest_, onImportStart: bridge.Func_void_double) -> bridge.Result_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec_____ {
+    do {
+      let __result = try self.__implementation.pickMediaFiles(operation: { () -> any HybridPickerOperationSpec in
+        let __unsafePointer = bridge.get_std__shared_ptr_HybridPickerOperationSpec_(operation)
+        let __instance = HybridPickerOperationSpec_cxx.fromUnsafe(__unsafePointer)
+        return __instance.getHybridPickerOperationSpec()
+      }(), request: request.value, onImportStart: { () -> (Double) -> Void in
+        let __wrappedFunction = bridge.wrap_Func_void_double(onImportStart)
+        return { (__count: Double) -> Void in
+          __wrappedFunction.call(__count)
+        }
+      }())
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec____ in
+        let __promise = bridge.create_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec____()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec____(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve({ () -> bridge.std__vector_std__shared_ptr_HybridFileSpec__ in
+              var __vector = bridge.create_std__vector_std__shared_ptr_HybridFileSpec__(__result.count)
+              for __item in __result {
+                __vector.push_back({ () -> bridge.std__shared_ptr_HybridFileSpec_ in
+                  let __cxxWrapped = __item.getCxxWrapper()
+                  return __cxxWrapped.getCxxPart()
+                }())
+              }
+              return __vector
+            }()) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec_____(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_std__vector_std__shared_ptr_HybridFileSpec_____(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func pickDirectory(operation: bridge.std__shared_ptr_HybridPickerOperationSpec_, request: bridge.std__optional_PickDirectoryRequest_) -> bridge.Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_HybridDirectorySpec_____ {
     do {
       let __result = try self.__implementation.pickDirectory(operation: { () -> any HybridPickerOperationSpec in

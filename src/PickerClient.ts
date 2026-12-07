@@ -14,11 +14,15 @@ import type { Picker as PickerSpec } from "./specs/Picker.nitro";
 import type { PickerOperation } from "./specs/PickerOperation.nitro";
 import type { ExportFileOptions } from "./types/ExportFileOptions";
 import type { ExportFileRequest } from "./types/ExportFileRequest";
+import type { MediaKind } from "./types/MediaKind";
+import type { NitroFileManagerPickMediaRequest } from "./types/NitroFileManagerPickMediaRequest";
 import type { PickDirectoryOptions } from "./types/PickDirectoryOptions";
 import type { PickDirectoryRequest } from "./types/PickDirectoryRequest";
 import type { PickerRegistration } from "./types/PickerRegistration";
 import type { PickFileOptions } from "./types/PickFileOptions";
 import type { PickFileRequest } from "./types/PickFileRequest";
+import type { PickMediaFilesOptions } from "./types/PickMediaFilesOptions";
+import type { PickMediaOptions } from "./types/PickMediaOptions";
 
 /**
  * The system document picker, exposed as the `Picker` root. One chooser can be
@@ -72,6 +76,53 @@ export class PickerClient {
 
       const picked = await runPick(native, options?.signal, (operation) =>
         withProgressGate(onImportStart, (notify) => native.pickFiles(operation, request, notify)),
+      );
+
+      return picked.map((file) => File.fromNative(file));
+    });
+  }
+
+  /**
+   * Let the user choose one photo or video from the media library through the system photo picker,
+   * and import a copy the caller owns. No permission is needed on either platform. The file keeps
+   * its original format, such as HEIC or HEVC; a Live Photo arrives as its still image, and
+   * location metadata stays as the OS hands it over (Android removes it by default).
+   * @param options Kinds, import start listener, and cancellation; see {@linkcode PickMediaOptions}.
+   * @throws {FileSystemError} Rejects `invalidArgument` for a kind other than `'image'` or
+   * `'video'`; `busy` and `notForeground` as {@linkcode PickerClient.pickFile}; `ioError` when
+   * the item cannot be loaded, such as an iCloud photo while offline; `cancelled` on abort.
+   */
+  pickMediaFile(options?: PickMediaOptions): Promise<File | undefined> {
+    return guardAsync(async () => {
+      const request = toMediaRequest(options);
+      const onImportStart = importStartListener(options);
+      const native = nativeOf(this);
+
+      const picked = await runPick(native, options?.signal, (operation) =>
+        native.pickMediaFile(operation, request, onImportStart),
+      );
+
+      return picked === undefined ? undefined : File.fromNative(picked);
+    });
+  }
+
+  /**
+   * Let the user choose photos and videos from the media library through the system photo picker,
+   * and import copies the caller owns, all or none: one item that cannot be loaded fails the whole
+   * pick. The order of the result is unspecified. Dismissal resolves `[]`.
+   * @param options Kinds, limit, import start listener, and cancellation; see
+   * {@linkcode PickMediaFilesOptions}.
+   * @throws {FileSystemError} As {@linkcode PickerClient.pickMediaFile}, and `invalidArgument`
+   * for a `limit` that is not a whole number of 1 or more.
+   */
+  pickMediaFiles(options?: PickMediaFilesOptions): Promise<Array<File>> {
+    return guardAsync(async () => {
+      const request = toMediaFilesRequest(options);
+      const onImportStart = importStartListener(options);
+      const native = nativeOf(this);
+
+      const picked = await runPick(native, options?.signal, (operation) =>
+        native.pickMediaFiles(operation, request, onImportStart),
       );
 
       return picked.map((file) => File.fromNative(file));
@@ -223,6 +274,60 @@ function toFileRequest(options: PickFileOptions | undefined): PickFileRequest | 
         : entryReference(nativeEntryOf(options.initialDirectory)),
   };
 }
+
+const MEDIA_KINDS: ReadonlyArray<MediaKind> = ["image", "video"];
+
+/** An empty `kinds` means both kinds, as an empty `types` means no filter for `pickFiles`. */
+function toMediaRequest(
+  options: PickMediaOptions | undefined,
+): NitroFileManagerPickMediaRequest | undefined {
+  if (options === undefined) {
+    return undefined;
+  }
+
+  const kinds = options.kinds;
+
+  if (kinds !== undefined && (!Array.isArray(kinds) || !kinds.every(isMediaKind))) {
+    throw new FileSystemError("invalidArgument", "kinds may only contain 'image' and 'video'");
+  }
+
+  return { kinds: kinds === undefined || kinds.length === 0 ? undefined : kinds };
+}
+
+function toMediaFilesRequest(
+  options: PickMediaFilesOptions | undefined,
+): NitroFileManagerPickMediaRequest | undefined {
+  const request = toMediaRequest(options);
+
+  if (request === undefined || options === undefined) {
+    return request;
+  }
+
+  const limit = options.limit;
+
+  if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) {
+    throw new FileSystemError("invalidArgument", "limit must be a whole number of 1 or more");
+  }
+
+  return { ...request, limit };
+}
+
+function isMediaKind(kind: unknown): kind is MediaKind {
+  return MEDIA_KINDS.some((known) => known === kind);
+}
+
+/** Native always gets a listener, so it never has to tell a missing one from a present one. */
+function importStartListener(options: PickMediaOptions | undefined): (count: number) => void {
+  const listener = options?.onImportStart;
+
+  if (listener === undefined) {
+    return ignoreImportStart;
+  }
+
+  return (count) => listener(count);
+}
+
+function ignoreImportStart(): void {}
 
 function toDirectoryRequest(
   options: PickDirectoryOptions | undefined,
