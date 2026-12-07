@@ -4,12 +4,12 @@ A copy-mode import that fails reports its error only after its request-owned sta
 
 A cancellation follows the same rule once the import has started copying: the abort is accepted at once, the worker stops at its next check, removes its staging and then rejects `cancelled`. A cancellation before that point, while the chooser is on screen and nothing is staged, still rejects at once.
 
-An Android export follows the same rule once its chooser returns (decided 2026-12-08). The system has already created the destination document, so an abort during the copy stops it at the next chunk, deletes the document and only then rejects `cancelled`. Before, the abort rejected at once while the whole file was still written into the destination, which the user could see, and deleted only afterwards. iOS writes nothing after its chooser, because UIKit copies the offered file itself, so an iOS export abort still rejects at once.
+An Android export follows the same rule once its chooser returns (decided 2026-12-08). The system has already created the destination document, so an abort during the copy stops it at the next chunk, deletes the document and only then rejects `cancelled`. A failure is decided before the deletion, and a finished copy reserves its result as an import does before its rename, so a later abort cannot undo it. A result that arrives after an abort with the chooser up is left untouched: when the user confirmed overwriting, it may be their existing file. Before, the abort rejected at once while the whole file was still written into the destination, which the user could see, and deleted only afterwards. iOS writes nothing after its chooser, because UIKit copies the offered file itself, so an iOS export abort still rejects at once.
 
 ## Consequences
 
 - If cleanup fails, the import still rejects with its own error, and the staging stays as the record the next import sweeps.
-- A blocked provider open (Android) or file coordination (iOS) is cancelled, so the worker unwinds promptly. A provider that stalls in the middle of a read and ignores cancellation delays the `cancelled` answer until the read returns, as for file requests (ADR 0017).
+- A blocked provider open (Android) or file coordination (iOS) is cancelled, so the worker unwinds promptly. A provider that stalls in the middle of a read, or of an export's write, and ignores cancellation delays the `cancelled` answer until it returns, as for file requests (ADR 0017).
 - The `beforeCleanup` hold parks before the caller hears of the failure. An abort wakes a pick parked at `beforeCopy` or `beforeCommit`, as a running copy notices it at its next check.
 
 ## Proof

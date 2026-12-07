@@ -16,9 +16,9 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
   private val lock = Any()
   private var state = PickerOperationState.READY
   private var reject: ((Throwable) -> Unit)? = null
-  /** Set once an import owns staging: a cancellation is then reported after its cleanup. */
+  /** Set once an import owns staging or an export owns its destination: a cancellation is then reported after its cleanup. */
   private var cleanupOwned = false
-  /** A cancellation accepted while [cleanupOwned]; the import reports it after cleanup. */
+  /** A cancellation accepted while [cleanupOwned]; the import or export reports it after cleanup. */
   private var cancellationDeferred = false
 
   /**
@@ -33,7 +33,7 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
       if (state != PickerOperationState.READY && state != PickerOperationState.RUNNING) return
       state = PickerOperationState.CANCELLED
       if (cleanupOwned) {
-        // The import reports this once its staging is removed (ADR 0021).
+        // The import or export reports this once its staging or destination is removed (ADR 0021).
         cancellationDeferred = true
         null
       } else {
@@ -102,8 +102,8 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
     decideFailure(error)?.invoke()
   }
 
-  /** Called by an import before it creates staging. From then on a cancellation is reported
-   * only after that staging is removed (ADR 0021). */
+  /** Called by an import before it creates staging, and by an export once its chooser has created
+   * the destination. From then on a cancellation is reported only after that cleanup (ADR 0021). */
   internal fun ownCleanup() {
     synchronized(lock) { if (state == PickerOperationState.RUNNING) cleanupOwned = true }
   }

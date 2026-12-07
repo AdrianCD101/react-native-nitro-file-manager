@@ -22,9 +22,8 @@ internal object PickerExport {
       }
       val intent = PickerIntents.createDocument(source.mimeType ?: DEFAULT_MIME_TYPE, name, initial)
       val result = PickerActivityResults.launch(intent, operation) ?: return null
-      // The chooser has created the destination document. From here an abort is reported
-      // only after this export has removed it (ADR 0021).
-      operation.ownCleanup()
+      // A late result after an abort is left untouched: after an overwrite it may be the user's own file.
+      operation.requireRunning()
       val uri = result.data
         ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "The export chooser returned no destination")
       if (uri.scheme != "content") {
@@ -33,13 +32,19 @@ internal object PickerExport {
       // Current-workflow access only; `Picker.persist` takes the persistable grant later, as for picks.
       PickerLiveAccess.remember(uri, result.flags)
       val destination = UnifiedFileResolver.resolve(uri.toString(), isDirectory = false)
+      // From here an abort is reported only after this export has removed the destination (ADR 0021).
+      operation.ownCleanup()
       try {
         operation.requireRunning()
         destination.writeFrom(source, copyControl(operation))
-        operation.requireRunning()
+        // Reserve the result, as an import does before its rename: a later abort cannot undo the copy.
+        operation.publish {}
       } catch (error: Throwable) {
+        // Decided first, so an abort during the removal cannot replace a write error.
+        val report = operation.decideFailure(error)
         // The system already created the document; a partial copy must not be left behind.
         deleteQuietly(uri)
+        report?.invoke()
         throw error
       } finally {
         NativeLifetime.keepAlive(destination)
