@@ -142,8 +142,9 @@ export abstract class FileSystemEntry {
   /**
    * Set the modification time of an existing entry to `modificationTime` (milliseconds
    * since the epoch), or to now when omitted. Second precision on Android.
-   * @throws {FileSystemError} `notFound` when nothing is there, `unsupportedScheme` for
-   * `content://` and `asset://` entries.
+   * @throws {FileSystemError} `invalidArgument` for a time that is not finite, before 1970 or
+   * past the latest `Date` (8.64e15), `notFound` when nothing is there, `unsupportedScheme`
+   * for `content://` and `asset://` entries.
    */
   touch(modificationTime?: number): void {
     guard(() => nativeEntryOf(this).touch(modificationTime));
