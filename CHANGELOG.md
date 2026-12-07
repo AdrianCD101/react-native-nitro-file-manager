@@ -1,3 +1,26 @@
+## [1.0.1](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.0...v1.0.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **ios:** rename the watcher's native subscription struct to avoid a header clash ([1333f51](https://github.com/[secure]/react-native-nitro-file-manager/commit/1333f51ed59cbf164a7671c6ca8398a5842f1cb1)), closes [margelo/nitro#1293](https://github.com/margelo/nitro/issues/1293)
+
+### 📚 Documentation
+
+* **adr:** audit the ADRs against the code and their proof ([26f12a9](https://github.com/[secure]/react-native-nitro-file-manager/commit/26f12a9540ed0f76334d118ca548e3688ada7ee8))
+* **adr:** record the reasons the archive kept and how to rerun the API 28 check ([2ec5f47](https://github.com/[secure]/react-native-nitro-file-manager/commit/2ec5f476d162d6d384693227e6abd59a5b463e1e))
+* **adr:** retire ADR-0019 and its one-test platform file rule ([eae2128](https://github.com/[secure]/react-native-nitro-file-manager/commit/eae2128e4c9c27b3320b97b353f5aba1a1cadb66))
+* **android:** match the missing-folder comment to ADR-0035 ([e8f721b](https://github.com/[secure]/react-native-nitro-file-manager/commit/e8f721bcce52e58ced76cf36dc36a5b48069d12d))
+* flag Harness suites that rely on unreset test hooks ([42a528f](https://github.com/[secure]/react-native-nitro-file-manager/commit/42a528fd457b15fae916634bd938e857742daadd))
+* name rename() as the async exception to bounded-is-sync ([9ddd658](https://github.com/[secure]/react-native-nitro-file-manager/commit/9ddd658b39b27fa41cd1f519bff03f904b02e8b1))
+* set a worth-fixing bar and record how releases run ([3c94825](https://github.com/[secure]/react-native-nitro-file-manager/commit/3c94825758f52808255070eb54ca5bec0b1f3fe2))
+
+### 🛠️ Other changes
+
+* **deps:** bump actions/checkout from 4 to 7 ([d96feb4](https://github.com/[secure]/react-native-nitro-file-manager/commit/d96feb4914b8ca8d4288c07fc7ebb4fcd750bfc8))
+* **deps:** bump actions/setup-node from 4 to 6 ([cb73470](https://github.com/[secure]/react-native-nitro-file-manager/commit/cb734703a44edfe4f9cc57cef6570ffdc049efd4))
+* **example:** update Podfile.lock for NitroFileManager 1.0.0 ([cd337b0](https://github.com/[secure]/react-native-nitro-file-manager/commit/cd337b0e0ff530448df8328b41e0321c26128db7))
+* run format:check in bun run check ([867440b](https://github.com/[secure]/react-native-nitro-file-manager/commit/867440bcdd3380f06c7601ab00fc492c107ee641))
+
 ## 1.0.0 (2026-12-02)
 
 ### ✨ Features
