@@ -290,7 +290,8 @@ const uri = photo.contentUri();
   cloud backups: Android's no-backup files directory, and on iOS `Library/NoBackup/`,
   created and flagged on first access.
 - `touch(modificationTime?)` sets an existing entry's modification time, in
-  milliseconds since the epoch, or to now. Android keeps whole seconds. `notFound`
+  milliseconds since the epoch, or to now. Android keeps whole seconds. `invalidArgument`
+  for a time that is not finite, before 1970 or past the latest `Date`; `notFound`
   when nothing is there; `unsupportedScheme` for `content://` and `asset://`.
 - `File.contentUri()` returns a URI another app can open. On Android a `file://` file is
   served by this library's FileProvider; add `FLAG_GRANT_READ_URI_PERMISSION` to the

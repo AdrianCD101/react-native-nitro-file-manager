@@ -39,6 +39,24 @@ describe("housekeeping", () => {
       expect(thrown(() => missing.touch()).code).toBe("notFound");
       expect(missing.exists).toBe(false);
     });
+
+    it("throws invalidArgument for a time outside 1970 to the latest Date and keeps the old time", async () => {
+      // Date.parse of a malformed string gives NaN; iOS used to crash and Android set 1970.
+      const file = root.createFile("bad-time.txt");
+      await file.writeText("x");
+      const directory = root.createDirectory("bad-time-dir");
+      const kept = Date.UTC(2020, 0, 2, 3, 4, 5);
+
+      for (const entry of [file, directory]) {
+        entry.touch(kept);
+
+        for (const time of [Number.NaN, Infinity, -Infinity, -1, 8.64e15 + 1]) {
+          expect(thrown(() => entry.touch(time)).code).toBe("invalidArgument");
+        }
+
+        expect(entry.modificationTime).toBe(kept);
+      }
+    });
   });
 
   describe("noBackupDirectory", () => {
