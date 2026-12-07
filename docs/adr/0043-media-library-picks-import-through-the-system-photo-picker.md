@@ -37,10 +37,17 @@
   unexported `ModuleDependencies` entry (`example/__tests__/unit/androidManifest.test.ts`).
 - The public-API type test asserts that only `pickMediaFiles` takes a `limit` and that media picks
   have no `mode` (`tests/types/public-api.ts`).
-- Untested: `example/__tests__/picker/pickerMedia.harness.ts` (scripted imports, dismissal, the
-  limit, a kind that was not requested, a failed copy, an abort after `onImportStart`, `busy`) and
-  `pickerMedia.android.harness.ts` (a plain `content://` URI, as the photo picker returns) have
-  not run on a device. Neither has the real photo picker on either platform, HEIC and HEVC arriving
-  unconverted, a Live Photo arriving as its still, an abort while an iCloud item is still
-  downloading, Google Play's backport, or the file chooser fallback's limit; the AP-24 QA driver
-  covers them by hand.
+- `example/__tests__/picker/pickerMedia.harness.ts` covers scripted imports, dismissal, the
+  limit, a kind that was not requested, a failed copy, an abort after `onImportStart`, and `busy`.
+  `example/__tests__/picker/pickerMedia.android.harness.ts` covers the plain `content://` URI
+  returned by the Android picker.
+- `.argent/e2e/qa-pickers-media-import-ios.yaml` and
+  `.argent/e2e/qa-pickers-media-import-android.yaml` prove that `pickMediaFile` opens the system
+  photo picker and imports the chosen AP-24 PNG. iOS used `PHPickerViewController`;
+  Android 17 used the platform picker (`com.google.android.photopicker`). On iOS the copy was
+  `ap24-blue.png` (`image/png`), `onImportStart` reported one item, and staging was empty.
+  Photos access was granted for iOS fixture setup and cleanup. The picker opened without a
+  prompt, and Photos asked for confirmation when AP-24 deleted the fixture.
+- Untested with the real picker: iOS presentation without a pre-existing Photos grant,
+  HEIC and HEVC arriving unconverted, a Live Photo arriving as its still, aborting an iCloud
+  download, the Google Play services backport, and the file chooser fallback's limit.

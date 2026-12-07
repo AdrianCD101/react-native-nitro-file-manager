@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import { ActionButton } from "../navigation/ActionButton";
 import { Screen } from "../navigation/Screen";
 import { theme } from "../theme";
-import { mediaChecks } from "./checks/PickerMediaChecks";
+import { PickerMediaChecks } from "./checks/PickerMediaChecks";
 import type { MediaRecord, MediaVariant } from "./checks/PickerMediaChecks";
 import { LineCard, RecordCard, RunLog } from "./ResultRows";
 import { useFixtureLifecycle } from "./useFixtureLifecycle";
@@ -32,6 +32,7 @@ function mediaRows(record: MediaRecord): Array<[string, string]> {
 export function MediaImportScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, isRunning, isPicking, cancelPick, report } = runner;
+  const [mediaChecks] = useState(() => new PickerMediaChecks());
   const [fixture, setFixture] = useState<Array<string>>([]);
   const [records, setRecords] = useState<Array<MediaRecord>>([]);
 
@@ -61,13 +62,14 @@ export function MediaImportScreen(): React.JSX.Element {
     <Screen
       route="PickerMediaImport"
       title="AP-24 photo picker import"
-      meta={isPicking ? "picking / importing…" : isRunning ? "working…" : "no fixture"}
+      meta={isPicking ? "picking / importing…" : isRunning ? "working…" : undefined}
     >
       <Text style={theme.note}>
-        Each button opens the system photo picker. Choose from the device&apos;s own library: an
-        iPhone photo should arrive as HEIC, a Live Photo as its still image, and a video
-        unconverted. For an iCloud-only item, watch the import start fire before the download
-        finishes, then try Cancel while it loads. Copies are removed when this screen closes.
+        Each button opens the system photo picker. For a single pick, choose the blue test photo.
+        You can also pick your own media: HEIC should stay HEIC, a Live Photo should arrive as its
+        still, and a video should arrive unconverted. While an iCloud item loads, try Cancel.
+        Leaving this screen removes the copies and the test photo. On iOS, grant full Photos access
+        before opening AP-24 and confirm deletion when asked.
       </Text>
       <View style={theme.buttonGrid}>
         <ActionButton
