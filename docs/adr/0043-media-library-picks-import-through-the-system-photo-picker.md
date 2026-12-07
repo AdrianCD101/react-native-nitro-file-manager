@@ -31,4 +31,16 @@
 
 ## Proof
 
-- Untested: the feature is not built yet.
+- Jest asserts that `kinds` and `limit` are checked before any native call, that an empty `kinds`
+  means both, and that native always gets an `onImportStart` listener
+  (`example/__tests__/unit/wrappers.test.ts`), and that the library manifest carries the disabled,
+  unexported `ModuleDependencies` entry (`example/__tests__/unit/androidManifest.test.ts`).
+- The public-API type test asserts that only `pickMediaFiles` takes a `limit` and that media picks
+  have no `mode` (`tests/types/public-api.ts`).
+- Untested: `example/__tests__/picker/pickerMedia.harness.ts` (scripted imports, dismissal, the
+  limit, a kind that was not requested, a failed copy, an abort after `onImportStart`, `busy`) and
+  `pickerMedia.android.harness.ts` (a plain `content://` URI, as the photo picker returns) have
+  not run on a device. Neither has the real photo picker on either platform, HEIC and HEVC arriving
+  unconverted, a Live Photo arriving as its still, an abort while an iCloud item is still
+  downloading, Google Play's backport, or the file chooser fallback's limit; the AP-24 QA driver
+  covers them by hand.
