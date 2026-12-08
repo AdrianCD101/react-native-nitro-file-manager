@@ -1,3 +1,18 @@
+## [1.2.1](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.2.0...v1.2.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **android:** answer a shared attachment that is gone as not found ([5622108](https://github.com/[secure]/react-native-nitro-file-manager/commit/56221083cfa9b62c26b00e99a5855caae1f605a2)), references [#17](https://github.com/[secure]/react-native-nitro-file-manager/issues/17)
+* **android:** forget a finished background job ([3ee306d](https://github.com/[secure]/react-native-nitro-file-manager/commit/3ee306dec86c6388d5eb23ad92afcfbd7a763ea4)), references [#15](https://github.com/[secure]/react-native-nitro-file-manager/issues/15)
+* **ios:** accept every MIME spelling Apple maps to a file type ([634e1a8](https://github.com/[secure]/react-native-nitro-file-manager/commit/634e1a85efdab733143db5e6c809c8349db97ad0)), references [#19](https://github.com/[secure]/react-native-nitro-file-manager/issues/19)
+* keep no shared payloads or open-in callbacks outside the test hooks ([37b808b](https://github.com/[secure]/react-native-nitro-file-manager/commit/37b808bb63a8179d038787c0c3a529725fb6abf0)), references [#16](https://github.com/[secure]/react-native-nitro-file-manager/issues/16)
+
+### 📚 Documentation
+
+* **site:** add the site's lib files the first commit missed ([7ea9521](https://github.com/[secure]/react-native-nitro-file-manager/commit/7ea95211cc6972894bb28f4a529f448612802f62))
+* **site:** keep the Next.js agent notes that next dev writes ([892260b](https://github.com/[secure]/react-native-nitro-file-manager/commit/892260b78f1c581c53fa4e665c25afc460ea5263))
+* **site:** realign the storage locations table ([1ac6d04](https://github.com/[secure]/react-native-nitro-file-manager/commit/1ac6d0483d0a55d69914a3484e609fd212b27045))
+
 ## [1.2.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.1.0...v1.2.0) (2026-12-08)
 
 ### ✨ Features
