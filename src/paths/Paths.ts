@@ -1,5 +1,3 @@
-import { object, pipe, safeParse, string, transform, union } from "valibot";
-
 import { FileSystemError } from "../errors/FileSystemError";
 import type { FileSystemEntry } from "../FileSystemEntry";
 import type { PathInfo } from "../types/PathInfo";
@@ -10,25 +8,20 @@ import { decodePath, encodePath, splitUri } from "./uri";
 /** A path or URI string, or an entry whose `uri` is used. */
 type PathLike = string | FileSystemEntry;
 
-const PathInputSchema = union([
-  string(),
-  pipe(
-    object({ uri: string() }),
-    transform((entry) => entry.uri),
-  ),
-]);
-
+/** The path a `PathLike` names. JS callers can pass any value, so the shape is checked here. */
 function pathOf(value: PathLike): string {
-  const result = safeParse(PathInputSchema, value);
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Paths parses untyped caller input here, its one boundary
+  const path = typeof value === "object" && value !== null ? value.uri : value;
 
-  if (!result.success) {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the same boundary: only a string is a path
+  if (typeof path !== "string") {
     throw new FileSystemError(
       "invalidArgument",
       "Paths requires a string or an entry with a string uri",
     );
   }
 
-  return result.output;
+  return path;
 }
 
 /**
