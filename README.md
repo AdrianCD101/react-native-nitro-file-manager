@@ -328,7 +328,7 @@ await reports.remove({ idempotent: true }); // recursive; resolves even if alrea
 
 - `list()` returns the immediate children as `File` and `Directory` objects: regular files and
   directories including dotfiles, no symlinks or special files, no recursion and no ordering
-  guarantee. Narrow with `isDirectory`, which also works on the Jest mock's plain objects.
+  guarantee. Narrow with `isDirectory` or `instanceof`; both work on the Jest mock's entries too.
   Children share one native listing, so
   large directories do not allocate a bridge object per child.
 - `list({ signal })`, `listInfo({ signal })` and `getSize({ signal })` accept an `AbortSignal`,
@@ -633,8 +633,8 @@ try {
 ```
 
 `FileSystem.entry` and `Directory.list` return `File | Directory`. Narrow with
-`isDirectory`, which is typed `false` on `File` and `true` on `Directory`; `instanceof File`
-fails on the Jest mock's plain objects. A URI or entry name containing NUL is rejected with `invalidPath`
+`isDirectory`, which is typed `false` on `File` and `true` on `Directory`, or with `instanceof`,
+which the Jest mock's entries pass too. A URI or entry name containing NUL is rejected with `invalidPath`
 before it reaches native code on either platform.
 
 | Code                | Meaning                                                                                                                                |
@@ -1041,7 +1041,8 @@ try {
   overriding their MIME type, a custom iPad anchor, and cache control.
 
 For consumer tests, configure `Sharing.share.mockResolvedValue({ outcome: 'dismissed' })` through
-the `/mock` entry; `createMockSharing()` returns independent strict mocks.
+the `/mock` entry; `createMockSharing()` returns independent strict mocks. An unconfigured
+`share` rejects `cancelled` for an already-aborted signal.
 
 ### Open a file in another app
 
@@ -1680,14 +1681,16 @@ Use `mockResolvedValue(undefined)` for single-file/directory dismissal and
 `createMockFile(...)`, an array of files, or `createMockDirectory(...)` as appropriate.
 Configure `persist` with `mockResolvedValue(token)`, `restore` with
 `mockResolvedValue(entry)`, and `forget` with `mockResolvedValue(undefined)`.
-Use `mockRejectedValue(new FileSystemError(...))` for failures, including aborts;
-the mock does not simulate chooser cancellation, imports, registrations, or grants.
+An unconfigured `pickFile`, `pickFiles`, `pickDirectory` or `exportFile` rejects
+`cancelled` for an already-aborted signal. Use `mockRejectedValue(new FileSystemError(...))`
+for other failures, including an abort while the chooser is open; the mock does not simulate
+choosers, imports, registrations, or grants.
 The constructor is `new FileSystemError(code, detail, options?)`, where the optional
 `options` take a `cause`, as `new Error(message, { cause })` does, and a failed transfer's
 `status` and `resumeData`: `new FileSystemError('httpError', 'HTTP 404', { status: 404 })`.
-The builders return plain objects with the same shape as the classes, so narrow
-listings with `isDirectory` rather than
-`instanceof`. TypeScript consumers need Jest types in their test project
+The entry builders return objects that inherit from `File` and `Directory`, so
+`instanceof` and `isDirectory` both narrow them. Every member is an own mock, so none reaches
+native code. TypeScript consumers need Jest types in their test project
 (`@types/jest`). These types are not required by the production entry point.
 
 Configure objects for each test, then return them from the factory:

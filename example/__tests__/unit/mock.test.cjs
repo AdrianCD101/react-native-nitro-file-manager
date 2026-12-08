@@ -67,6 +67,17 @@ test("sharing mocks are independent, strict and configurable without importing N
   await expect(Sharing.share(file)).rejects.toThrow("Sharing.share is not configured");
 });
 
+test("an unconfigured share rejects cancelled for an already-aborted signal", async () => {
+  const sharing = consumer.createMockSharing();
+  const file = createMockFile("file:///report.txt");
+  const controller = new AbortController();
+  controller.abort();
+  const result = sharing.share(file, { signal: controller.signal });
+  await expect(result).rejects.toBeInstanceOf(FileSystemError);
+  await expect(result).rejects.toMatchObject({ code: "cancelled" });
+  await expect(sharing.share(file)).rejects.toThrow("Sharing.share is not configured");
+});
+
 test("open-with mocks are strict, independent and preserve outcomes and errors", async () => {
   const first = consumer.createMockSharing();
   const second = consumer.createMockSharing();
@@ -113,6 +124,38 @@ test("creates independent roots and fresh file and directory objects for the sam
     expect(a.remove).not.toBe(b.remove);
     expect(a.uri).toBe("file:///mock/item");
     expect(a.isDirectory).toBe(method === "directory");
+  }
+});
+
+test("file and directory mocks are instances of the package's classes", async () => {
+  const { Directory, File, FileSystemEntry } = consumer;
+  const file = createMockFile("file:///mock/a.txt");
+  const directory = createMockDirectory("file:///mock/dir/");
+  expect(file).toBeInstanceOf(File);
+  expect(file).toBeInstanceOf(FileSystemEntry);
+  expect(file).not.toBeInstanceOf(Directory);
+  expect(directory).toBeInstanceOf(Directory);
+  expect(directory).toBeInstanceOf(FileSystemEntry);
+  expect(directory).not.toBeInstanceOf(File);
+  const root = createMockFileSystem();
+  expect(root.file("file:///mock/b.txt")).toBeInstanceOf(File);
+  expect(root.directory("file:///mock/b/")).toBeInstanceOf(Directory);
+  expect(await root.publish(file)).toBeInstanceOf(File);
+});
+
+test("every class member is an own mock, so nothing reaches native code", () => {
+  const entries = [createMockFile("file:///mock/a.txt"), createMockDirectory("file:///mock/b/")];
+
+  for (const entry of entries) {
+    let prototype = Object.getPrototypeOf(entry);
+
+    while (prototype !== Object.prototype) {
+      for (const name of Object.getOwnPropertyNames(prototype)) {
+        expect([name, Object.hasOwn(entry, name)]).toEqual([name, name !== "constructor"]);
+      }
+
+      prototype = Object.getPrototypeOf(prototype);
+    }
   }
 });
 
@@ -510,6 +553,22 @@ describe("Picker mock", () => {
       }
     },
   );
+
+  test.each([
+    ["pickFile", (signal) => [{ signal }]],
+    ["pickFiles", (signal) => [{ signal }]],
+    ["pickDirectory", (signal) => [{ signal }]],
+    ["exportFile", (signal) => [createMockFile("file:///mock/a.txt"), { signal }]],
+  ])("unconfigured %s rejects cancelled for an already-aborted signal", async (method, argsOf) => {
+    const controller = new AbortController();
+    controller.abort();
+    const result = Picker[method](...argsOf(controller.signal));
+    await expect(result).rejects.toBeInstanceOf(FileSystemError);
+    await expect(result).rejects.toMatchObject({ code: "cancelled" });
+    const picked = createMockFile("file:///mock/picked.txt");
+    Picker[method].mockResolvedValueOnce(picked);
+    await expect(Picker[method](...argsOf(controller.signal))).resolves.toBe(picked);
+  });
 
   test("resolves configured picks and dismissals with the public signal/options shape", async () => {
     const file = createMockFile("file:///mock/documents/picked.pdf", { exists: true, size: 3 });

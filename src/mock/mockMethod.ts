@@ -32,10 +32,14 @@ function configurationError(name: string): Error {
   );
 }
 
-/** Unconfigured request mock with the same pre-abort semantics as the real wrapper. */
+/**
+ * Unconfigured request mock with the same pre-abort semantics as the real wrapper.
+ * @param message The real method's `cancelled` detail, when it has its own.
+ */
 export function mockCancellableAsync<T extends AnyMethod>(
   name: string,
   signalOf: (...args: Parameters<T>) => AbortSignal | undefined,
+  message?: string,
 ) {
-  return mockAsync<T>(name, (...args) => requireNotAborted(signalOf(...args)));
+  return mockAsync<T>(name, (...args) => requireNotAborted(signalOf(...args), message));
 }

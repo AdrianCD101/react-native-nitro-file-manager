@@ -1,4 +1,4 @@
-import type { Directory } from "../Directory";
+import { Directory } from "../Directory";
 import { requireNotAborted } from "../internal/requestOperation";
 import type { EntryInfo } from "../types/EntryInfo";
 import type { EntryMetadata } from "./createMockEntry";
@@ -32,6 +32,9 @@ export function createMockDirectory(
     createFile: mockSync<Directory["createFile"]>("Directory.createFile"),
     createDirectory: mockSync<Directory["createDirectory"]>("Directory.createDirectory"),
   });
+
+  // Last, once every member is an own mock: assigning through the class's getters would throw.
+  Object.setPrototypeOf(directory, Directory.prototype);
 
   return directory;
 }
