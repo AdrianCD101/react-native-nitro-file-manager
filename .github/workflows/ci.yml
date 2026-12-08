@@ -53,6 +53,10 @@ jobs:
       - name: Build library
         run: bun run build
 
+      # Type-checks tests/types/public-api.ts against the declarations in lib/.
+      - name: Published types
+        run: bun run test:types
+
       - name: Jest
         run: bun run test
 
