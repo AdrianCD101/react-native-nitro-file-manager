@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import androidx.annotation.Keep
@@ -16,14 +17,19 @@ import java.io.FileNotFoundException
  * the provider Context and persisted MIME records are sufficient to serve reads. */
 @Keep
 class SharingFileProvider : FileProvider() {
-  override fun getType(uri: Uri): String {
-    val file = attachment(uri)
-    val item = checkNotNull(file.parentFile)
-    val batch = checkNotNull(item.parentFile)
-    SharingCachePins.retain(batch.path)
+  /** Null for an attachment that is gone: `getType` answers null for a URI it cannot type. */
+  override fun getType(uri: Uri): String? {
     try {
-      return File(batch, ".mime-${item.name}").readText(Charsets.UTF_8)
-    } finally { SharingCachePins.release(batch.path) }
+      val file = attachment(uri)
+      val item = checkNotNull(file.parentFile)
+      val batch = checkNotNull(item.parentFile)
+      SharingCachePins.retain(batch.path)
+      try {
+        return File(batch, ".mime-${item.name}").readText(Charsets.UTF_8)
+      } finally { SharingCachePins.release(batch.path) }
+    } catch (_: FileNotFoundException) {
+      return null
+    }
   }
 
   override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
@@ -49,10 +55,22 @@ class SharingFileProvider : FileProvider() {
     }
     val root = File(context.cacheDir.canonicalFile, SharingStore.DIRECTORY)
     val file = File(File(File(root, parts[1]), parts[2]), parts[3])
-    if (file.canonicalFile != file || !OsConstants.S_ISREG(Os.lstat(file.path).st_mode)) {
+    if (file.canonicalFile != file || !OsConstants.S_ISREG(fileMode(file))) {
       throw FileNotFoundException("The share attachment is not a regular file")
     }
     return file
+  }
+
+  /**
+   * The attachment's mode. One that is gone, as after the 24-hour cleanup or a cache clear, is
+   * `FileNotFoundException`: the one failure a provider may hand another app over Binder.
+   */
+  private fun fileMode(file: File): Int {
+    try {
+      return Os.lstat(file.path).st_mode
+    } catch (error: ErrnoException) {
+      throw FileNotFoundException("The share attachment is gone").apply { initCause(error) }
+    }
   }
 
   companion object {
