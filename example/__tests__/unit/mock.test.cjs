@@ -623,7 +623,6 @@ describe("Picker mock", () => {
 
     const photo = createMockFile("file:///mock/imports/IMG_0001.HEIC", { exists: true });
     const clip = createMockFile("file:///mock/imports/IMG_0002.MOV", { exists: true });
-    const onImportStart = jest.fn();
     const mediaOptions = { kinds: ["image"], onImportStart, signal: controller.signal };
     Picker.pickMediaFile.mockResolvedValueOnce(photo).mockResolvedValueOnce(undefined);
     expect(await consumer.Picker.pickMediaFile(mediaOptions)).toBe(photo);
