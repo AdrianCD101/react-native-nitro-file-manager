@@ -103,7 +103,7 @@
     "clean": "git clean -dfX",
     "release": "semantic-release",
     "build": "bun run typecheck && bob build",
-    "codegen": "nitrogen --logLevel=\"debug\"",
+    "codegen": "nitrogen",
     "example": "bun run --cwd example"
   },
   "devDependencies": {
