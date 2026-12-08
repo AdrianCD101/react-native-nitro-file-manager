@@ -224,6 +224,11 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart, index, mode.has_value() ? JFileOpenMode::fromCpp(mode.value()) : nullptr);
     return __result->getJHybridFileHandleSpec();
   }
+  std::shared_ptr<HybridFileHandleSpec> JHybridDirectoryListingSpec::openSequential(double index) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JHybridFileHandleSpec::JavaPart>(double /* index */)>("openSequential");
+    auto __result = method(_javaPart, index);
+    return __result->getJHybridFileHandleSpec();
+  }
   std::shared_ptr<Promise<std::string>> JHybridDirectoryListingSpec::text(double index) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(double /* index */)>("text");
     auto __result = method(_javaPart, index);

@@ -98,6 +98,9 @@ export class ListedFile extends ListedEntry implements File {
   open(mode?: FileOpenMode): FileHandle {
     return this.listing.open(this.index, mode);
   }
+  openSequential(): FileHandle {
+    return this.listing.openSequential(this.index);
+  }
   text(): Promise<string> {
     return this.listing.text(this.index);
   }

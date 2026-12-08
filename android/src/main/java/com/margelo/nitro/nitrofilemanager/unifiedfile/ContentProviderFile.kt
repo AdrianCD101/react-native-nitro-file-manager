@@ -3,6 +3,7 @@ package com.margelo.nitro.nitrofilemanager.unifiedfile
 import android.content.ContentResolver
 import android.content.res.AssetFileDescriptor
 import android.database.Cursor
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.system.Os
@@ -185,10 +186,14 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
       FileOpenMode.APPEND -> "wa"
       FileOpenMode.TRUNCATE -> "wt"
     }
-    val descriptor = openMode("Open document", providerMode) { resolver.openFileDescriptor(location.value, providerMode) }
-      ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document: the provider returned no descriptor")
-    return ContentHandle.open(descriptor, mode)
+    return ContentHandle.open(openDescriptor(providerMode), mode)
   }
+
+  override fun openSequentialRead(): FileHandleBackend = ContentHandle.openSequential(openDescriptor("r"))
+
+  private fun openDescriptor(providerMode: String): ParcelFileDescriptor =
+    openMode("Open document", providerMode) { resolver.openFileDescriptor(location.value, providerMode) }
+      ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document: the provider returned no descriptor")
 
   // Provider access
 

@@ -141,6 +141,13 @@ final class HybridFile: HybridFileSpec {
     return HybridFileHandle(descriptor: descriptor, mode: mode, access: source)
   }
 
+  /// Opens the file for reading front to back, as `readableStream()` reads.
+  ///
+  /// Every file this backend reaches can seek, so this is `open(mode: .read)`.
+  func openSequential() throws -> any HybridFileHandleSpec {
+    try open(mode: .read)
+  }
+
   func text() throws -> Promise<String> {
     let source = snapshot
     return FileSystemIOQueue.parallel { try source.withReadAccess { try FileSystemFileIO.text($0) } }

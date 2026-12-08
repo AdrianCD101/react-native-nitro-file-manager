@@ -110,6 +110,14 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
+    inline std::shared_ptr<HybridFileHandleSpec> openSequential() override {
+      auto __result = _swiftPart.openSequential();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
     inline std::shared_ptr<Promise<std::string>> text() override {
       auto __result = _swiftPart.text();
       if (__result.hasError()) [[unlikely]] {

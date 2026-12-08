@@ -233,8 +233,8 @@ try {
   throw `handleClosed`; reading a write-only handle or writing a read-only one throws
   `permissionDenied`. Garbage collection releases a forgotten handle eventually, as a safety net
   only.
-- `content://` documents need a provider that serves seekable descriptors. `asset://` files are
-  read-only.
+- `content://` documents need a provider that serves seekable descriptors; `readableStream()`
+  reads the rest. `asset://` files are read-only.
 
 ### Streams
 
@@ -261,7 +261,9 @@ await source.readableStream().pipeTo(copy.writableStream());
 - `readableStream()` opens the file for reading immediately, so a missing file
   throws `notFound` from the call itself. A default reader receives `Uint8Array`
   chunks of up to 64 KiB; a BYOB reader fills its own buffers. The handle closes at
-  end of file, on `cancel`, and when a read fails.
+  end of file, on `cancel`, and when a read fails. On Android it also reads a
+  `content://` document the provider streams through a pipe, which `open()` rejects
+  because it cannot seek.
 - `writableStream(options?)` accepts `ArrayBuffer` chunks and views such as
   `Uint8Array`. Starting the stream behaves like `writeBytes`: it creates a missing
   file when the parent exists and truncates existing contents unless

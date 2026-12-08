@@ -31,6 +31,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("size", &HybridDirectoryListingSpec::size);
       prototype.registerHybridMethod("type", &HybridDirectoryListingSpec::type);
       prototype.registerHybridMethod("open", &HybridDirectoryListingSpec::open);
+      prototype.registerHybridMethod("openSequential", &HybridDirectoryListingSpec::openSequential);
       prototype.registerHybridMethod("text", &HybridDirectoryListingSpec::text);
       prototype.registerHybridMethod("base64", &HybridDirectoryListingSpec::base64);
       prototype.registerHybridMethod("bytes", &HybridDirectoryListingSpec::bytes);

@@ -18,6 +18,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridGetter("size", &HybridFileSpec::getSize);
       prototype.registerHybridGetter("type", &HybridFileSpec::getType);
       prototype.registerHybridMethod("open", &HybridFileSpec::open);
+      prototype.registerHybridMethod("openSequential", &HybridFileSpec::openSequential);
       prototype.registerHybridMethod("text", &HybridFileSpec::text);
       prototype.registerHybridMethod("base64", &HybridFileSpec::base64);
       prototype.registerHybridMethod("bytes", &HybridFileSpec::bytes);

@@ -64,6 +64,7 @@ namespace margelo::nitro::nitrofilemanager {
   public:
     // Methods
     std::shared_ptr<HybridFileHandleSpec> open(std::optional<FileOpenMode> mode) override;
+    std::shared_ptr<HybridFileHandleSpec> openSequential() override;
     std::shared_ptr<Promise<std::string>> text() override;
     std::shared_ptr<Promise<std::string>> base64() override;
     std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> bytes() override;

@@ -30,6 +30,17 @@ internal class AccessLeasedFile(val delegate: UnifiedFile, private val grantUri:
     try { return work() } finally { NativeLifetime.keepAlive(this) }
   }
 
+  /** A handle that holds its own lease until it closes, so it outlives this object's. */
+  private inline fun retained(open: () -> FileHandleBackend): FileHandleBackend = access {
+    val lease = PickerLiveAccess.retain(grantUri)
+    try {
+      return@access RetainedFileHandle(open(), lease)
+    } catch (error: Throwable) {
+      lease.close()
+      throw error
+    }
+  }
+
   override val uri: String get() = access { delegate.uri }
   override val basename: String get() = access { delegate.basename }
   override val parentUri: String? get() = access { delegate.parentUri }
@@ -62,15 +73,8 @@ internal class AccessLeasedFile(val delegate: UnifiedFile, private val grantUri:
   }
   override fun listInfo(): List<EntryInfo> = listInfo(null)
   override fun listInfo(control: FileReadControl?): List<EntryInfo> = access { delegate.listInfo(control) }
-  override fun openHandle(mode: FileOpenMode): FileHandleBackend = access {
-    val lease = PickerLiveAccess.retain(grantUri)
-    try {
-      RetainedFileHandle(delegate.openHandle(mode), lease)
-    } catch (error: Throwable) {
-      lease.close()
-      throw error
-    }
-  }
+  override fun openHandle(mode: FileOpenMode): FileHandleBackend = retained { delegate.openHandle(mode) }
+  override fun openSequentialRead(): FileHandleBackend = retained { delegate.openSequentialRead() }
   override fun copyTo(destination: UnifiedFile, isDirectory: Boolean, overwrite: Boolean, control: FileCopyControl?) = access {
     try {
       delegate.copyTo((destination as? AccessLeasedFile)?.delegate ?: destination, isDirectory, overwrite, control)

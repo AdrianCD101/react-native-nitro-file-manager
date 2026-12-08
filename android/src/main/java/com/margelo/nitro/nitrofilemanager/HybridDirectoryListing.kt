@@ -58,6 +58,7 @@ class HybridDirectoryListing(children: List<HybridFileSystemEntrySpec>) : Hybrid
   override fun size(index: Double): Double? = file(index).size
   override fun type(index: Double): String? = file(index).type
   override fun open(index: Double, mode: FileOpenMode?): HybridFileHandleSpec = file(index).open(mode)
+  override fun openSequential(index: Double): HybridFileHandleSpec = file(index).openSequential()
   override fun text(index: Double): Promise<String> = file(index).text()
   override fun base64(index: Double): Promise<String> = file(index).base64()
   override fun bytes(index: Double): Promise<ArrayBuffer> = file(index).bytes()

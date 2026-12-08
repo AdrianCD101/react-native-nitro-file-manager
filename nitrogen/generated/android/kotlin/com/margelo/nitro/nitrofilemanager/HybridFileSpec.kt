@@ -43,6 +43,10 @@ abstract class HybridFileSpec: HybridFileSystemEntrySpec() {
   
   @DoNotStrip
   @Keep
+  abstract fun openSequential(): HybridFileHandleSpec
+  
+  @DoNotStrip
+  @Keep
   abstract fun text(): Promise<String>
   
   @DoNotStrip

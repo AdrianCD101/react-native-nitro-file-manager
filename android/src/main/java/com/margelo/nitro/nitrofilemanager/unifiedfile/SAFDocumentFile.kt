@@ -2,6 +2,7 @@ package com.margelo.nitro.nitrofilemanager.unifiedfile
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import com.margelo.nitro.nitrofilemanager.ApplicationContext
@@ -346,10 +347,15 @@ class SAFDocumentFile private constructor(
       FileOpenMode.APPEND -> "wa"
       FileOpenMode.TRUNCATE -> "wt"
     }
-    val descriptor = openMode("Open document", document, providerMode) { resolver.openFileDescriptor(document, providerMode) }
-      ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document: the provider returned no descriptor")
-    return ContentHandle.open(descriptor, mode)
+    return ContentHandle.open(openDescriptor(document, providerMode), mode)
   }
+
+  override fun openSequentialRead(): FileHandleBackend =
+    ContentHandle.openSequential(openDescriptor(requireFile("Open document"), "r"))
+
+  private fun openDescriptor(document: Uri, providerMode: String): ParcelFileDescriptor =
+    openMode("Open document", document, providerMode) { resolver.openFileDescriptor(document, providerMode) }
+      ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document: the provider returned no descriptor")
 
   // Relocation
 

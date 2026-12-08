@@ -70,6 +70,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::optional<double> size(double index) override;
     std::optional<std::string> type(double index) override;
     std::shared_ptr<HybridFileHandleSpec> open(double index, std::optional<FileOpenMode> mode) override;
+    std::shared_ptr<HybridFileHandleSpec> openSequential(double index) override;
     std::shared_ptr<Promise<std::string>> text(double index) override;
     std::shared_ptr<Promise<std::string>> base64(double index) override;
     std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> bytes(double index) override;

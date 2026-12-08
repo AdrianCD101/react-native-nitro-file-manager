@@ -181,6 +181,21 @@ describe("streams", () => {
     expect(await destination.hash("sha256")).toBe(await source.hash("sha256"));
   });
 
+  it("streams a file reached through a directory listing", async () => {
+    const source = nextFile();
+    const destination = nextFile();
+    await source.writeBytes(pattern(CHUNK + 7, 3).buffer);
+    const listed = (await root.list()).find((entry) => entry.uri === source.uri);
+    expect(listed?.isDirectory).toBe(false);
+
+    if (listed === undefined || listed.isDirectory) {
+      return;
+    }
+
+    await listed.readableStream().pipeTo(destination.writableStream());
+    expect(await destination.hash("sha256")).toBe(await source.hash("sha256"));
+  });
+
   it("throws notFound synchronously for a missing file", () => {
     const missing = nextMissingFile();
     let caught: unknown;

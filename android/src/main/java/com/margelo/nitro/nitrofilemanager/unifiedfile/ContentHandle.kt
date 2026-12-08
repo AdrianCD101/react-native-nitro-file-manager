@@ -7,7 +7,6 @@ import android.system.OsConstants
 import com.margelo.nitro.nitrofilemanager.FileOpenMode
 import com.margelo.nitro.nitrofilemanager.FileSystemErrorCode
 import com.margelo.nitro.nitrofilemanager.FileSystemException
-import java.io.IOException
 
 /**
  * A `FileHandle` over a descriptor served by a content provider. Byte operations
@@ -27,18 +26,12 @@ internal class ContentHandle private constructor(
      * has nothing left to own.
      */
     fun open(descriptor: ParcelFileDescriptor, mode: FileOpenMode): ContentHandle {
-      try {
-        Os.lseek(descriptor.fileDescriptor, 0, OsConstants.SEEK_CUR)
-      } catch (error: ErrnoException) {
+      if (!isSeekable(descriptor)) {
         runCatching { descriptor.close() }
-        if (error.errno == OsConstants.ESPIPE) {
-          throw FileSystemException(
-            FileSystemErrorCode.IO_ERROR,
-            "Open document: the provider served a stream that cannot seek; read it with text(), bytes(), or a stream instead",
-            error,
-          )
-        }
-        throw FileSystemException.errno("Open document", error)
+        throw FileSystemException(
+          FileSystemErrorCode.IO_ERROR,
+          "Open document: the provider served a stream that cannot seek; read it with text(), bytes(), or a stream instead",
+        )
       }
       if (mode == FileOpenMode.APPEND) {
         try {
@@ -50,13 +43,30 @@ internal class ContentHandle private constructor(
       }
       return ContentHandle(descriptor)
     }
-  }
 
-  override fun close() {
-    try {
-      descriptor.close()
-    } catch (error: IOException) {
-      throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Close document: ${error.message ?: "I/O error"}", error)
+    /**
+     * Wrap a descriptor the provider served for reading front to back, as `readableStream()`
+     * reads: a seekable one as [open] does, and a stream that cannot seek as a [PipeReadHandle].
+     * Any rejection closes the descriptor.
+     */
+    fun openSequential(descriptor: ParcelFileDescriptor): FileHandleBackend =
+      if (isSeekable(descriptor)) ContentHandle(descriptor) else PipeReadHandle(descriptor)
+
+    /**
+     * Whether [descriptor] can seek: `false` for a pipe or socket (`ESPIPE`). Any other
+     * failure closes the descriptor and throws.
+     */
+    private fun isSeekable(descriptor: ParcelFileDescriptor): Boolean {
+      try {
+        Os.lseek(descriptor.fileDescriptor, 0, OsConstants.SEEK_CUR)
+        return true
+      } catch (error: ErrnoException) {
+        if (error.errno == OsConstants.ESPIPE) return false
+        runCatching { descriptor.close() }
+        throw FileSystemException.errno("Open document", error)
+      }
     }
   }
+
+  override fun close() = descriptor.closeDocument()
 }
