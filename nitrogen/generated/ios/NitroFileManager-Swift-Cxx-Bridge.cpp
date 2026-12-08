@@ -562,14 +562,6 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     };
   }
   
-  // pragma MARK: std::function<void(const PickerCommittedRegistry& /* result */)>
-  Func_void_PickerCommittedRegistry create_Func_void_PickerCommittedRegistry(void* NON_NULL swiftClosureWrapper) noexcept {
-    auto swiftClosure = NitroFileManager::Func_void_PickerCommittedRegistry::fromUnsafe(swiftClosureWrapper);
-    return [swiftClosure = std::move(swiftClosure)](const PickerCommittedRegistry& result) mutable -> void {
-      swiftClosure.call(result);
-    };
-  }
-  
   // pragma MARK: std::shared_ptr<HybridPickerTestHooksSpec>
   std::shared_ptr<HybridPickerTestHooksSpec> create_std__shared_ptr_HybridPickerTestHooksSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
     NitroFileManager::HybridPickerTestHooksSpec_cxx swiftPart = NitroFileManager::HybridPickerTestHooksSpec_cxx::fromUnsafe(swiftUnsafePointer);

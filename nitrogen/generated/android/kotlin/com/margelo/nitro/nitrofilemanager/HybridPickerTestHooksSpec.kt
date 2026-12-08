@@ -246,7 +246,11 @@ abstract class HybridPickerTestHooksSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
-  abstract fun readCommittedRegistry(): Promise<PickerCommittedRegistry>
+  abstract fun readCommittedRegistrations(): Promise<Array<String>>
+  
+  @DoNotStrip
+  @Keep
+  abstract fun readPendingGrantReleases(): Promise<Array<String>>
   
   @DoNotStrip
   @Keep

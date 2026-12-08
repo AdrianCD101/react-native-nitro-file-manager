@@ -27,8 +27,6 @@ namespace margelo::nitro::nitrofilemanager { struct RelocationHoldAccess; }
 namespace margelo::nitro::nitrofilemanager { struct PickHoldRecord; }
 // Forward declaration of `GrantReleaseHoldRecord` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GrantReleaseHoldRecord; }
-// Forward declaration of `PickerCommittedRegistry` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 
 #include "PickHoldStatus.hpp"
 #include "PickHoldState.hpp"
@@ -41,7 +39,6 @@ namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 #include "RelocationHoldAccess.hpp"
 #include "PickHoldRecord.hpp"
 #include "GrantReleaseHoldRecord.hpp"
-#include "PickerCommittedRegistry.hpp"
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -127,7 +124,8 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<std::string>> awaitGrantReleaseHold(double timeoutMs) = 0;
       virtual void releaseGrantReleaseHold() = 0;
       virtual std::shared_ptr<Promise<std::optional<GrantReleaseHoldRecord>>> readGrantReleaseHoldRecord() = 0;
-      virtual std::shared_ptr<Promise<PickerCommittedRegistry>> readCommittedRegistry() = 0;
+      virtual std::shared_ptr<Promise<std::vector<std::string>>> readCommittedRegistrations() = 0;
+      virtual std::shared_ptr<Promise<std::vector<std::string>>> readPendingGrantReleases() = 0;
       virtual void reset() = 0;
 
     protected:

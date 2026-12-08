@@ -26,8 +26,6 @@ namespace margelo::nitro::nitrofilemanager { struct RelocationHoldAccess; }
 namespace margelo::nitro::nitrofilemanager { struct PickHoldRecord; }
 // Forward declaration of `GrantReleaseHoldRecord` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GrantReleaseHoldRecord; }
-// Forward declaration of `PickerCommittedRegistry` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 
 #include "PickHoldStatus.hpp"
 #include "PickHoldState.hpp"
@@ -40,7 +38,6 @@ namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 #include "RelocationHoldAccess.hpp"
 #include "PickHoldRecord.hpp"
 #include "GrantReleaseHoldRecord.hpp"
-#include "PickerCommittedRegistry.hpp"
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"
 
@@ -380,8 +377,16 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<PickerCommittedRegistry>> readCommittedRegistry() override {
-      auto __result = _swiftPart.readCommittedRegistry();
+    inline std::shared_ptr<Promise<std::vector<std::string>>> readCommittedRegistrations() override {
+      auto __result = _swiftPart.readCommittedRegistrations();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::vector<std::string>>> readPendingGrantReleases() override {
+      auto __result = _swiftPart.readPendingGrantReleases();
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

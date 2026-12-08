@@ -104,8 +104,6 @@ namespace margelo::nitro::nitrofilemanager { enum class PickHoldState; }
 namespace margelo::nitro::nitrofilemanager { struct PickHoldStatus; }
 // Forward declaration of `PickMode` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class PickMode; }
-// Forward declaration of `PickerCommittedRegistry` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 // Forward declaration of `PickerRegistration` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct PickerRegistration; }
 // Forward declaration of `PublishRequest` to properly resolve imports.
@@ -243,7 +241,6 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "PickHoldState.hpp"
 #include "PickHoldStatus.hpp"
 #include "PickMode.hpp"
-#include "PickerCommittedRegistry.hpp"
 #include "PickerRegistration.hpp"
 #include "PublishRequest.hpp"
 #include "RelocationHoldAccess.hpp"
@@ -2339,40 +2336,6 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return Func_void_std__optional_GrantReleaseHoldRecord__Wrapper(std::move(value));
   }
   
-  // pragma MARK: std::shared_ptr<Promise<PickerCommittedRegistry>>
-  /**
-   * Specialized version of `std::shared_ptr<Promise<PickerCommittedRegistry>>`.
-   */
-  using std__shared_ptr_Promise_PickerCommittedRegistry__ = std::shared_ptr<Promise<PickerCommittedRegistry>>;
-  inline std::shared_ptr<Promise<PickerCommittedRegistry>> create_std__shared_ptr_Promise_PickerCommittedRegistry__() noexcept {
-    return Promise<PickerCommittedRegistry>::create();
-  }
-  inline PromiseHolder<PickerCommittedRegistry> wrap_std__shared_ptr_Promise_PickerCommittedRegistry__(std::shared_ptr<Promise<PickerCommittedRegistry>> promise) noexcept {
-    return PromiseHolder<PickerCommittedRegistry>(std::move(promise));
-  }
-  
-  // pragma MARK: std::function<void(const PickerCommittedRegistry& /* result */)>
-  /**
-   * Specialized version of `std::function<void(const PickerCommittedRegistry&)>`.
-   */
-  using Func_void_PickerCommittedRegistry = std::function<void(const PickerCommittedRegistry& /* result */)>;
-  /**
-   * Wrapper class for a `std::function<void(const PickerCommittedRegistry& / * result * /)>`, this can be used from Swift.
-   */
-  class Func_void_PickerCommittedRegistry_Wrapper final {
-  public:
-    explicit Func_void_PickerCommittedRegistry_Wrapper(std::function<void(const PickerCommittedRegistry& /* result */)>&& func): _function(std::make_unique<std::function<void(const PickerCommittedRegistry& /* result */)>>(std::move(func))) {}
-    inline void call(PickerCommittedRegistry result) const noexcept {
-      _function->operator()(result);
-    }
-  private:
-    std::unique_ptr<std::function<void(const PickerCommittedRegistry& /* result */)>> _function;
-  } SWIFT_NONCOPYABLE;
-  Func_void_PickerCommittedRegistry create_Func_void_PickerCommittedRegistry(void* NON_NULL swiftClosureWrapper) noexcept;
-  inline Func_void_PickerCommittedRegistry_Wrapper wrap_Func_void_PickerCommittedRegistry(Func_void_PickerCommittedRegistry value) noexcept {
-    return Func_void_PickerCommittedRegistry_Wrapper(std::move(value));
-  }
-  
   // pragma MARK: std::shared_ptr<HybridPickerTestHooksSpec>
   /**
    * Specialized version of `std::shared_ptr<HybridPickerTestHooksSpec>`.
@@ -2437,15 +2400,6 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   }
   inline Result_std__shared_ptr_Promise_std__optional_GrantReleaseHoldRecord____ create_Result_std__shared_ptr_Promise_std__optional_GrantReleaseHoldRecord____(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<std::optional<GrantReleaseHoldRecord>>>>::withError(error);
-  }
-  
-  // pragma MARK: Result<std::shared_ptr<Promise<PickerCommittedRegistry>>>
-  using Result_std__shared_ptr_Promise_PickerCommittedRegistry___ = Result<std::shared_ptr<Promise<PickerCommittedRegistry>>>;
-  inline Result_std__shared_ptr_Promise_PickerCommittedRegistry___ create_Result_std__shared_ptr_Promise_PickerCommittedRegistry___(const std::shared_ptr<Promise<PickerCommittedRegistry>>& value) noexcept {
-    return Result<std::shared_ptr<Promise<PickerCommittedRegistry>>>::withValue(value);
-  }
-  inline Result_std__shared_ptr_Promise_PickerCommittedRegistry___ create_Result_std__shared_ptr_Promise_PickerCommittedRegistry___(const std::exception_ptr& error) noexcept {
-    return Result<std::shared_ptr<Promise<PickerCommittedRegistry>>>::withError(error);
   }
   
   // pragma MARK: std::optional<ShareHoldStage>

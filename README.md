@@ -13,7 +13,7 @@ picker, the share sheet, "open in another app" and the media library, all behind
 
 - React Native with the New Architecture enabled, which Nitro Modules requires. The library is
   developed and tested against React Native 0.88.1 and `react-native-nitro-modules` 0.37.2.
-- iOS: build with Xcode 27 or later (Swift 6.4); Xcode 26 cannot compile the generated Swift.
+- iOS: build with Xcode 26 or later.
 - iOS: the minimum iOS version of your React Native release. The pod bundles a privacy manifest
   for the file-timestamp and disk-space APIs it uses; see
   [iOS privacy manifest](#ios-privacy-manifest).

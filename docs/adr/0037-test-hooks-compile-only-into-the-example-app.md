@@ -31,7 +31,8 @@ arm a fault, hold an operation or change a clock.
   counters still tick on picks and shares. Compiling every seam call out would touch about 500 call
   sites, and Kotlin has no conditional compilation.
 - Nitrogen still generates the hook specs into `nitrogen/generated/`, which ships, so a consumer's
-  build compiles their abstract spec types with nothing registered for them.
+  build compiles their abstract spec types with nothing registered for them. A hook spec shape that
+  a consumer's compiler rejects therefore breaks every app's build (ADR-0044).
 - The example app's Babel alias and tsconfig path for `src/testing` follow the module to its new
   home. ADR-0033's rule that the hooks stay out of the `exports` map still holds.
 

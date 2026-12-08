@@ -21,8 +21,6 @@ namespace margelo::nitro::nitrofilemanager { struct RelocationHoldAccess; }
 namespace margelo::nitro::nitrofilemanager { struct PickHoldRecord; }
 // Forward declaration of `GrantReleaseHoldRecord` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GrantReleaseHoldRecord; }
-// Forward declaration of `PickerCommittedRegistry` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 
 #include "PickHoldStatus.hpp"
 #include "JPickHoldStatus.hpp"
@@ -44,8 +42,6 @@ namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 #include "JPickHoldRecord.hpp"
 #include "GrantReleaseHoldRecord.hpp"
 #include "JGrantReleaseHoldRecord.hpp"
-#include "PickerCommittedRegistry.hpp"
-#include "JPickerCommittedRegistry.hpp"
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -475,14 +471,48 @@ namespace margelo::nitro::nitrofilemanager {
       return __promise;
     }();
   }
-  std::shared_ptr<Promise<PickerCommittedRegistry>> JHybridPickerTestHooksSpec::readCommittedRegistry() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("readCommittedRegistry");
+  std::shared_ptr<Promise<std::vector<std::string>>> JHybridPickerTestHooksSpec::readCommittedRegistrations() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("readCommittedRegistrations");
     auto __result = method(_javaPart);
     return [&]() {
-      auto __promise = Promise<PickerCommittedRegistry>::create();
+      auto __promise = Promise<std::vector<std::string>>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<JPickerCommittedRegistry>(__boxedResult);
-        __promise->resolve(__result->toCpp());
+        auto __result = jni::static_ref_cast<jni::JArrayClass<jni::JString>>(__boxedResult);
+        __promise->resolve([&](auto&& __input) {
+          size_t __size = __input->size();
+          std::vector<std::string> __vector;
+          __vector.reserve(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            auto __element = __input->getElement(__i);
+            __vector.push_back(__element->toStdString());
+          }
+          return __vector;
+        }(__result));
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<std::vector<std::string>>> JHybridPickerTestHooksSpec::readPendingGrantReleases() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("readPendingGrantReleases");
+    auto __result = method(_javaPart);
+    return [&]() {
+      auto __promise = Promise<std::vector<std::string>>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<jni::JArrayClass<jni::JString>>(__boxedResult);
+        __promise->resolve([&](auto&& __input) {
+          size_t __size = __input->size();
+          std::vector<std::string> __vector;
+          __vector.reserve(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            auto __element = __input->getElement(__i);
+            __vector.push_back(__element->toStdString());
+          }
+          return __vector;
+        }(__result));
       });
       __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
         jni::JniException __jniError(__throwable);

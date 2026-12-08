@@ -2,7 +2,6 @@ import type { HybridObject } from "react-native-nitro-modules";
 
 import type { GrantReleaseHoldRecord } from "../types/GrantReleaseHoldRecord";
 import type { NativeProcessIdentity } from "../types/NativeProcessIdentity";
-import type { PickerCommittedRegistry } from "../types/PickerCommittedRegistry";
 import type { PickHoldRecord } from "../types/PickHoldRecord";
 import type { PickHoldStage } from "../types/PickHoldStage";
 import type { PickHoldState } from "../types/PickHoldState";
@@ -258,14 +257,15 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
 
   /**
    * Android only (S8): park the next grant-release pass of the persisted grant that covers
-   * `uri` (its tree or document root, as `pendingGrantReleases` spells it). A pass reaches the
+   * `uri` (its tree or document root, as `readPendingGrantReleases` spells it). A pass reaches the
    * hold once no registration references that grant record, so after `forget` has committed the
    * invalidation, and before it checks for live holders or releases anything. Any recovery pass
    * can reach it: inside `forget`, `persist` or `restore`, one scheduled after the last holder is
    * dropped, or the one at startup. While it is parked the registry's serial owner waits, so
    * `persist`, `restore`, `forget` and `listRegistrations` queue behind it; inspect with
-   * `readCommittedRegistry` and `hasPersistedGrant`. The pass writes a durable record
-   * (`readGrantReleaseHoldRecord`) before the hold reads `held`. After the release it continues,
+   * `readCommittedRegistrations`, `readPendingGrantReleases` and `hasPersistedGrant`. The pass
+   * writes a durable record (`readGrantReleaseHoldRecord`) before the hold reads `held`. After the
+   * release it continues,
    * and a live holder still defers the release. A pass parked past `timeoutMs` releases nothing,
    * leaves the record pending for a later pass and reads `timed-out`; `forget` still resolves,
    * because release after its commit is best effort. One-shot; always release in finally.
@@ -296,12 +296,24 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readGrantReleaseHoldRecord(): Promise<GrantReleaseHoldRecord | undefined>;
 
   /**
-   * Android only: the registry's committed generation, read from app-private storage without
-   * waiting for the registry's serial owner, so it answers while a grant release is parked.
-   * Unlike `listRegistrations`, it does not wait for a scheduled recovery pass.
+   * Android only: tokens of the committed registrations, sorted, spelled as `Picker.persist`
+   * returns them. Read from app-private storage without waiting for the registry's serial owner,
+   * so it answers while a grant release is parked. Unlike `listRegistrations`, it does not wait
+   * for a scheduled recovery pass. Each call reads one whole committed generation, but this and
+   * `readPendingGrantReleases` read separately, so a commit between the calls shows in only one.
+   * They are two methods, not one struct, so the generated Swift compiles on Xcode 26 (ADR-0044).
    * iOS rejects `unsupportedScheme`.
    */
-  readCommittedRegistry(): Promise<PickerCommittedRegistry>;
+  readCommittedRegistrations(): Promise<Array<string>>;
+
+  /**
+   * Android only: grant records that no committed registration references, sorted by their root
+   * URI: release obligations a recovery pass still owes. A record stays here while a live holder
+   * defers its release, and after a process dies before the release. Read from disk like
+   * `readCommittedRegistrations`, without waiting for the registry's serial owner.
+   * iOS rejects `unsupportedScheme`.
+   */
+  readPendingGrantReleases(): Promise<Array<string>>;
 
   /**
    * Clear armed selections and faults, release the pick, snapshot-read, directory-list,

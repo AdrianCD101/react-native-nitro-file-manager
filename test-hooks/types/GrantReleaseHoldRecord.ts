@@ -6,7 +6,7 @@ import type { NativeProcessIdentity } from "./NativeProcessIdentity";
  * so it survives the process being killed while the release is parked.
  */
 export interface GrantReleaseHoldRecord {
-  /** The parked grant record: the persisted tree or document root, spelled as `pendingGrantReleases` lists it. */
+  /** The parked grant record: the persisted tree or document root, spelled as `readPendingGrantReleases` lists it. */
   grantUri: string;
   /** The native process the release parked in. */
   process: NativeProcessIdentity;

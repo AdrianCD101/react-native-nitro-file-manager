@@ -66,7 +66,8 @@ public protocol HybridPickerTestHooksSpec_protocol: HybridObject {
   func awaitGrantReleaseHold(timeoutMs: Double) throws -> Promise<String>
   func releaseGrantReleaseHold() throws -> Void
   func readGrantReleaseHoldRecord() throws -> Promise<GrantReleaseHoldRecord?>
-  func readCommittedRegistry() throws -> Promise<PickerCommittedRegistry>
+  func readCommittedRegistrations() throws -> Promise<[String]>
+  func readPendingGrantReleases() throws -> Promise<[String]>
   func reset() throws -> Void
 }
 

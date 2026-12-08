@@ -76,8 +76,6 @@ export type { PickHoldRecord } from "./types/PickHoldRecord";
 
 export type { GrantReleaseHoldRecord } from "./types/GrantReleaseHoldRecord";
 
-export type { PickerCommittedRegistry } from "./types/PickerCommittedRegistry";
-
 /**
  * One-shot transfer holds, and the background download and upload seams: holds of their own, a
  * device reported as unsupported, an app that is not the foreground app, dropped waiters, a

@@ -158,8 +158,11 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
   override fun readGrantReleaseHoldRecord(): Promise<GrantReleaseHoldRecord?> =
     Promise.async(PickerDispatcher.io) { PickerHoldRecords.readGrantRelease() }
 
-  override fun readCommittedRegistry(): Promise<PickerCommittedRegistry> =
-    Promise.async(PickerDispatcher.io) { PickerRegistryInspector.committed() }
+  override fun readCommittedRegistrations(): Promise<Array<String>> =
+    Promise.async(PickerDispatcher.io) { PickerRegistryInspector.registrations() }
+
+  override fun readPendingGrantReleases(): Promise<Array<String>> =
+    Promise.async(PickerDispatcher.io) { PickerRegistryInspector.pendingGrantReleases() }
 
   override fun reset() {
     SnapshotReadHoldSeams.reset()
