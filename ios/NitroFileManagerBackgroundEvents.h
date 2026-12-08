@@ -11,8 +11,9 @@ FOUNDATION_EXPORT NSNotificationName const NitroFileManagerBackgroundSessionEven
 FOUNDATION_EXPORT NSString *const NitroFileManagerCompletionHandlerKey;
 
 /// Observes the notification from `+load`, before any Swift in this module runs, so an
-/// event delivered during a background launch is never lost. Handlers that arrive before
-/// the Swift session exists are queued and drained when it registers as the receiver.
+/// event delivered during a background launch is never lost. An event that arrives before the
+/// Swift receiver is registered is queued and registers it, which drains the queue, so a
+/// background launch makes the session again without any JS.
 @interface NitroFileManagerBackgroundEvents : NSObject
 
 + (void)setReceiver:(void (^_Nullable)(NSString *identifier, void (^completionHandler)(void)))receiver;
