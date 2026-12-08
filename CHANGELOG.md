@@ -1,3 +1,38 @@
+## [1.1.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.1...v1.1.0) (2026-12-08)
+
+### ✨ Features
+
+* **mock:** mock entries pass instanceof, and picker and share mocks honour aborted signals ([3895548](https://github.com/[secure]/react-native-nitro-file-manager/commit/38955480c89654537b7440f2645254e757214aa3))
+* **picker:** add onImportStart to pickFile and pickFiles ([0897270](https://github.com/[secure]/react-native-nitro-file-manager/commit/089727043ddf1576d818b5fa049041223dd48cf3)), closes [#12](https://github.com/[secure]/react-native-nitro-file-manager/issues/12)
+
+### 🐛 Bug Fixes
+
+* **android:** keep a finished or late export result when cancelled ([e1ab527](https://github.com/[secure]/react-native-nitro-file-manager/commit/e1ab52726a3c622e7c0bdebad4571a8c51d5d68c)), references [#19](https://github.com/[secure]/react-native-nitro-file-manager/issues/19)
+* **android:** reject an aborted export only after its destination is removed ([61a6f87](https://github.com/[secure]/react-native-nitro-file-manager/commit/61a6f878ad94bc44fe6ad931d46c06ed75535913)), references [#19](https://github.com/[secure]/react-native-nitro-file-manager/issues/19)
+* **android:** require background download destinations inside app storage ([6f744dd](https://github.com/[secure]/react-native-nitro-file-manager/commit/6f744dd2eee20a7f3909ac7c05e92d604ba4ba96))
+* deliver final request progress before settling ([58bfe41](https://github.com/[secure]/react-native-nitro-file-manager/commit/58bfe41111ebb08f65b487e11399ef9fe3a0b1e5))
+* **ios:** build with Xcode 26 ([03f8ea0](https://github.com/[secure]/react-native-nitro-file-manager/commit/03f8ea08fa67cd32317a91f5b9a28f1296e3f194)), references [#error](https://github.com/[secure]/react-native-nitro-file-manager/issues/error)
+* **ios:** exclude picker registry from backups and redact share error logs ([745fb76](https://github.com/[secure]/react-native-nitro-file-manager/commit/745fb7611b58649bc0cee95b3520ddab4be853f9))
+* **ios:** handle background session events on a launch that runs no JS ([d9157c3](https://github.com/[secure]/react-native-nitro-file-manager/commit/d9157c3130191045e5e1aa30081f584fee6fcedf))
+* **network:** stop cross-origin redirects and cap upload reply bodies at 16 MiB ([f833208](https://github.com/[secure]/react-native-nitro-file-manager/commit/f833208ad5c3ef00d5cc6ea802683eabba86ef4a))
+* reject a touch() time that is not finite, before 1970 or past the latest Date ([ceab778](https://github.com/[secure]/react-native-nitro-file-manager/commit/ceab7787321d39cb28cf9450c110c989860200c0)), references [#18](https://github.com/[secure]/react-native-nitro-file-manager/issues/18)
+
+### 🔄 Code Refactors
+
+* **paths:** check path input without valibot ([cffae7c](https://github.com/[secure]/react-native-nitro-file-manager/commit/cffae7c8e1120687cc21fb670bd85abe53f9f9c0))
+
+### 📚 Documentation
+
+* **adr:** record picking photos and videos from the media library ([516d139](https://github.com/[secure]/react-native-nitro-file-manager/commit/516d139d1729cc8a637361662bb346e29208798b))
+* **agents:** route semver bumps to the release guide and flag only new complexity ([ec80f46](https://github.com/[secure]/react-native-nitro-file-manager/commit/ec80f46ae6d7d1e4a2c8435db390598dba7ffc39))
+* document redirect, upload body, and filesystem security boundaries ([3246288](https://github.com/[secure]/react-native-nitro-file-manager/commit/32462884905fc4604c899679121a001616f97cbe))
+* record the touch() time range in ADR-0029 and the spec ([0b70d05](https://github.com/[secure]/react-native-nitro-file-manager/commit/0b70d0505a3d1c695ba229113a89338b0356d64d)), references [#18](https://github.com/[secure]/react-native-nitro-file-manager/issues/18)
+
+### 🛠️ Other changes
+
+* **deps:** update dependencies and lockfiles ([362a811](https://github.com/[secure]/react-native-nitro-file-manager/commit/362a8119a327a94220879bdca3f51c0c7d5cac73))
+* drop debug logging from codegen and refresh the example Podfile.lock ([f9bae83](https://github.com/[secure]/react-native-nitro-file-manager/commit/f9bae83f53f3a470b2de417ed251097aef9d4cf4))
+
 ## [1.0.1](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.0...v1.0.1) (2026-12-07)
 
 ### 🐛 Bug Fixes
