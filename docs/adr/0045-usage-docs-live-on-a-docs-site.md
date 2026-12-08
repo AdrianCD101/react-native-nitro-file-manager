@@ -31,7 +31,5 @@ every page of the site.
 
 ## Proof
 
-- The docs workflow typechecks and builds the site for every pull request that touches `website/`,
-  and deploys it from `main` (`.github/workflows/docs.yml`).
 - Untested: search, markdown copy and the links between pages under the base path on the deployed
   site.
