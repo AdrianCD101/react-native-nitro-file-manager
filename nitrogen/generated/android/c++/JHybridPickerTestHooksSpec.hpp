@@ -107,7 +107,8 @@ namespace margelo::nitro::nitrofilemanager {
     std::shared_ptr<Promise<std::string>> awaitGrantReleaseHold(double timeoutMs) override;
     void releaseGrantReleaseHold() override;
     std::shared_ptr<Promise<std::optional<GrantReleaseHoldRecord>>> readGrantReleaseHoldRecord() override;
-    std::shared_ptr<Promise<PickerCommittedRegistry>> readCommittedRegistry() override;
+    std::shared_ptr<Promise<std::vector<std::string>>> readCommittedRegistrations() override;
+    std::shared_ptr<Promise<std::vector<std::string>>> readPendingGrantReleases() override;
     void reset() override;
 
   private:

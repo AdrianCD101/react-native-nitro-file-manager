@@ -27,9 +27,9 @@ import type { Settlement } from "./pickerHoldSupport";
  *   request id, process) before the hold reads `held`, so it survives the kill.
  * - S8: `holdNextGrantRelease` parks the release pass of one persisted
  *   grant after `forget` has committed the invalidation and before anything is
- *   released. `readCommittedRegistry` reads the committed generation from disk
- *   while the registry's owner is parked, and the parked pass leaves a durable
- *   record too.
+ *   released. `readCommittedRegistrations` and `readPendingGrantReleases` read
+ *   the committed generation from disk while the registry's owner is parked, and
+ *   the parked pass leaves a durable record too.
  *
  * The holder drop is the internal `dispose()`, reached with
  * `nativeEntryOf`. Counters are read after `await listRegistrations()`, the
@@ -71,10 +71,6 @@ async function released(): Promise<number> {
   await PickerTestHooks.listRegistrations();
 
   return PickerTestHooks.grantsReleased;
-}
-
-async function pending(): Promise<Array<string>> {
-  return (await PickerTestHooks.readCommittedRegistry()).pendingGrantReleases;
 }
 
 describe("Picker kill-window seams (Android)", () => {
@@ -358,29 +354,29 @@ describe("Picker kill-window seams (Android)", () => {
       expect(PickerTestHooks.grantReleaseHoldState).toBe("idle");
     });
 
-    it("readCommittedRegistry reads registrations and pending releases from disk", async () => {
-      expect(await pending()).not.toContain(TREE);
+    it("readCommittedRegistrations and readPendingGrantReleases read from disk", async () => {
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(TREE);
       const file = await pick(FOLDER, "granted.txt");
       const token = await persist(file);
       expect(PickerTestHooks.grantsAcquired).toBe(1);
 
-      const committed = await PickerTestHooks.readCommittedRegistry();
-      expect(committed.registrations).toContain(token);
-      expect(committed.registrations).toEqual(await PickerTestHooks.listRegistrations());
+      const registrations = await PickerTestHooks.readCommittedRegistrations();
+      expect(registrations).toContain(token);
+      expect(registrations).toEqual(await PickerTestHooks.listRegistrations());
       // A grant a registration still references is not a release obligation.
-      expect(committed.pendingGrantReleases).not.toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(TREE);
 
       await forget(token);
-      expect((await PickerTestHooks.readCommittedRegistry()).registrations).not.toContain(token);
+      expect(await PickerTestHooks.readCommittedRegistrations()).not.toContain(token);
       // The live holder defers the release, so the record stays as an obligation.
-      expect(await pending()).toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).toContain(TREE);
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(true);
       expect(await released()).toBe(0);
 
       dispose(file);
       expect(await released()).toBe(1);
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(false);
-      expect(await pending()).not.toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(TREE);
     });
 
     it("S8: forget parks between invalidation and grant release; the release follows the hold", async () => {
@@ -396,10 +392,9 @@ describe("Picker kill-window seams (Android)", () => {
         // The hold reports the grant record: the tree root of the picked document.
         expect(key).toBe(TREE);
         expect(PickerTestHooks.grantReleaseHoldState).toBe("held");
-        const committed = await PickerTestHooks.readCommittedRegistry();
         // Invalidated on disk, and the grant record kept as the release obligation.
-        expect(committed.registrations).not.toContain(token);
-        expect(committed.pendingGrantReleases).toContain(key);
+        expect(await PickerTestHooks.readCommittedRegistrations()).not.toContain(token);
+        expect(await PickerTestHooks.readPendingGrantReleases()).toContain(key);
         // Nothing is released yet, and forget has not settled.
         expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(true);
         expect(PickerTestHooks.grantsReleased).toBe(0);
@@ -421,7 +416,7 @@ describe("Picker kill-window seams (Android)", () => {
       expect(await released()).toBe(1);
       expect(PickerTestHooks.grantReleaseHoldState).toBe("released");
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(false);
-      expect(await pending()).not.toContain(key);
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(key);
       expect((await rejection(Picker.restore(token))).code).toBe("notFound");
       // The record is durable: it outlives the release until reset.
       expect((await PickerTestHooks.readGrantReleaseHoldRecord())?.grantUri).toBe(key);
@@ -442,13 +437,13 @@ describe("Picker kill-window seams (Android)", () => {
       expect(await forgetting.settled).toEqual(FULFILLED);
       expect(await released()).toBe(0);
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(true);
-      expect(await pending()).toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).toContain(TREE);
       expect(await file.text()).toBe(CONTENT);
 
       dispose(file);
       expect(await released()).toBe(1);
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(false);
-      expect(await pending()).not.toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(TREE);
     });
 
     it("a grant still referenced by another registration, or another grant, passes the hold", async () => {
@@ -499,9 +494,8 @@ describe("Picker kill-window seams (Android)", () => {
       expect(PickerTestHooks.grantReleaseHoldState).toBe("timed-out");
       expect(await released()).toBe(0);
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(true);
-      const committed = await PickerTestHooks.readCommittedRegistry();
-      expect(committed.registrations).not.toContain(token);
-      expect(committed.pendingGrantReleases).toContain(TREE);
+      expect(await PickerTestHooks.readCommittedRegistrations()).not.toContain(token);
+      expect(await PickerTestHooks.readPendingGrantReleases()).toContain(TREE);
       expect((await PickerTestHooks.readGrantReleaseHoldRecord())?.grantUri).toBe(TREE);
 
       // The next recovery pass performs the release it still owes.
@@ -509,7 +503,7 @@ describe("Picker kill-window seams (Android)", () => {
       await Picker.forget(MISSING_TOKEN);
       expect(await released()).toBe(1);
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(false);
-      expect(await pending()).not.toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(TREE);
     });
 
     it("reset lets a parked release continue and clears its record", async () => {
@@ -528,7 +522,7 @@ describe("Picker kill-window seams (Android)", () => {
       await PickerTestHooks.listRegistrations();
       // reset zeroes the counters while the release is in flight, so only the OS state is read.
       expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(false);
-      expect(await pending()).not.toContain(TREE);
+      expect(await PickerTestHooks.readPendingGrantReleases()).not.toContain(TREE);
     });
   });
 });

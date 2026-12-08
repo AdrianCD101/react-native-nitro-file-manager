@@ -114,8 +114,6 @@ namespace margelo::nitro::nitrofilemanager { enum class PickHoldState; }
 namespace margelo::nitro::nitrofilemanager { struct PickHoldStatus; }
 // Forward declaration of `PickMode` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class PickMode; }
-// Forward declaration of `PickerCommittedRegistry` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct PickerCommittedRegistry; }
 // Forward declaration of `PickerRegistration` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct PickerRegistration; }
 // Forward declaration of `PublishHostKey` to properly resolve imports.
@@ -225,7 +223,6 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "PickHoldState.hpp"
 #include "PickHoldStatus.hpp"
 #include "PickMode.hpp"
-#include "PickerCommittedRegistry.hpp"
 #include "PickerRegistration.hpp"
 #include "PublishHostKey.hpp"
 #include "PublishRequest.hpp"

@@ -196,8 +196,12 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
     Promise.rejected(withError: FileSystemError(.unsupportedScheme, "iOS has no persisted URI grant release to record"))
   }
 
-  func readCommittedRegistry() throws -> Promise<PickerCommittedRegistry> {
+  func readCommittedRegistrations() throws -> Promise<[String]> {
     Promise.rejected(withError: FileSystemError(.unsupportedScheme, "iOS registrations hold no persisted URI grants to inspect"))
+  }
+
+  func readPendingGrantReleases() throws -> Promise<[String]> {
+    Promise.rejected(withError: FileSystemError(.unsupportedScheme, "iOS has no persisted URI grants to release"))
   }
 
   func reset() throws {

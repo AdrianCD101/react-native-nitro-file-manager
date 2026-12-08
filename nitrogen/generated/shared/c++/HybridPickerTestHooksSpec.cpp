@@ -68,7 +68,8 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("awaitGrantReleaseHold", &HybridPickerTestHooksSpec::awaitGrantReleaseHold);
       prototype.registerHybridMethod("releaseGrantReleaseHold", &HybridPickerTestHooksSpec::releaseGrantReleaseHold);
       prototype.registerHybridMethod("readGrantReleaseHoldRecord", &HybridPickerTestHooksSpec::readGrantReleaseHoldRecord);
-      prototype.registerHybridMethod("readCommittedRegistry", &HybridPickerTestHooksSpec::readCommittedRegistry);
+      prototype.registerHybridMethod("readCommittedRegistrations", &HybridPickerTestHooksSpec::readCommittedRegistrations);
+      prototype.registerHybridMethod("readPendingGrantReleases", &HybridPickerTestHooksSpec::readPendingGrantReleases);
       prototype.registerHybridMethod("reset", &HybridPickerTestHooksSpec::reset);
     });
   }
