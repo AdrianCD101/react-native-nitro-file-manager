@@ -43,7 +43,7 @@ To add a QA driver:
 - A finding becomes work only with a real-app repro; report the rest as gaps
   (`CODING_STANDARDS.md`, "Worth fixing").
 - Staging, committing, branching and pushing stay with the user unless asked.
-- Releasing: `docs/agents/release.md`.
+- Releasing, semver bumps, or pushing to `main`/`next`: `docs/agents/release.md`.
 - Never record routine checks (lint, format, typecheck, Jest, builds, pod install) in tickets,
   ADRs or reports, nor whether the user ran them. Say the result once in chat. Documents hold
   findings only.

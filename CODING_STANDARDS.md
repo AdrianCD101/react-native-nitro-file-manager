@@ -82,7 +82,7 @@ Skip `nitrogen/generated/`.
   lambdas and nested functions raise the level without scoring.
 - Shorthand scores nothing: `?.`, `??`, `?:`, `try?`.
 
-Flag:
+Flag (for functions the diff adds or whose score it raises; skip pre-existing complexity the diff did not worsen):
 
 - A function over 15, with its score and the costliest structures.
 - A function at 10 or more where one extraction or early return would cut the score sharply.
