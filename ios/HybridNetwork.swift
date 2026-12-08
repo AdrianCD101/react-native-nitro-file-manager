@@ -3,7 +3,8 @@ import NitroModules
 
 /// The `Network` root. Captures each request's inputs on the JS thread and starts the transfer on
 /// its own URLSession. Creating it loads nothing: a session exists only while a transfer runs,
-/// and the background session only while a background download has a record.
+/// and a background session only while a background transfer has a record or the system
+/// delivers its events.
 final class HybridNetwork: HybridNetworkSpec {
   /// Promises waiting on a background download stop counting once this root's runtime ends.
   private let lifetime = NetworkRuntimeLifetime()
