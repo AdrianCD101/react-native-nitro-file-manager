@@ -29,6 +29,7 @@ public protocol HybridDirectoryListingSpec_protocol: HybridObject {
   func size(index: Double) throws -> Double?
   func type(index: Double) throws -> String?
   func open(index: Double, mode: FileOpenMode?) throws -> (any HybridFileHandleSpec)
+  func openSequential(index: Double) throws -> (any HybridFileHandleSpec)
   func text(index: Double) throws -> Promise<String>
   func base64(index: Double) throws -> Promise<String>
   func bytes(index: Double) throws -> Promise<ArrayBuffer>

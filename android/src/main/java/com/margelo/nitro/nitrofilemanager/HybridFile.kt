@@ -134,6 +134,11 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
     return HybridFileHandle(backend, resolved)
   }
 
+  override fun openSequential(): HybridFileHandleSpec {
+    val backend = FileSystemDispatcher.sync { file.openSequentialRead() }
+    return HybridFileHandle(backend, FileOpenMode.READ)
+  }
+
   override fun base64(): Promise<String> {
     val file = file
     return FileSystemDispatcher.async(retaining = file) {

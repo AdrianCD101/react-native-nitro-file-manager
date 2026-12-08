@@ -145,6 +145,12 @@ function memoryFile(initial: Array<number> = []): MemoryFile {
 
       return handle;
     }),
+    openSequential: stub<FileSpec["openSequential"]>(() => {
+      const handle = memoryHandle(store, "read");
+      handles.push(handle);
+
+      return handle;
+    }),
     text: stub<FileSpec["text"]>(unavailable("text")),
     base64: stub<FileSpec["base64"]>(unavailable("base64")),
     bytes: stub<FileSpec["bytes"]>(unavailable("bytes")),
@@ -221,7 +227,8 @@ describe("File.readableStream", () => {
     const length = CHUNK * 2 + 5;
     const { file, native, handles } = memoryFile(pattern(length));
     const chunks = await readAll(file.readableStream());
-    expect(native.open).toHaveBeenCalledWith("read");
+    expect(native.openSequential).toHaveBeenCalledTimes(1);
+    expect(native.open).not.toHaveBeenCalled();
     expect(chunks.map((chunk) => chunk.byteLength)).toEqual([CHUNK, CHUNK, 5]);
     const joined = new Uint8Array(length);
     let offset = 0;
@@ -306,7 +313,7 @@ describe("File.readableStream", () => {
 
   it("opens the file synchronously and throws notFound when it is missing", () => {
     const { file, native } = memoryFile();
-    native.open.mockImplementation(() => {
+    native.openSequential.mockImplementation(() => {
       throw nativeFailure("notFound");
     });
     expect(thrown(() => file.readableStream()).code).toBe("notFound");
@@ -325,7 +332,7 @@ describe("File.readableStream", () => {
 
     expect(error.code).toBe("unknown");
     expect(error.message).toContain("web-streams-polyfill");
-    expect(native.open).not.toHaveBeenCalled();
+    expect(native.openSequential).not.toHaveBeenCalled();
   });
 });
 

@@ -15,6 +15,7 @@ public protocol HybridFileSpec_protocol: HybridObject, HybridFileSystemEntrySpec
 
   // Methods
   func open(mode: FileOpenMode?) throws -> (any HybridFileHandleSpec)
+  func openSequential() throws -> (any HybridFileHandleSpec)
   func text() throws -> Promise<String>
   func base64() throws -> Promise<String>
   func bytes() throws -> Promise<ArrayBuffer>

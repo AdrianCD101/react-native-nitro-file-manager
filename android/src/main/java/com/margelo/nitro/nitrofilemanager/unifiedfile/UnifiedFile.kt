@@ -161,4 +161,11 @@ interface UnifiedFile {
    * which starts at the end and forces each write to the end.
    */
   fun openHandle(mode: FileOpenMode): FileHandleBackend
+
+  /**
+   * Open the existing regular file for reading front to back, as `readableStream()` reads.
+   * Unlike [openHandle], a provider stream that cannot seek is accepted; every other backend
+   * serves seekable files, so this is `openHandle(READ)`.
+   */
+  fun openSequentialRead(): FileHandleBackend = openHandle(FileOpenMode.READ)
 }

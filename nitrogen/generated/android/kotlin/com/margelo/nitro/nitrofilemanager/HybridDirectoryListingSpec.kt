@@ -99,6 +99,10 @@ abstract class HybridDirectoryListingSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun openSequential(index: Double): HybridFileHandleSpec
+  
+  @DoNotStrip
+  @Keep
   abstract fun text(index: Double): Promise<String>
   
   @DoNotStrip

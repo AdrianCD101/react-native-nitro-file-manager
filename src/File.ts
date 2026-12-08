@@ -162,7 +162,8 @@ export class File extends FileSystemEntry {
    * stream. A default reader receives `Uint8Array` chunks of up to 64 KiB; a BYOB
    * reader fills its own buffers. The underlying handle closes at end of file,
    * on `cancel`, and when a read fails, and a failed read errors the stream with
-   * a `FileSystemError`.
+   * a `FileSystemError`. On Android it also reads a `content://` document the provider
+   * streams through a pipe, which {@linkcode File.open} rejects because it cannot seek.
    *
    * React Native has no built-in streams: install a polyfill such as
    * `web-streams-polyfill` before calling this.
@@ -171,7 +172,9 @@ export class File extends FileSystemEntry {
   readableStream(): ReadableStream<Uint8Array> {
     ensureReadableStream();
 
-    return createFileReadableStream(this.open("read"));
+    return createFileReadableStream(
+      FileHandle.fromNative(guard(() => nativeOf(this).openSequential())),
+    );
   }
 
   /**

@@ -35,6 +35,7 @@ export interface DirectoryListing extends HybridObject<{ ios: "swift"; android: 
   size(index: number): number | undefined;
   type(index: number): string | undefined;
   open(index: number, mode?: FileOpenMode): FileHandle;
+  openSequential(index: number): FileHandle;
   text(index: number): Promise<string>;
   base64(index: number): Promise<string>;
   bytes(index: number): Promise<ArrayBuffer>;

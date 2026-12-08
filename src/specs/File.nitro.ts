@@ -27,6 +27,13 @@ export interface File extends FileSystemEntry {
    */
   open(mode?: FileOpenMode): FileHandle;
 
+  /**
+   * Internal, for `readableStream()`: open the existing file for reading front to back.
+   * Unlike `open('read')`, it accepts a provider stream that cannot seek, such as a pipe;
+   * on that handle `seek` and `getSize` throw `ioError`. The caller must close the handle.
+   */
+  openSequential(): FileHandle;
+
   /** Read the entire file as strict UTF-8 text. Rejects with `ioError` if decoding fails. */
   text(): Promise<string>;
 

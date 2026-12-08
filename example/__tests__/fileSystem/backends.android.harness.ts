@@ -833,6 +833,20 @@ describe("content:// backend", () => {
       expect(await streamed.text()).toBe(HELLO_TEXT);
     });
 
+    it("streams a document the provider serves through a pipe, over several reads", async () => {
+      const bytes = new Uint8Array(256 * 1024 + 13);
+
+      for (let index = 0; index < bytes.length; index++) {
+        bytes[index] = index % 251;
+      }
+
+      const source = backingFile(pipeName("stream.bin"));
+      await source.writeBytes(bytes.buffer);
+      const copy = backingFile(name("streamed.bin"));
+      await contentFile(pipeName("stream.bin")).readableStream().pipeTo(copy.writableStream());
+      expect(await copy.hash("sha256")).toBe(await source.hash("sha256"));
+    });
+
     it("rejects write modes on a read-only document and any mode on a missing one", async () => {
       const locked = await document(readOnlyName("h.txt"), "locked");
       expect(ascii(open(locked, "read").readBytes(6))).toBe("locked");

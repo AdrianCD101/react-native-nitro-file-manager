@@ -114,6 +114,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::optional<double> size(double index) = 0;
       virtual std::optional<std::string> type(double index) = 0;
       virtual std::shared_ptr<HybridFileHandleSpec> open(double index, std::optional<FileOpenMode> mode) = 0;
+      virtual std::shared_ptr<HybridFileHandleSpec> openSequential(double index) = 0;
       virtual std::shared_ptr<Promise<std::string>> text(double index) = 0;
       virtual std::shared_ptr<Promise<std::string>> base64(double index) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> bytes(double index) = 0;

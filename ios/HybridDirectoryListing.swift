@@ -72,6 +72,7 @@ final class HybridDirectoryListing: HybridDirectoryListingSpec {
   func size(index: Double) throws -> Double? { try file(index).size }
   func type(index: Double) throws -> String? { try file(index).type }
   func open(index: Double, mode: FileOpenMode?) throws -> (any HybridFileHandleSpec) { try file(index).open(mode: mode) }
+  func openSequential(index: Double) throws -> (any HybridFileHandleSpec) { try file(index).openSequential() }
   func text(index: Double) throws -> Promise<String> { try file(index).text() }
   func base64(index: Double) throws -> Promise<String> { try file(index).base64() }
   func bytes(index: Double) throws -> Promise<ArrayBuffer> { try file(index).bytes() }

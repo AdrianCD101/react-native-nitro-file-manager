@@ -376,6 +376,21 @@ open class HybridDirectoryListingSpec_cxx {
   }
   
   @inline(__always)
+  public final func openSequential(index: Double) -> bridge.Result_std__shared_ptr_HybridFileHandleSpec__ {
+    do {
+      let __result = try self.__implementation.openSequential(index: index)
+      let __resultCpp = { () -> bridge.std__shared_ptr_HybridFileHandleSpec_ in
+        let __cxxWrapped = __result.getCxxWrapper()
+        return __cxxWrapped.getCxxPart()
+      }()
+      return bridge.create_Result_std__shared_ptr_HybridFileHandleSpec__(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_HybridFileHandleSpec__(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func text(index: Double) -> bridge.Result_std__shared_ptr_Promise_std__string___ {
     do {
       let __result = try self.__implementation.text(index: index)

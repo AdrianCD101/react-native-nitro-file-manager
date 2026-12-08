@@ -73,6 +73,9 @@ function fakeFile(uri: string): jest.Mocked<FileSpec> {
     open: stub<FileSpec["open"]>(() => {
       throw new Error("unknown: not used");
     }),
+    openSequential: stub<FileSpec["openSequential"]>(() => {
+      throw new Error("unknown: not used");
+    }),
     text: stub<FileSpec["text"]>(async () => "text"),
     base64: stub<FileSpec["base64"]>(async () => "dGV4dA=="),
     bytes: stub<FileSpec["bytes"]>(async () => new ArrayBuffer(4)),
