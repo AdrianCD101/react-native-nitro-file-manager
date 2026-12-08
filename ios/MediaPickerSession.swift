@@ -30,7 +30,12 @@ final class MediaPickerSession: NSObject, PHPickerViewControllerDelegate, UIAdap
     if let scripted = PickerTestSeams.shared.takeScriptedMediaSelection() {
       // Test seam: item providers over fixture files stand in for the picker's results.
       PickerTestSeams.shared.presentationStarted()
-      let providers = scripted.compactMap { NSItemProvider(contentsOf: $0) }
+      // The picker names each item after its asset; a provider over a file names it after its type.
+      let providers = scripted.compactMap { url -> NSItemProvider? in
+        let provider = NSItemProvider(contentsOf: url)
+        provider?.suggestedName = url.deletingPathExtension().lastPathComponent
+        return provider
+      }
       guard providers.count == scripted.count else {
         completion(.failure(FileSystemError(.invalidArgument, "A scripted media selection could not be read")))
         return
