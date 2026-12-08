@@ -18,6 +18,8 @@ internal object SharingFaultSeams {
   private var presentationAttempts = 0
   private var openAttempts = 0
   private var recorded: SharePresentation? = null
+  // Off until the test hooks turn it on, so an app without them keeps nothing it shares.
+  private var recording = false
   private var declineArmed = false
   private var scriptedTarget: String? = null
   // Gauges of live native state. `reset()` never zeroes them: a leak must stay visible.
@@ -33,6 +35,16 @@ internal object SharingFaultSeams {
   val sharePresentationAttempts: Int get() = synchronized(lock) { presentationAttempts }
   val openInPresentationAttempts: Int get() = synchronized(lock) { openAttempts }
   val lastPresentation: SharePresentation? get() = synchronized(lock) { recorded }
+
+  /** Whether presentations are kept for [lastPresentation]. Turning it off drops the one kept. */
+  var recordsPresentations: Boolean
+    get() = synchronized(lock) { recording }
+    set(value) {
+      synchronized(lock) {
+        recording = value
+        if (!value) recorded = null
+      }
+    }
   val presentationDeclineArmed: Boolean get() = synchronized(lock) { declineArmed }
   val shareTargetScripted: Boolean get() = synchronized(lock) { scriptedTarget != null }
   val liveOperations: Int get() = synchronized(lock) { operations }
@@ -40,9 +52,11 @@ internal object SharingFaultSeams {
   val openInAccessLeases: Int get() = synchronized(lock) { openLeases }
 
   /** Main-only, immediately before asking the system to present a share chooser. */
-  fun shareWillPresent(presentation: SharePresentation) = synchronized(lock) {
-    presentationAttempts += 1
-    recorded = presentation
+  fun shareWillPresent(presentation: SharePresentation) {
+    synchronized(lock) {
+      presentationAttempts += 1
+      if (recording) recorded = presentation
+    }
   }
 
   fun armPresentationDecline() = synchronized(lock) { declineArmed = true }
@@ -63,9 +77,11 @@ internal object SharingFaultSeams {
   }
 
   /** Main-only, immediately before asking the system to start the viewer chooser. */
-  fun openInWillPresent(presentation: SharePresentation) = synchronized(lock) {
-    openAttempts += 1
-    recorded = presentation
+  fun openInWillPresent(presentation: SharePresentation) {
+    synchronized(lock) {
+      openAttempts += 1
+      if (recording) recorded = presentation
+    }
   }
 
   fun operationBecameLive() = synchronized(lock) { operations += 1 }

@@ -1,0 +1,31 @@
+---
+title: "Quick start"
+description: "Create a folder, write a file, then list, copy, rename and move it."
+---
+
+```ts
+import { FileSystem, Paths } from "react-native-nitro-file-manager";
+
+// Objects are handles to a location; nothing touches the disk until you ask.
+const notes = FileSystem.directory(Paths.join(FileSystem.documentDirectory, "notes/"));
+if (!notes.exists) notes.create({ intermediates: true });
+
+const today = FileSystem.file(Paths.join(notes, "today.md"));
+await today.writeText("# Today\n"); // creates the file; the parent must exist
+await today.writeText("- ship 1.0\n", { append: true });
+
+console.log(today.exists, today.size); // true 19
+console.log(await today.text());
+
+for (const entry of await notes.list()) {
+  if (entry.isDirectory) continue;
+  console.log(entry.basename, entry.info().modificationTime);
+}
+
+const archive = FileSystem.directory(Paths.join(FileSystem.cacheDirectory, "archive/"));
+if (!archive.exists) archive.create();
+await today.copy(archive); // archive/today.md; today.uri is unchanged
+await today.rename("yesterday.md"); // today.uri now ends in notes/yesterday.md
+await today.move(archive, { overwrite: true }); // archive/yesterday.md; today.uri updated
+await archive.remove(); // recursive
+```

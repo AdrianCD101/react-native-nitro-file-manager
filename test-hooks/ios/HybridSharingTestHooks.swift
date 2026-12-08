@@ -5,6 +5,12 @@ import NitroModules
 final class HybridSharingTestHooks: HybridSharingTestHooksSpec {
   private static let queue = DispatchQueue(label: "nitro.sharing.test-hooks", qos: .userInitiated, attributes: .concurrent)
 
+  override init() {
+    super.init()
+    // Recording starts with the hooks; an app without them never keeps what it shares.
+    Self.setRecording(true)
+  }
+
   // A runtime teardown must never leave a share parked until its timeout.
   deinit { Self.resetSeams() }
   func dispose() { Self.resetSeams() }
@@ -23,6 +29,10 @@ final class HybridSharingTestHooks: HybridSharingTestHooksSpec {
   var openInSessionsLive: Double { Double(SharingFaultSeams.shared.openInSessionsLive) }
   var openInAccessLeases: Double { Double(SharingFaultSeams.shared.openInAccessLeases) }
   var lastSharePresentation: SharePresentation? { SharingFaultSeams.shared.lastPresentation }
+  var recordsPresentations: Bool {
+    get { SharingFaultSeams.shared.recordsPresentations }
+    set { Self.setRecording(newValue) }
+  }
   var sharePresentationDeclineArmed: Bool { SharingFaultSeams.shared.presentationDeclineArmed }
   var shareTargetScripted: Bool { false }
   var openInPresentationFailureArmed: Bool { SharingFaultSeams.shared.openInPresentationFailureArmed }
@@ -121,6 +131,11 @@ final class HybridSharingTestHooks: HybridSharingTestHooksSpec {
   private static func resetSeams() {
     SharingTestSeams.shared.reset()
     SharingFaultSeams.shared.reset()
+  }
+
+  private static func setRecording(_ isRecording: Bool) {
+    SharingFaultSeams.shared.recordsPresentations = isRecording
+    OpenInCallbackLog.shared.isRecording = isRecording
   }
 
   private static func seconds(_ milliseconds: Double) throws -> TimeInterval {

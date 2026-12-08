@@ -1,0 +1,234 @@
+---
+title: "Directories"
+description: "Create, list and measure folders, picked folders included."
+---
+
+`FileSystem.directory(uri)` returns a `Directory` for a location that may not exist yet.
+Directory URIs end in `/` for `file://` and `asset://`; a Storage Access Framework tree keeps its
+`content://` document URI.
+
+```ts
+const reports = FileSystem.directory(`${FileSystem.documentDirectory}reports/`);
+reports.create({ intermediates: true, idempotent: true });
+
+const q3 = reports.createFile("q3.csv"); // empty child, synchronous; an existing child throws
+const drafts = reports.createDirectory("drafts");
+
+for (const child of await reports.list()) {
+  console.log(child.isDirectory ? "dir " : "file", child.basename); // File | Directory
+}
+
+const backup = FileSystem.directory(`${FileSystem.cacheDirectory}backup/`);
+await drafts.copy(backup); // backup/ is the copy when absent, backup/drafts/ when backup/ exists
+await q3.move(drafts); // drafts/q3.csv; q3.uri updated
+await reports.remove({ idempotent: true }); // recursive; resolves even if already gone
+```
+
+- `list()` returns the immediate children as `File` and `Directory` objects: regular files and
+  directories including dotfiles, no symlinks or special files, no recursion and no ordering
+  guarantee. Narrow with `isDirectory` or `instanceof`; both work on the Jest mock's entries too.
+  Children share one native listing, so
+  large directories do not allocate a bridge object per child.
+- `list({ signal })`, `listInfo({ signal })` and `getSize({ signal })` accept an `AbortSignal`,
+  including for listed children and Android picked folders. Each stops soon, at the next folder
+  entry; `getSize` also stops at the next 64 KiB chunk of a file whose size it has to count. A
+  stop rejects `cancelled` after native resources close, and a stopped `list()` releases the
+  children it had built. An already-aborted signal does no work; aborting after the call
+  resolves changes nothing. One slow system step, such as reading the names in a huge folder,
+  can delay the stop. On Android, a picked folder's children query is made with the request's
+  cancellation signal; whether that interrupts a slow provider depends on the provider.
+- `createFile(name, mimeType?)` and `createDirectory(name)` take a single path component and
+  create the child synchronously; an existing child throws `alreadyExists`. The MIME hint is
+  recorded by backends that keep one, such as Storage Access Framework trees, and ignored for
+  `file://`. SAF creation sends an explicit hint to the provider before filename inference.
+  When omitted, it uses the extension or falls back to `application/octet-stream`.
+  The provider must use the requested name exactly; a provider-added extension is rejected
+  with `alreadyExists` and the created document is removed. A name check the provider does not
+  answer throws the failed query's code, or `ioError` when the provider gives no name, and also
+  removes the document. If the document cannot be removed, the message names it.
+- `create(options?)` takes `DirectoryCreateOptions`. On an existing directory it throws
+  `alreadyExists` unless `{ idempotent: true }` succeeds without changing its contents.
+  `{ intermediates: true }` creates missing parents and can be combined with `idempotent`.
+- `copy(to)` and `move(to)` take a `File` or `Directory`. An existing destination directory
+  receives a child named after the source; otherwise `to` is the exact destination. Conflicts
+  reject `alreadyExists` unless `{ overwrite: true }` replaces a same-kind destination. `move`
+  updates the moved object's `uri`; a move between storage backends is copy then delete and is
+  not atomic. `rename(newName)` stays in the current parent and never overwrites.
+- A `copy` or `move` whose destination is the source, lies inside it, or holds it rejects
+  `invalidArgument` before anything is written or removed, with or without `overwrite`. In
+  Android picked folders this compares document IDs, so the source reached through another
+  tree or as a bare document URI still counts as the source. On Android 9 and earlier, a bare
+  document URI moved or copied onto the folder that holds it rejects as any folder in its way
+  does instead: `alreadyExists`, or `isADirectory` with `overwrite`. So does one whose `to` is
+  a `File` naming that folder, or whose provider cannot say what the folder holds. For
+  `file://` it resolves each side's symlinked parent folders first, so the source reached
+  through an alias such as `/var` for `/private/var` still counts; the moved object's `uri`
+  stays as written.
+- `copy(to, { signal })` accepts an `AbortSignal`, including for listed children and Android
+  picked locations. It stops soon, at the next 64 KiB chunk or folder entry. Except for the
+  Android in-place overwrite exceptions described below, a stopped or failed copy removes its partial file or tree before rejecting, so a retry can start
+  immediately. A stop rejects `cancelled`; cleanup failures are included in the message
+  while preserving the original error code. Aborting a completed copy changes nothing.
+- `copy(to, { overwrite: true })` to a `file://` destination or Android picked folder stages
+  a complete copy under a hidden, unique `.nfm-copy-` name in the destination's folder, then swaps it into place.
+  This applies with or without a signal: cancellation or failure before the swap preserves
+  the old file or tree and removes staging before rejecting. Once the swap starts, cancellation
+  has no effect. Folder overwrites replace the whole tree, including removing old children.
+  The device needs room for both copies at once. The destination becomes a new file, so
+  watchers and open handles see a replacement rather than writes to the old file.
+  Attributes set on the old file are lost, including POSIX permissions on both platforms
+  and iOS `isExcludedFromBackup` and file protection class. Reapply any required attributes
+  to the replacement after the copy completes.
+  In Android picked folders, the temporary document is visible while copying. Providers
+  cannot rename over an existing document, so the swap removes the old document and then
+  renames the temporary one. Cancellation has no effect during that gap; a provider failure
+  during the swap can leave the old document removed. The completed new copy is retained
+  under its temporary or provider-assigned name, which is included in the error message.
+  Before committing, the library checks whether the staged document supports rename and
+  the existing document supports deletion. If either capability is missing, it removes
+  staging and uses the provider's previous overwrite behavior. Files are overwritten in
+  place, just like a single document picked on Android, which has no folder for staging:
+  cancellation or failure leaves it holding part of the new copy, without deleting
+  the document. Android provider sources receive a cancellation signal so a stop can
+  interrupt a cloud document that is still downloading.
+  A crash can leave a temporary copy behind; failed removal of a moved-aside old tree can
+  also leave one behind after a successful copy. Nothing sweeps these leftovers.
+- `copy(to, { onProgress })` reports a `ByteProgress`, as `hash` does (see [Hashing](/docs/files#hashing)):
+  `bytesDone` is the bytes written so far. For a file, `totalBytes` is its size when the copy
+  opened it. A folder copy first walks the source tree, the same walk `getSize()` makes, so its
+  first update already carries the total. The walk lists every folder before the first byte is
+  copied, and a signal stops it like the rest of the copy; without `onProgress` there is no walk.
+  `totalBytes` is `undefined` when any size is unknown, such as a provider document served
+  without a size or a folder holding a compressed Android asset. On Android, a file whose size
+  cannot be read during the walk, such as one a picked folder's provider fails to describe, also
+  leaves it `undefined` rather than failing the copy. An overwrite counts the bytes
+  written to its temporary copy. When an Android picked folder falls back to overwriting in
+  place after writing its temporary copy, the rewrite is not counted again. Updates arrive about every 100 ms, plus
+  one final update when the copy succeeds, where `bytesDone` equals `totalBytes` when the total
+  is known. No update arrives after the promise settles. Listed children take the same options.
+
+  ```ts
+  await folder.copy(backup, {
+    signal: controller.signal,
+    onProgress: ({ bytesDone, totalBytes }) => {
+      setPercent(totalBytes ? (bytesDone / totalBytes) * 100 : undefined);
+    },
+  });
+  ```
+
+- `move(to, { signal, onProgress })` takes the same options as `copy`, including for listed
+  children. A move within one volume, or within one folder of an Android picked tree, is a single rename:
+  a signal stops it only before the rename starts, and it reports no progress. Any other move,
+  between volumes or between storage backends such as `file://` and an Android picked folder,
+  copies first, with the stop, cleanup, overwrite swap and progress of `copy`. A stop during
+  that copy rejects `cancelled` after cleanup and leaves the source and the object's `uri` as
+  they were. Once the copy is complete the move commits: removing the source cannot be stopped,
+  and if it fails, the move rejects and the completed copy stays at the destination. The final
+  progress update arrives after the source is removed. The object's `uri` changes only when
+  the move succeeds.
+- `remove()` is recursive and rejects `notFound` for a missing entry unless `{ idempotent: true }`.
+- `info()` on a directory has no `size` or `type`; use `getSize()` for a recursive byte total.
+
+## Listing metadata
+
+`await directory.listInfo()` returns an `EntryInfo[]`: one metadata snapshot per immediate
+child in a single native call. Use it when displaying metadata for a whole directory.
+Use `list()` when you need `File` and `Directory` objects to operate on the children.
+
+```ts
+import { FileSystem } from "react-native-nitro-file-manager";
+
+const directory = FileSystem.directory(FileSystem.documentDirectory);
+const rows = await directory.listInfo();
+for (const row of rows) {
+  console.log(row.basename, row.isDirectory ? "directory" : (row.type ?? "unknown type"), row.size);
+}
+```
+
+- `row.basename` is the name to show: the same as the child's `basename`, which for an Android
+  picked folder is the provider's display name rather than anything in the `content://` URI.
+  It is a name, not a path: a provider can call a document `../x`. Do not join it onto a folder
+  URI yourself; `copy`, `move`, `createFile` and `createDirectory` reject such a name.
+
+- Enumeration is shallow and has no ordering guarantee. It uses the same selection rules
+  as `list()`: regular files and directories, including dotfiles, but no symlinks or special files.
+- `list()` children share native listing storage, so large listings do not allocate a JNI
+  bridge object for every child on Android. Keeping one child retains that listing's storage
+  and access holders. Metadata remains live; `listInfo()` returns independent value snapshots.
+- Every returned row has `exists: true`. An empty directory returns `[]`; a missing one rejects
+  with `notFound`, a file at the location with `notADirectory`, and denied access with `permissionDenied`.
+- Pass `{ signal }` to stop a long listing; see [Directories](#directories).
+- `size` is file-content bytes: zero for an empty file, undefined for an unknown length or a
+  directory. No recursive totals are computed. Times are milliseconds since the Unix epoch;
+  unavailable times remain undefined.
+- `type` is the known MIME type, absent for directories. Provider MIME takes precedence over
+  filename inference, including a provider-reported generic MIME type. File contents are not sniffed.
+  `file.info().type` also exposes MIME, including imported-file provenance and filename inference
+  for a missing file. Listing an imported copy later uses ordinary filesystem metadata, as `list()` does.
+- Rows are independent snapshots, not live entries or an atomic view of a changing directory.
+  Await your mutations before listing. File/asset directory URIs end in `/`; SAF URIs retain their
+  document spelling. Duplicate SAF display names retain distinct document IDs in both listing paths.
+
+The work runs off the JS thread and scales with the number of children. Local entries require
+per-child stat work; SAF reads child metadata from one cursor, in addition to directory validation.
+Missing SAF lengths stay undefined without opening the documents. Compressed Android assets may
+require byte counting to match their existing `info()` size behavior.
+
+Keep a picked/restored directory alive while using its children's URIs: snapshot strings do not
+retain access grants. The same API works on that directory:
+
+```ts
+import { Picker } from "react-native-nitro-file-manager";
+
+const picked = await Picker.pickDirectory();
+if (picked !== undefined) {
+  console.log(await picked.listInfo());
+}
+```
+
+## Directory size
+
+`await directory.getSize()` returns the sum of file-content bytes in the directory
+and all its descendants, with the same contract on iOS and Android. An empty tree
+returns `0`. This is a logical byte total, not allocated disk space: directory
+metadata is excluded, and each file entry counts separately even if entries share
+the same underlying data. Symlinks and other entries excluded by `list()` are not
+counted.
+
+```ts
+import { FileSystem, FileSystemError } from "react-native-nitro-file-manager";
+
+const cache = FileSystem.directory(FileSystem.cacheDirectory);
+try {
+  const bytes = await cache.getSize();
+  console.log(`Cache: ${bytes / (1024 * 1024)} MiB`);
+} catch (error) {
+  if (error instanceof FileSystemError && error.code === "notFound") {
+    console.log("The directory or one of its files disappeared while measuring.");
+  } else {
+    throw error;
+  }
+}
+```
+
+The same method works on picked directories:
+
+```ts
+import { Picker } from "react-native-nitro-file-manager";
+
+const directory = await Picker.pickDirectory();
+if (directory) {
+  const bytes = await directory.getSize();
+  console.log(`Selected folder: ${bytes} bytes`);
+}
+```
+
+The traversal runs off the JS thread. Providers that omit file lengths require
+streaming reads to count bytes, which can fetch remote content. Await your own
+mutations before measuring; external changes can affect the result during the
+walk, which is not an atomic snapshot. Totals above `Number.MAX_SAFE_INTEGER`
+reject with `ioError`. The bounded `directory.info()` call still omits `size`.
+
+Pass `{ signal: controller.signal }` to stop measuring, for example when the user leaves the
+screen. The walk stops soon, at the next entry or counted 64 KiB chunk, and rejects with
+`cancelled`; no partial total is returned.

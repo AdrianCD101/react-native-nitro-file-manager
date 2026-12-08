@@ -1,0 +1,53 @@
+---
+title: "Publish"
+description: "Put a copy in the system file browser without a chooser."
+---
+
+Use `FileSystem.publish` to put a copy in the system file browser without a chooser:
+
+```ts
+const saved = await FileSystem.publish(report, {
+  name: "Invoice.pdf",
+  folder: "MyApp",
+  signal: controller.signal,
+});
+console.log(`Saved as ${saved.basename}`);
+```
+
+The source stays unchanged. The result is a `File` you can read, share, or remove.
+`name` defaults to the source basename; `folder` is one level below the destination.
+Both must be single path segments, `name` at most 231 UTF-8 bytes and `folder` at most 255.
+`name` has the lower limit because Android first writes the copy under a pending name
+that needs 24 more bytes. Name clashes receive
+`Invoice (1).pdf`, then `Invoice (2).pdf`, preserving the extension. Cancelled and
+failed copies are removed; copying streams rather than loading the whole file.
+Any readable file works, including bundled files and Android `content://` sources.
+Directories reject `isADirectory`; missing files reject `notFound`; invalid names
+or folders reject `invalidPath`.
+
+On **Android API 29+**, copies appear in Downloads, including Files by Google.
+No storage permission is requested. The returned `File` uses the row's `content://`
+URI. The copy keeps the name you pass even when its extension does not match the source,
+and its `type` follows that extension: `application/octet-stream` when the extension is
+missing or unknown.
+The copy survives uninstall. API 28 and lower reject `unsupported` without
+a permission prompt; `FileSystem.supportsPublish` is `false` there and `true` everywhere else.
+
+On **iOS**, copies appear under **On My iPhone → your app** in Files. Set both keys
+in the host app's Info.plist:
+
+```xml
+<key>UIFileSharingEnabled</key>
+<true/>
+<key>LSSupportsOpeningDocumentsInPlace</key>
+<true/>
+```
+
+Without either key, Publish rejects `permissionDenied`, naming the missing key,
+before writing anything. The returned `File` uses a `file://` URL in Documents.
+The copy is removed when the app is uninstalled. If the source is an iCloud file
+that is not downloaded yet, an abort takes effect only once the download finishes;
+Publish then rejects `cancelled` and leaves no copy.
+
+Publish chooses the destination without a prompt. **Export** (`Picker.exportFile`)
+shows a chooser and lets the user choose the destination.

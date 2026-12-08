@@ -16,6 +16,8 @@ class HybridSharingTestHooks : HybridSharingTestHooksSpec() {
     SharingTestSeams.attach(NitroModules.applicationContext)
     // Observe from construction, so the host's later stops are all seen.
     SharingHostLifecycle.observe()
+    // Recording starts with the hooks; an app without them never keeps what it shares.
+    SharingFaultSeams.recordsPresentations = true
   }
 
   override val holdStatus: ShareHoldStatus get() = SharingTestSeams.current
@@ -32,6 +34,9 @@ class HybridSharingTestHooks : HybridSharingTestHooksSpec() {
   override val openInSessionsLive: Double get() = SharingFaultSeams.openInSessionsLive.toDouble()
   override val openInAccessLeases: Double get() = SharingFaultSeams.openInAccessLeases.toDouble()
   override val lastSharePresentation: SharePresentation? get() = SharingFaultSeams.lastPresentation
+  override var recordsPresentations: Boolean
+    get() = SharingFaultSeams.recordsPresentations
+    set(value) { SharingFaultSeams.recordsPresentations = value }
   override val sharePresentationDeclineArmed: Boolean get() = SharingFaultSeams.presentationDeclineArmed
   override val shareTargetScripted: Boolean get() = SharingFaultSeams.shareTargetScripted
   override val openInPresentationFailureArmed: Boolean get() = false

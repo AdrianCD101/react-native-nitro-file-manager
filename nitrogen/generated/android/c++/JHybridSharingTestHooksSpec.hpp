@@ -66,6 +66,8 @@ namespace margelo::nitro::nitrofilemanager {
     double getOpenInAccessLeases() override;
     bool getSweepFailureArmed() override;
     std::optional<SharePresentation> getLastSharePresentation() override;
+    bool getRecordsPresentations() override;
+    void setRecordsPresentations(bool recordsPresentations) override;
     bool getSharePresentationDeclineArmed() override;
     bool getOpenInPresentationFailureArmed() override;
     bool getActivityCompletionFailureArmed() override;

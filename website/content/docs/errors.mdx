@@ -1,0 +1,57 @@
+---
+title: "Errors"
+description: "The one error type every operation throws or rejects with, and its codes."
+---
+
+Every failure is a `FileSystemError`. Synchronous methods throw it and
+promise-returning methods reject with it. Its `code` is a `FileSystemErrorCode`
+and its message is `"<code>: <detail>"`; the platform error, when there was one,
+is the `cause`.
+
+```ts
+import { FileSystem, FileSystemError } from "react-native-nitro-file-manager";
+
+const file = FileSystem.file(`${FileSystem.documentDirectory}settings.json`);
+try {
+  return JSON.parse(await file.text());
+} catch (error) {
+  if (error instanceof FileSystemError && error.code === "notFound") {
+    return {};
+  }
+  throw error;
+}
+```
+
+`FileSystem.entry` and `Directory.list` return `File | Directory`. Narrow with
+`isDirectory`, which is typed `false` on `File` and `true` on `Directory`, or with `instanceof`,
+which the Jest mock's entries pass too. A URI or entry name containing NUL is rejected with `invalidPath`
+before it reaches native code on either platform.
+
+| Code                | Meaning                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `notFound`          | The entry, or a parent it needs, does not exist.                                                                                       |
+| `alreadyExists`     | Creation or relocation would replace an entry without `overwrite`.                                                                     |
+| `permissionDenied`  | The location is read-only, the platform refused access, or a handle was opened without the needed mode.                                |
+| `notADirectory`     | A `Directory` operation found a file at the location.                                                                                  |
+| `isADirectory`      | A `File` operation found a directory at the location.                                                                                  |
+| `directoryNotEmpty` | A folder being removed gained a child meanwhile, such as during `remove()` or an overwriting `move`.                                   |
+| `unsupportedScheme` | The URI scheme, or the requested object kind for it, is not supported (for example watching `content://`).                             |
+| `invalidPath`       | A malformed URI or an invalid entry name, including one containing NUL.                                                                |
+| `invalidArgument`   | A bad option or argument: an out-of-range offset or length, malformed base64, a foreign object.                                        |
+| `handleClosed`      | A byte operation on a closed `FileHandle`.                                                                                             |
+| `ioError`           | The operation started but the platform reported a failure, including invalid UTF-8 and undecodable media.                              |
+| `cancelled`         | An `AbortSignal` cancelled the operation. Normal chooser dismissal resolves instead.                                                   |
+| `noHandler`         | No installed app can open the file passed to `Sharing.openWith`.                                                                       |
+| `httpError`         | A download got a reply outside 2xx. `error.status` holds the status.                                                                   |
+| `networkError`      | A transfer could not reach the server, or the connection failed mid-transfer.                                                          |
+| `unsupported`       | This device cannot do it, such as a background download or upload below Android 14, or a publish or gallery save below Android API 29. |
+| `busy`              | Another chooser, share or open-with session holds the presentation gate. Retry once it settles.                                        |
+| `notForeground`     | Your app is not the foreground app. Retry once `AppState` is `active`.                                                                 |
+| `unknown`           | The failure carried no recognizable code, such as a missing streams polyfill.                                                          |
+
+Minor releases may add codes, so give every `switch` on `error.code` a `default` branch, and
+compare codes rather than messages. `FILE_SYSTEM_ERROR_CODES` lists every code this release
+can report, in a stable order, for validation.
+A failed transfer may also set `error.status` (the HTTP status of an `httpError`) and
+`error.resumeData` (see [Resumable downloads](/docs/network#resumable-downloads)); both are `undefined`
+otherwise.

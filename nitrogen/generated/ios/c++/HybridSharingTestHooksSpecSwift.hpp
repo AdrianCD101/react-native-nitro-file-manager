@@ -144,6 +144,12 @@ namespace margelo::nitro::nitrofilemanager {
       auto __result = _swiftPart.getLastSharePresentation();
       return __result;
     }
+    inline bool getRecordsPresentations() noexcept override {
+      return _swiftPart.getRecordsPresentations();
+    }
+    inline void setRecordsPresentations(bool recordsPresentations) noexcept override {
+      _swiftPart.setRecordsPresentations(std::forward<decltype(recordsPresentations)>(recordsPresentations));
+    }
     inline bool getSharePresentationDeclineArmed() noexcept override {
       return _swiftPart.getSharePresentationDeclineArmed();
     }

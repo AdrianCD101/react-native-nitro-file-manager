@@ -80,6 +80,8 @@ namespace margelo::nitro::nitrofilemanager {
       virtual double getOpenInAccessLeases() = 0;
       virtual bool getSweepFailureArmed() = 0;
       virtual std::optional<SharePresentation> getLastSharePresentation() = 0;
+      virtual bool getRecordsPresentations() = 0;
+      virtual void setRecordsPresentations(bool recordsPresentations) = 0;
       virtual bool getSharePresentationDeclineArmed() = 0;
       virtual bool getOpenInPresentationFailureArmed() = 0;
       virtual bool getActivityCompletionFailureArmed() = 0;

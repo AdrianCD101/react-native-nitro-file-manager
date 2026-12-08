@@ -1,0 +1,34 @@
+---
+title: "Paths"
+description: "Pure string helpers for paths and URIs."
+---
+
+`Paths` holds pure string helpers with POSIX semantics: `join`, `dirname`,
+`basename`, `extname`, `parse`, `normalize`, `relative`, and `isAbsolute`. Each
+accepts a plain path, a `file://` or `asset://` URI, or a `File` / `Directory`. Storage
+locations and disk space stay on `FileSystem`.
+
+```ts
+import { FileSystem, Paths } from "react-native-nitro-file-manager";
+
+const uri = Paths.join(FileSystem.documentDirectory, "reports", "q3 2026.pdf");
+// 'file:///.../Documents/reports/q3%202026.pdf'
+Paths.basename(uri); // 'q3 2026.pdf'
+Paths.extname(uri); // '.pdf'
+Paths.dirname(uri); // 'file:///.../Documents/reports/'
+```
+
+For a URI the helpers work on its path portion and keep the spelling of existing
+percent escapes. Segments passed
+to `join` are plain names and are encoded the way the library spells `uri`, so the
+result equals the `uri` of the entry created from it. `dirname` of a URI ends in
+`/` and equals `parentUri`. `basename`, `extname`, `parse`, and `relative` return
+decoded names. `relative` requires two plain paths or two URIs with the same
+scheme and authority and throws `invalidArgument` otherwise. React Native's
+built-in `URL` is not used.
+
+Every helper throws `unsupportedScheme` for a `content://` URI, given as a string or as an
+entry. Its path is the provider's document ID, not a path: the name is the provider's display
+name and a child's URI is the provider's to make. Use the entry's `basename` and `parentUri`,
+`Directory.createFile` and `createDirectory` for a new child, and `listInfo()` rows' `basename`
+to label a listing.

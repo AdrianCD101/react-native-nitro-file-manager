@@ -1,0 +1,121 @@
+---
+title: "Platform notes"
+description: "URI rules, Android schemes, app-specific storage, iOS shared containers and the privacy manifest."
+---
+
+## URIs and validation
+
+Every location is a URI string. Both platforms accept absolute `file://` URIs with an empty or
+`localhost` authority, normalized to an empty authority. Raw paths, query strings, fragments,
+malformed percent escapes, encoded slashes and NUL (including encoded NUL) are rejected with
+`invalidPath` before any native call. Paths are decoded once and dot segments are normalized
+lexically. Android additionally accepts `content://` documents and read-only `asset://` URIs; any
+other scheme is `unsupportedScheme`.
+
+On iOS a symlink as the final path component is rejected, while symlinked parents are followed.
+Writes into the app bundle are blocked by a resolved-path check; that is a guard against mistakes,
+not a security boundary against hard links or concurrent external changes.
+
+On Android, removing, copying and listing a `file://` folder walk it by path. That too is no
+security boundary against another app that changes the folder while the walk runs.
+
+```ts
+const file = FileSystem.file(`${FileSystem.cacheDirectory}example.txt`);
+try {
+  await file.writeText("Hello");
+  console.log(await file.text());
+} finally {
+  await file.remove({ idempotent: true });
+}
+```
+
+## Android URI schemes
+
+- `file://` is the local filesystem, with the same validation and normalization as iOS.
+- `asset://` is the APK's assets, served by `AssetManager`. Read-only, no timestamps,
+  and `FileSystem.bundleDirectory` is `asset:///`. Compressed assets report `size` as
+  `undefined`; metadata never scans their contents. Uncompressed assets report their
+  descriptor length. Directory `getSize()` still counts all bytes asynchronously.
+- `content://` is a single document served by a `ContentProvider`. The URI is kept as
+  given (only the scheme is lowercased); `basename` is the provider's display name,
+  `type` is the provider's type, and `parentUri` is `undefined`. `Directory` objects reject
+  with `unsupportedScheme`; `rename` rejects with `permissionDenied`. Documents are never
+  created: a write to a missing document is `notFound`, and providers create documents
+  through their own APIs.
+  Whether a document can be written or deleted is the provider's decision, surfaced
+  as `permissionDenied`. Handles need a provider that serves seekable descriptors.
+  A `move` across backends is copy then delete and is not atomic.
+- `content://` **tree URIs** from the Storage Access Framework (a directory the user
+  granted through the system picker, `content://<authority>/tree/...`) are full
+  directories: `Directory` objects work, `list()` returns tree documents, children
+  can be created, renamed, written, and deleted, and `parentUri` is known for
+  entries reached through their parent. Directory URIs for this scheme do not end
+  in `/`. A rename inside the tree is a provider rename; a move elsewhere is copy
+  then delete. Tree entries cannot be watched.
+  A provider failure is not a missing entry. An entry reads as missing only when the provider
+  answers as it does for a document that is gone: no cursor, no row, or
+  `IllegalArgumentException`. Any other failed answer rejects, `permissionDenied` for a refusal
+  and `ioError` otherwise: `info()` throws rather than returning `exists: false`, and
+  `remove({ idempotent: true })` rejects rather than resolving. `exists` reads `false` and
+  `size`, `type` and `modificationTime` read `undefined`, as on iOS, so
+  `info()` is the call that tells a failure from a missing entry. A folder the provider is still
+  loading, such as a cloud folder that is not cached yet, rejects `ioError` for `list()`,
+  `listInfo()` and any call that finds a child by name. The library does not wait, so call
+  again. A rename the provider completes under another name rejects `ioError` with that name in
+  the message; the entry stays under it and the object's `uri` is unchanged.
+
+## App-specific external files
+
+On Android, `FileSystem.externalFilesDirectory` is the app's persistent external-files directory,
+returned as a `file://` URI ending in `/`. It is the persistent sibling of `externalCacheDirectory`.
+The app needs no additional storage permission to read or write there. Contents are removed on
+uninstall, and external storage can become unavailable. The getter returns `undefined` on iOS or
+when the Android location is unavailable.
+
+`FileSystem.externalFilesDirectories` returns the app's external-files directory URIs
+across available Android volumes, including secondary volumes such as SD cards. The primary
+volume comes first; unavailable volumes are omitted. It returns `[]` on iOS or when no
+external volumes are available. These locations have the same access and lifetime as
+`externalFilesDirectory`.
+
+```ts
+import { FileSystem } from "react-native-nitro-file-manager";
+
+const uri = FileSystem.externalFilesDirectory;
+if (uri !== undefined) {
+  const directory = FileSystem.directory(uri);
+  const example = directory.createFile("external-example.txt");
+  try {
+    await example.writeText("App-owned external file");
+    console.log(await example.text());
+  } finally {
+    await example.remove();
+  }
+}
+```
+
+## iOS shared containers
+
+Apps that share files with widgets, extensions, or other apps must enable the same
+App Groups identifiers in each target's Signing & Capabilities. Also list the IDs
+in the consuming app's Info.plist so the library can resolve their directory URIs:
+
+```xml
+<key>NitroFileManagerAppGroups</key>
+<array>
+  <string>group.com.example.app</string>
+</array>
+```
+
+`FileSystem.appleSharedContainers` maps configured, resolvable IDs to directory
+URIs. The Info.plist list does not grant access or replace entitlements. Apps without
+App Groups need no configuration and receive an empty map; Android always returns
+an empty map. Unresolved group IDs are omitted.
+
+## iOS privacy manifest
+
+The pod bundles `PrivacyInfo.xcprivacy` as a resource bundle. It declares the required-reason
+APIs the library calls: file timestamps (`stat`, `fstat` and URL resource dates, reasons `0A2A.1`
+and `3B52.1`) and disk space (the `volumeAvailableCapacity` keys, reasons `E174.1` and `85F4.1`).
+The library collects no data and does not track. Where your app uses the same API categories
+directly, it still declares its own reasons.

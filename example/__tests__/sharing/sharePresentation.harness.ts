@@ -223,6 +223,32 @@ describe("N6: the share payload handed to the OS is recorded", () => {
     expect(later?.subject).toBeUndefined();
   });
 
+  it("keeps no record while recording is off, as in an app without these hooks", async () => {
+    SharingTestHooks.reset();
+    expect(SharingTestHooks.recordsPresentations).toBe(true);
+    await record(report, { text: "kept" });
+    SharingTestHooks.recordsPresentations = false;
+
+    try {
+      // Turning recording off drops what was kept.
+      expect(SharingTestHooks.lastSharePresentation).toBeUndefined();
+      SharingTestHooks.reset();
+      SharingTestHooks.declineNextSharePresentation();
+      expect(await code(Sharing.share(report, { text: "private" }))).toBe("ioError");
+      // The counter still ticks; only the payload is not kept.
+      expect(SharingTestHooks.sharePresentationAttempts).toBe(1);
+      expect(SharingTestHooks.lastSharePresentation).toBeUndefined();
+
+      if (IS_IOS) {
+        expect(SharingTestHooks.openInCallbacks()).toEqual([]);
+      }
+    } finally {
+      SharingTestHooks.recordsPresentations = true;
+    }
+
+    expect(SharingTestHooks.recordsPresentations).toBe(true);
+  });
+
   it("reset disarms a pending decline", () => {
     SharingTestHooks.reset();
     SharingTestHooks.declineNextSharePresentation();

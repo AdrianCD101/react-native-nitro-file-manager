@@ -1,0 +1,33 @@
+---
+title: "Installation"
+description: "What the library needs, and how to add it to an app."
+---
+
+## Requirements
+
+- React Native with the New Architecture enabled, which Nitro Modules requires. The library is
+  developed and tested against React Native 0.88.1 and `react-native-nitro-modules` 0.37.2.
+- iOS: build with Xcode 26 or later.
+- iOS: the minimum iOS version of your React Native release. The pod bundles a privacy manifest
+  for the file-timestamp and disk-space APIs it uses; see
+  [iOS privacy manifest](/docs/platform-notes#ios-privacy-manifest).
+- Android: `minSdkVersion` 23. `FileSystem.publish` and `Gallery.save` need API 29 or later;
+  `FileSystem.supportsPublish` and `Gallery.supportsSave` report it. The library depends on
+  `androidx.activity` 1.7.0 or later for the photo picker, so apps compile against SDK 33 or later.
+- `File.readableStream()` and `File.writableStream()` need a WHATWG streams polyfill; see
+  [Streams](/docs/files#streams).
+
+## Add the package
+
+```bash
+bun add react-native-nitro-file-manager react-native-nitro-modules
+cd ios && pod install
+```
+
+Both platforms autolink; there is nothing to register by hand. The Android library manifest
+contributes two non-exported `FileProvider` entries and a `<queries>` element, used by
+`File.contentUri()`, `Sharing.share()` and `Sharing.openWith()`, and a disabled
+`com.google.android.gms.metadata.ModuleDependencies` service that asks Google Play to install the
+photo picker on Android 4.4 to 10; drop it with `tools:node="remove"` if you do not want that.
+Apps that call `Gallery.save` add an iOS usage description (see [Gallery](/docs/gallery)); apps that
+use App Groups list them in Info.plist (see [iOS shared containers](/docs/platform-notes#ios-shared-containers)).

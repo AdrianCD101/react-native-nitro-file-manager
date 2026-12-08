@@ -1,0 +1,46 @@
+---
+title: "Watching"
+description: "Observe a file or a folder for changes."
+---
+
+`file.watch(listener, options?)` and `directory.watch(listener, options?)` observe
+one entry and return a `WatchSubscription`. A watched file reports `modified`, and
+`deleted` or `renamed` when it goes away. A watched directory reports `created` and
+`deleted` for its immediate children and `modified` for itself when it changed
+without a child appearing or vanishing. Subdirectories are not watched recursively.
+Each event carries a `target` that is a `File` or `Directory`; for `renamed`, it is
+the location before the move.
+
+```ts
+import { FileSystem } from "react-native-nitro-file-manager";
+
+const inbox = FileSystem.directory(`${FileSystem.documentDirectory}inbox/`);
+const subscription = inbox.watch(
+  (event) => {
+    if (event.type === "created" && !event.target.isDirectory) {
+      void importFile(event.target);
+    }
+  },
+  { debounceMs: 250, events: ["created"] },
+);
+
+// Later:
+subscription.remove();
+```
+
+Rapid changes to one entry within `debounceMs` (default 100) are coalesced into
+one event; `0` delivers every change immediately. `events` limits which types are
+delivered. When the watched entry itself is deleted or moved, the listener receives
+that event and the subscription ends: `isActive` turns `false` and later `remove()`
+calls do nothing. Filtering never keeps a watcher alive past that point.
+
+Hold the subscription for as long as events should arrive. Nothing but your reference
+keeps the watcher alive, so a subscription that is garbage collected stops on its own;
+`remove()` is the deliberate way to stop and releases the native resources at once.
+
+Two behaviours are platform-specific. Android reports `modified` for a child whose
+contents changed; iOS does not observe child contents from a directory watch. Android
+pairs a move inside the watched directory into one `renamed` event with `newTarget`;
+iOS reports it as `deleted` then `created`. Only `file://` entries can be watched:
+`watch()` throws `unsupportedScheme` for `content://` and `asset://`, `notFound` for
+a missing entry, and `permissionDenied` when it cannot be read.

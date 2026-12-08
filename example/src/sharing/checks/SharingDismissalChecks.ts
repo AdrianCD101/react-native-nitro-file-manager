@@ -11,7 +11,7 @@ import { messageOf, wait } from "../../driverSupport";
  *
  * **Share for dismissal** fires `Sharing.share` of the owned `cache/dismissal/dismissal.pdf`
  * without awaiting it, so the sheet stays up while the person (or flow) dismisses it: an outside
- * tap or Print then Cancel on iOS, Back or a scrim tap on Android. The README (Sharing,
+ * tap or Print then Cancel on iOS, Back or a scrim tap on Android. The docs (Sharing,
  * "Share files") says every one of those resolves `dismissed` with no activity, including backing
  * out of a chosen activity such as Print. **Share follow-up** is a later share of the same source
  * that must present and settle on its own record, handed off or dismissed.
@@ -165,7 +165,7 @@ export function checksOf(record: DismissalRecord): Array<DismissalCheck> {
     { field: "source intact", actual: String(record.sourceIntact), expected: "true" },
   ];
 
-  // README (Sharing): `activity` is undefined for a dismissal (Print then Cancel included).
+  // Docs (Sharing): `activity` is undefined for a dismissal (Print then Cancel included).
   if (record.result !== "handed-off") {
     checks.push({ field: "activity", actual: record.activity, expected: "none" });
   }

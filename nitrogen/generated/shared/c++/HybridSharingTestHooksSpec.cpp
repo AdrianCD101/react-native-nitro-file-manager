@@ -30,6 +30,8 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridGetter("openInAccessLeases", &HybridSharingTestHooksSpec::getOpenInAccessLeases);
       prototype.registerHybridGetter("sweepFailureArmed", &HybridSharingTestHooksSpec::getSweepFailureArmed);
       prototype.registerHybridGetter("lastSharePresentation", &HybridSharingTestHooksSpec::getLastSharePresentation);
+      prototype.registerHybridGetter("recordsPresentations", &HybridSharingTestHooksSpec::getRecordsPresentations);
+      prototype.registerHybridSetter("recordsPresentations", &HybridSharingTestHooksSpec::setRecordsPresentations);
       prototype.registerHybridGetter("sharePresentationDeclineArmed", &HybridSharingTestHooksSpec::getSharePresentationDeclineArmed);
       prototype.registerHybridGetter("openInPresentationFailureArmed", &HybridSharingTestHooksSpec::getOpenInPresentationFailureArmed);
       prototype.registerHybridGetter("activityCompletionFailureArmed", &HybridSharingTestHooksSpec::getActivityCompletionFailureArmed);

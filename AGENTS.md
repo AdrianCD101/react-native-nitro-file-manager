@@ -15,6 +15,8 @@ Read `docs/adr/` before design work. New decisions are ADRs. Ask before reopenin
   registration and `testing.ts`. Only the example app compiles them (ADR-0037), so a hook spec
   change touches its spec and both native classes there, and no mocks.
 - `nitrogen/generated/` is generated. Never edit it by hand.
+- Usage docs are the site in `website/` (ADR-0045). A change consumers can see updates its page
+  in `website/content/docs/`; `website/AGENTS.md` has the rules.
 - The entry classes (`src/FileSystemEntry.ts`, `src/File.ts`, `src/Directory.ts`) call native
   through `src/internal/`, such as `relocateEntry` for copy and move.
 
