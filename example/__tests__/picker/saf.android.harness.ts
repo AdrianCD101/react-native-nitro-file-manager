@@ -415,6 +415,19 @@ describe("SAF tree backend", () => {
       expect((await tree.list()).map((child) => child.basename)).toEqual(["target"]);
     });
 
+    it("rejects moving a file beside it onto a folder: alreadyExists, or isADirectory with overwrite", async () => {
+      const file = tree.createFile("a.txt");
+      await file.writeText("alpha");
+      // The File object predates the folder that now occupies its name.
+      const asFile = FileSystem.file(documentUri("taken"));
+      backing.createDirectory("taken");
+      expect((await rejection(file.move(asFile))).code).toBe("alreadyExists");
+      expect((await rejection(file.move(asFile, { overwrite: true }))).code).toBe("isADirectory");
+      expect(file.uri).toBe(documentUri("a.txt"));
+      expect(await file.text()).toBe("alpha");
+      expect(FileSystem.directory(documentUri("taken")).exists).toBe(true);
+    });
+
     it("copies a directory tree into the granted tree", async () => {
       const source = FileSystem.directory(`${FileSystem.cacheDirectory}saf-copy-src/`);
       await source.remove({ idempotent: true });

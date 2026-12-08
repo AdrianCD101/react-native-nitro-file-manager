@@ -412,8 +412,17 @@ class SAFDocumentFile private constructor(
       ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "Move document: no document at this URI")
     if (isDirectory) directoryMetadata() else fileMetadata()
     val existing = target.documentOrNull()?.let { target.queryRow(it) }
-    if (existing != null && (!overwrite || existing.isDirectory != isDirectory)) {
-      throw FileSystemException(FileSystemErrorCode.ALREADY_EXISTS, "Move document: the destination already exists")
+    if (existing != null) {
+      if (!overwrite) {
+        throw FileSystemException(FileSystemErrorCode.ALREADY_EXISTS, "Move document: the destination already exists")
+      }
+      // overwrite replaces only an entry of the same kind, as every other relocation does.
+      if (existing.isDirectory && !isDirectory) {
+        throw FileSystemException(FileSystemErrorCode.IS_A_DIRECTORY, "Move document: a folder is in the way")
+      }
+      if (!existing.isDirectory && isDirectory) {
+        throw FileSystemException(FileSystemErrorCode.NOT_A_DIRECTORY, "Move document: a file is in the way")
+      }
     }
     control.commitRename()
     if (existing != null) {
