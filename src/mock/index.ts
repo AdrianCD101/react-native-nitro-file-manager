@@ -35,8 +35,8 @@ export { createMockWatchSubscription } from "./createMockWatchSubscription";
 export type { MockWatchSubscription } from "./createMockWatchSubscription";
 
 // The mock replaces the whole package in consumer tests, so every runtime export
-// of the package is available here too. The classes are real but the mock
-// builders return plain objects, so narrow with `isDirectory`, not `instanceof`.
+// of the package is available here too. The builders' entries inherit from `File` and
+// `Directory`, so `instanceof` narrows them as it narrows real entries.
 export { FileSystemClient } from "../FileSystemClient";
 
 export { FileSystemEntry } from "../FileSystemEntry";

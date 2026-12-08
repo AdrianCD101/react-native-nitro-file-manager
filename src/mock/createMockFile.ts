@@ -1,4 +1,4 @@
-import type { File } from "../File";
+import { File } from "../File";
 import type { EntryMetadata } from "./createMockEntry";
 import { createMockEntry } from "./createMockEntry";
 import { mockAsync, mockCancellableAsync, mockSync } from "./mockMethod";
@@ -8,7 +8,7 @@ export function createMockFile(
   uri: string,
   overrides: Partial<EntryMetadata & Pick<File, "size" | "type">> = {},
 ): jest.Mocked<File> {
-  return Object.assign(createMockEntry(uri, false, overrides), {
+  const file: jest.Mocked<File> = Object.assign(createMockEntry(uri, false, overrides), {
     isDirectory: false as const,
     size: overrides.size,
     type: overrides.type,
@@ -25,4 +25,9 @@ export function createMockFile(
     readableStream: mockSync<File["readableStream"]>("File.readableStream"),
     writableStream: mockSync<File["writableStream"]>("File.writableStream"),
   });
+
+  // Last, once every member is an own mock: assigning through the class's getters would throw.
+  Object.setPrototypeOf(file, File.prototype);
+
+  return file;
 }
