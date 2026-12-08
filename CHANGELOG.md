@@ -1,3 +1,14 @@
+## [1.2.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.1.0...v1.2.0) (2026-12-08)
+
+### ✨ Features
+
+* **picker:** pick photos and videos from the media library ([2d60e1f](https://github.com/[secure]/react-native-nitro-file-manager/commit/2d60e1fabe6a4674b754790728b7f97f4c0a4a9c))
+
+### 🐛 Bug Fixes
+
+* **android:** reject a picked-folder move onto a folder as isADirectory ([3bf2302](https://github.com/[secure]/react-native-nitro-file-manager/commit/3bf2302c35001f840896d32ecbe841d1fb7134f3)), references [#18](https://github.com/[secure]/react-native-nitro-file-manager/issues/18)
+* **android:** stream provider documents that cannot seek ([b0eacb7](https://github.com/[secure]/react-native-nitro-file-manager/commit/b0eacb7e492707a2ae8045628f47aa4c14167093)), references [#18](https://github.com/[secure]/react-native-nitro-file-manager/issues/18)
+
 ## [1.1.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.0.1...v1.1.0) (2026-12-08)
 
 ### ✨ Features
