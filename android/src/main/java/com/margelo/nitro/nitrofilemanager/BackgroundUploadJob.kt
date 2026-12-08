@@ -14,7 +14,7 @@ import androidx.annotation.RequiresApi
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal class BackgroundUploadJob(
-  private val service: JobService,
+  private val service: BackgroundDownloadJobService,
   private val parameters: JobParameters,
   val uploadId: String,
   private val initialTitle: String?,
@@ -40,7 +40,7 @@ internal class BackgroundUploadJob(
 
   /** Tells the system the job's work ended; [reschedule] asks it to run the job again. */
   fun finish(reschedule: Boolean) {
-    if (!isStopped) service.jobFinished(parameters, reschedule)
+    if (!isStopped) service.finishUpload(this, parameters, reschedule)
   }
 
   /** Shows the notification a user-initiated job must have, before any work. */

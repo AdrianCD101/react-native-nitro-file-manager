@@ -65,6 +65,21 @@ class BackgroundDownloadJobService : JobService() {
     return true
   }
 
+  /**
+   * Forgets [job], then tells the system its work ended. The system calls no `onStopJob` after
+   * that, so without this the service would keep every finished job until it is destroyed.
+   */
+  internal fun finishDownload(job: BackgroundDownloadJob, params: JobParameters, reschedule: Boolean) {
+    jobs.remove(params.jobId, job)
+    jobFinished(params, reschedule)
+  }
+
+  /** As [finishDownload], for an upload's job. */
+  internal fun finishUpload(job: BackgroundUploadJob, params: JobParameters, reschedule: Boolean) {
+    uploadJobs.remove(params.jobId, job)
+    jobFinished(params, reschedule)
+  }
+
   /** As a download's start: the notification at once, then the upload on a transfer thread. */
   private fun startUpload(params: JobParameters): Boolean {
     val id = params.extras.getString(BackgroundUploadJobs.EXTRA_ID) ?: return false
