@@ -16,6 +16,8 @@ final class SharingFaultSeams: @unchecked Sendable {
   private var presentationAttempts = 0
   private var openAttempts = 0
   private var recorded: SharePresentation?
+  // Off until the test hooks turn it on, so an app without them keeps nothing it shares.
+  private var recording = false
   private var declineArmed = false
   private var openInFailureArmed = false
   private var activityFailureArmed = false
@@ -32,6 +34,16 @@ final class SharingFaultSeams: @unchecked Sendable {
   var sharePresentationAttempts: Int { locked { presentationAttempts } }
   var openInPresentationAttempts: Int { locked { openAttempts } }
   var lastPresentation: SharePresentation? { locked { recorded } }
+  /// Whether presentations are kept for `lastPresentation`. Turning it off drops the one kept.
+  var recordsPresentations: Bool {
+    get { locked { recording } }
+    set {
+      locked {
+        recording = newValue
+        if !newValue { recorded = nil }
+      }
+    }
+  }
   var presentationDeclineArmed: Bool { locked { declineArmed } }
   var openInPresentationFailureArmed: Bool { locked { openInFailureArmed } }
   var activityCompletionFailureArmed: Bool { locked { activityFailureArmed } }
@@ -44,7 +56,7 @@ final class SharingFaultSeams: @unchecked Sendable {
   func shareWillPresent(_ presentation: SharePresentation) {
     locked {
       presentationAttempts += 1
-      recorded = presentation
+      if recording { recorded = presentation }
     }
   }
 
@@ -52,7 +64,7 @@ final class SharingFaultSeams: @unchecked Sendable {
   func openInWillPresent(_ presentation: SharePresentation) {
     locked {
       openAttempts += 1
-      recorded = presentation
+      if recording { recorded = presentation }
     }
   }
 

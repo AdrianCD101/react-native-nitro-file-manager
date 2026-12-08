@@ -1,0 +1,374 @@
+---
+title: "Network"
+description: "Downloads and uploads over plain HTTP, resumable and in the background."
+---
+
+`Network` moves one file's bytes between a local file and one URL, over plain HTTP that every
+server speaks. The library owns only what native code must do for that move: streaming to and from
+disk, progress, cancellation, resume and carrying a download or upload on while the app is suspended
+([ADR-0024](https://github.com/AdrianCD101/react-native-nitro-file-manager/blob/main/docs/adr/0024-network-transfers-return.md)). Anything that needs knowledge of one
+server or of the user's account stays with your app: retries, authentication and token refresh,
+and server-specific upload protocols such as tus or S3 multipart. Pass `headers` per request.
+
+Redirects are followed within the URL's origin. A redirect to another scheme, host or port is not
+followed, so your `headers` and an upload's body never reach a server you did not name: a download
+rejects `httpError` with the 3xx `status`, and an upload resolves with the 3xx reply, whose
+`location` header you can follow yourself
+([ADR-0042](https://github.com/AdrianCD101/react-native-nitro-file-manager/blob/main/docs/adr/0042-transfers-stop-at-a-redirect-to-another-origin.md)). Background transfers
+on iOS are the exception: the system follows their redirects itself, to any origin. Certificates are
+validated and the platform's idle timeouts apply; none of these has an option. For a deadline, pass `AbortSignal.timeout(ms)` where the runtime provides it, or
+abort a controller from a timer. A started transfer runs until it
+settles even when nothing holds its promise. Each transfer follows the request rules of `copy`:
+an aborted signal starts nothing, an abort stops it soon and it rejects `cancelled` only after its
+cleanup, and a transfer that already finished resolves even if the abort arrives just after.
+Progress is a `ByteProgress` about every 100 ms, with a final update before the promise resolves
+and nothing after it settles. On Android the library adds the `INTERNET` permission; on iOS, App
+Transport Security still applies to `http://` URLs.
+
+## Downloads
+
+```ts
+import { FileSystem, FileSystemError, Network } from "react-native-nitro-file-manager";
+
+const folder = FileSystem.directory(`${FileSystem.documentDirectory}reports/`);
+try {
+  const file = await Network.download("https://example.com/report.pdf", folder, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(60_000),
+    onProgress: ({ bytesDone, totalBytes }) => setProgress(bytesDone, totalBytes),
+  });
+  console.log(file.uri);
+} catch (error) {
+  if (error instanceof FileSystemError && error.code === "httpError" && error.status === 404) {
+    // Nothing was written.
+  } else {
+    throw error;
+  }
+}
+```
+
+`Network.download(url, to, options?)` sends a GET and resolves with the downloaded `File`.
+
+- `to` is a `File`, the exact destination, or a `Directory`, which gets a file named from the
+  reply's `Content-Disposition`, then the last segment of the final URL's path, then `download`.
+  The name keeps its Unicode form. The server chooses that name, so with `overwrite: true` it also
+  chooses which file in the folder is replaced: pass a `File`, or a folder that holds nothing
+  else, when you do not trust the server.
+- The body goes to a partial file named `.nfm-download-…` in the destination's folder and is
+  swapped in when complete, so an existing file stays untouched until then (ADR-0018). An existing
+  file rejects `alreadyExists` unless `overwrite`; a folder in the way rejects `isADirectory`; a
+  missing parent rejects `notFound`.
+- Any destination `copy` can write to works, Android picked folders and iOS picked folders
+  included, with `copy`'s exceptions: a single picked Android document has no folder and is
+  written in place, so it cannot be `resumable`.
+- A reply outside 2xx rejects `httpError` with `error.status` and writes nothing. A server that
+  cannot be reached, or a connection that fails mid-body, rejects `networkError`.
+- A stopped or failed download deletes its partial file before it rejects, unless it is
+  `resumable`. A crash can leave a partial file behind; nothing sweeps them.
+- Downloads ask for `Accept-Encoding: identity` unless you pass that header, so byte counts and
+  resumes refer to the file itself.
+
+## Resumable downloads
+
+```ts
+try {
+  await Network.download(url, file, { resumable: true, signal });
+} catch (error) {
+  if (error instanceof FileSystemError && error.resumeData !== undefined) {
+    await storage.set("report-resume", error.resumeData); // the partial file is now yours
+  }
+}
+
+// Later, perhaps after a relaunch, with a freshly signed URL:
+const resumeData = await storage.get("report-resume");
+await Network.resumeDownload(resumeData, { url: await signUrl("report.pdf") });
+// Or give up and delete the partial file:
+await Network.discardResumeData(resumeData);
+```
+
+With `resumable: true`, an abort rejects `cancelled` and a dropped connection rejects
+`networkError`, and once a 2xx reply arrived, which makes the partial file, both keep it and set
+`error.resumeData`; before that there is nothing to keep. On Android a picked document without its
+folder has no room for a partial file, so `resumable: true` for one rejects `invalidArgument`.
+Pause is an abort of a resumable download. The partial file belongs to your app from then on: the
+library never deletes it except through `discardResumeData`, which does nothing when the file is
+already gone.
+
+`Network.resumeDownload(resumeData, options?)` continues into the same destination with the same
+`overwrite`. Options are `url` (a new URL for the same file, such as a re-signed one), `headers`
+(default: the original request's), `signal` and `onProgress`, whose `bytesDone` counts the bytes
+already received. A resumed request that continues the partial file sends `Range` and `If-Range`
+with the first reply's `ETag`, or its `Last-Modified` when it had no `ETag`; `If-Range` needs a
+strong validator, so a weak `ETag` counts as none. The download starts over when the server sends
+the whole file (the file changed, or the server ignores ranges), when the first reply had no
+validator, or when the partial file is gone. A resumed download is always resumable: a failure,
+such as `httpError` 403 from an expired signed URL, keeps the partial file and sets `resumeData`
+again. Resume data is only valid on the platform that made it; anything else rejects
+`invalidArgument`.
+
+Resume data is plain base64 JSON, not encrypted. It holds the URL and the request headers of the
+download that made it, `Authorization` and other tokens included, plus the destination folder's
+path. Store it where you would store those tokens, such as the Keychain or the Android Keystore,
+or resume with fresh `headers` and keep only what you need.
+
+## Background downloads
+
+A background download is a download the system carries on after your app is suspended or killed
+([ADR-0032](https://github.com/AdrianCD101/react-native-nitro-file-manager/blob/main/docs/adr/0032-background-downloads-attach-by-id.md)). It is three requests and no
+task object: start one under an `id` you choose, list the ones the library still holds, and
+attach to one by its `id`.
+
+```ts
+import { FileSystem, Network } from "react-native-nitro-file-manager";
+
+const folder = FileSystem.directory(`${FileSystem.documentDirectory}lessons/`);
+
+async function fetchLesson(url: string) {
+  if (!Network.supportsBackgroundDownloads) {
+    return Network.download(url, folder, { onProgress }); // runs only while the app does
+  }
+
+  return Network.backgroundDownload(url, folder, { id: "lesson-12", onProgress });
+}
+
+// At launch: join every download that is still running or that finished meanwhile.
+for (const { id } of await Network.pendingBackgroundDownloads()) {
+  Network.attachBackgroundDownload(id, { onProgress }).then(showLesson, reportFailure);
+}
+```
+
+- `Network.supportsBackgroundDownloads` is `true` on iOS and on Android 14 (API 34) and later,
+  and `false` below. Where it is `false`, a start rejects `unsupported`, the list resolves
+  `[]` and an attach rejects `notFound`; fall back to `Network.download`.
+- `Network.backgroundDownload(url, to, options)` sends a GET and resolves with the `File`.
+  `to` is a `File` or a `Directory`, named and placed as `download` does it, but it must be
+  inside your app's own storage: move the file to a picked folder after it arrives. Options are
+  `id` (required, a non-empty string), `headers`, `overwrite`, `allowMetered` (default
+  `true`; `false` waits for an unmetered network), `signal` and `onProgress`. There is no
+  `resumable`: the library continues a background download by itself.
+- The library stores a **record** under the `id` before the transfer begins. The record holds
+  the outcome until a start or an attach hands it to your app; then it is gone and the `id` is
+  free again. After a JS reload or a relaunch the start's promise is gone and the record is not,
+  so attach.
+- `Network.pendingBackgroundDownloads()` resolves with one `{ id, url, state }` per record.
+  `state` is `active`, `completed` or `failed`.
+- `Network.attachBackgroundDownload(id, options?)` resolves with the `File`. A finished download
+  settles at once: `completed` resolves, `failed` rejects with the stored code, and `status`
+  for an `httpError`. An `active` download keeps the promise pending and reports progress,
+  counting the bytes received before the attach. Several promises may wait on one `id`; all get
+  the same outcome. An unknown `id` rejects `notFound`. Options are `signal` and `onProgress`.
+- A start rejects before anything begins, and leaves no record, with `alreadyExists` when the
+  `id` still has a record or the destination file exists without `overwrite` (the message says
+  which); with `notForeground` when your app is not the foreground app; on Android with
+  `permissionDenied` when the system does not let your app run user-initiated jobs (the
+  `RUN_USER_INITIATED_JOBS` app op is denied), which waiting does not fix; with `invalidArgument`
+  for a destination outside your app's storage, an empty `id` or a bad URL; and with `cancelled`
+  for an aborted signal. Wait for `AppState` `active` before you start one.
+- An abort on the start or on an attach cancels the download for every promise waiting on it:
+  the transfer stops, its partial data and its record are removed, then the promises reject
+  `cancelled`. A signal that is already aborted at an attach cancels an `active` download too.
+  A download that already finished stays finished.
+- A stop from outside is not an error. After a system stop, a low-memory kill, a stop from Android's
+  Task Manager, a reboot or a swipe in the iOS app switcher, the record stays `active` and the
+  download continues: on iOS at the latest when your app next runs, on Android when the system runs
+  its job again or, for a job the system dropped, when your app next loads this library, calls
+  `pendingBackgroundDownloads()`, or attaches to a download that is still `active` while it is the
+  foreground app. Coming to the foreground alone does not. That new job is best effort: if the
+  system refuses it, the record stays `active`, an attach keeps waiting, and the next of those calls
+  asks again. After a low-memory kill Android may hold the transfer until it next checks its jobs,
+  often at your app's next launch. On iOS the library starts a transfer the system cancelled again
+  at once. If the system cancels that one too before a single byte arrived, the library waits for
+  the next launch.
+- A reply outside 2xx ends the download as `failed` with `httpError`, and a destination problem
+  with `download`'s code. A failed download keeps no partial data, with `download`'s one
+  exception: a file that was complete when its swap failed is kept beside the destination, and
+  the error names it.
+- A device with no network is not a failure: the system holds the download until one returns.
+  A connection that fails while online is judged by progress on Android: an attempt that
+  received new bytes is followed by another from the partial file, and one that received none
+  ends the download as `failed` with `networkError`. On iOS the system continues a dropped
+  connection by itself, with range requests from where it stopped, and only an error it gives
+  up on is stored as `networkError`. There is no retry count and no backoff setting.
+- Request `headers` are stored unencrypted in your app's private storage until the outcome
+  reaches your app. The request carries no cookie and no stored credential of your app's shared
+  stores, as `download`'s does not; pass a cookie in `headers`.
+
+**iOS setup.** The system relaunches your app in the background when a download ends. Forward
+that event from your app delegate; UIKit calls it there even when your app uses scenes. Posting
+a notification needs no import of the module:
+
+```swift
+func application(
+  _ application: UIApplication,
+  handleEventsForBackgroundURLSession identifier: String,
+  completionHandler: @escaping () -> Void
+) {
+  NotificationCenter.default.post(
+    name: Notification.Name("NitroFileManagerBackgroundSessionEvents"),
+    object: identifier,
+    userInfo: ["completionHandler": completionHandler]
+  )
+}
+```
+
+**Android setup.** A background download runs as a user-initiated data transfer job. The library
+adds the `RUN_USER_INITIATED_JOBS` and `ACCESS_NETWORK_STATE` permissions and its job service:
+no prompt and no Play Console declaration. It adds no foreground service and no boot
+permission, so after a reboot a download waits until your app is opened.
+
+The job shows a notification with the destination file's name, the progress and a Cancel
+action. Android shows it only when your app holds `POST_NOTIFICATIONS`, which the library does
+not add: declare it in your manifest and request it on Android 13 and later, for example with
+`PermissionsAndroid.request`. Without the permission the download still runs; only the
+notification is missing. When the user presses Cancel while no JS is waiting, the record is
+kept as `failed` with `cancelled`.
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+```
+
+To translate the notification, define these strings in your app's resources; to change its
+icon, add a drawable named `nitro_file_manager_download_icon`.
+
+| Resource                                          | Default                                                     |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| `nitro_file_manager_download_channel_name`        | Downloads                                                   |
+| `nitro_file_manager_download_channel_description` | Progress of downloads that continue while the app is closed |
+| `nitro_file_manager_download_cancel`              | Cancel                                                      |
+| `nitro_file_manager_download_fallback_title`      | Download (shown until a `Directory` download has its name)  |
+
+## Uploads
+
+```ts
+const result = await Network.upload(photo, "https://example.com/photos", {
+  method: "PUT",
+  headers: { Authorization: `Bearer ${token}` },
+  body: { type: "multipart", fieldName: "photo", fields: { album: "Holiday" } },
+  onProgress: ({ bytesDone, totalBytes }) => setProgress(bytesDone, totalBytes),
+});
+if (result.status !== 201) console.warn(result.body);
+```
+
+`Network.upload(file, url, options?)` resolves with `{ status, headers, body }` for any status,
+since an error reply often carries a body the app needs; header names are lowercase. The reply's
+body is kept in memory, so one larger than 16 MiB rejects `networkError`. `method` is
+`POST` (default), `PUT` or `PATCH`. `body` is `{ type: "binary" }` (default: the file's bytes are
+the whole body) or `{ type: "multipart", fieldName?, fields? }`, which sends `fields` as text parts
+in key order and then the file as a part named `fieldName` (default `file`). `mimeType` sets the
+file's content type, defaulting to the file's `type`, then `application/octet-stream`. The source
+is any `File` the library can read: `file://`, and on Android `content://` and `asset://`. A
+`Directory` or an object this library did not create rejects `invalidArgument`, and a missing
+file rejects `notFound`. Progress counts the whole request body, multipart framing included.
+On iOS a multipart body is first written to a temporary file, removed when the upload settles, so
+it needs free space for a copy of the file; Android streams it. A `networkError` does not prove
+the server did not get the request: the reply can be lost after the server acted on it, also when
+it is cut inside its body. If your server must act once per upload, send a header it can recognise,
+such as an idempotency key, as for background uploads.
+
+## Background uploads
+
+A background upload is an upload the system carries on after your app is suspended or killed
+([ADR-0036](https://github.com/AdrianCD101/react-native-nitro-file-manager/blob/main/docs/adr/0036-background-uploads-send-a-snapshot.md)). It has the shape of a
+background download: start one under an `id` you choose, list the ones the library still holds,
+and attach to one by its `id`. Upload ids are apart from download ids.
+
+```ts
+import { Network } from "react-native-nitro-file-manager";
+import type { File } from "react-native-nitro-file-manager";
+
+async function sendReport(file: File) {
+  if (!Network.supportsBackgroundUploads) {
+    return Network.upload(file, url, { headers }); // runs only while the app does
+  }
+
+  // A key of your own lets the server see that a request it already handled came again.
+  const id = `report-${reportId}`;
+  return Network.backgroundUpload(file, url, {
+    id,
+    headers: { ...headers, "Idempotency-Key": id },
+  });
+}
+
+// At launch: join every upload that is still running or that ended meanwhile.
+for (const { id } of await Network.pendingBackgroundUploads()) {
+  Network.attachBackgroundUpload(id).then(({ status, headers }) => {
+    if (status >= 200 && status < 300) markSent(id, headers.location);
+    else reportRejected(id, status);
+  }, reportFailure);
+}
+```
+
+- `Network.supportsBackgroundUploads` is `true` on iOS and on Android 14 (API 34) and later,
+  and `false` below. Where it is `false`, a start rejects `unsupported`, the list resolves `[]`
+  and an attach rejects `notFound`; fall back to `Network.upload`.
+- `Network.backgroundUpload(file, url, options)` sends the same request `upload` sends for the
+  same options: `method`, `headers`, `body` (binary or multipart) and `mimeType`, plus `id`
+  (required, a non-empty string), `allowMetered` (default `true`; `false` waits for an
+  unmetered network), `signal` and `onProgress`. The source is any `File` `upload` accepts.
+- It resolves with `{ status, headers }` for any status. **There is no `body`**: the reply may
+  arrive while your app is not running, and only its status and headers are kept. A resolved
+  upload, and a record in state `completed`, means that a reply arrived, not that the server
+  accepted the file: check `status`.
+- The library stores a **record** under the `id` first. It then writes a **snapshot** of the
+  whole request body, the file's bytes or the finished multipart form, into its own storage, and
+  sends that. The snapshot costs a second copy of the body on disk, and the time to write it
+  before the first byte goes out. It is deleted when the upload ends, with a reply, a failure or
+  a cancel; only the reply's status and headers, or the error, wait for an attach. The snapshot is
+  written as soon as the upload starts, also while the device is offline. The first progress
+  update, `bytesDone: 0` with the body's total, says it is complete: from then on the file may
+  change or be deleted, and the upload still sends the original bytes. Until then, leave it in
+  place. No path to the snapshot reaches your app.
+- A start rejects, and leaves no record, with `alreadyExists` when the `id` still has a record;
+  with `notForeground` when your app is not the foreground app; on Android with
+  `permissionDenied` when the system does not let your app run user-initiated jobs; with
+  `invalidArgument` for an empty `id`, a bad URL, a `Directory` or an object this library did
+  not create; with `cancelled` for an aborted
+  signal; and with the snapshot's own code when it cannot be written while the start's promise
+  waits, such as `notFound` for a missing file. Wait for `AppState` `active` before you start.
+- `Network.pendingBackgroundUploads()` resolves with one `{ id, url, state }` per record, with
+  `state` `active`, `completed` or `failed`. `Network.attachBackgroundUpload(id, options?)`
+  joins one: a stored reply resolves at once, a stored failure rejects with its code, and an
+  `active` upload reports progress and settles when it ends. Every promise waiting on one `id`
+  gets the same outcome, and once it is delivered the record is gone and the `id` is free.
+- Any reply ends the upload, whatever its status, and nothing is sent after it. A connection that
+  fails while the device is online is followed by another attempt, from the first byte of the
+  snapshot, only when it sent more bytes than every attempt before it; otherwise the upload ends
+  as `failed` with `networkError`. Being offline is not an attempt: the upload waits for a
+  network. On iOS the system may send the body again by itself, and then it decides when to give
+  up. **Progress starts again from zero** whenever the body is sent again.
+- A stop from outside (the system, low memory, a reboot, the app switcher, Android's Task Manager)
+  is not an error: the record stays `active` and the snapshot is sent again from its first byte, on
+  iOS at the latest when your app next runs, on Android when the system runs its job again or, for a
+  job the system dropped, when your app next loads this library or calls
+  `pendingBackgroundUploads()` or attaches to an upload that is still `active` while it is the
+  foreground app, best effort as for a download. After a low-memory kill Android may hold the
+  transfer until it next checks its jobs, often at your app's next launch. On iOS a transfer the
+  system cancelled is sent again at once; if the system cancels that one too before a byte went out,
+  the library waits for the next launch. A snapshot a killed process did not finish is made again
+  when your app next runs; if the file cannot be read by then, the upload ends as `failed` with that
+  error.
+- **The server can receive the same request more than once**: after a dropped connection, after a
+  stop from outside, and when a reply was lost on its way back or arrived just before the process
+  died. The library cannot tell these apart. If your server must act once per upload, send a
+  header it can recognise, such as an idempotency key, and have it answer a repeat with the first
+  result.
+- Only your cancel, an abort on the start or on an attach, and Cancel on the Android notification
+  end an upload as `cancelled`; the snapshot and the record are removed first. An upload whose
+  reply has arrived resolves anyway.
+- Request and reply headers are stored unencrypted in your app's private storage until the outcome
+  reaches your app.
+
+**Setup.** It is the setup of background downloads: on iOS, forward
+`handleEventsForBackgroundURLSession` from your app delegate as shown above (one forward serves
+both); on Android, nothing new is merged into your manifest, and the job shows a notification
+with the file's name, the progress and a Cancel action when your app holds `POST_NOTIFICATIONS`.
+When the user presses Cancel while no JS is waiting, the record is kept as `failed` with
+`cancelled`. To translate the notification, define these strings; to change its icon, add a
+drawable named `nitro_file_manager_upload_icon`.
+
+| Resource                                        | Default                                                   |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `nitro_file_manager_upload_channel_name`        | Uploads                                                   |
+| `nitro_file_manager_upload_channel_description` | Progress of uploads that continue while the app is closed |
+| `nitro_file_manager_upload_cancel`              | Cancel                                                    |
+| `nitro_file_manager_upload_fallback_title`      | Upload (shown until the snapshot has the file's name)     |

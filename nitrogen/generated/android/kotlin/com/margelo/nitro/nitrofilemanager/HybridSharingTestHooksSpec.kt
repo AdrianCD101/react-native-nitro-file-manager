@@ -93,6 +93,12 @@ abstract class HybridSharingTestHooksSpec: HybridObject() {
   
   @get:DoNotStrip
   @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var recordsPresentations: Boolean
+  
+  @get:DoNotStrip
+  @get:Keep
   abstract val sharePresentationDeclineArmed: Boolean
   
   @get:DoNotStrip

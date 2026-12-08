@@ -219,6 +219,13 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly lastSharePresentation: SharePresentation | undefined;
 
   /**
+   * Whether shares and opens keep what `lastSharePresentation` and `openInCallbacks()` read.
+   * Creating these hooks turns it on. An app without them never records, so nothing it shares
+   * stays in memory. Turning it off drops what is kept; `reset()` leaves it as it is.
+   */
+  recordsPresentations: boolean;
+
+  /**
    * The next `Sharing.share` records its presentation and increments the counter as usual,
    * then behaves as if the OS declined to present: no sheet or chooser is shown, the batch
    * is discarded and the share rejects `ioError`. Lets a Harness case read

@@ -165,6 +165,15 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart);
     return __result != nullptr ? std::make_optional(__result->toCpp()) : std::nullopt;
   }
+  bool JHybridSharingTestHooksSpec::getRecordsPresentations() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getRecordsPresentations");
+    auto __result = method(_javaPart);
+    return static_cast<bool>(__result);
+  }
+  void JHybridSharingTestHooksSpec::setRecordsPresentations(bool recordsPresentations) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* recordsPresentations */)>("setRecordsPresentations");
+    method(_javaPart, recordsPresentations);
+  }
   bool JHybridSharingTestHooksSpec::getSharePresentationDeclineArmed() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getSharePresentationDeclineArmed");
     auto __result = method(_javaPart);

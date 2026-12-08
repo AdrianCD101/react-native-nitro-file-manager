@@ -26,6 +26,7 @@ public protocol HybridSharingTestHooksSpec_protocol: HybridObject {
   var openInAccessLeases: Double { get }
   var sweepFailureArmed: Bool { get }
   var lastSharePresentation: SharePresentation? { get }
+  var recordsPresentations: Bool { get set }
   var sharePresentationDeclineArmed: Bool { get }
   var openInPresentationFailureArmed: Bool { get }
   var activityCompletionFailureArmed: Bool { get }

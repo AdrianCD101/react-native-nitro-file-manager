@@ -239,6 +239,17 @@ open class HybridSharingTestHooksSpec_cxx {
     }
   }
   
+  public final var recordsPresentations: Bool {
+    @inline(__always)
+    get {
+      return self.__implementation.recordsPresentations
+    }
+    @inline(__always)
+    set {
+      self.__implementation.recordsPresentations = newValue
+    }
+  }
+  
   public final var sharePresentationDeclineArmed: Bool {
     @inline(__always)
     get {

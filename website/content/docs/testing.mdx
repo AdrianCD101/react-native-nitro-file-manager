@@ -1,0 +1,199 @@
+---
+title: "Testing with Jest"
+description: "The opt-in mock, its defaults, and how to keep tests isolated."
+---
+
+The package provides an opt-in mock. It does not load React Native or Nitro and
+does not access the filesystem. Register the published setup helper in your
+existing Jest configuration:
+
+```js
+setupFiles: ["react-native-nitro-file-manager/jest/setup"];
+```
+
+Alternatively, register the mock explicitly in your own setup file, following
+the pattern used by `react-native-permissions`. Choose one setup approach:
+
+```js
+// jest.setup.js
+jest.mock("react-native-nitro-file-manager", () => require("react-native-nitro-file-manager/mock"));
+```
+
+Include that file in your existing Jest configuration:
+
+```js
+setupFiles: ["<rootDir>/jest.setup.js"];
+```
+
+The mock exports `FileSystem`, `createMockFileSystem`, `createMockFile`,
+`createMockDirectory`, `createMockFileHandle`, `createMockWatchSubscription`,
+`Picker`, `createMockPicker`, `Sharing`, `createMockSharing`, `Gallery`,
+`createMockGallery`, `Network`, `createMockNetwork` and `replayTransfer`, plus the package's
+runtime exports (`FileSystemError`, `FILE_SYSTEM_ERROR_CODES`, `Paths`, and the `File`,
+`Directory`, `FileHandle`, `FileSystemEntry`, `FileSystemClient`, `WatchSubscription`,
+`PickerClient`, `SharingClient`, `GalleryClient` and `NetworkClient` classes) so application code that imports them
+still resolves. All `Picker` methods are asynchronous and reject until configured.
+Use `mockResolvedValue(undefined)` for single-file/directory dismissal and
+`mockResolvedValue([])` for multi-file dismissal; a successful pick resolves with
+`createMockFile(...)`, an array of files, or `createMockDirectory(...)` as appropriate.
+Configure `persist` with `mockResolvedValue(token)`, `restore` with
+`mockResolvedValue(entry)`, and `forget` with `mockResolvedValue(undefined)`.
+An unconfigured `pickFile`, `pickFiles`, `pickMediaFile`, `pickMediaFiles`, `pickDirectory`
+or `exportFile` rejects `cancelled` for an already-aborted signal. Use `mockRejectedValue(new FileSystemError(...))`
+for other failures, including an abort while the chooser is open; the mock does not simulate
+choosers, imports, registrations, or grants.
+The constructor is `new FileSystemError(code, detail, options?)`, where the optional
+`options` take a `cause`, as `new Error(message, { cause })` does, and a failed transfer's
+`status` and `resumeData`: `new FileSystemError('httpError', 'HTTP 404', { status: 404 })`.
+The entry builders return objects that inherit from `File` and `Directory`, so
+`instanceof` and `isDirectory` both narrow them. Every member is an own mock, so none reaches
+native code. TypeScript consumers need Jest types in their test project
+(`@types/jest`). These types are not required by the production entry point.
+
+Configure objects for each test, then return them from the factory:
+
+```ts
+import { FileSystem } from "react-native-nitro-file-manager";
+import { createMockFile, createMockFileSystem } from "react-native-nitro-file-manager/mock";
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  Object.assign(FileSystem, createMockFileSystem());
+});
+
+it("reads configured contents", async () => {
+  const uri = `${FileSystem.documentDirectory}settings.json`;
+  const file = createMockFile(uri, { exists: true, size: 16 });
+  file.text.mockResolvedValue('{"theme":"dark"}');
+  jest.mocked(FileSystem.file).mockReturnValue(file);
+
+  const contents = await FileSystem.file(uri).text();
+
+  expect(contents).toBe('{"theme":"dark"}');
+});
+```
+
+In application tests, invoke your application code in place of the direct read.
+Use `file.text.mockRejectedValueOnce(new FileSystemError('notFound', 'Read failed'))`
+for failure paths so `error.code` checks behave as they do in the app,
+`directory.list.mockResolvedValue([file])` for listings, and
+`file.open.mockReturnValue(handle)` with `createMockFileHandle()` to assert that
+your code calls `handle.close()`. Binary reads use `ArrayBuffer`, not `Uint8Array`.
+
+Watch handlers are tested by driving a mock subscription by hand. An entry's
+`watch` mock is unconfigured until you give it an implementation:
+
+```ts
+import {
+  createMockDirectory,
+  createMockFile,
+  createMockWatchSubscription,
+} from "react-native-nitro-file-manager/mock";
+
+const inbox = createMockDirectory("file:///mock/documents/inbox/", { exists: true });
+inbox.watch.mockImplementation((listener) => createMockWatchSubscription(listener, inbox.uri));
+
+const subscription = startImporting(inbox); // your code calls inbox.watch(...)
+subscription.emit({
+  type: "created",
+  target: createMockFile(`${inbox.uri}a.pdf`, { exists: true }),
+});
+```
+
+`emit` delivers the event to the listener; a `deleted` or `renamed` event whose target
+is the watched entry ends the subscription afterwards, as the native watcher would.
+
+## Mock defaults
+
+- Root `file` and `directory` return fresh objects, even for the same URI.
+- Root `publish` resolves a mock `File`, honours `name` and `folder`, and rejects with
+  `cancelled` for an already-aborted signal. `FileSystem.supportsPublish` and
+  `Gallery.supportsSave` are `true` and writable, so a test can play a device that cannot publish
+  or save to the media library.
+- Cache, document, and bundle URIs are `file:///mock/cache/`,
+  `file:///mock/documents/`, and `file:///mock/bundle/`. Platform-specific locations
+  are undefined and shared containers are empty; these are fixtures, not platform detection.
+- Disk queries return 1 GiB total and 512 MiB available. Override their mock returns as needed.
+- Entries preserve the supplied URI, derive `basename`, and default to `exists: false`.
+  Optional metadata is undefined. Pass metadata overrides to the builders; `info()`
+  returns a fresh snapshot of the mock's current metadata, including file `type`.
+  Supply directory URIs with a trailing `/`.
+- Unconfigured `hash()`, `copy()`, `move()`, `getSize()`, `list()` and `listInfo()` reject with
+  `cancelled` for an already-aborted signal. `hash()`, `copy()` and `move()` accept `onProgress` and never call it. `listInfo()` checks the signal before it reads
+  the configured `list()` result.
+- `listInfo()` derives fresh snapshots from the directory's configured `list()` result, with
+  `exists: true` for every listed row. Configure children with `exists: true` and the metadata your
+  test needs, or override `listInfo` directly. An unconfigured `list()` still rejects.
+- Unconfigured `Network.download`, `resumeDownload` and `upload` reject with `cancelled` for an
+  already-aborted signal. To test transfer UI, configure one with `replayTransfer`, which plays a
+  progress sequence to `onProgress` before it settles and rejects `cancelled` on an abort:
+  `Network.download.mockImplementation((_url, _to, options) => replayTransfer(options, { progress, result: createMockFile(uri) }))`.
+- `Network.supportsBackgroundDownloads` is `true` and writable, so a test can play a device
+  without background downloads. `pendingBackgroundDownloads` resolves `[]` until a test fills it
+  with `mockResolvedValue`. An unconfigured `backgroundDownload` rejects with `cancelled` for an
+  already-aborted signal; `attachBackgroundDownload` does not, as the real one leaves that to
+  native. `replayTransfer` plays both.
+- `Network.supportsBackgroundUploads` is `true` and writable, and `pendingBackgroundUploads`
+  resolves `[]` until a test fills it. An unconfigured `backgroundUpload` rejects with
+  `cancelled` for an already-aborted signal; `attachBackgroundUpload` does not. `replayTransfer`
+  plays both, with a `{ status, headers }` result.
+- Other unconfigured I/O throws or rejects with a mock-configuration error. This includes
+  `entry()` and `findEntry()`, which cannot determine an entry's type without a filesystem, and the
+  `readableStream()` and `writableStream()` methods, which need a configured stream.
+- Handles default to mode `read` and `isOpen: true`; `getOffset()`, `getSize()`, `seek()`, and `truncate()` throw until configured.
+  `close()` is an inspectable no-op. It does not update lifecycle state.
+
+This is not an in-memory filesystem: configured writes do not populate reads,
+moves do not update URIs, and handle operations do not advance offsets. Configure
+the observations needed by your test. Native correctness is covered by Harness.
+
+```ts
+import { createMockDirectory, createMockFile } from "react-native-nitro-file-manager/mock";
+
+const folder = createMockDirectory("file:///mock/reports/", { exists: true });
+folder.list.mockResolvedValue([
+  createMockFile(`${folder.uri}empty.txt`, { exists: true, size: 0, type: "text/plain" }),
+  createMockDirectory(`${folder.uri}archive/`, { exists: true }),
+]);
+const rows = await folder.listInfo(); // file MIME and zero bytes; directory size/type are undefined
+```
+
+## Isolation
+
+`jest.clearAllMocks()` clears call history only. It does not remove configured
+returns or unused one-shot responses. `jest.resetAllMocks()` (or `resetMocks: true`)
+also removes implementations, including the defaults. The `beforeEach` above
+restores the root without replacing its identity; create new files, directories,
+and handles after resetting. `restoreAllMocks()` alone does not reset these `jest.fn()` objects.
+
+## Validate the mock
+
+The example app owns the Jest runner. Root commands delegate to it:
+
+- `bun run test` uses `example/jest.config.js` to run source unit tests with the
+  React Native preset and compiled consumer-mock tests as separate projects.
+- `bun run harness:ios` and `bun run harness:android` use
+  `example/jest.harness.config.mjs` and discover only `.harness.*` files.
+
+Shared `.harness.ts` suites run on both platforms. Where an expectation differs,
+branch on `Platform.OS` inside the test or through a platform-keyed constant at the
+top of the file. A test that runs on only one platform goes in `<subject>.ios.harness.ts`
+or `<subject>.android.harness.ts`, which Harness runs only on that platform
+([ADR-0016](https://github.com/AdrianCD101/react-native-nitro-file-manager/blob/main/docs/adr/0016-one-platform-tests-live-in-platform-files.md)). Never
+conditionally register a whole `describe` with `Platform.OS`: that can produce an empty
+suite on the other platform.
+
+The source unit-test project does not globally register the consumer mock:
+future JS helpers should be tested as real implementations, mocking the native
+boundary only when necessary. Currently the Jest assertions cover the consumer
+mock; the real filesystem factory is covered by Harness.
+
+The consumer-mock project uses `example/jest.mock.config.cjs` to test the published
+setup helper and compiled `/mock` entry in Node without a TypeScript transform.
+Build first, including after mock source changes:
+
+```sh
+bun run build
+bun run test
+bun run lint
+```

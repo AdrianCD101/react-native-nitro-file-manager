@@ -1,0 +1,26 @@
+{
+  "title": "Docs",
+  "pages": [
+    "---Getting started---",
+    "index",
+    "installation",
+    "quick-start",
+    "---File system---",
+    "storage-locations",
+    "files",
+    "directories",
+    "watching",
+    "paths",
+    "errors",
+    "publish",
+    "---System screens---",
+    "pickers",
+    "sharing",
+    "gallery",
+    "---Transfers---",
+    "network",
+    "---Reference---",
+    "platform-notes",
+    "testing"
+  ]
+}
