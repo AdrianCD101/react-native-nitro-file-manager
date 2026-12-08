@@ -40,6 +40,10 @@ if (folder !== undefined) {
   `types` and `types: []` allow any file. Malformed or unsupported filters reject
   `invalidArgument` **before UI**, even alongside a valid filter; they never
   silently broaden the selection.
+- Some types have different spellings on each platform: Apple spells XML
+  `application/xml` and Android spells it `text/xml`. iOS accepts any spelling
+  Apple maps to the same specific type, while Android matches the spelling the
+  provider reports, so list both, as in `types: ["application/xml", "text/xml"]`.
 - With an active filter, every selected file must have a known, specific matching
   MIME type from source/provider/OS metadata. Unknown, generic (for example
   `application/octet-stream` or a wildcard), and mismatching types reject

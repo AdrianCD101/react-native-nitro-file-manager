@@ -129,6 +129,27 @@ describe("Picker MIME filter (M4, M5)", () => {
     }
   });
 
+  // Android spells XML text/xml and Apple spells it application/xml. iOS accepts any spelling
+  // Apple maps to the same specific type, so one filter list works on both platforms.
+  for (const filter of [["text/xml"], ["application/xml", "text/xml"]]) {
+    it(`M4: an XML spelling the platform maps to XML imports an .xml file under ${filter.join(",")}`, async () => {
+      const name = "feed.xml";
+      await backing.createFile(name).writeText("<feed/>\n");
+      PickerTestHooks.scriptNextSelection([sourceUri(name)], false);
+      const file = await Picker.pickFile({ types: filter });
+
+      if (file === undefined) {
+        throw new Error("expected an imported file");
+      }
+
+      try {
+        expect(file.basename).toBe(name);
+      } finally {
+        await discard(file);
+      }
+    });
+  }
+
   for (const order of ["valid first", "mismatch first"]) {
     it(`M4: one mismatching item rejects the whole multi-pick (${order})`, async () => {
       const before = await names(published);
