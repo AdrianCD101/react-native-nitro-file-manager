@@ -106,9 +106,6 @@
     "codegen": "nitrogen --logLevel=\"debug\"",
     "example": "bun run --cwd example"
   },
-  "dependencies": {
-    "valibot": "^1.6.0"
-  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@cloudflare/oxlint-config": "^0.2.0",

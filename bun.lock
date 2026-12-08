@@ -4,9 +4,6 @@
   "workspaces": {
     "": {
       "name": "react-native-nitro-file-manager",
-      "dependencies": {
-        "valibot": "^1.6.0",
-      },
       "devDependencies": {
         "@arethetypeswrong/cli": "^0.18.5",
         "@cloudflare/oxlint-config": "^0.2.0",
