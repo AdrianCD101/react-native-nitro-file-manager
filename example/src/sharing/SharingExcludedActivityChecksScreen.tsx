@@ -18,7 +18,7 @@ type ButtonId = "excluded-check-baseline-run" | "excluded-check-excluded-run";
 
 const buttons: Array<[ButtonId, string, ExcludedActivityKind]> = [
   ["excluded-check-baseline-run", "Share, nothing excluded · AS-23", "baseline"],
-  ["excluded-check-excluded-run", "Share, Print excluded · AS-23", "excluded"],
+  ["excluded-check-excluded-run", "Share, Copy excluded · AS-23", "excluded"],
 ];
 
 /**
@@ -115,7 +115,7 @@ export function SharingExcludedActivityChecksScreen(): React.JSX.Element {
       header={header}
     >
       <Text style={theme.note}>
-        iOS: share with nothing excluded and see Print in the sheet, then share with Print excluded
+        iOS: share with nothing excluded and see Copy in the sheet, then share with Copy excluded
         and see it gone. Close each sheet without choosing an action; each request must settle as
         dismissed with the gate released. Android ignores the exclusion.
       </Text>
