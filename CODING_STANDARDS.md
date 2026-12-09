@@ -4,19 +4,28 @@ Read during review. Judgement rules only: nothing lint, typecheck or CI can chec
 
 ## Worth fixing
 
-A finding becomes a fix only with a real-app **repro**: the steps a shipping app and its user
-take on a supported device to reach it, and a test that goes red on it with real inputs. Fix it
-when it loses or corrupts data, crashes, or gives a wrong result the app cannot detect. Fix a
-wrong error code or message only when the docs promise otherwise and the change is small.
+Verify every finding against `HEAD` and `docs/adr/` before reporting it: quote the live line on
+`HEAD`, and treat an intentional ADR trade-off as a design revisit (ask before reopening), not
+a bug.
 
-A finding whose only repro needs a seam that pauses native code, an OS setting no user changes,
-a faked provider answer, or a concurrent writer at the same path is a **gap**: record it as an
-`Untested:` line or one ADR sentence, and leave the code as it is.
+A finding becomes a **bug** (an issue or fix) only with a real-app **repro**: the steps a
+shipping app and its user take through public APIs on a supported device to reach it, and a
+test that goes red on it with real inputs. Fix it when it loses or corrupts data, crashes,
+breaks an OS contract, or gives a wrong result the app cannot detect. Fix a wrong error code or
+message only when the docs promise otherwise and the change is small. File one bug per issue.
+
+A finding whose only repro needs a seam that pauses native code, a microsecond timing window,
+an unverified OS guess, an OS setting no user changes, a faked provider answer, or a concurrent
+writer at the same path — or whose worst harm is GC-timed cleanup or hygiene — is a **gap**:
+record it as an `Untested:` line or one ADR sentence, and leave the code as it is.
+
+In an audit report, split findings into **Bugs** and **Gaps**; file issues for **Bugs** only.
 
 Flag:
 
 - A behaviour change whose commit or PR names no repro.
-- A review or audit report that queues gaps as work.
+- A review, audit report, or issue that cites stale code, queues gaps as work, bundles hygiene
+  with a bug, or re-raises an ADR decision without naming it.
 
 ## Harness or Argent
 

@@ -42,8 +42,8 @@ To add a QA driver:
 ## Working rules
 
 - Tests first: harness for behaviour, Jest for pure JS. Then native code.
-- A finding becomes work only with a real-app repro; report the rest as gaps
-  (`CODING_STANDARDS.md`, "Worth fixing").
+- Auditing, triaging, or filing a finding: apply `CODING_STANDARDS.md` ("Worth fixing") —
+  only findings with a real-app repro become issues; report the rest as gaps.
 - Staging, committing, branching and pushing stay with the user unless asked.
 - Releasing, semver bumps, or pushing to `main`/`next`: `docs/agents/release.md`.
 - Never record routine checks (lint, format, typecheck, Jest, builds, pod install) in tickets,
