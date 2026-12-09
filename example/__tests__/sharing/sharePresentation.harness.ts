@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { afterAll, beforeAll, describe, expect, it } from "react-native-harness";
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
-import type { File } from "react-native-nitro-file-manager";
+import type { File, ShareOptions } from "react-native-nitro-file-manager";
 import { SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { setupCacheRoot } from "../harnessSupport";
@@ -12,12 +12,17 @@ import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
  * `SharingTestHooks.lastSharePresentation`, at the point the presentation counter increments.
  * `declineNextSharePresentation()` makes the platform step behave as if the system declined,
  * so no sheet or chooser is ever shown; each share rejects `ioError` after the record is
- * taken. Whether a recipient honours a subject or text is OS behaviour and is not asserted.
+ * taken. Whether a recipient honours a subject or text is OS behaviour and is not asserted, and
+ * neither is whether the sheet hides an excluded activity type (AS-23 checks that on a real sheet).
  * Recipient display is a deferred clause. Source ASCII only, no raw NUL.
  */
 const HOLD_TIMEOUT = 30_000;
 
 const IS_IOS = Platform.OS === "ios";
+
+const PRINT = "com.apple.UIKit.activity.Print";
+
+const AIRDROP = "com.apple.UIKit.activity.AirDrop";
 
 async function code(result: Promise<unknown>): Promise<string> {
   try {
@@ -34,7 +39,7 @@ async function code(result: Promise<unknown>): Promise<string> {
 }
 
 /** Share with the presentation declined, and return the record the library took. */
-async function record(files: File | Array<File>, options: { text?: string; subject?: string }) {
+async function record(files: File | Array<File>, options: ShareOptions) {
   SharingTestHooks.reset();
   SharingTestHooks.declineNextSharePresentation();
   expect(SharingTestHooks.sharePresentationDeclineArmed).toBe(true);
@@ -167,12 +172,32 @@ describe("N6: the share payload handed to the OS is recorded", () => {
     }
   });
 
-  it("a plain share records no text, no subject and no wrapper", async () => {
+  it("a plain share records no text, no subject, no wrapper and no excluded types", async () => {
     const presentation = await record(notes, {});
     expect(presentation.items).toEqual([{ name: "notes.txt", mimeType: "text/plain" }]);
     expect(presentation.text).toBeUndefined();
     expect(presentation.subject).toBeUndefined();
     expect(presentation.subjectWrapped).toBe(false);
+    expect(presentation.activityItemCount).toBe(1);
+    expect(presentation.excludedActivityTypes).toBeUndefined();
+  });
+
+  it("AS-23: iOS hands the excluded activity types to the sheet in order; Android ignores them", async () => {
+    const presentation = await record(report, {
+      text: "AS-23 body",
+      ios: { excludedActivityTypes: [PRINT, AIRDROP] },
+    });
+
+    expect(presentation.excludedActivityTypes).toEqual(IS_IOS ? [PRINT, AIRDROP] : undefined);
+    // Excluding activities adds no item and leaves the rest of the payload as it was.
+    expect(presentation.items).toEqual([{ name: "report.txt", mimeType: "text/plain" }]);
+    expect(presentation.text).toBe("AS-23 body");
+    expect(presentation.activityItemCount).toBe(IS_IOS ? 2 : 1);
+  });
+
+  it("AS-23: an empty exclusion list excludes nothing", async () => {
+    const presentation = await record(report, { ios: { excludedActivityTypes: [] } });
+    expect(presentation.excludedActivityTypes).toBeUndefined();
     expect(presentation.activityItemCount).toBe(1);
   });
 

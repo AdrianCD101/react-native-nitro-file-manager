@@ -46,10 +46,11 @@ namespace margelo::nitro::nitrofilemanager {
     std::vector<EntryReference> files     SWIFT_PRIVATE;
     std::optional<std::string> text     SWIFT_PRIVATE;
     std::optional<std::string> subject     SWIFT_PRIVATE;
+    std::optional<std::vector<std::string>> iosExcludedActivityTypes     SWIFT_PRIVATE;
 
   public:
     ShareRequest() = default;
-    explicit ShareRequest(std::vector<EntryReference> files, std::optional<std::string> text, std::optional<std::string> subject): files(files), text(text), subject(subject) {}
+    explicit ShareRequest(std::vector<EntryReference> files, std::optional<std::string> text, std::optional<std::string> subject, std::optional<std::vector<std::string>> iosExcludedActivityTypes): files(files), text(text), subject(subject), iosExcludedActivityTypes(iosExcludedActivityTypes) {}
 
   public:
     friend bool operator==(const ShareRequest& lhs, const ShareRequest& rhs) = default;
@@ -67,7 +68,8 @@ namespace margelo::nitro {
       return margelo::nitro::nitrofilemanager::ShareRequest(
         JSIConverter<std::vector<margelo::nitro::nitrofilemanager::EntryReference>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "files"))),
         JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "text"))),
-        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "subject")))
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "subject"))),
+        JSIConverter<std::optional<std::vector<std::string>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "iosExcludedActivityTypes")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::ShareRequest& arg) {
@@ -75,6 +77,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "files"), JSIConverter<std::vector<margelo::nitro::nitrofilemanager::EntryReference>>::toJSI(runtime, arg.files));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "text"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.text));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "subject"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.subject));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "iosExcludedActivityTypes"), JSIConverter<std::optional<std::vector<std::string>>>::toJSI(runtime, arg.iosExcludedActivityTypes));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -88,6 +91,7 @@ namespace margelo::nitro {
       if (!JSIConverter<std::vector<margelo::nitro::nitrofilemanager::EntryReference>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "files")))) return false;
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "text")))) return false;
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "subject")))) return false;
+      if (!JSIConverter<std::optional<std::vector<std::string>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "iosExcludedActivityTypes")))) return false;
       return true;
     }
   };

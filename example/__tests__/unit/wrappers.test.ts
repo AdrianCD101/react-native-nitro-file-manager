@@ -412,6 +412,47 @@ describe("Sharing wrapper", () => {
     expect(native.share).not.toHaveBeenCalled();
   });
 
+  it("forwards a copy of the iOS excluded activity types in order, and an empty list as none", async () => {
+    const native = fakeSharing();
+    const sharing = SharingClient.fromNative(native);
+    const file = File.fromNative(fakeFile("file:///report.txt"));
+    const types = ["com.apple.UIKit.activity.Print", "com.apple.UIKit.activity.AirDrop"];
+
+    await sharing.share(file, { text: "Body", ios: { excludedActivityTypes: types } });
+    const request = native.share.mock.calls[0][1];
+    expect(request.iosExcludedActivityTypes).toEqual(types);
+    expect(request.iosExcludedActivityTypes).not.toBe(types);
+    expect(request.text).toBe("Body");
+
+    await sharing.share(file, { ios: { excludedActivityTypes: [] } });
+    expect(native.share.mock.calls[1][1].iosExcludedActivityTypes).toBeUndefined();
+    await sharing.share(file, { ios: {} });
+    expect(native.share.mock.calls[2][1].iosExcludedActivityTypes).toBeUndefined();
+  });
+
+  it.each<[string, unknown]>([
+    ["an empty string", [""]],
+    ["a blank string", [" \t\n"]],
+    ["a NUL character", ["com.apple.UIKit.activity.Print\0"]],
+    ["a non-string entry", [42]],
+    ["a hole", Array<string>(1)],
+    ["a blank entry after a valid one", ["com.apple.UIKit.activity.Print", " "]],
+    ["a string instead of an array", "com.apple.UIKit.activity.Print"],
+  ])("rejects excluded activity types with %s before native work", async (_case, value) => {
+    const native = fakeSharing();
+    // SAFETY: deliberately mistyped; the wrapper must reject each value at runtime.
+    const excludedActivityTypes = value as Array<string>;
+
+    const shared = SharingClient.fromNative(native).share(
+      File.fromNative(fakeFile("file:///report.txt")),
+      { ios: { excludedActivityTypes } },
+    );
+
+    expect(await codeOf(shared)).toBe("invalidArgument");
+    expect(native.createOperation).not.toHaveBeenCalled();
+    expect(native.share).not.toHaveBeenCalled();
+  });
+
   it("returns the native result unchanged for handoffs and dismissals", async () => {
     const native = fakeSharing();
     const sharing = SharingClient.fromNative(native);

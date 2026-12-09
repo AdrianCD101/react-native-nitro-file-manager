@@ -30,8 +30,8 @@ enum SharingRequest {
           try FileSystemPresentationGate.acquire(operation.token)
           _ = try SharingSession.presenter()
           worker.async {
-            prepare(sources, operation: operation, worker: worker,
-              text: request.text, subject: request.subject, onProgress: onProgress)
+            prepare(sources, operation: operation, worker: worker, text: request.text, subject: request.subject,
+              excludedActivityTypes: request.iosExcludedActivityTypes ?? [], onProgress: onProgress)
           }
         } catch { operation.fail(error, cleanup: {}) }
       }
@@ -40,7 +40,8 @@ enum SharingRequest {
   }
 
   private static func prepare(_ sources: [SharingSource], operation: HybridSharingOperation,
-    worker: DispatchQueue, text: String?, subject: String?, onProgress: ((ShareProgress) -> Void)?) {
+    worker: DispatchQueue, text: String?, subject: String?, excludedActivityTypes: [String],
+    onProgress: ((ShareProgress) -> Void)?) {
     var store: SharingStore?
     do {
       try operation.requireRunning()
@@ -66,7 +67,8 @@ enum SharingRequest {
       DispatchQueue.main.async {
         do {
           try SharingSession(operation: operation, store: batch)
-            .present(prepared, text: text, subject: subject, worker: worker)
+            .present(prepared, text: text, subject: subject, excludedActivityTypes: excludedActivityTypes,
+              worker: worker)
         } catch { worker.async { operation.fail(error) { try batch.discard() } } }
       }
     } catch { operation.fail(error) { try store?.discard() } }

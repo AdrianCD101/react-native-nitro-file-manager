@@ -1,5 +1,6 @@
 // oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc link.
 import type { SharingClient } from "../SharingClient";
+import type { ShareIosOptions } from "./ShareIosOptions";
 import type { ShareProgress } from "./ShareProgress";
 
 /** Accompanying content and preparation settings for {@linkcode SharingClient.share}. */
@@ -23,4 +24,10 @@ export interface ShareOptions {
    * presentation does not wait for this callback to run or return.
    */
   onProgress?: (progress: ShareProgress) => void;
+  /**
+   * iOS-only share sheet settings, such as activity types to hide. Android checks the values the
+   * same way, then ignores them.
+   * @see {@linkcode ShareIosOptions}
+   */
+  ios?: ShareIosOptions;
 }

@@ -15,6 +15,7 @@ internal object SharingPresentationRecord {
       subjectWrapped = false,
       intentAction = intent.action,
       intentType = intent.type,
+      excludedActivityTypes = null,
     )
 
   fun open(intent: Intent) = SharePresentation(
@@ -26,5 +27,6 @@ internal object SharingPresentationRecord {
     subjectWrapped = false,
     intentAction = intent.action,
     intentType = intent.type,
+    excludedActivityTypes = null,
   )
 }

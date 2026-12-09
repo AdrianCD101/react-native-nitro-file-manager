@@ -68,15 +68,19 @@ export class SharingClient {
    * chooser, share or open-with session is showing it rejects `busy`. Wait for
    * `AppState` to report `active` before sharing.
    * @param files One file or a nonempty batch; no artificial count/byte cap.
-   * @param options Accompanying text/subject, preparation cancellation and progress;
-   * see {@linkcode ShareOptions}. Recipients may ignore text when files are attached.
+   * @param options Accompanying text/subject, preparation cancellation and progress, and
+   * iOS-only sheet settings; see {@linkcode ShareOptions}. Recipients may ignore text when files
+   * are attached.
    * @returns `handed-off` or `dismissed`, plus the platform activity when known.
-   * @throws {FileSystemError} Existing filesystem codes for preparation/presentation
-   * failures. Accepted pre-presentation abort rejects `cancelled` promptly.
+   * @throws {FileSystemError} `invalidArgument` for an empty batch, a foreign or directory input,
+   * or an invalid `ios.excludedActivityTypes` entry, on both platforms and before any copy is
+   * prepared. Existing filesystem codes for preparation/presentation failures. Accepted
+   * pre-presentation abort rejects `cancelled` promptly.
    */
   share(files: File | Array<File>, options?: ShareOptions): Promise<ShareResult> {
     return guardAsync(async () => {
       const sources = nativeSourcesOf(files);
+      const iosExcludedActivityTypes = excludedActivityTypesOf(options);
       const signal = options?.signal;
 
       if (signal?.aborted) {
@@ -92,7 +96,12 @@ export class SharingClient {
       try {
         return await native.share(
           operation,
-          { files: sources, text: options?.text, subject: options?.subject },
+          {
+            files: sources,
+            text: options?.text,
+            subject: options?.subject,
+            iosExcludedActivityTypes,
+          },
           progress.notify,
         );
       } finally {
@@ -113,6 +122,40 @@ function nativeSourcesOf(files: File | Array<File>): Array<EntryReference> {
 
   // Array.from visits holes too; a sparse batch must never reach native code.
   return Array.from(inputs, (file) => entryReference(nativeFileOf(file)));
+}
+
+/**
+ * Validates `ios.excludedActivityTypes` on both platforms (ADR-0029) and copies it for native.
+ * An empty list excludes nothing, so it reaches native as absent.
+ */
+function excludedActivityTypesOf(options: ShareOptions | undefined): Array<string> | undefined {
+  const types = options?.ios?.excludedActivityTypes;
+
+  if (types === undefined) {
+    return undefined;
+  }
+
+  if (!Array.isArray(types)) {
+    throw new FileSystemError("invalidArgument", "ios.excludedActivityTypes must be an array");
+  }
+
+  // Array.from turns holes into undefined, so a sparse list fails like one with an undefined entry.
+  const copy = Array.from(types);
+
+  if (!copy.every(isActivityType)) {
+    throw new FileSystemError(
+      "invalidArgument",
+      "Each ios.excludedActivityTypes entry must be a nonblank activity type without NUL",
+    );
+  }
+
+  return copy.length === 0 ? undefined : copy;
+}
+
+/** A nonblank string without NUL, which `UIActivity.ActivityType` can match. */
+function isActivityType(type: unknown): type is string {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Sharing.share parses untyped caller input here, its one boundary
+  return typeof type === "string" && type.trim().length > 0 && !type.includes("\0");
 }
 
 function nativeOf(client: SharingClient): SharingSpec {

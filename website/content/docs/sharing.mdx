@@ -79,9 +79,23 @@ try {
   a subject field. Both are optional and passed unchanged. Recipients may drop text
   when files are attached, so check the target app's behavior. Files are always
   required: `Sharing.share([], { text: 'Hello' })` rejects `invalidArgument`.
+- `ios.excludedActivityTypes` hides activities from the iOS share sheet. Pass
+  `UIActivity.ActivityType` identifiers, the same ones iOS reports in `result.activity`, such
+  as `com.apple.UIKit.activity.AirDrop` or `com.apple.UIKit.activity.Print`. A type the sheet
+  would not offer hides nothing, and `[]` excludes nothing. Android checks the values, then
+  ignores them. A list that is not an array, or an entry that is blank or contains NUL, rejects
+  `invalidArgument` on both platforms before any copy is prepared.
+
+  ```ts
+  await Sharing.share(report, {
+    ios: { excludedActivityTypes: ["com.apple.UIKit.activity.AirDrop"] },
+  });
+  ```
+
 - Not supported: receiving shares from other apps, text-only or link-only shares,
-  choosing the target app, an availability check, a title, renaming files or
-  overriding their MIME type, a custom iPad anchor, and cache control.
+  choosing the target app, an availability check, a title (Android 10 and later ignore a
+  chooser title when sharing, and iOS has none), renaming files or overriding their MIME type,
+  a custom iPad anchor, and cache control.
 
 For consumer tests, configure `Sharing.share.mockResolvedValue({ outcome: 'dismissed' })` through
 the `/mock` entry; `createMockSharing()` returns independent strict mocks. An unconfigured

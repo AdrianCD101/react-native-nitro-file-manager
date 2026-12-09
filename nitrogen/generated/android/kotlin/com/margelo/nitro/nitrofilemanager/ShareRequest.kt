@@ -26,7 +26,10 @@ data class ShareRequest(
   val text: String?,
   @DoNotStrip
   @Keep
-  val subject: String?
+  val subject: String?,
+  @DoNotStrip
+  @Keep
+  val iosExcludedActivityTypes: Array<String>?
 ) {
   /* primary constructor */
 
@@ -36,13 +39,15 @@ data class ShareRequest(
     return Objects.deepEquals(this.files, other.files)
       && Objects.deepEquals(this.text, other.text)
       && Objects.deepEquals(this.subject, other.subject)
+      && Objects.deepEquals(this.iosExcludedActivityTypes, other.iosExcludedActivityTypes)
   }
 
   override fun hashCode(): Int {
     return arrayOf<Any?>(
       files,
       text,
-      subject
+      subject,
+      iosExcludedActivityTypes
     ).contentDeepHashCode()
   }
 
@@ -54,8 +59,8 @@ data class ShareRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(files: Array<EntryReference>, text: String?, subject: String?): ShareRequest {
-      return ShareRequest(files, text, subject)
+    private fun fromCpp(files: Array<EntryReference>, text: String?, subject: String?, iosExcludedActivityTypes: Array<String>?): ShareRequest {
+      return ShareRequest(files, text, subject, iosExcludedActivityTypes)
     }
   }
 }

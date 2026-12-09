@@ -18,7 +18,7 @@ public extension SharePresentation {
   /**
    * Create a new instance of `SharePresentation`.
    */
-  init(kind: SharePresentationKind, items: [SharePresentationItem], activityItemCount: Double, text: String?, subject: String?, subjectWrapped: Bool, intentAction: String?, intentType: String?) {
+  init(kind: SharePresentationKind, items: [SharePresentationItem], activityItemCount: Double, text: String?, subject: String?, subjectWrapped: Bool, intentAction: String?, intentType: String?, excludedActivityTypes: [String]?) {
     self.init(kind, { () -> bridge.std__vector_SharePresentationItem_ in
       var __vector = bridge.create_std__vector_SharePresentationItem_(items.count)
       for __item in items {
@@ -46,6 +46,18 @@ public extension SharePresentation {
     }(), { () -> bridge.std__optional_std__string_ in
       if let __unwrappedValue = intentType {
         return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_std__vector_std__string__ in
+      if let __unwrappedValue = excludedActivityTypes {
+        return bridge.create_std__optional_std__vector_std__string__({ () -> bridge.std__vector_std__string_ in
+          var __vector = bridge.create_std__vector_std__string_(__unwrappedValue.count)
+          for __item in __unwrappedValue {
+            __vector.push_back(std.string(__item))
+          }
+          return __vector
+        }())
       } else {
         return .init()
       }
@@ -114,6 +126,18 @@ public extension SharePresentation {
       if bridge.has_value_std__optional_std__string_(self.__intentType) {
         let __unwrapped = bridge.get_std__optional_std__string_(self.__intentType)
         return String(__unwrapped)
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var excludedActivityTypes: [String]? {
+    return { () -> [String]? in
+      if bridge.has_value_std__optional_std__vector_std__string__(self.__excludedActivityTypes) {
+        let __unwrapped = bridge.get_std__optional_std__vector_std__string__(self.__excludedActivityTypes)
+        return __unwrapped.map({ __item in String(__item) })
       } else {
         return nil
       }

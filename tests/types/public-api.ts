@@ -20,6 +20,8 @@ import type {
   PickerRegistration,
   PickMediaFilesOptions,
   PickMediaOptions,
+  ShareIosOptions,
+  ShareOptions,
   ShareProgress,
 } from "../../lib/typescript/module/src/index";
 import {
@@ -148,6 +150,16 @@ someEntry.create(directoryCreateOptions);
 declare const shareProgress: ShareProgress;
 
 export const shareBytes: ByteProgress = shareProgress;
+
+// iOS-only share sheet settings live under `ios` (ADR-0029).
+const shareIosOptions: ShareIosOptions = {
+  excludedActivityTypes: ["com.apple.UIKit.activity.AirDrop"],
+};
+
+export const iosShareOptions: ShareOptions = { ios: shareIosOptions };
+
+// @ts-expect-error Android ignores a chooser title for shares, so there is no title (ADR-0008).
+export const shareTitle: ShareOptions = { android: { title: "Share report" } };
 
 // @ts-expect-error Android has no creation time, so no entry reports one (ADR-0029).
 void file.creationTime;

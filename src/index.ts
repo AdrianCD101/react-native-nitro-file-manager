@@ -50,6 +50,8 @@ export type { UploadResult } from "./types/UploadResult";
 
 export type { ShareOptions } from "./types/ShareOptions";
 
+export type { ShareIosOptions } from "./types/ShareIosOptions";
+
 export type { ShareProgress } from "./types/ShareProgress";
 
 export type { ShareOutcome } from "./types/ShareOutcome";
