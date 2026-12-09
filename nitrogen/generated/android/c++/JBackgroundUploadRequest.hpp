@@ -49,6 +49,10 @@ namespace margelo::nitro::nitrofilemanager {
       jni::local_ref<JMultipartRequest> multipart = this->getFieldValue(fieldMultipart);
       static const auto fieldMimeType = clazz->getField<jni::JString>("mimeType");
       jni::local_ref<jni::JString> mimeType = this->getFieldValue(fieldMimeType);
+      static const auto fieldAndroidNotificationTitle = clazz->getField<jni::JString>("androidNotificationTitle");
+      jni::local_ref<jni::JString> androidNotificationTitle = this->getFieldValue(fieldAndroidNotificationTitle);
+      static const auto fieldAndroidNotificationDescription = clazz->getField<jni::JString>("androidNotificationDescription");
+      jni::local_ref<jni::JString> androidNotificationDescription = this->getFieldValue(fieldAndroidNotificationDescription);
       return BackgroundUploadRequest(
         id->toStdString(),
         allowMetered != nullptr ? std::make_optional(static_cast<bool>(allowMetered->value())) : std::nullopt,
@@ -62,7 +66,9 @@ namespace margelo::nitro::nitrofilemanager {
           return __map;
         }()) : std::nullopt,
         multipart != nullptr ? std::make_optional(multipart->toCpp()) : std::nullopt,
-        mimeType != nullptr ? std::make_optional(mimeType->toStdString()) : std::nullopt
+        mimeType != nullptr ? std::make_optional(mimeType->toStdString()) : std::nullopt,
+        androidNotificationTitle != nullptr ? std::make_optional(androidNotificationTitle->toStdString()) : std::nullopt,
+        androidNotificationDescription != nullptr ? std::make_optional(androidNotificationDescription->toStdString()) : std::nullopt
       );
     }
 
@@ -72,7 +78,7 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JBackgroundUploadRequest::javaobject> fromCpp(const BackgroundUploadRequest& value) {
-      using JSignature = JBackgroundUploadRequest(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<JUploadMethod>, jni::alias_ref<jni::JMap<jni::JString, jni::JString>>, jni::alias_ref<JMultipartRequest>, jni::alias_ref<jni::JString>);
+      using JSignature = JBackgroundUploadRequest(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<JUploadMethod>, jni::alias_ref<jni::JMap<jni::JString, jni::JString>>, jni::alias_ref<JMultipartRequest>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -88,7 +94,9 @@ namespace margelo::nitro::nitrofilemanager {
           return __map;
         }() : nullptr,
         value.multipart.has_value() ? JMultipartRequest::fromCpp(value.multipart.value()) : nullptr,
-        value.mimeType.has_value() ? jni::make_jstring(value.mimeType.value()) : nullptr
+        value.mimeType.has_value() ? jni::make_jstring(value.mimeType.value()) : nullptr,
+        value.androidNotificationTitle.has_value() ? jni::make_jstring(value.androidNotificationTitle.value()) : nullptr,
+        value.androidNotificationDescription.has_value() ? jni::make_jstring(value.androidNotificationDescription.value()) : nullptr
       );
     }
   };

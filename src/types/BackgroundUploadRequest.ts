@@ -12,4 +12,8 @@ export interface BackgroundUploadRequest {
   headers?: Record<string, string>;
   multipart?: MultipartRequest;
   mimeType?: string;
+  /** The Android notification's title, already checked. iOS ignores it. */
+  androidNotificationTitle?: string;
+  /** The Android notification's line under the title, already checked. iOS ignores it. */
+  androidNotificationDescription?: string;
 }

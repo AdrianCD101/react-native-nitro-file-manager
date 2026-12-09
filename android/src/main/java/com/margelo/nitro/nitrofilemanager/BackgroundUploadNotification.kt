@@ -34,7 +34,10 @@ internal object BackgroundUploadNotification {
   fun cancelIntent(context: Context, uploadId: String): Intent =
     Intent(ACTION_CANCEL).setPackage(context.packageName).putExtra(EXTRA_ID, uploadId)
 
-  fun build(context: Context, uploadId: String, jobId: Int, title: String?, progress: ByteProgress?): Notification {
+  /** [description] is the caller's line under the title; without it the notification shows none. */
+  fun build(
+    context: Context, uploadId: String, jobId: Int, title: String?, description: String?, progress: ByteProgress?,
+  ): Notification {
     ensureChannel(context)
     val cancel = PendingIntent.getBroadcast(
       context,
@@ -50,6 +53,7 @@ internal object BackgroundUploadNotification {
       .setOnlyAlertOnce(true)
       .setCategory(Notification.CATEGORY_PROGRESS)
       .addAction(Notification.Action.Builder(null as Icon?, cancelLabel, cancel).build())
+    if (description != null) builder.setContentText(description)
     val total = progress?.totalBytes
     if (progress != null && total != null && total > 0) {
       builder.setProgress(100, (progress.bytesDone * 100 / total).toInt().coerceIn(0, 100), false)

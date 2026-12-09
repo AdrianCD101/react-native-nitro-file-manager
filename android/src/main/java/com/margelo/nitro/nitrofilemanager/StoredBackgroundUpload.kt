@@ -47,6 +47,10 @@ internal data class StoredBackgroundUpload(
   /** The `FileSystemErrorCode` spelling once [state] is failed. */
   val errorCode: String? = null,
   val errorMessage: String? = null,
+  /** The caller's notification title, which wins over the file's name. */
+  val notificationTitle: String? = null,
+  /** The caller's line under the notification's title. */
+  val notificationDescription: String? = null,
 ) {
   /** The record JS lists. */
   fun toRecord() = BackgroundUploadRecord(id, url, state)
@@ -84,6 +88,8 @@ internal data class StoredBackgroundUpload(
     .put("responseHeaders", responseHeaders?.let { JSONObject(it) } ?: JSONObject.NULL)
     .put("errorCode", errorCode ?: JSONObject.NULL)
     .put("errorMessage", errorMessage ?: JSONObject.NULL)
+    .put("notificationTitle", notificationTitle ?: JSONObject.NULL)
+    .put("notificationDescription", notificationDescription ?: JSONObject.NULL)
     .toString()
 
   companion object {
@@ -111,6 +117,8 @@ internal data class StoredBackgroundUpload(
         snapshotName = UUID.randomUUID().toString(),
         multipart = request.multipart,
         allowMetered = request.allowMetered ?: true,
+        notificationTitle = request.androidNotificationTitle,
+        notificationDescription = request.androidNotificationDescription,
       )
     }
 
@@ -138,6 +146,9 @@ internal data class StoredBackgroundUpload(
         responseHeaders = if (json.isNull("responseHeaders")) null else strings(json.getJSONObject("responseHeaders")),
         errorCode = text(json, "errorCode"),
         errorMessage = text(json, "errorMessage"),
+        // Absent from a record an older version wrote: isNull is true for a missing key.
+        notificationTitle = text(json, "notificationTitle"),
+        notificationDescription = text(json, "notificationDescription"),
       )
     }
 

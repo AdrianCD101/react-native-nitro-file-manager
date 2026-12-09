@@ -237,6 +237,23 @@ progress and Cancel notifications (transfers still run without it):
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 ```
 
+A transfer's notification shows the file's name as its title. Pass `android.notification` to
+`backgroundDownload` or `backgroundUpload` for words of your own, such as localized or branded copy:
+
+```ts
+await Network.backgroundDownload(url, destination, {
+  id: "q4-report",
+  android: { notification: { title: "Downloading report", description: "Q4 PDF" } },
+});
+```
+
+- `title` replaces the file's name for the whole transfer; `description` adds a line under it.
+- Both are stored with the transfer, so they stay after the app is killed or the system runs the
+  job again. They don't follow a later change of the device's language.
+- Each given value must be a string that is not blank and has no NUL, or the call rejects
+  `invalidArgument` on both platforms before anything starts. iOS shows no notification and
+  ignores them.
+
 Override these string resources to localize, or add `nitro_file_manager_download_icon` /
 `nitro_file_manager_upload_icon` drawables for custom icons:
 

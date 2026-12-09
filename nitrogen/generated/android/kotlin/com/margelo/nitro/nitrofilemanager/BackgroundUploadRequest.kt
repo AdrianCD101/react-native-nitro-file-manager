@@ -35,7 +35,13 @@ data class BackgroundUploadRequest(
   val multipart: MultipartRequest?,
   @DoNotStrip
   @Keep
-  val mimeType: String?
+  val mimeType: String?,
+  @DoNotStrip
+  @Keep
+  val androidNotificationTitle: String?,
+  @DoNotStrip
+  @Keep
+  val androidNotificationDescription: String?
 ) {
   /* primary constructor */
 
@@ -48,6 +54,8 @@ data class BackgroundUploadRequest(
       && Objects.deepEquals(this.headers, other.headers)
       && Objects.deepEquals(this.multipart, other.multipart)
       && Objects.deepEquals(this.mimeType, other.mimeType)
+      && Objects.deepEquals(this.androidNotificationTitle, other.androidNotificationTitle)
+      && Objects.deepEquals(this.androidNotificationDescription, other.androidNotificationDescription)
   }
 
   override fun hashCode(): Int {
@@ -57,7 +65,9 @@ data class BackgroundUploadRequest(
       method,
       headers,
       multipart,
-      mimeType
+      mimeType,
+      androidNotificationTitle,
+      androidNotificationDescription
     ).contentDeepHashCode()
   }
 
@@ -69,8 +79,8 @@ data class BackgroundUploadRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(id: String, allowMetered: Boolean?, method: UploadMethod?, headers: Map<String, String>?, multipart: MultipartRequest?, mimeType: String?): BackgroundUploadRequest {
-      return BackgroundUploadRequest(id, allowMetered, method, headers, multipart, mimeType)
+    private fun fromCpp(id: String, allowMetered: Boolean?, method: UploadMethod?, headers: Map<String, String>?, multipart: MultipartRequest?, mimeType: String?, androidNotificationTitle: String?, androidNotificationDescription: String?): BackgroundUploadRequest {
+      return BackgroundUploadRequest(id, allowMetered, method, headers, multipart, mimeType, androidNotificationTitle, androidNotificationDescription)
     }
   }
 }

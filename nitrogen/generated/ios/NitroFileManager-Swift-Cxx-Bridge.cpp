@@ -498,6 +498,14 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return swiftPart.toUnsafe();
   }
   
+  // pragma MARK: std::function<void(const TransferNotificationReadback& /* result */)>
+  Func_void_TransferNotificationReadback create_Func_void_TransferNotificationReadback(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = NitroFileManager::Func_void_TransferNotificationReadback::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const TransferNotificationReadback& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
   // pragma MARK: std::shared_ptr<HybridNetworkTestHooksSpec>
   std::shared_ptr<HybridNetworkTestHooksSpec> create_std__shared_ptr_HybridNetworkTestHooksSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
     NitroFileManager::HybridNetworkTestHooksSpec_cxx swiftPart = NitroFileManager::HybridNetworkTestHooksSpec_cxx::fromUnsafe(swiftUnsafePointer);

@@ -17,7 +17,8 @@ internal class BackgroundDownloadJob(
   private val service: BackgroundDownloadJobService,
   private val parameters: JobParameters,
   val downloadId: String,
-  private val initialTitle: String?,
+  /** The notification's words, from the job's extras. */
+  private val words: TransferNotificationText,
 ) {
   @Volatile private var interrupt: (() -> Unit)? = null
   private var lastPercent = -1
@@ -44,7 +45,7 @@ internal class BackgroundDownloadJob(
   }
 
   /** Shows the notification a user-initiated job must have, before any work. */
-  fun showStarted() = post(initialTitle, progress = null)
+  fun showStarted() = post(words.titleFor(null), progress = null)
 
   /** Updates the notification, at most once per percent. */
   fun show(fileName: String?, progress: ByteProgress) {
@@ -52,7 +53,7 @@ internal class BackgroundDownloadJob(
     val percent = if (total != null && total > 0) (progress.bytesDone * 100 / total).toInt() else 0
     if (percent == lastPercent) return
     lastPercent = percent
-    post(fileName ?: initialTitle, progress)
+    post(words.titleFor(fileName), progress)
   }
 
   /**
@@ -68,7 +69,7 @@ internal class BackgroundDownloadJob(
 
   private fun post(title: String?, progress: ByteProgress?) {
     if (isStopped) return
-    val notification = BackgroundDownloadNotification.build(service, downloadId, parameters.jobId, title, progress)
+    val notification = BackgroundDownloadNotification.build(service, downloadId, parameters.jobId, title, words.description, progress)
     service.setNotification(
       parameters,
       BackgroundDownloadNotification.id(parameters.jobId),

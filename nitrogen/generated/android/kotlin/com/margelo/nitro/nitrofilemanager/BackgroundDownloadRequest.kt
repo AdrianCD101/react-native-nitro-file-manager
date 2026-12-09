@@ -29,7 +29,13 @@ data class BackgroundDownloadRequest(
   val overwrite: Boolean?,
   @DoNotStrip
   @Keep
-  val allowMetered: Boolean?
+  val allowMetered: Boolean?,
+  @DoNotStrip
+  @Keep
+  val androidNotificationTitle: String?,
+  @DoNotStrip
+  @Keep
+  val androidNotificationDescription: String?
 ) {
   /* primary constructor */
 
@@ -40,6 +46,8 @@ data class BackgroundDownloadRequest(
       && Objects.deepEquals(this.headers, other.headers)
       && Objects.deepEquals(this.overwrite, other.overwrite)
       && Objects.deepEquals(this.allowMetered, other.allowMetered)
+      && Objects.deepEquals(this.androidNotificationTitle, other.androidNotificationTitle)
+      && Objects.deepEquals(this.androidNotificationDescription, other.androidNotificationDescription)
   }
 
   override fun hashCode(): Int {
@@ -47,7 +55,9 @@ data class BackgroundDownloadRequest(
       id,
       headers,
       overwrite,
-      allowMetered
+      allowMetered,
+      androidNotificationTitle,
+      androidNotificationDescription
     ).contentDeepHashCode()
   }
 
@@ -59,8 +69,8 @@ data class BackgroundDownloadRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(id: String, headers: Map<String, String>?, overwrite: Boolean?, allowMetered: Boolean?): BackgroundDownloadRequest {
-      return BackgroundDownloadRequest(id, headers, overwrite, allowMetered)
+    private fun fromCpp(id: String, headers: Map<String, String>?, overwrite: Boolean?, allowMetered: Boolean?, androidNotificationTitle: String?, androidNotificationDescription: String?): BackgroundDownloadRequest {
+      return BackgroundDownloadRequest(id, headers, overwrite, allowMetered, androidNotificationTitle, androidNotificationDescription)
     }
   }
 }

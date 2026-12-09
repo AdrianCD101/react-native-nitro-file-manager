@@ -18,7 +18,7 @@ public extension BackgroundDownloadRequest {
   /**
    * Create a new instance of `BackgroundDownloadRequest`.
    */
-  init(id: String, headers: Dictionary<String, String>?, overwrite: Bool?, allowMetered: Bool?) {
+  init(id: String, headers: Dictionary<String, String>?, overwrite: Bool?, allowMetered: Bool?, androidNotificationTitle: String?, androidNotificationDescription: String?) {
     self.init(std.string(id), { () -> bridge.std__optional_std__unordered_map_std__string__std__string__ in
       if let __unwrappedValue = headers {
         return bridge.create_std__optional_std__unordered_map_std__string__std__string__({ () -> bridge.std__unordered_map_std__string__std__string_ in
@@ -40,6 +40,18 @@ public extension BackgroundDownloadRequest {
     }(), { () -> bridge.std__optional_bool_ in
       if let __unwrappedValue = allowMetered {
         return bridge.create_std__optional_bool_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_std__string_ in
+      if let __unwrappedValue = androidNotificationTitle {
+        return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_std__string_ in
+      if let __unwrappedValue = androidNotificationDescription {
+        return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
       } else {
         return .init()
       }
@@ -89,6 +101,30 @@ public extension BackgroundDownloadRequest {
       if bridge.has_value_std__optional_bool_(self.__allowMetered) {
         let __unwrapped = bridge.get_std__optional_bool_(self.__allowMetered)
         return __unwrapped
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var androidNotificationTitle: String? {
+    return { () -> String? in
+      if bridge.has_value_std__optional_std__string_(self.__androidNotificationTitle) {
+        let __unwrapped = bridge.get_std__optional_std__string_(self.__androidNotificationTitle)
+        return String(__unwrapped)
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var androidNotificationDescription: String? {
+    return { () -> String? in
+      if bridge.has_value_std__optional_std__string_(self.__androidNotificationDescription) {
+        let __unwrapped = bridge.get_std__optional_std__string_(self.__androidNotificationDescription)
+        return String(__unwrapped)
       } else {
         return nil
       }

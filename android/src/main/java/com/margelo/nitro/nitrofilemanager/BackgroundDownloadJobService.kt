@@ -45,7 +45,7 @@ class BackgroundDownloadJobService : JobService() {
   override fun onStartJob(params: JobParameters): Boolean {
     if (params.jobNamespace == BackgroundUploadJobs.NAMESPACE) return startUpload(params)
     val id = params.extras.getString(BackgroundDownloadJobs.EXTRA_ID) ?: return false
-    val job = BackgroundDownloadJob(this, params, id, params.extras.getString(BackgroundDownloadJobs.EXTRA_TITLE))
+    val job = BackgroundDownloadJob(this, params, id, TransferNotificationText.from(params.extras))
     jobs[params.jobId] = job
     job.showStarted()
     BackgroundDownloads.runJob(job)
@@ -83,7 +83,7 @@ class BackgroundDownloadJobService : JobService() {
   /** As a download's start: the notification at once, then the upload on a transfer thread. */
   private fun startUpload(params: JobParameters): Boolean {
     val id = params.extras.getString(BackgroundUploadJobs.EXTRA_ID) ?: return false
-    val job = BackgroundUploadJob(this, params, id, params.extras.getString(BackgroundUploadJobs.EXTRA_TITLE))
+    val job = BackgroundUploadJob(this, params, id, TransferNotificationText.from(params.extras))
     uploadJobs[params.jobId] = job
     job.showStarted()
     BackgroundUploads.runJob(job)

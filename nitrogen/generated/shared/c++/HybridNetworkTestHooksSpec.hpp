@@ -15,10 +15,13 @@
 
 // Forward declaration of `TransferHoldStage` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class TransferHoldStage; }
+// Forward declaration of `TransferNotificationReadback` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct TransferNotificationReadback; }
 
 #include "TransferHoldStage.hpp"
 #include <NitroModules/Promise.hpp>
 #include <string>
+#include "TransferNotificationReadback.hpp"
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -63,6 +66,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<void>> detachBackgroundDownloadWaiters(const std::string& id) = 0;
       virtual std::shared_ptr<Promise<void>> dropBackgroundDownloadTransfer(const std::string& id) = 0;
       virtual std::shared_ptr<Promise<void>> pressBackgroundDownloadCancel(const std::string& id) = 0;
+      virtual std::shared_ptr<Promise<TransferNotificationReadback>> backgroundDownloadNotification(const std::string& id) = 0;
       virtual std::shared_ptr<Promise<void>> resetBackgroundDownloads() = 0;
       virtual void holdNextBackgroundUpload(TransferHoldStage stage, double timeoutMs) = 0;
       virtual std::shared_ptr<Promise<void>> awaitBackgroundUploadHold(TransferHoldStage stage, double timeoutMs) = 0;
@@ -71,6 +75,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<void>> detachBackgroundUploadWaiters(const std::string& id) = 0;
       virtual std::shared_ptr<Promise<void>> dropBackgroundUploadTransfer(const std::string& id) = 0;
       virtual std::shared_ptr<Promise<void>> pressBackgroundUploadCancel(const std::string& id) = 0;
+      virtual std::shared_ptr<Promise<TransferNotificationReadback>> backgroundUploadNotification(const std::string& id) = 0;
       virtual std::shared_ptr<Promise<double>> countBackgroundUploadSnapshots() = 0;
       virtual std::shared_ptr<Promise<void>> resetBackgroundUploads() = 0;
 
