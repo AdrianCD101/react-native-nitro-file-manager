@@ -9,7 +9,7 @@ import { setupCacheRoot } from "../harnessSupport";
 describe("Gallery PhotoKit readback", () => {
   // The test seam needs read/write Photos authorization the harness cannot grant itself; the
   // QA flows run this suite with access granted as test setup, and without it the suite skips.
-  // Deletion shows a system alert, so the assets the two save tests create stay in Photos
+  // Deletion shows a system alert, so the assets the save tests create stay in Photos
   // (identified as 32x32 blue).
   if (GalleryTestHooks.readAuthorization !== "authorized") {
     it.todo("needs read/write Photos authorization, granted before the run");
@@ -42,6 +42,18 @@ describe("Gallery PhotoKit readback", () => {
       durationSeconds: 0,
       decodable: true,
     });
+  });
+
+  it("ignores android.album: the image saves as usual and reports no folder", async () => {
+    const source = root.createFile("album-ignored.png");
+    await source.writeBase64(galleryFixtures.image.base64);
+
+    const inspection = await GalleryTestHooks.inspectAsset(
+      await Gallery.save(source, { android: { album: "nfm-harness-album" } }),
+    );
+
+    expect(inspection).toMatchObject({ found: true, mediaKind: "image", decodable: true });
+    expect(inspection.relativePath).toBeUndefined();
   });
 
   it("finds a saved video as a playable one-second 32x32 video", async () => {

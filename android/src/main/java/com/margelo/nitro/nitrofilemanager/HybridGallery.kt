@@ -9,10 +9,11 @@ import com.margelo.nitro.core.Promise
 class HybridGallery : HybridGallerySpec() {
   override val supportsSave: Boolean get() = GalleryMediaStore.isSupported
 
-  override fun save(file: EntryReference): Promise<String> {
+  override fun save(file: EntryReference, options: GallerySaveRequest?): Promise<String> {
     val native = file.resolveFile() as? HybridFile
       ?: return Promise.rejected(FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Expected a file created by this library"))
     val source = native.backend
-    return FileSystemDispatcher.async { GalleryMediaStore.save(source) }
+    val album = options?.androidAlbum
+    return FileSystemDispatcher.async { GalleryMediaStore.save(source, album) }
   }
 }

@@ -18,6 +18,8 @@ namespace margelo::nitro::nitrofilemanager { struct EntryReference; }
 namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 // Forward declaration of `HybridDirectoryListingSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
+// Forward declaration of `GallerySaveRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GallerySaveRequest; }
 
 #include <string>
 #include <NitroModules/Promise.hpp>
@@ -26,6 +28,7 @@ namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 #include "HybridFileSystemEntrySpec.hpp"
 #include <optional>
 #include "HybridDirectoryListingSpec.hpp"
+#include "GallerySaveRequest.hpp"
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"
 
@@ -79,8 +82,8 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Methods
-    inline std::shared_ptr<Promise<std::string>> save(const EntryReference& file) override {
-      auto __result = _swiftPart.save(std::forward<decltype(file)>(file));
+    inline std::shared_ptr<Promise<std::string>> save(const EntryReference& file, const std::optional<GallerySaveRequest>& options) override {
+      auto __result = _swiftPart.save(std::forward<decltype(file)>(file), options);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

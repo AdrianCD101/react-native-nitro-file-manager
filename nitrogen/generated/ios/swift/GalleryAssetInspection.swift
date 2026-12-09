@@ -18,8 +18,14 @@ public extension GalleryAssetInspection {
   /**
    * Create a new instance of `GalleryAssetInspection`.
    */
-  init(found: Bool, mediaKind: GalleryMediaKind, pixelWidth: Double, pixelHeight: Double, durationSeconds: Double, decodable: Bool) {
-    self.init(found, mediaKind, pixelWidth, pixelHeight, durationSeconds, decodable)
+  init(found: Bool, mediaKind: GalleryMediaKind, pixelWidth: Double, pixelHeight: Double, durationSeconds: Double, decodable: Bool, relativePath: String?) {
+    self.init(found, mediaKind, pixelWidth, pixelHeight, durationSeconds, decodable, { () -> bridge.std__optional_std__string_ in
+      if let __unwrappedValue = relativePath {
+        return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
+      } else {
+        return .init()
+      }
+    }())
   }
 
   @inline(__always)
@@ -50,5 +56,17 @@ public extension GalleryAssetInspection {
   @inline(__always)
   var decodable: Bool {
     return self.__decodable
+  }
+  
+  @inline(__always)
+  var relativePath: String? {
+    return { () -> String? in
+      if bridge.has_value_std__optional_std__string_(self.__relativePath) {
+        let __unwrapped = bridge.get_std__optional_std__string_(self.__relativePath)
+        return String(__unwrapped)
+      } else {
+        return nil
+      }
+    }()
   }
 }

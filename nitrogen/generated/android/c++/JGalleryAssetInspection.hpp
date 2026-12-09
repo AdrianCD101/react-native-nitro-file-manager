@@ -12,6 +12,8 @@
 
 #include "GalleryMediaKind.hpp"
 #include "JGalleryMediaKind.hpp"
+#include <optional>
+#include <string>
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -44,13 +46,16 @@ namespace margelo::nitro::nitrofilemanager {
       double durationSeconds = this->getFieldValue(fieldDurationSeconds);
       static const auto fieldDecodable = clazz->getField<jboolean>("decodable");
       jboolean decodable = this->getFieldValue(fieldDecodable);
+      static const auto fieldRelativePath = clazz->getField<jni::JString>("relativePath");
+      jni::local_ref<jni::JString> relativePath = this->getFieldValue(fieldRelativePath);
       return GalleryAssetInspection(
         static_cast<bool>(found),
         mediaKind->toCpp(),
         pixelWidth,
         pixelHeight,
         durationSeconds,
-        static_cast<bool>(decodable)
+        static_cast<bool>(decodable),
+        relativePath != nullptr ? std::make_optional(relativePath->toStdString()) : std::nullopt
       );
     }
 
@@ -60,7 +65,7 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JGalleryAssetInspection::javaobject> fromCpp(const GalleryAssetInspection& value) {
-      using JSignature = JGalleryAssetInspection(jboolean, jni::alias_ref<JGalleryMediaKind>, double, double, double, jboolean);
+      using JSignature = JGalleryAssetInspection(jboolean, jni::alias_ref<JGalleryMediaKind>, double, double, double, jboolean, jni::alias_ref<jni::JString>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -70,7 +75,8 @@ namespace margelo::nitro::nitrofilemanager {
         value.pixelWidth,
         value.pixelHeight,
         value.durationSeconds,
-        value.decodable
+        value.decodable,
+        value.relativePath.has_value() ? jni::make_jstring(value.relativePath.value()) : nullptr
       );
     }
   };

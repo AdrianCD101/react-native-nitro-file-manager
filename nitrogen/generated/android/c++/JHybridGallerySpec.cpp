@@ -13,6 +13,8 @@ namespace margelo::nitro::nitrofilemanager { struct EntryReference; }
 namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 // Forward declaration of `HybridDirectoryListingSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
+// Forward declaration of `GallerySaveRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GallerySaveRequest; }
 
 #include <string>
 #include <NitroModules/Promise.hpp>
@@ -25,6 +27,8 @@ namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 #include "JHybridFileSystemEntrySpec.hpp"
 #include "HybridDirectoryListingSpec.hpp"
 #include "JHybridDirectoryListingSpec.hpp"
+#include "GallerySaveRequest.hpp"
+#include "JGallerySaveRequest.hpp"
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -63,9 +67,9 @@ namespace margelo::nitro::nitrofilemanager {
   }
 
   // Methods
-  std::shared_ptr<Promise<std::string>> JHybridGallerySpec::save(const EntryReference& file) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JEntryReference> /* file */)>("save");
-    auto __result = method(_javaPart, JEntryReference::fromCpp(file));
+  std::shared_ptr<Promise<std::string>> JHybridGallerySpec::save(const EntryReference& file, const std::optional<GallerySaveRequest>& options) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JEntryReference> /* file */, jni::alias_ref<JGallerySaveRequest> /* options */)>("save");
+    auto __result = method(_javaPart, JEntryReference::fromCpp(file), options.has_value() ? JGallerySaveRequest::fromCpp(options.value()) : nullptr);
     return [&]() {
       auto __promise = Promise<std::string>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {

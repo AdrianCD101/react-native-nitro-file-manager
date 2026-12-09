@@ -34,7 +34,7 @@ abstract class HybridGallerySpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun save(file: EntryReference): Promise<String>
+  abstract fun save(file: EntryReference, options: GallerySaveRequest?): Promise<String>
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

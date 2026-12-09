@@ -130,9 +130,9 @@ open class HybridGallerySpec_cxx {
 
   // Methods
   @inline(__always)
-  public final func save(file: EntryReference) -> bridge.Result_std__shared_ptr_Promise_std__string___ {
+  public final func save(file: EntryReference, options: bridge.std__optional_GallerySaveRequest_) -> bridge.Result_std__shared_ptr_Promise_std__string___ {
     do {
-      let __result = try self.__implementation.save(file: file)
+      let __result = try self.__implementation.save(file: file, options: options.value)
       let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__string__ in
         let __promise = bridge.create_std__shared_ptr_Promise_std__string__()
         let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__string__(__promise)

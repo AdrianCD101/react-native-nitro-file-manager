@@ -24,6 +24,7 @@ namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
 #include <NitroModules/Promise.hpp>
 #include "GalleryMediaKind.hpp"
 #include <string>
+#include <optional>
 #include <vector>
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"

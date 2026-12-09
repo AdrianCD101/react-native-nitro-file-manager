@@ -35,7 +35,10 @@ data class GalleryAssetInspection(
   val durationSeconds: Double,
   @DoNotStrip
   @Keep
-  val decodable: Boolean
+  val decodable: Boolean,
+  @DoNotStrip
+  @Keep
+  val relativePath: String?
 ) {
   /* primary constructor */
 
@@ -48,6 +51,7 @@ data class GalleryAssetInspection(
       && Objects.deepEquals(this.pixelHeight, other.pixelHeight)
       && Objects.deepEquals(this.durationSeconds, other.durationSeconds)
       && Objects.deepEquals(this.decodable, other.decodable)
+      && Objects.deepEquals(this.relativePath, other.relativePath)
   }
 
   override fun hashCode(): Int {
@@ -57,7 +61,8 @@ data class GalleryAssetInspection(
       pixelWidth,
       pixelHeight,
       durationSeconds,
-      decodable
+      decodable,
+      relativePath
     ).contentDeepHashCode()
   }
 
@@ -69,8 +74,8 @@ data class GalleryAssetInspection(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(found: Boolean, mediaKind: GalleryMediaKind, pixelWidth: Double, pixelHeight: Double, durationSeconds: Double, decodable: Boolean): GalleryAssetInspection {
-      return GalleryAssetInspection(found, mediaKind, pixelWidth, pixelHeight, durationSeconds, decodable)
+    private fun fromCpp(found: Boolean, mediaKind: GalleryMediaKind, pixelWidth: Double, pixelHeight: Double, durationSeconds: Double, decodable: Boolean, relativePath: String?): GalleryAssetInspection {
+      return GalleryAssetInspection(found, mediaKind, pixelWidth, pixelHeight, durationSeconds, decodable, relativePath)
     }
   }
 }

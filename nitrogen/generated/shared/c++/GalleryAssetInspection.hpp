@@ -32,6 +32,8 @@
 namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
 
 #include "GalleryMediaKind.hpp"
+#include <string>
+#include <optional>
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -46,10 +48,11 @@ namespace margelo::nitro::nitrofilemanager {
     double pixelHeight     SWIFT_PRIVATE;
     double durationSeconds     SWIFT_PRIVATE;
     bool decodable     SWIFT_PRIVATE;
+    std::optional<std::string> relativePath     SWIFT_PRIVATE;
 
   public:
     GalleryAssetInspection() = default;
-    explicit GalleryAssetInspection(bool found, GalleryMediaKind mediaKind, double pixelWidth, double pixelHeight, double durationSeconds, bool decodable): found(found), mediaKind(mediaKind), pixelWidth(pixelWidth), pixelHeight(pixelHeight), durationSeconds(durationSeconds), decodable(decodable) {}
+    explicit GalleryAssetInspection(bool found, GalleryMediaKind mediaKind, double pixelWidth, double pixelHeight, double durationSeconds, bool decodable, std::optional<std::string> relativePath): found(found), mediaKind(mediaKind), pixelWidth(pixelWidth), pixelHeight(pixelHeight), durationSeconds(durationSeconds), decodable(decodable), relativePath(relativePath) {}
 
   public:
     friend bool operator==(const GalleryAssetInspection& lhs, const GalleryAssetInspection& rhs) = default;
@@ -70,7 +73,8 @@ namespace margelo::nitro {
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pixelWidth"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pixelHeight"))),
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "durationSeconds"))),
-        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "decodable")))
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "decodable"))),
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "relativePath")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::GalleryAssetInspection& arg) {
@@ -81,6 +85,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "pixelHeight"), JSIConverter<double>::toJSI(runtime, arg.pixelHeight));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "durationSeconds"), JSIConverter<double>::toJSI(runtime, arg.durationSeconds));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "decodable"), JSIConverter<bool>::toJSI(runtime, arg.decodable));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "relativePath"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.relativePath));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -97,6 +102,7 @@ namespace margelo::nitro {
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pixelHeight")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "durationSeconds")))) return false;
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "decodable")))) return false;
+      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "relativePath")))) return false;
       return true;
     }
   };

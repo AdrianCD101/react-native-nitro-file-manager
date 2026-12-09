@@ -44,6 +44,8 @@ namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
 namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
 // Forward declaration of `GalleryReadAuthorization` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class GalleryReadAuthorization; }
+// Forward declaration of `GallerySaveRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GallerySaveRequest; }
 // Forward declaration of `GrantReleaseHoldRecord` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GrantReleaseHoldRecord; }
 // Forward declaration of `HashAlgorithm` to properly resolve imports.
@@ -192,6 +194,7 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "GalleryAssetInspection.hpp"
 #include "GalleryMediaKind.hpp"
 #include "GalleryReadAuthorization.hpp"
+#include "GallerySaveRequest.hpp"
 #include "GrantReleaseHoldRecord.hpp"
 #include "HashAlgorithm.hpp"
 #include "HybridDirectoryListingSpec.hpp"
