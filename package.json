@@ -88,7 +88,7 @@
   },
   "scripts": {
     "test": "bob build && bun run --cwd example test",
-    "check": "bun run typecheck && bun run lint && bun run format:check && bun run --cwd example test",
+    "check": "bun run typecheck && bun run test:types && bun run lint && bun run format:check && bun run --cwd example test",
     "test:types": "bun run build && tsc --project tests/types/tsconfig.json",
     "lint": "bob build && tsc -p tsconfig.oxlint.json && oxlint . && bun run lint:suppressions",
     "lint:fix": "oxlint --fix .",
@@ -130,8 +130,8 @@
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "react-native": "*",
-    "react-native-nitro-modules": "*"
+    "react-native": ">=0.87.0",
+    "react-native-nitro-modules": ">=0.37.2"
   },
   "react-native-builder-bob": {
     "source": "src",

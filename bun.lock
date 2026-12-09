@@ -28,8 +28,8 @@
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
-        "react-native": "*",
-        "react-native-nitro-modules": "*",
+        "react-native": ">=0.87.0",
+        "react-native-nitro-modules": ">=0.37.2",
       },
     },
     "example": {

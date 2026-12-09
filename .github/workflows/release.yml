@@ -51,6 +51,10 @@ jobs:
       - name: Build lib
         run: bun run build
 
+      # Type-checks tests/types/public-api.ts against the declarations in lib/.
+      - name: Published types
+        run: bun run test:types
+
       # Fails when the tarball holds a test hook (ADR-0037) or its types do not resolve.
       - name: Package contents and types
         run: bun run lint:package
