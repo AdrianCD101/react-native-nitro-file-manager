@@ -2,6 +2,7 @@ import { Directory } from "./Directory";
 import { FileSystemError } from "./errors/FileSystemError";
 import { File } from "./File";
 import type { FileSystemEntry } from "./FileSystemEntry";
+import { isEntryName } from "./internal/entryName";
 import { guardAsync } from "./internal/guard";
 import { entryReference } from "./internal/listedEntries";
 import { nativeEntryOf } from "./internal/nativeEntries";
@@ -364,13 +365,7 @@ function toExportRequest(options: ExportFileOptions | undefined): ExportFileRequ
 
 /** Native validates again; rejecting here keeps an unusable name from reaching the chooser at all. */
 function requireEntryName(name: string): void {
-  const hasControlCharacter = Array.from(name).some((character) => {
-    const code = character.charCodeAt(0);
-
-    return code < 32 || code === 127;
-  });
-
-  if (name === "" || name === "." || name === ".." || name.includes("/") || hasControlCharacter) {
+  if (!isEntryName(name)) {
     throw new FileSystemError(
       "invalidArgument",
       "suggestedName must be a single filename without separators or control characters",

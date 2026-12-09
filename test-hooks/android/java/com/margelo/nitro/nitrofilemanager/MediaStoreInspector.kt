@@ -1,5 +1,6 @@
 package com.margelo.nitro.nitrofilemanager
 
+import android.database.Cursor
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -8,7 +9,13 @@ import android.provider.MediaStore
 
 /** Test-only MediaStore readback for rows `Gallery.save` created. Runs on the I/O dispatcher. */
 internal object MediaStoreInspector {
-  private val absent = GalleryAssetInspection(false, GalleryMediaKind.OTHER, 0.0, 0.0, 0.0, false, null)
+  private val absent = GalleryAssetInspection(
+    found = false, mediaKind = GalleryMediaKind.OTHER, pixelWidth = 0.0, pixelHeight = 0.0,
+    durationSeconds = 0.0, decodable = false, relativePath = null,
+  )
+
+  /** Where RELATIVE_PATH sits in [projection], when the projection has it. */
+  private const val RELATIVE_PATH_COLUMN = 4
 
   /** RELATIVE_PATH exists from API 29, the first level `Gallery.save` supports. */
   private val projection = buildList {
@@ -31,13 +38,20 @@ internal object MediaStoreInspector {
         else -> GalleryMediaKind.OTHER
       }
       val durationMs = if (it.isNull(3)) 0L else it.getLong(3)
-      val relativePath = if (it.columnCount > 4 && !it.isNull(4)) it.getString(4) else null
       return GalleryAssetInspection(
-        true, kind, it.getInt(1).toDouble(), it.getInt(2).toDouble(), durationMs / 1000.0, decodable(uri, kind),
-        relativePath,
+        found = true, mediaKind = kind, pixelWidth = it.getInt(1).toDouble(), pixelHeight = it.getInt(2).toDouble(),
+        durationSeconds = durationMs / 1000.0, decodable = decodable(uri, kind), relativePath = relativePathOf(it),
       )
     }
   }
+
+  /** The row's RELATIVE_PATH; null below API 29, where the projection does not ask for it. */
+  private fun relativePathOf(cursor: Cursor): String? =
+    if (cursor.columnCount > RELATIVE_PATH_COLUMN && !cursor.isNull(RELATIVE_PATH_COLUMN)) {
+      cursor.getString(RELATIVE_PATH_COLUMN)
+    } else {
+      null
+    }
 
   fun delete(uris: List<Uri>): Int {
     val resolver = ApplicationContext.application().contentResolver

@@ -1,5 +1,6 @@
 import { FileSystemError } from "./errors/FileSystemError";
 import type { File } from "./File";
+import { isEntryName } from "./internal/entryName";
 import { guardAsync } from "./internal/guard";
 import { entryReference } from "./internal/listedEntries";
 import { nativeFileOf } from "./internal/nativeFiles";
@@ -43,7 +44,7 @@ export class GalleryClient {
    * @returns An opaque identifier after saving completes: a Photos local identifier
    * on iOS, or a content URI on Android. Do not treat it as a portable file path.
    * @throws `FileSystemError` with `invalidArgument` for foreign/directory/non-media
-   * inputs, `invalidPath` for an `android.album` that is not one folder name (on both
+   * inputs or an `android.album` that is not a string, `invalidPath` for an `android.album` that is not one folder name (on both
    * platforms, before permission is requested), `notFound` for missing files, `permissionDenied` for denied access or a
    * missing iOS usage description, and `unsupported` below Android API 29 (see
    * {@linkcode GalleryClient.supportsSave}). Other native failures retain their
@@ -88,19 +89,13 @@ function saveRequestOf(options: GallerySaveOptions | undefined): GallerySaveRequ
   return { androidAlbum: album };
 }
 
-/** One path component, as Android's folder check accepts it. */
+/** One folder name on both platforms, as Android's folder check accepts it. */
 function isFolderName(name: string): boolean {
-  if (name === "" || name === "." || name === "..") {
-    return false;
-  }
-
-  const separatorOrControl = Array.from(name).some((character) => {
-    const code = character.charCodeAt(0);
-
-    return character === "/" || character === "\\" || code < 0x20 || code === 0x7f;
-  });
-
-  return !separatorOrControl && new TextEncoder().encode(name).length <= ALBUM_BYTE_LIMIT;
+  return (
+    isEntryName(name) &&
+    !name.includes("\\") &&
+    new TextEncoder().encode(name).length <= ALBUM_BYTE_LIMIT
+  );
 }
 
 const NATIVE_GALLERY = Symbol("nativeGallery");
