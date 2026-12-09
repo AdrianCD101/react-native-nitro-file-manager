@@ -40,6 +40,8 @@ export type { GalleryMediaKind } from "./types/GalleryMediaKind";
 
 export type { GalleryReadAuthorization } from "./types/GalleryReadAuthorization";
 
+export type { TransferNotificationInspection } from "./types/TransferNotificationInspection";
+
 export type { SharingTestHooks as SharingTestHooksSpec } from "./specs/SharingTestHooks.nitro";
 
 export type { OpenInCallback } from "./types/OpenInCallback";

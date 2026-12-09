@@ -1,7 +1,7 @@
 import type { HybridObject } from "react-native-nitro-modules";
 
 import type { TransferHoldStage } from "../types/TransferHoldStage";
-import type { TransferNotificationReadback } from "../types/TransferNotificationReadback";
+import type { TransferNotificationInspection } from "../types/TransferNotificationInspection";
 
 /**
  * Test-only one-shot transfer holds and background download and upload seams for the on-device
@@ -86,7 +86,7 @@ export interface NetworkTestHooks extends HybridObject<{ ios: "swift"; android: 
    * notifications. iOS shows no notification and rejects `unsupported`.
    * @throws `notFound` when no download with `id` is running.
    */
-  backgroundDownloadNotification(id: string): Promise<TransferNotificationReadback>;
+  backgroundDownloadNotification(id: string): Promise<TransferNotificationInspection>;
 
   /**
    * Cancel every background download, delete every record and partial file, release the
@@ -147,7 +147,7 @@ export interface NetworkTestHooks extends HybridObject<{ ios: "swift"; android: 
    * `backgroundDownloadNotification` reads a download's. iOS rejects `unsupported`.
    * @throws `notFound` when no upload with `id` is running.
    */
-  backgroundUploadNotification(id: string): Promise<TransferNotificationReadback>;
+  backgroundUploadNotification(id: string): Promise<TransferNotificationInspection>;
 
   /** How many snapshots of background upload bodies the library holds, complete or not. */
   countBackgroundUploadSnapshots(): Promise<number>;

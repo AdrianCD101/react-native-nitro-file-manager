@@ -33,7 +33,7 @@ internal object BackgroundUploadJobs {
     val context = ApplicationContext.application()
     val extras = PersistableBundle()
     extras.putString(EXTRA_ID, record.id)
-    TransferNotificationText(record.notificationTitle, record.notificationDescription, record.fileName).putInto(extras)
+    record.notificationText().putInto(extras)
     val network = if (record.allowMetered) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
     val job = JobInfo.Builder(record.jobId, ComponentName(context, BackgroundDownloadJobService::class.java))
       .setUserInitiated(true)

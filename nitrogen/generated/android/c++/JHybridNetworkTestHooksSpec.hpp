@@ -66,7 +66,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::shared_ptr<Promise<void>> detachBackgroundDownloadWaiters(const std::string& id) override;
     std::shared_ptr<Promise<void>> dropBackgroundDownloadTransfer(const std::string& id) override;
     std::shared_ptr<Promise<void>> pressBackgroundDownloadCancel(const std::string& id) override;
-    std::shared_ptr<Promise<TransferNotificationReadback>> backgroundDownloadNotification(const std::string& id) override;
+    std::shared_ptr<Promise<TransferNotificationInspection>> backgroundDownloadNotification(const std::string& id) override;
     std::shared_ptr<Promise<void>> resetBackgroundDownloads() override;
     void holdNextBackgroundUpload(TransferHoldStage stage, double timeoutMs) override;
     std::shared_ptr<Promise<void>> awaitBackgroundUploadHold(TransferHoldStage stage, double timeoutMs) override;
@@ -75,7 +75,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::shared_ptr<Promise<void>> detachBackgroundUploadWaiters(const std::string& id) override;
     std::shared_ptr<Promise<void>> dropBackgroundUploadTransfer(const std::string& id) override;
     std::shared_ptr<Promise<void>> pressBackgroundUploadCancel(const std::string& id) override;
-    std::shared_ptr<Promise<TransferNotificationReadback>> backgroundUploadNotification(const std::string& id) override;
+    std::shared_ptr<Promise<TransferNotificationInspection>> backgroundUploadNotification(const std::string& id) override;
     std::shared_ptr<Promise<double>> countBackgroundUploadSnapshots() override;
     std::shared_ptr<Promise<void>> resetBackgroundUploads() override;
 

@@ -14,13 +14,13 @@ namespace NitroFileManager { class HybridNetworkTestHooksSpec_cxx; }
 
 // Forward declaration of `TransferHoldStage` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class TransferHoldStage; }
-// Forward declaration of `TransferNotificationReadback` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct TransferNotificationReadback; }
+// Forward declaration of `TransferNotificationInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct TransferNotificationInspection; }
 
 #include "TransferHoldStage.hpp"
 #include <NitroModules/Promise.hpp>
 #include <string>
-#include "TransferNotificationReadback.hpp"
+#include "TransferNotificationInspection.hpp"
 #include <optional>
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"
@@ -155,7 +155,7 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<TransferNotificationReadback>> backgroundDownloadNotification(const std::string& id) override {
+    inline std::shared_ptr<Promise<TransferNotificationInspection>> backgroundDownloadNotification(const std::string& id) override {
       auto __result = _swiftPart.backgroundDownloadNotification(id);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
@@ -221,7 +221,7 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<TransferNotificationReadback>> backgroundUploadNotification(const std::string& id) override {
+    inline std::shared_ptr<Promise<TransferNotificationInspection>> backgroundUploadNotification(const std::string& id) override {
       auto __result = _swiftPart.backgroundUploadNotification(id);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());

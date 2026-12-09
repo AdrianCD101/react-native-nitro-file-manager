@@ -278,24 +278,22 @@ describe("Network background uploads (Android)", () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
     const id = backgroundId("upload-notification-words");
 
-    const { upload } = await parkedUpload("after-first-chunk", async () =>
-      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=20`, {
-        id,
-        android: { notification: { title: "Uploading photo", description: "Holiday album" } },
-      }),
+    const upload = Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=100`, {
+      id,
+      android: { notification: { title: "Uploading photo", description: "Holiday album" } },
+    });
+
+    // The system may drop an update that follows the last too closely, so read until one lands.
+    const shown = await eventually(
+      () => NetworkTestHooks.backgroundUploadNotification(id).catch(() => undefined),
+      (notification) => notification?.percent !== undefined,
     );
 
-    try {
-      const shown = await eventually(
-        () => NetworkTestHooks.backgroundUploadNotification(id),
-        (notification) => notification.shown,
-      );
-
-      expect(shown).toEqual({ shown: true, title: "Uploading photo", text: "Holiday album" });
-    } finally {
-      releaseUploadHolds();
-    }
-
+    expect(shown).toMatchObject({
+      shown: true,
+      title: "Uploading photo",
+      description: "Holiday album",
+    });
     await upload;
   });
 
@@ -304,23 +302,51 @@ describe("Network background uploads (Android)", () => {
     const id = backgroundId("upload-notification-default");
     const file = await source(SIZE);
 
-    const { upload } = await parkedUpload("after-first-chunk", () =>
-      Network.backgroundUpload(file, `${BASE}/upload?slow=20`, { id }),
+    const upload = Network.backgroundUpload(file, `${BASE}/upload?slow=100`, { id });
+
+    const shown = await eventually(
+      () => NetworkTestHooks.backgroundUploadNotification(id).catch(() => undefined),
+      (notification) => notification?.percent !== undefined,
     );
 
-    try {
-      const shown = await eventually(
-        () => NetworkTestHooks.backgroundUploadNotification(id),
-        (notification) => notification.shown,
-      );
-
-      expect(shown.title).toBe(file.basename);
-      expect(shown.text).toBeUndefined();
-    } finally {
-      releaseUploadHolds();
-    }
-
+    expect(shown?.title).toBe(file.basename);
+    expect(shown?.description).toBeUndefined();
     await upload;
+  });
+
+  it("keeps the caller's words when the system runs a dropped upload's job again from the stored record", async () => {
+    expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
+    const id = backgroundId("upload-notification-rescheduled");
+
+    const { upload } = await parkedUpload("after-first-chunk", async () =>
+      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=100`, {
+        id,
+        android: { notification: { title: "Uploading photo", description: "Holiday album" } },
+      }),
+    );
+
+    // While the app is not the foreground app, nothing schedules the dropped job again.
+    NetworkTestHooks.simulateBackgroundApp(true);
+    const dropped = NetworkTestHooks.dropBackgroundUploadTransfer(id);
+    releaseUploadHolds();
+    await dropped;
+    expect((await uploadRecordOf(id))?.state).toBe("active");
+
+    // Back in the foreground, the listing schedules a new job from the stored record.
+    NetworkTestHooks.simulateBackgroundApp(false);
+    await Network.pendingBackgroundUploads();
+
+    const shown = await eventually(
+      () => NetworkTestHooks.backgroundUploadNotification(id).catch(() => undefined),
+      (notification) => notification?.percent !== undefined,
+    );
+
+    expect(shown).toMatchObject({
+      shown: true,
+      title: "Uploading photo",
+      description: "Holiday album",
+    });
+    expect((await upload).status).toBe(200);
   });
 
   it("rejects the waiting promise cancelled after the notification's Cancel, and keeps no record or snapshot", async () => {

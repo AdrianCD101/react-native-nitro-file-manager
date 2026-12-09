@@ -10,8 +10,9 @@ internal object BackgroundUploadSupport {
 
   /** `unsupported` on a device that cannot run background uploads. */
   fun require() {
-    if (!isSupported) {
-      throw FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background uploads need Android 14 (API 34) or later")
-    }
+    if (!isSupported) throw unsupported()
   }
+
+  /** The error of a device that cannot run background uploads. */
+  fun unsupported() = FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background uploads need Android 14 (API 34) or later")
 }

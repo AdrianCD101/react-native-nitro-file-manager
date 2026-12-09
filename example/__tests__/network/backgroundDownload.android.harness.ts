@@ -300,24 +300,27 @@ describe("Network background downloads (Android)", () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
     const id = backgroundId("notification-words");
 
-    const { download } = await parked("after-first-chunk", () =>
-      Network.backgroundDownload(`${BASE}/fixture/${SIZE}`, nextDirectory(), {
+    const download = Network.backgroundDownload(
+      `${BASE}/fixture/${SIZE}?slow=100`,
+      nextDirectory(),
+      {
         id,
         android: { notification: { title: "Downloading report", description: "Q4 PDF" } },
-      }),
+      },
     );
 
-    try {
-      const shown = await eventually(
-        () => NetworkTestHooks.backgroundDownloadNotification(id),
-        (notification) => notification.shown,
-      );
+    // A determinate bar comes from a progress update, so the reply has named the file by then.
+    // The system may drop an update that follows the last too closely, so read until one lands.
+    const shown = await eventually(
+      () => NetworkTestHooks.backgroundDownloadNotification(id).catch(() => undefined),
+      (notification) => notification?.percent !== undefined,
+    );
 
-      expect(shown).toEqual({ shown: true, title: "Downloading report", text: "Q4 PDF" });
-    } finally {
-      releaseHolds();
-    }
-
+    expect(shown).toMatchObject({
+      shown: true,
+      title: "Downloading report",
+      description: "Q4 PDF",
+    });
     await download;
   });
 
@@ -325,23 +328,54 @@ describe("Network background downloads (Android)", () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
     const id = backgroundId("notification-default");
 
-    const { download } = await parked("after-first-chunk", () =>
-      Network.backgroundDownload(`${BASE}/fixture/${SIZE}`, nextFile(), { id }),
+    const download = Network.backgroundDownload(`${BASE}/fixture/${SIZE}?slow=100`, nextFile(), {
+      id,
+    });
+
+    const shown = await eventually(
+      () => NetworkTestHooks.backgroundDownloadNotification(id).catch(() => undefined),
+      (notification) => notification?.percent !== undefined,
     );
 
-    try {
-      const shown = await eventually(
-        () => NetworkTestHooks.backgroundDownloadNotification(id),
-        (notification) => notification.shown,
-      );
-
-      expect(shown.title).toBe("file.bin");
-      expect(shown.text).toBeUndefined();
-    } finally {
-      releaseHolds();
-    }
-
+    expect(shown?.title).toBe("file.bin");
+    expect(shown?.description).toBeUndefined();
     await download;
+  });
+
+  it("keeps the caller's words when the system runs a dropped job again from the stored record", async () => {
+    expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
+    const id = backgroundId("notification-rescheduled");
+    const destination = nextFile();
+
+    const { download } = await parked("after-first-chunk", () =>
+      Network.backgroundDownload(`${BASE}/fixture/${SIZE}?slow=100`, destination, {
+        id,
+        android: { notification: { title: "Downloading report", description: "Q4 PDF" } },
+      }),
+    );
+
+    // While the app is not the foreground app, nothing schedules the dropped job again.
+    NetworkTestHooks.simulateBackgroundApp(true);
+    const dropped = NetworkTestHooks.dropBackgroundDownloadTransfer(id);
+    releaseHolds();
+    await dropped;
+    expect((await recordOf(id))?.state).toBe("active");
+
+    // Back in the foreground, the listing schedules a new job from the stored record.
+    NetworkTestHooks.simulateBackgroundApp(false);
+    await Network.pendingBackgroundDownloads();
+
+    const shown = await eventually(
+      () => NetworkTestHooks.backgroundDownloadNotification(id).catch(() => undefined),
+      (notification) => notification?.percent !== undefined,
+    );
+
+    expect(shown).toMatchObject({
+      shown: true,
+      title: "Downloading report",
+      description: "Q4 PDF",
+    });
+    expect((await download).uri).toBe(destination.uri);
   });
 
   // The notification's Cancel

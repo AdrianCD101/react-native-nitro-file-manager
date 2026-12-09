@@ -431,16 +431,11 @@ internal object BackgroundUploads {
 
   /** The notification id of the running upload [id], so the test hooks can read what it shows. */
   @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-  fun runningNotificationId(id: String): Int {
-    val upload = synchronized(lock) { live[id]?.takeIf { it.run != null } }
-      ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background upload with the id '$id' is running")
-    return BackgroundUploadNotification.id(upload.jobId)
-  }
+  fun runningNotificationId(id: String): Int = BackgroundUploadNotification.id(requireRunning(id).jobId)
 
   /** Sends the notification's Cancel broadcast for [id], and returns once the upload has ended. */
   suspend fun pressCancel(id: String) {
-    val upload = synchronized(lock) { live[id]?.takeIf { it.run != null } }
-      ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background upload with the id '$id' is running")
+    val upload = requireRunning(id)
     if (BackgroundDownloadSupport.hasJobs) {
       val context = ApplicationContext.application()
       context.sendBroadcast(BackgroundUploadNotification.cancelIntent(context, id))
@@ -473,6 +468,10 @@ internal object BackgroundUploads {
     }
     synchronized(lock) { BackgroundUploadStore.deleteAllSnapshots() }
   }
+
+  /** The upload [id] while an attempt of it runs; `notFound` otherwise. */
+  private fun requireRunning(id: String): BackgroundUpload = synchronized(lock) { live[id]?.takeIf { it.run != null } }
+    ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background upload with the id '$id' is running")
 
   private fun requireLive(id: String): BackgroundUpload = live[id]
     ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background upload with the id '$id' is active")

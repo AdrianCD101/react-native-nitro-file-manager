@@ -64,6 +64,9 @@ internal data class StoredBackgroundUpload(
     errorMessage ?: "The background upload failed",
   )
 
+  /** The notification's title and description for this upload's job: the caller's, else the source's name. */
+  fun notificationText() = TransferNotificationText(notificationTitle, notificationDescription, fileName)
+
   /** The file the snapshot is made from, as a later process finds it. */
   fun source(): UnifiedFile = UnifiedFileResolver.resolve(sourceUri)
 

@@ -20,7 +20,10 @@ import type {
   PickerRegistration,
   PickMediaFilesOptions,
   PickMediaOptions,
+  BackgroundDownloadOptions,
   BackgroundTransferAndroidOptions,
+  BackgroundTransferNotificationOptions,
+  BackgroundUploadOptions,
   GallerySaveAndroidOptions,
   GallerySaveOptions,
   ShareIosOptions,
@@ -172,6 +175,18 @@ export const iosAlbum: GallerySaveOptions = { ios: { album: "MyApp" } };
 // Android-only notification words for background transfers, under `android` (ADR-0029).
 export const transferAndroidOptions: BackgroundTransferAndroidOptions = {
   notification: { title: "Downloading report", description: "Q4 PDF" },
+};
+
+const notificationText: BackgroundTransferNotificationOptions = { title: "Uploading photo" };
+
+export const downloadWithNotification: BackgroundDownloadOptions = {
+  id: "q4-report",
+  android: transferAndroidOptions,
+};
+
+export const uploadWithNotification: BackgroundUploadOptions = {
+  id: "photo",
+  android: { notification: notificationText },
 };
 
 // @ts-expect-error Android ignores a chooser title for shares, so there is no title (ADR-0008).

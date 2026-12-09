@@ -62,8 +62,8 @@ final class HybridNetworkTestHooks: HybridNetworkTestHooksSpec {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background download notification"))
   }
 
-  /// iOS shows no notification for a background download, so there are no words to read.
-  func backgroundDownloadNotification(id: String) throws -> Promise<TransferNotificationReadback> {
+  /// iOS shows no notification for a background download, so there is nothing to read.
+  func backgroundDownloadNotification(id: String) throws -> Promise<TransferNotificationInspection> {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background download notification"))
   }
 
@@ -101,8 +101,8 @@ final class HybridNetworkTestHooks: HybridNetworkTestHooksSpec {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background upload notification"))
   }
 
-  /// iOS shows no notification for a background upload, so there are no words to read.
-  func backgroundUploadNotification(id: String) throws -> Promise<TransferNotificationReadback> {
+  /// iOS shows no notification for a background upload, so there is nothing to read.
+  func backgroundUploadNotification(id: String) throws -> Promise<TransferNotificationInspection> {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background upload notification"))
   }
 

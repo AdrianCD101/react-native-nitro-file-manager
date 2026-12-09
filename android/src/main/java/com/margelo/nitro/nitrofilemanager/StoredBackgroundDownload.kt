@@ -49,6 +49,9 @@ internal data class StoredBackgroundDownload(
   /** The destination file's name: known at once for a File, and after the first reply for a Directory. */
   fun fileName(): String? = resumeData()?.name ?: if (destinationIsDirectory) null else destination().basename
 
+  /** The notification's title and description for this download's job: the caller's, else the file's name. */
+  fun notificationText() = TransferNotificationText(notificationTitle, notificationDescription, fileName())
+
   /** The destination the caller gave. */
   fun destination(): UnifiedFile = UnifiedFileResolver.resolve(destinationUri, destinationIsDirectory)
 
