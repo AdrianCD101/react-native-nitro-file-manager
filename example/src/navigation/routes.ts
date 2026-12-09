@@ -47,7 +47,7 @@ export const sharingTestRoutes = [
   "SharingChooserActionChecks",
   "SharingRecreationChecks",
   "SharingOpenExternalChecks",
-  "SharingExcludedActivityChecks",
+  "SharingHiddenActivityChecks",
 ] as const;
 
 export const routes = [
@@ -109,7 +109,7 @@ export const routePaths: Record<RouteName, string> = {
   SharingChooserActionChecks: "sharing/chooser-action-checks",
   SharingRecreationChecks: "sharing/recreation-checks",
   SharingOpenExternalChecks: "sharing/open-external-checks",
-  SharingExcludedActivityChecks: "sharing/excluded-activity-checks",
+  SharingHiddenActivityChecks: "sharing/hidden-activity-checks",
   Gallery: "gallery",
   GalleryPermission: "gallery/permission",
   GallerySource: "gallery/source",
@@ -150,7 +150,7 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   SharingChooserActionChecks: "Chooser Copy and Edit actions · AS-12",
   SharingRecreationChecks: "Host recreation with the chooser up · SH13",
   SharingOpenExternalChecks: "Open another app's file · AS-18 external",
-  SharingExcludedActivityChecks: "Excluded share activities · AS-23",
+  SharingHiddenActivityChecks: "Hidden share activities · AS-23",
   GalleryPermission: "Photos permission paths · AG-3",
   GallerySource: "Source backends and lifetime · AG-7",
   Network: "Network",
@@ -218,7 +218,7 @@ export const routeDescriptions: Record<RouteName, string> = {
     "Recreate the Android host Activity with the share or open chooser up; each request settles once, the source stays intact and the gate frees.",
   SharingOpenExternalChecks:
     "Pick a file in Preview's folder through Files and open it in Preview; access is retained through and after the handoff.",
-  SharingExcludedActivityChecks:
+  SharingHiddenActivityChecks:
     "iOS: the share sheet offers Copy, then hides it when it is excluded; each request settles as dismissed.",
   GalleryPermission:
     "Save under the grant, deny and recovery paths of the Photos add-only permission.",
