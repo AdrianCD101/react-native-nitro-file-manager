@@ -158,6 +158,8 @@ namespace margelo::nitro::nitrofilemanager { struct ShareRequest; }
 namespace margelo::nitro::nitrofilemanager { struct ShareResult; }
 // Forward declaration of `TransferHoldStage` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class TransferHoldStage; }
+// Forward declaration of `TransferNotificationReadback` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct TransferNotificationReadback; }
 // Forward declaration of `UploadMethod` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class UploadMethod; }
 // Forward declaration of `UploadRequest` to properly resolve imports.
@@ -251,6 +253,7 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "ShareRequest.hpp"
 #include "ShareResult.hpp"
 #include "TransferHoldStage.hpp"
+#include "TransferNotificationReadback.hpp"
 #include "UploadMethod.hpp"
 #include "UploadRequest.hpp"
 #include "UploadResult.hpp"

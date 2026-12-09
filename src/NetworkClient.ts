@@ -4,6 +4,7 @@ import { guardAsync } from "./internal/guard";
 import { entryReference } from "./internal/listedEntries";
 import { nativeEntryOf } from "./internal/nativeEntries";
 import { nativeFileOf } from "./internal/nativeFiles";
+import { notificationFieldsOf } from "./internal/notificationFields";
 import { withProgressGate } from "./internal/progressGate";
 import { readSlot } from "./internal/readSlot";
 import { withAbortSignal, withAbortSignalDecidedNatively } from "./internal/requestOperation";
@@ -191,14 +192,15 @@ export class NetworkClient {
    * @param to A `File` is the exact destination. A `Directory` gets a file named as
    * {@linkcode NetworkClient.download} names it. The destination must be inside the app's own
    * storage; move the file to a picked folder after it arrives.
-   * @param options The id, headers, `overwrite`, `allowMetered`, cancellation and progress;
-   * see {@linkcode BackgroundDownloadOptions}.
+   * @param options The id, headers, `overwrite`, `allowMetered`, cancellation, progress and the
+   * Android notification's words; see {@linkcode BackgroundDownloadOptions}.
    * @throws {FileSystemError} Before anything starts, and with no record left: `unsupported`
    * where {@linkcode NetworkClient.supportsBackgroundDownloads} is `false`; `alreadyExists`
    * when the id still has a record, or the destination file exists without `overwrite`;
    * `notForeground` when the app is not the foreground app; `permissionDenied` on Android when
    * the system does not let the app run user-initiated jobs; `invalidArgument` for a destination
-   * outside the app's storage, an empty id or a bad URL; `cancelled` for an aborted signal. Later, as
+   * outside the app's storage, an empty id, a bad URL, or an `android.notification` value that is
+   * blank, holds NUL or is not a string (on both platforms); `cancelled` for an aborted signal. Later, as
    * {@linkcode NetworkClient.download}: `httpError` with `status`, `networkError`,
    * `cancelled`, `alreadyExists`, `isADirectory`, `notFound`.
    */
@@ -209,7 +211,8 @@ export class NetworkClient {
   ): Promise<File> {
     // Read inside the guard, so a call without options rejects like every other failure.
     return guardAsync(() => {
-      const { id, headers, overwrite, allowMetered, signal, onProgress } = options;
+      const { id, headers, overwrite, allowMetered, signal, onProgress, android } = options;
+      const notification = notificationFieldsOf(android);
 
       return transfer(
         signal,
@@ -221,7 +224,7 @@ export class NetworkClient {
               operation,
               url,
               entryReference(nativeEntryOf(to)),
-              { id, headers, overwrite, allowMetered },
+              { id, headers, overwrite, allowMetered, ...notification },
               notify,
             ),
           ),
@@ -306,13 +309,15 @@ export class NetworkClient {
    * @param file Any `File` {@linkcode NetworkClient.upload} accepts.
    * @param url An absolute `http` or `https` URL.
    * @param options The id, `allowMetered`, method, headers, body shape, content type,
-   * cancellation and progress; see {@linkcode BackgroundUploadOptions}.
+   * cancellation, progress and the Android notification's words; see
+   * {@linkcode BackgroundUploadOptions}.
    * @throws {FileSystemError} With no record left: `unsupported` where
    * {@linkcode NetworkClient.supportsBackgroundUploads} is `false`; `alreadyExists` when the id
    * still has a record; `notForeground` when the app is not the foreground app;
    * `permissionDenied` on Android when the system does not let the app run user-initiated jobs;
-   * `invalidArgument` for an empty id, a bad URL, a `Directory` or a file this library did
-   * not create; `cancelled` for an
+   * `invalidArgument` for an empty id, a bad URL, a `Directory`, a file this library did not
+   * create, or an `android.notification` value that is blank, holds NUL or is not a string (on
+   * both platforms); `cancelled` for an
    * aborted signal; and the code of a snapshot that cannot be written while this promise
    * waits, such as `notFound` for a missing file. Later: `networkError` when a connection
    * fails without progress, `cancelled` after an abort or the Android notification's Cancel.
@@ -324,7 +329,10 @@ export class NetworkClient {
   ): Promise<BackgroundUploadResult> {
     // Read inside the guard, so a call without options rejects like every other failure.
     return guardAsync(() => {
-      const { id, allowMetered, method, headers, body, mimeType, signal, onProgress } = options;
+      const { id, allowMetered, method, headers, body, mimeType, signal, onProgress, android } =
+        options;
+
+      const notification = notificationFieldsOf(android);
 
       return transfer(
         signal,
@@ -335,7 +343,15 @@ export class NetworkClient {
             operation,
             entryReference(nativeFileOf(file)),
             url,
-            { id, allowMetered, method, headers, mimeType, multipart: multipartOf(body) },
+            {
+              id,
+              allowMetered,
+              method,
+              headers,
+              mimeType,
+              multipart: multipartOf(body),
+              ...notification,
+            },
             notify,
           ),
       );

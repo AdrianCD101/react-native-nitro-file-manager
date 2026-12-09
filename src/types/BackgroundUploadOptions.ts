@@ -2,6 +2,7 @@
 import type { NetworkClient } from "../NetworkClient";
 // oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc links.
 import type { AttachBackgroundUploadOptions } from "./AttachBackgroundUploadOptions";
+import type { BackgroundTransferAndroidOptions } from "./BackgroundTransferAndroidOptions";
 import type { ByteProgress } from "./ByteProgress";
 import type { UploadBody } from "./UploadBody";
 import type { UploadMethod } from "./UploadMethod";
@@ -64,4 +65,10 @@ export interface BackgroundUploadOptions {
    * `bytesDone` starts again from zero. Nothing arrives after the promise settles.
    */
   onProgress?: (progress: ByteProgress) => void;
+  /**
+   * Android-only settings, such as the words of the upload's notification. iOS checks the values
+   * the same way, then ignores them.
+   * @see {@linkcode BackgroundTransferAndroidOptions}
+   */
+  android?: BackgroundTransferAndroidOptions;
 }

@@ -436,6 +436,14 @@ internal object BackgroundDownloads {
     run?.finished?.await()
   }
 
+  /** The notification id of the running download [id], so the test hooks can read what it shows. */
+  @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+  fun runningNotificationId(id: String): Int {
+    val download = synchronized(lock) { live[id]?.takeIf { it.run != null } }
+      ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background download with the id '$id' is running")
+    return BackgroundDownloadNotification.id(download.jobId)
+  }
+
   /** Sends the notification's Cancel broadcast for [id], and returns once the download has ended. */
   suspend fun pressCancel(id: String) {
     val download = synchronized(lock) { live[id]?.takeIf { it.run != null } }

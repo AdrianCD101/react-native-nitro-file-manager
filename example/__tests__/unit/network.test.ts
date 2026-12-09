@@ -10,6 +10,7 @@ import type { File as FileSpec } from "../../../src/specs/File.nitro";
 import type { FileSystemEntry as FileSystemEntrySpec } from "../../../src/specs/FileSystemEntry.nitro";
 import type { Network as NetworkSpec } from "../../../src/specs/Network.nitro";
 import type { TransferOperation } from "../../../src/specs/TransferOperation.nitro";
+import type { BackgroundTransferNotificationOptions } from "../../../src/types/BackgroundTransferNotificationOptions";
 import type { ByteProgress } from "../../../src/types/ByteProgress";
 
 /**
@@ -375,6 +376,51 @@ describe("Network background downloads", () => {
     );
   });
 
+  it("sends android.notification as the native notification fields", async () => {
+    const { native, network } = fakeNetwork();
+    native.backgroundDownload.mockResolvedValue(fakeFile("file:///root/report.pdf"));
+
+    await network.backgroundDownload(
+      "https://example.com/report.pdf",
+      File.fromNative(fakeFile("file:///root/report.pdf")),
+      {
+        id: "report",
+        android: { notification: { title: "Downloading report", description: "Q4 PDF" } },
+      },
+    );
+
+    expect(native.backgroundDownload.mock.lastCall?.[3]).toEqual({
+      id: "report",
+      androidNotificationTitle: "Downloading report",
+      androidNotificationDescription: "Q4 PDF",
+    });
+  });
+
+  it.each<[string, BackgroundTransferNotificationOptions]>([
+    ["a blank title", { title: "   " }],
+    ["an empty description", { description: "" }],
+    ["a title with a NUL character", { title: "a\0b" }],
+    // SAFETY: deliberately mistyped; the wrapper must reject it at runtime.
+    ["a title that is not a string", { title: JSON.parse("42") as string }],
+  ])(
+    "rejects a download with %s as invalidArgument before any native work",
+    async (_case, notification) => {
+      const { native, network } = fakeNetwork();
+
+      const error = await rejection(
+        network.backgroundDownload(
+          "https://example.com/a",
+          File.fromNative(fakeFile("file:///root/a.bin")),
+          { id: "a", android: { notification } },
+        ),
+      );
+
+      expect(error.code).toBe("invalidArgument");
+      expect(native.createOperation).not.toHaveBeenCalled();
+      expect(native.backgroundDownload).not.toHaveBeenCalled();
+    },
+  );
+
   it("starts nothing for an aborted signal", async () => {
     const { native, network } = fakeNetwork();
 
@@ -597,6 +643,46 @@ describe("Network background uploads", () => {
       expect.any(Function),
     );
   });
+
+  it("sends android.notification as the native notification fields", async () => {
+    const { native, network } = fakeNetwork();
+    native.backgroundUpload.mockResolvedValue(reply);
+    const file = File.fromNative(fakeFile("file:///root/photo.png"));
+
+    await network.backgroundUpload(file, "https://example.com/photos", {
+      id: "photo",
+      android: { notification: { title: "Uploading photo", description: "Holiday album" } },
+    });
+
+    expect(native.backgroundUpload.mock.lastCall?.[3]).toEqual({
+      id: "photo",
+      androidNotificationTitle: "Uploading photo",
+      androidNotificationDescription: "Holiday album",
+    });
+  });
+
+  it.each<[string, BackgroundTransferNotificationOptions]>([
+    ["an empty description", { description: "" }],
+    ["a blank title", { title: " " }],
+    ["a description with a NUL character", { description: "\0" }],
+  ])(
+    "rejects an upload with %s as invalidArgument before any native work",
+    async (_case, notification) => {
+      const { native, network } = fakeNetwork();
+      const file = File.fromNative(fakeFile("file:///root/a.bin"));
+
+      const error = await rejection(
+        network.backgroundUpload(file, "https://example.com/u", {
+          id: "u",
+          android: { notification },
+        }),
+      );
+
+      expect(error.code).toBe("invalidArgument");
+      expect(native.createOperation).not.toHaveBeenCalled();
+      expect(native.backgroundUpload).not.toHaveBeenCalled();
+    },
+  );
 
   it("leaves a binary body without multipart", async () => {
     const { native, network } = fakeNetwork();

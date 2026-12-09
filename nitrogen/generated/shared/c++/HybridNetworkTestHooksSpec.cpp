@@ -26,6 +26,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("detachBackgroundDownloadWaiters", &HybridNetworkTestHooksSpec::detachBackgroundDownloadWaiters);
       prototype.registerHybridMethod("dropBackgroundDownloadTransfer", &HybridNetworkTestHooksSpec::dropBackgroundDownloadTransfer);
       prototype.registerHybridMethod("pressBackgroundDownloadCancel", &HybridNetworkTestHooksSpec::pressBackgroundDownloadCancel);
+      prototype.registerHybridMethod("backgroundDownloadNotification", &HybridNetworkTestHooksSpec::backgroundDownloadNotification);
       prototype.registerHybridMethod("resetBackgroundDownloads", &HybridNetworkTestHooksSpec::resetBackgroundDownloads);
       prototype.registerHybridMethod("holdNextBackgroundUpload", &HybridNetworkTestHooksSpec::holdNextBackgroundUpload);
       prototype.registerHybridMethod("awaitBackgroundUploadHold", &HybridNetworkTestHooksSpec::awaitBackgroundUploadHold);
@@ -34,6 +35,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("detachBackgroundUploadWaiters", &HybridNetworkTestHooksSpec::detachBackgroundUploadWaiters);
       prototype.registerHybridMethod("dropBackgroundUploadTransfer", &HybridNetworkTestHooksSpec::dropBackgroundUploadTransfer);
       prototype.registerHybridMethod("pressBackgroundUploadCancel", &HybridNetworkTestHooksSpec::pressBackgroundUploadCancel);
+      prototype.registerHybridMethod("backgroundUploadNotification", &HybridNetworkTestHooksSpec::backgroundUploadNotification);
       prototype.registerHybridMethod("countBackgroundUploadSnapshots", &HybridNetworkTestHooksSpec::countBackgroundUploadSnapshots);
       prototype.registerHybridMethod("resetBackgroundUploads", &HybridNetworkTestHooksSpec::resetBackgroundUploads);
     });

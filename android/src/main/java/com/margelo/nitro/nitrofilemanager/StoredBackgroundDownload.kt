@@ -29,6 +29,10 @@ internal data class StoredBackgroundDownload(
   val errorMessage: String? = null,
   /** The HTTP status of a failed `httpError`. */
   val httpStatus: Int? = null,
+  /** The caller's notification title, which wins over the file's name. */
+  val notificationTitle: String? = null,
+  /** The caller's line under the notification's title. */
+  val notificationDescription: String? = null,
 ) {
   /** The record JS lists. */
   fun toRecord() = BackgroundDownloadRecord(id, url, state)
@@ -75,6 +79,8 @@ internal data class StoredBackgroundDownload(
     .put("errorCode", errorCode ?: JSONObject.NULL)
     .put("errorMessage", errorMessage ?: JSONObject.NULL)
     .put("httpStatus", httpStatus ?: JSONObject.NULL)
+    .put("notificationTitle", notificationTitle ?: JSONObject.NULL)
+    .put("notificationDescription", notificationDescription ?: JSONObject.NULL)
     .toString()
 
   companion object {
@@ -106,6 +112,8 @@ internal data class StoredBackgroundDownload(
         destinationIsDirectory = target.isDirectory,
         overwrite = request.overwrite ?: false,
         allowMetered = request.allowMetered ?: true,
+        notificationTitle = request.androidNotificationTitle,
+        notificationDescription = request.androidNotificationDescription,
       )
     }
 
@@ -129,6 +137,9 @@ internal data class StoredBackgroundDownload(
         errorCode = text(json, "errorCode"),
         errorMessage = text(json, "errorMessage"),
         httpStatus = if (json.isNull("httpStatus")) null else json.getInt("httpStatus"),
+        // Absent from a record an older version wrote: isNull is true for a missing key.
+        notificationTitle = text(json, "notificationTitle"),
+        notificationDescription = text(json, "notificationDescription"),
       )
     }
 

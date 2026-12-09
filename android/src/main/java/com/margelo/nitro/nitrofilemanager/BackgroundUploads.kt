@@ -429,6 +429,14 @@ internal object BackgroundUploads {
     run?.finished?.await()
   }
 
+  /** The notification id of the running upload [id], so the test hooks can read what it shows. */
+  @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+  fun runningNotificationId(id: String): Int {
+    val upload = synchronized(lock) { live[id]?.takeIf { it.run != null } }
+      ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background upload with the id '$id' is running")
+    return BackgroundUploadNotification.id(upload.jobId)
+  }
+
   /** Sends the notification's Cancel broadcast for [id], and returns once the upload has ended. */
   suspend fun pressCancel(id: String) {
     val upload = synchronized(lock) { live[id]?.takeIf { it.run != null } }

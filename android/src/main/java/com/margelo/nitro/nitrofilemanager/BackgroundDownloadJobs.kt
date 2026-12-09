@@ -17,7 +17,6 @@ import androidx.annotation.RequiresApi
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal object BackgroundDownloadJobs {
   const val EXTRA_ID = "id"
-  const val EXTRA_TITLE = "title"
   private const val NAMESPACE = "nitro-file-manager.background-downloads"
 
   private fun scheduler(): JobScheduler {
@@ -33,7 +32,7 @@ internal object BackgroundDownloadJobs {
     val context = ApplicationContext.application()
     val extras = PersistableBundle()
     extras.putString(EXTRA_ID, record.id)
-    extras.putString(EXTRA_TITLE, record.fileName())
+    TransferNotificationText(record.notificationTitle, record.notificationDescription, record.fileName()).putInto(extras)
     val network = if (record.allowMetered) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
     val job = JobInfo.Builder(record.jobId, ComponentName(context, BackgroundDownloadJobService::class.java))
       .setUserInitiated(true)

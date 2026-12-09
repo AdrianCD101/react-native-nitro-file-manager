@@ -45,10 +45,12 @@ namespace margelo::nitro::nitrofilemanager {
     std::optional<std::unordered_map<std::string, std::string>> headers     SWIFT_PRIVATE;
     std::optional<bool> overwrite     SWIFT_PRIVATE;
     std::optional<bool> allowMetered     SWIFT_PRIVATE;
+    std::optional<std::string> androidNotificationTitle     SWIFT_PRIVATE;
+    std::optional<std::string> androidNotificationDescription     SWIFT_PRIVATE;
 
   public:
     BackgroundDownloadRequest() = default;
-    explicit BackgroundDownloadRequest(std::string id, std::optional<std::unordered_map<std::string, std::string>> headers, std::optional<bool> overwrite, std::optional<bool> allowMetered): id(id), headers(headers), overwrite(overwrite), allowMetered(allowMetered) {}
+    explicit BackgroundDownloadRequest(std::string id, std::optional<std::unordered_map<std::string, std::string>> headers, std::optional<bool> overwrite, std::optional<bool> allowMetered, std::optional<std::string> androidNotificationTitle, std::optional<std::string> androidNotificationDescription): id(id), headers(headers), overwrite(overwrite), allowMetered(allowMetered), androidNotificationTitle(androidNotificationTitle), androidNotificationDescription(androidNotificationDescription) {}
 
   public:
     friend bool operator==(const BackgroundDownloadRequest& lhs, const BackgroundDownloadRequest& rhs) = default;
@@ -67,7 +69,9 @@ namespace margelo::nitro {
         JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "id"))),
         JSIConverter<std::optional<std::unordered_map<std::string, std::string>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "headers"))),
         JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "overwrite"))),
-        JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "allowMetered")))
+        JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "allowMetered"))),
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationTitle"))),
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationDescription")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::BackgroundDownloadRequest& arg) {
@@ -76,6 +80,8 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "headers"), JSIConverter<std::optional<std::unordered_map<std::string, std::string>>>::toJSI(runtime, arg.headers));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "overwrite"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.overwrite));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "allowMetered"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.allowMetered));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationTitle"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.androidNotificationTitle));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationDescription"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.androidNotificationDescription));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -90,6 +96,8 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<std::unordered_map<std::string, std::string>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "headers")))) return false;
       if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "overwrite")))) return false;
       if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "allowMetered")))) return false;
+      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationTitle")))) return false;
+      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationDescription")))) return false;
       return true;
     }
   };

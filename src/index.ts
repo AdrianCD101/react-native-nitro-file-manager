@@ -40,6 +40,10 @@ export type { BackgroundUploadState } from "./types/BackgroundUploadState";
 
 export type { BackgroundUploadResult } from "./types/BackgroundUploadResult";
 
+export type { BackgroundTransferAndroidOptions } from "./types/BackgroundTransferAndroidOptions";
+
+export type { BackgroundTransferNotificationOptions } from "./types/BackgroundTransferNotificationOptions";
+
 export type { UploadOptions } from "./types/UploadOptions";
 
 export type { UploadBody, BinaryUploadBody, MultipartUploadBody } from "./types/UploadBody";

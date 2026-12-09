@@ -80,6 +80,10 @@ abstract class HybridNetworkTestHooksSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun backgroundDownloadNotification(id: String): Promise<TransferNotificationReadback>
+  
+  @DoNotStrip
+  @Keep
   abstract fun resetBackgroundDownloads(): Promise<Unit>
   
   @DoNotStrip
@@ -109,6 +113,10 @@ abstract class HybridNetworkTestHooksSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun pressBackgroundUploadCancel(id: String): Promise<Unit>
+  
+  @DoNotStrip
+  @Keep
+  abstract fun backgroundUploadNotification(id: String): Promise<TransferNotificationReadback>
   
   @DoNotStrip
   @Keep

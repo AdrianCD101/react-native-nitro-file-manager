@@ -20,6 +20,7 @@ import type {
   PickerRegistration,
   PickMediaFilesOptions,
   PickMediaOptions,
+  BackgroundTransferAndroidOptions,
   GallerySaveAndroidOptions,
   GallerySaveOptions,
   ShareIosOptions,
@@ -167,6 +168,11 @@ export const gallerySaveOptions: GallerySaveOptions = { android: galleryAndroidO
 
 // @ts-expect-error iOS albums need full Photos access, so there is no `ios.album` (ADR-0030).
 export const iosAlbum: GallerySaveOptions = { ios: { album: "MyApp" } };
+
+// Android-only notification words for background transfers, under `android` (ADR-0029).
+export const transferAndroidOptions: BackgroundTransferAndroidOptions = {
+  notification: { title: "Downloading report", description: "Q4 PDF" },
+};
 
 // @ts-expect-error Android ignores a chooser title for shares, so there is no title (ADR-0008).
 export const shareTitle: ShareOptions = { android: { title: "Share report" } };

@@ -2,6 +2,7 @@
 import type { NetworkClient } from "../NetworkClient";
 // oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc links.
 import type { AttachBackgroundDownloadOptions } from "./AttachBackgroundDownloadOptions";
+import type { BackgroundTransferAndroidOptions } from "./BackgroundTransferAndroidOptions";
 import type { ByteProgress } from "./ByteProgress";
 
 /**
@@ -44,4 +45,10 @@ export interface BackgroundDownloadOptions {
    * Nothing arrives after the promise settles.
    */
   onProgress?: (progress: ByteProgress) => void;
+  /**
+   * Android-only settings, such as the words of the download's notification. iOS checks the values
+   * the same way, then ignores them.
+   * @see {@linkcode BackgroundTransferAndroidOptions}
+   */
+  android?: BackgroundTransferAndroidOptions;
 }

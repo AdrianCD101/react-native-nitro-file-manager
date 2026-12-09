@@ -52,10 +52,12 @@ namespace margelo::nitro::nitrofilemanager {
     std::optional<std::unordered_map<std::string, std::string>> headers     SWIFT_PRIVATE;
     std::optional<MultipartRequest> multipart     SWIFT_PRIVATE;
     std::optional<std::string> mimeType     SWIFT_PRIVATE;
+    std::optional<std::string> androidNotificationTitle     SWIFT_PRIVATE;
+    std::optional<std::string> androidNotificationDescription     SWIFT_PRIVATE;
 
   public:
     BackgroundUploadRequest() = default;
-    explicit BackgroundUploadRequest(std::string id, std::optional<bool> allowMetered, std::optional<UploadMethod> method, std::optional<std::unordered_map<std::string, std::string>> headers, std::optional<MultipartRequest> multipart, std::optional<std::string> mimeType): id(id), allowMetered(allowMetered), method(method), headers(headers), multipart(multipart), mimeType(mimeType) {}
+    explicit BackgroundUploadRequest(std::string id, std::optional<bool> allowMetered, std::optional<UploadMethod> method, std::optional<std::unordered_map<std::string, std::string>> headers, std::optional<MultipartRequest> multipart, std::optional<std::string> mimeType, std::optional<std::string> androidNotificationTitle, std::optional<std::string> androidNotificationDescription): id(id), allowMetered(allowMetered), method(method), headers(headers), multipart(multipart), mimeType(mimeType), androidNotificationTitle(androidNotificationTitle), androidNotificationDescription(androidNotificationDescription) {}
 
   public:
     friend bool operator==(const BackgroundUploadRequest& lhs, const BackgroundUploadRequest& rhs) = default;
@@ -76,7 +78,9 @@ namespace margelo::nitro {
         JSIConverter<std::optional<margelo::nitro::nitrofilemanager::UploadMethod>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "method"))),
         JSIConverter<std::optional<std::unordered_map<std::string, std::string>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "headers"))),
         JSIConverter<std::optional<margelo::nitro::nitrofilemanager::MultipartRequest>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "multipart"))),
-        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "mimeType")))
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "mimeType"))),
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationTitle"))),
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationDescription")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::BackgroundUploadRequest& arg) {
@@ -87,6 +91,8 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "headers"), JSIConverter<std::optional<std::unordered_map<std::string, std::string>>>::toJSI(runtime, arg.headers));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "multipart"), JSIConverter<std::optional<margelo::nitro::nitrofilemanager::MultipartRequest>>::toJSI(runtime, arg.multipart));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "mimeType"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.mimeType));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationTitle"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.androidNotificationTitle));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationDescription"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.androidNotificationDescription));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -103,6 +109,8 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<std::unordered_map<std::string, std::string>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "headers")))) return false;
       if (!JSIConverter<std::optional<margelo::nitro::nitrofilemanager::MultipartRequest>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "multipart")))) return false;
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "mimeType")))) return false;
+      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationTitle")))) return false;
+      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidNotificationDescription")))) return false;
       return true;
     }
   };

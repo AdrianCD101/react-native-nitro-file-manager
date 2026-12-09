@@ -1,3 +1,4 @@
+import { PermissionsAndroid } from "react-native";
 import { afterEach, beforeEach, describe, expect, it } from "react-native-harness";
 import { FileSystem, Network } from "react-native-nitro-file-manager";
 import type { File } from "react-native-nitro-file-manager";
@@ -269,6 +270,57 @@ describe("Network background uploads (Android)", () => {
     expect((await rejection(Network.attachBackgroundUpload(id))).code).toBe("cancelled");
     expect(await uploadRecordOf(id)).toBeUndefined();
     expect((await rejection(Network.attachBackgroundUpload(id))).code).toBe("notFound");
+  });
+
+  // The notification's words are read back from the system: grant POST_NOTIFICATIONS before the run.
+
+  it("shows the caller's title and description instead of the file name", async () => {
+    expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
+    const id = backgroundId("upload-notification-words");
+
+    const { upload } = await parkedUpload("after-first-chunk", async () =>
+      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=20`, {
+        id,
+        android: { notification: { title: "Uploading photo", description: "Holiday album" } },
+      }),
+    );
+
+    try {
+      const shown = await eventually(
+        () => NetworkTestHooks.backgroundUploadNotification(id),
+        (notification) => notification.shown,
+      );
+
+      expect(shown).toEqual({ shown: true, title: "Uploading photo", text: "Holiday album" });
+    } finally {
+      releaseUploadHolds();
+    }
+
+    await upload;
+  });
+
+  it("titles an upload's notification with the source's name and shows no line under it by default", async () => {
+    expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
+    const id = backgroundId("upload-notification-default");
+    const file = await source(SIZE);
+
+    const { upload } = await parkedUpload("after-first-chunk", () =>
+      Network.backgroundUpload(file, `${BASE}/upload?slow=20`, { id }),
+    );
+
+    try {
+      const shown = await eventually(
+        () => NetworkTestHooks.backgroundUploadNotification(id),
+        (notification) => notification.shown,
+      );
+
+      expect(shown.title).toBe(file.basename);
+      expect(shown.text).toBeUndefined();
+    } finally {
+      releaseUploadHolds();
+    }
+
+    await upload;
   });
 
   it("rejects the waiting promise cancelled after the notification's Cancel, and keeps no record or snapshot", async () => {

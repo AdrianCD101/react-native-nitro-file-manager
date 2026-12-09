@@ -1,3 +1,4 @@
+import { PermissionsAndroid } from "react-native";
 import { afterEach, beforeEach, describe, expect, it } from "react-native-harness";
 import { FileSystem, Network } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
@@ -6,6 +7,7 @@ import { NetworkTestHooks } from "../../../test-hooks/testing";
 import { rejection, setupCacheRoot } from "../harnessSupport";
 import {
   backgroundId,
+  eventually,
   parked,
   parkedWithNoWaiter,
   recordOf,
@@ -289,6 +291,57 @@ describe("Network background downloads (Android)", () => {
     expect(requests[1]?.headers["if-range"]).toBe(`"fixture-${SIZE}-v0"`);
     expect(requests[1]?.status).toBe(206);
     expect(await recordOf(id)).toBeUndefined();
+  });
+
+  // The notification's words. They are read back from the system, so the app must be allowed to
+  // post notifications: grant POST_NOTIFICATIONS before the run.
+
+  it("shows the caller's title and description, and keeps the title once the reply names the file", async () => {
+    expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
+    const id = backgroundId("notification-words");
+
+    const { download } = await parked("after-first-chunk", () =>
+      Network.backgroundDownload(`${BASE}/fixture/${SIZE}`, nextDirectory(), {
+        id,
+        android: { notification: { title: "Downloading report", description: "Q4 PDF" } },
+      }),
+    );
+
+    try {
+      const shown = await eventually(
+        () => NetworkTestHooks.backgroundDownloadNotification(id),
+        (notification) => notification.shown,
+      );
+
+      expect(shown).toEqual({ shown: true, title: "Downloading report", text: "Q4 PDF" });
+    } finally {
+      releaseHolds();
+    }
+
+    await download;
+  });
+
+  it("titles a download's notification with the file name and shows no line under it by default", async () => {
+    expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
+    const id = backgroundId("notification-default");
+
+    const { download } = await parked("after-first-chunk", () =>
+      Network.backgroundDownload(`${BASE}/fixture/${SIZE}`, nextFile(), { id }),
+    );
+
+    try {
+      const shown = await eventually(
+        () => NetworkTestHooks.backgroundDownloadNotification(id),
+        (notification) => notification.shown,
+      );
+
+      expect(shown.title).toBe("file.bin");
+      expect(shown.text).toBeUndefined();
+    } finally {
+      releaseHolds();
+    }
+
+    await download;
   });
 
   // The notification's Cancel

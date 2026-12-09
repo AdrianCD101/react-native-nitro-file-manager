@@ -17,7 +17,8 @@ description: "URI rules, Android schemes, platform options, iOS shared container
   security boundary against hard links or concurrent external edits.
 - **Platform-only options:** unlabelled options work on both platforms (no silent no-ops). Genuine
   platform-only options live under `{ ios?, android? }` namespaces
-  (`Sharing.share` `ios.excludedActivityTypes`, `Gallery.save` `android.album`), validated eagerly on both platforms and ignored
+  (`Sharing.share` `ios.excludedActivityTypes`, `Gallery.save` `android.album`, `Network` background
+  transfers' `android.notification`), validated eagerly on both platforms and ignored
   natively on the other OS.
 
 ## Android URI schemes
