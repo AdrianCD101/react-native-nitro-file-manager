@@ -54,10 +54,11 @@ namespace margelo::nitro::nitrofilemanager {
     bool subjectWrapped     SWIFT_PRIVATE;
     std::optional<std::string> intentAction     SWIFT_PRIVATE;
     std::optional<std::string> intentType     SWIFT_PRIVATE;
+    std::optional<std::vector<std::string>> excludedActivityTypes     SWIFT_PRIVATE;
 
   public:
     SharePresentation() = default;
-    explicit SharePresentation(SharePresentationKind kind, std::vector<SharePresentationItem> items, double activityItemCount, std::optional<std::string> text, std::optional<std::string> subject, bool subjectWrapped, std::optional<std::string> intentAction, std::optional<std::string> intentType): kind(kind), items(items), activityItemCount(activityItemCount), text(text), subject(subject), subjectWrapped(subjectWrapped), intentAction(intentAction), intentType(intentType) {}
+    explicit SharePresentation(SharePresentationKind kind, std::vector<SharePresentationItem> items, double activityItemCount, std::optional<std::string> text, std::optional<std::string> subject, bool subjectWrapped, std::optional<std::string> intentAction, std::optional<std::string> intentType, std::optional<std::vector<std::string>> excludedActivityTypes): kind(kind), items(items), activityItemCount(activityItemCount), text(text), subject(subject), subjectWrapped(subjectWrapped), intentAction(intentAction), intentType(intentType), excludedActivityTypes(excludedActivityTypes) {}
 
   public:
     friend bool operator==(const SharePresentation& lhs, const SharePresentation& rhs) = default;
@@ -80,7 +81,8 @@ namespace margelo::nitro {
         JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "subject"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "subjectWrapped"))),
         JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "intentAction"))),
-        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "intentType")))
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "intentType"))),
+        JSIConverter<std::optional<std::vector<std::string>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivityTypes")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::SharePresentation& arg) {
@@ -93,6 +95,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "subjectWrapped"), JSIConverter<bool>::toJSI(runtime, arg.subjectWrapped));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "intentAction"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.intentAction));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "intentType"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.intentType));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "excludedActivityTypes"), JSIConverter<std::optional<std::vector<std::string>>>::toJSI(runtime, arg.excludedActivityTypes));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -111,6 +114,7 @@ namespace margelo::nitro {
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "subjectWrapped")))) return false;
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "intentAction")))) return false;
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "intentType")))) return false;
+      if (!JSIConverter<std::optional<std::vector<std::string>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivityTypes")))) return false;
       return true;
     }
   };

@@ -35,7 +35,8 @@ final class OpenInSession: NSObject, @MainActor UIDocumentInteractionControllerD
       operation.onTeardown { [weak self] in DispatchQueue.main.async { self?.abandon() } }
       let item = SharePresentationItem(name: source.access.url.lastPathComponent, mimeType: source.typeIdentifier)
       SharingFaultSeams.shared.openInWillPresent(SharePresentation(kind: .open, items: [item],
-        activityItemCount: 1, text: nil, subject: nil, subjectWrapped: false, intentAction: nil, intentType: nil))
+        activityItemCount: 1, text: nil, subject: nil, subjectWrapped: false, intentAction: nil, intentType: nil,
+        excludedActivityTypes: nil))
       // Test seam: behave as if UIKit found no eligible recipient, without showing a menu.
       let shown = SharingFaultSeams.shared.consumeOpenInPresentationFailure()
         ? false

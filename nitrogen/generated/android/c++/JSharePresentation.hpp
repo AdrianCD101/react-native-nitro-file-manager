@@ -53,6 +53,8 @@ namespace margelo::nitro::nitrofilemanager {
       jni::local_ref<jni::JString> intentAction = this->getFieldValue(fieldIntentAction);
       static const auto fieldIntentType = clazz->getField<jni::JString>("intentType");
       jni::local_ref<jni::JString> intentType = this->getFieldValue(fieldIntentType);
+      static const auto fieldExcludedActivityTypes = clazz->getField<jni::JArrayClass<jni::JString>>("excludedActivityTypes");
+      jni::local_ref<jni::JArrayClass<jni::JString>> excludedActivityTypes = this->getFieldValue(fieldExcludedActivityTypes);
       return SharePresentation(
         kind->toCpp(),
         [&](auto&& __input) {
@@ -70,7 +72,17 @@ namespace margelo::nitro::nitrofilemanager {
         subject != nullptr ? std::make_optional(subject->toStdString()) : std::nullopt,
         static_cast<bool>(subjectWrapped),
         intentAction != nullptr ? std::make_optional(intentAction->toStdString()) : std::nullopt,
-        intentType != nullptr ? std::make_optional(intentType->toStdString()) : std::nullopt
+        intentType != nullptr ? std::make_optional(intentType->toStdString()) : std::nullopt,
+        excludedActivityTypes != nullptr ? std::make_optional([&](auto&& __input) {
+          size_t __size = __input->size();
+          std::vector<std::string> __vector;
+          __vector.reserve(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            auto __element = __input->getElement(__i);
+            __vector.push_back(__element->toStdString());
+          }
+          return __vector;
+        }(excludedActivityTypes)) : std::nullopt
       );
     }
 
@@ -80,7 +92,7 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JSharePresentation::javaobject> fromCpp(const SharePresentation& value) {
-      using JSignature = JSharePresentation(jni::alias_ref<JSharePresentationKind>, jni::alias_ref<jni::JArrayClass<JSharePresentationItem>>, double, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>);
+      using JSignature = JSharePresentation(jni::alias_ref<JSharePresentationKind>, jni::alias_ref<jni::JArrayClass<JSharePresentationItem>>, double, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jboolean, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JArrayClass<jni::JString>>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -101,7 +113,17 @@ namespace margelo::nitro::nitrofilemanager {
         value.subject.has_value() ? jni::make_jstring(value.subject.value()) : nullptr,
         value.subjectWrapped,
         value.intentAction.has_value() ? jni::make_jstring(value.intentAction.value()) : nullptr,
-        value.intentType.has_value() ? jni::make_jstring(value.intentType.value()) : nullptr
+        value.intentType.has_value() ? jni::make_jstring(value.intentType.value()) : nullptr,
+        value.excludedActivityTypes.has_value() ? [&](auto&& __input) {
+          size_t __size = __input.size();
+          jni::local_ref<jni::JArrayClass<jni::JString>> __array = jni::JArrayClass<jni::JString>::newArray(__size);
+          for (size_t __i = 0; __i < __size; __i++) {
+            const auto& __element = __input[__i];
+            auto __elementJni = jni::make_jstring(__element);
+            __array->setElement(__i, *__elementJni);
+          }
+          return __array;
+        }(value.excludedActivityTypes.value()) : nullptr
       );
     }
   };

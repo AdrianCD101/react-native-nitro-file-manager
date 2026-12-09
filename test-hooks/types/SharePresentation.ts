@@ -29,4 +29,9 @@ export interface SharePresentation {
   intentAction?: string;
   /** Android only: the intent MIME type (the wildcard type when the batch mixes types). */
   intentType?: string;
+  /**
+   * iOS only: the activity types the share sheet was told to hide, read back from the sheet in
+   * request order. Undefined when none were given, for `Sharing.openWith`, and always on Android.
+   */
+  excludedActivityTypes?: Array<string>;
 }

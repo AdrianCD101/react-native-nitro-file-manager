@@ -41,7 +41,10 @@ data class SharePresentation(
   val intentAction: String?,
   @DoNotStrip
   @Keep
-  val intentType: String?
+  val intentType: String?,
+  @DoNotStrip
+  @Keep
+  val excludedActivityTypes: Array<String>?
 ) {
   /* primary constructor */
 
@@ -56,6 +59,7 @@ data class SharePresentation(
       && Objects.deepEquals(this.subjectWrapped, other.subjectWrapped)
       && Objects.deepEquals(this.intentAction, other.intentAction)
       && Objects.deepEquals(this.intentType, other.intentType)
+      && Objects.deepEquals(this.excludedActivityTypes, other.excludedActivityTypes)
   }
 
   override fun hashCode(): Int {
@@ -67,7 +71,8 @@ data class SharePresentation(
       subject,
       subjectWrapped,
       intentAction,
-      intentType
+      intentType,
+      excludedActivityTypes
     ).contentDeepHashCode()
   }
 
@@ -79,8 +84,8 @@ data class SharePresentation(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(kind: SharePresentationKind, items: Array<SharePresentationItem>, activityItemCount: Double, text: String?, subject: String?, subjectWrapped: Boolean, intentAction: String?, intentType: String?): SharePresentation {
-      return SharePresentation(kind, items, activityItemCount, text, subject, subjectWrapped, intentAction, intentType)
+    private fun fromCpp(kind: SharePresentationKind, items: Array<SharePresentationItem>, activityItemCount: Double, text: String?, subject: String?, subjectWrapped: Boolean, intentAction: String?, intentType: String?, excludedActivityTypes: Array<String>?): SharePresentation {
+      return SharePresentation(kind, items, activityItemCount, text, subject, subjectWrapped, intentAction, intentType, excludedActivityTypes)
     }
   }
 }

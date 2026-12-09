@@ -36,8 +36,10 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     return presenter
   }
 
+  /// Presents the sheet for prepared attachments. `excludedActivityTypes` are
+  /// `UIActivity.ActivityType` raw values to hide; empty hides nothing.
   func present(_ attachments: [SharingAttachment], text: String?, subject: String?,
-    worker: DispatchQueue) throws {
+    excludedActivityTypes: [String], worker: DispatchQueue) throws {
     let presenter = try Self.presenter()
     try operation.requireRunning()
     // Keep staged URLs as the actual items, including the subject-bearing source.
@@ -48,6 +50,9 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     }
     if let text { items.append(text) }
     let controller = SharingViewController(activityItems: items, applicationActivities: nil)
+    if !excludedActivityTypes.isEmpty {
+      controller.excludedActivityTypes = excludedActivityTypes.map(UIActivity.ActivityType.init(rawValue:))
+    }
     self.controller = controller
     controller.completionWithItemsHandler = { [weak self] activityType, completed, _, error in
       // Fulfilment stays "dismissed or handed off"; Print -> Cancel reports
@@ -78,7 +83,8 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     let names = attachments.map { SharePresentationItem(name: $0.url.lastPathComponent, mimeType: $0.mimeType) }
     SharingFaultSeams.shared.shareWillPresent(SharePresentation(kind: .share, items: names,
       activityItemCount: Double(items.count), text: text, subject: subject,
-      subjectWrapped: subject != nil && !attachments.isEmpty, intentAction: nil, intentType: nil))
+      subjectWrapped: subject != nil && !attachments.isEmpty, intentAction: nil, intentType: nil,
+      excludedActivityTypes: controller.excludedActivityTypes?.map(\.rawValue)))
     if SharingFaultSeams.shared.consumePresentationDecline() {
       // Test seam: behave as if the system refused, without showing a sheet.
       presentationDecided(false, date: date, worker: worker)

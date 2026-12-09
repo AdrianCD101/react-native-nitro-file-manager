@@ -18,7 +18,7 @@ public extension ShareRequest {
   /**
    * Create a new instance of `ShareRequest`.
    */
-  init(files: [EntryReference], text: String?, subject: String?) {
+  init(files: [EntryReference], text: String?, subject: String?, iosExcludedActivityTypes: [String]?) {
     self.init({ () -> bridge.std__vector_EntryReference_ in
       var __vector = bridge.create_std__vector_EntryReference_(files.count)
       for __item in files {
@@ -34,6 +34,18 @@ public extension ShareRequest {
     }(), { () -> bridge.std__optional_std__string_ in
       if let __unwrappedValue = subject {
         return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_std__vector_std__string__ in
+      if let __unwrappedValue = iosExcludedActivityTypes {
+        return bridge.create_std__optional_std__vector_std__string__({ () -> bridge.std__vector_std__string_ in
+          var __vector = bridge.create_std__vector_std__string_(__unwrappedValue.count)
+          for __item in __unwrappedValue {
+            __vector.push_back(std.string(__item))
+          }
+          return __vector
+        }())
       } else {
         return .init()
       }
@@ -63,6 +75,18 @@ public extension ShareRequest {
       if bridge.has_value_std__optional_std__string_(self.__subject) {
         let __unwrapped = bridge.get_std__optional_std__string_(self.__subject)
         return String(__unwrapped)
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var iosExcludedActivityTypes: [String]? {
+    return { () -> [String]? in
+      if bridge.has_value_std__optional_std__vector_std__string__(self.__iosExcludedActivityTypes) {
+        let __unwrapped = bridge.get_std__optional_std__vector_std__string__(self.__iosExcludedActivityTypes)
+        return __unwrapped.map({ __item in String(__item) })
       } else {
         return nil
       }
