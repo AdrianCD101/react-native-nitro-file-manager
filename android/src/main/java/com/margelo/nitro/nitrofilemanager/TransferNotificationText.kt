@@ -3,7 +3,7 @@ package com.margelo.nitro.nitrofilemanager
 import android.os.PersistableBundle
 
 /**
- * The words of a background transfer's notification, carried in its job's extras: the caller's
+ * The title and description of a background transfer's notification, carried in its job's extras: the caller's
  * own title and description when given, else the file's name as the title.
  */
 internal data class TransferNotificationText(

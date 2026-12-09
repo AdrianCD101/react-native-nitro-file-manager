@@ -25,7 +25,7 @@ public protocol HybridNetworkTestHooksSpec_protocol: HybridObject {
   func detachBackgroundDownloadWaiters(id: String) throws -> Promise<Void>
   func dropBackgroundDownloadTransfer(id: String) throws -> Promise<Void>
   func pressBackgroundDownloadCancel(id: String) throws -> Promise<Void>
-  func backgroundDownloadNotification(id: String) throws -> Promise<TransferNotificationReadback>
+  func backgroundDownloadNotification(id: String) throws -> Promise<TransferNotificationInspection>
   func resetBackgroundDownloads() throws -> Promise<Void>
   func holdNextBackgroundUpload(stage: TransferHoldStage, timeoutMs: Double) throws -> Void
   func awaitBackgroundUploadHold(stage: TransferHoldStage, timeoutMs: Double) throws -> Promise<Void>
@@ -34,7 +34,7 @@ public protocol HybridNetworkTestHooksSpec_protocol: HybridObject {
   func detachBackgroundUploadWaiters(id: String) throws -> Promise<Void>
   func dropBackgroundUploadTransfer(id: String) throws -> Promise<Void>
   func pressBackgroundUploadCancel(id: String) throws -> Promise<Void>
-  func backgroundUploadNotification(id: String) throws -> Promise<TransferNotificationReadback>
+  func backgroundUploadNotification(id: String) throws -> Promise<TransferNotificationInspection>
   func countBackgroundUploadSnapshots() throws -> Promise<Double>
   func resetBackgroundUploads() throws -> Promise<Void>
 }

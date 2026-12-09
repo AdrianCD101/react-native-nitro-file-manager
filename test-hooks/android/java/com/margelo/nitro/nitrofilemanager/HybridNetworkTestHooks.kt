@@ -1,6 +1,5 @@
 package com.margelo.nitro.nitrofilemanager
 
-import android.os.Build
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
@@ -57,15 +56,10 @@ class HybridNetworkTestHooks : HybridNetworkTestHooksSpec() {
 
   override fun pressBackgroundDownloadCancel(id: String): Promise<Unit> = seam { BackgroundDownloads.pressCancel(id) }
 
-  override fun backgroundDownloadNotification(id: String): Promise<TransferNotificationReadback> =
-    Promise.async(PickerDispatcher.io) {
-      try {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw noJobs()
-        TransferNotificationInspector.read(BackgroundDownloads.runningNotificationId(id))
-      } catch (error: Throwable) {
-        throw FileSystemException.convert(error)
-      }
-    }
+  override fun backgroundDownloadNotification(id: String): Promise<TransferNotificationInspection> = seam {
+    if (!BackgroundDownloadSupport.hasJobs) throw BackgroundDownloadSupport.unsupported()
+    TransferNotificationInspector.read(BackgroundDownloads.runningNotificationId(id))
+  }
 
   override fun resetBackgroundDownloads(): Promise<Unit> = seam { BackgroundDownloads.reset() }
 
@@ -92,15 +86,10 @@ class HybridNetworkTestHooks : HybridNetworkTestHooksSpec() {
 
   override fun pressBackgroundUploadCancel(id: String): Promise<Unit> = seam { BackgroundUploads.pressCancel(id) }
 
-  override fun backgroundUploadNotification(id: String): Promise<TransferNotificationReadback> =
-    Promise.async(PickerDispatcher.io) {
-      try {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw noJobs()
-        TransferNotificationInspector.read(BackgroundUploads.runningNotificationId(id))
-      } catch (error: Throwable) {
-        throw FileSystemException.convert(error)
-      }
-    }
+  override fun backgroundUploadNotification(id: String): Promise<TransferNotificationInspection> = seam {
+    if (!BackgroundDownloadSupport.hasJobs) throw BackgroundUploadSupport.unsupported()
+    TransferNotificationInspector.read(BackgroundUploads.runningNotificationId(id))
+  }
 
   override fun countBackgroundUploadSnapshots(): Promise<Double> = Promise.async(PickerDispatcher.io) {
     try {
@@ -112,11 +101,8 @@ class HybridNetworkTestHooks : HybridNetworkTestHooksSpec() {
 
   override fun resetBackgroundUploads(): Promise<Unit> = seam { BackgroundUploads.reset() }
 
-  /** Below Android 14 there are no user-initiated jobs, so no transfer notification. */
-  private fun noJobs() = FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background transfers need Android 14 (API 34)")
-
   /** Runs a background transfer seam off the JS thread; every failure rejects as a [FileSystemException]. */
-  private fun seam(work: suspend () -> Unit): Promise<Unit> = Promise.async(PickerDispatcher.io) {
+  private fun <T> seam(work: suspend () -> T): Promise<T> = Promise.async(PickerDispatcher.io) {
     try {
       work()
     } catch (error: Throwable) {

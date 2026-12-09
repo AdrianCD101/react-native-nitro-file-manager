@@ -140,8 +140,8 @@ namespace margelo::nitro::nitrofilemanager { struct SharePresentation; }
 namespace margelo::nitro::nitrofilemanager { struct ShareProgress; }
 // Forward declaration of `ShareResult` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct ShareResult; }
-// Forward declaration of `TransferNotificationReadback` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct TransferNotificationReadback; }
+// Forward declaration of `TransferNotificationInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct TransferNotificationInspection; }
 // Forward declaration of `UploadMethod` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class UploadMethod; }
 // Forward declaration of `UploadResult` to properly resolve imports.
@@ -267,7 +267,7 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "SharePresentationKind.hpp"
 #include "ShareProgress.hpp"
 #include "ShareResult.hpp"
-#include "TransferNotificationReadback.hpp"
+#include "TransferNotificationInspection.hpp"
 #include "UploadMethod.hpp"
 #include "UploadResult.hpp"
 #include "WatchChange.hpp"
@@ -2143,38 +2143,38 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return Result<std::shared_ptr<Promise<GalleryAssetInspection>>>::withError(error);
   }
   
-  // pragma MARK: std::shared_ptr<Promise<TransferNotificationReadback>>
+  // pragma MARK: std::shared_ptr<Promise<TransferNotificationInspection>>
   /**
-   * Specialized version of `std::shared_ptr<Promise<TransferNotificationReadback>>`.
+   * Specialized version of `std::shared_ptr<Promise<TransferNotificationInspection>>`.
    */
-  using std__shared_ptr_Promise_TransferNotificationReadback__ = std::shared_ptr<Promise<TransferNotificationReadback>>;
-  inline std::shared_ptr<Promise<TransferNotificationReadback>> create_std__shared_ptr_Promise_TransferNotificationReadback__() noexcept {
-    return Promise<TransferNotificationReadback>::create();
+  using std__shared_ptr_Promise_TransferNotificationInspection__ = std::shared_ptr<Promise<TransferNotificationInspection>>;
+  inline std::shared_ptr<Promise<TransferNotificationInspection>> create_std__shared_ptr_Promise_TransferNotificationInspection__() noexcept {
+    return Promise<TransferNotificationInspection>::create();
   }
-  inline PromiseHolder<TransferNotificationReadback> wrap_std__shared_ptr_Promise_TransferNotificationReadback__(std::shared_ptr<Promise<TransferNotificationReadback>> promise) noexcept {
-    return PromiseHolder<TransferNotificationReadback>(std::move(promise));
+  inline PromiseHolder<TransferNotificationInspection> wrap_std__shared_ptr_Promise_TransferNotificationInspection__(std::shared_ptr<Promise<TransferNotificationInspection>> promise) noexcept {
+    return PromiseHolder<TransferNotificationInspection>(std::move(promise));
   }
   
-  // pragma MARK: std::function<void(const TransferNotificationReadback& /* result */)>
+  // pragma MARK: std::function<void(const TransferNotificationInspection& /* result */)>
   /**
-   * Specialized version of `std::function<void(const TransferNotificationReadback&)>`.
+   * Specialized version of `std::function<void(const TransferNotificationInspection&)>`.
    */
-  using Func_void_TransferNotificationReadback = std::function<void(const TransferNotificationReadback& /* result */)>;
+  using Func_void_TransferNotificationInspection = std::function<void(const TransferNotificationInspection& /* result */)>;
   /**
-   * Wrapper class for a `std::function<void(const TransferNotificationReadback& / * result * /)>`, this can be used from Swift.
+   * Wrapper class for a `std::function<void(const TransferNotificationInspection& / * result * /)>`, this can be used from Swift.
    */
-  class Func_void_TransferNotificationReadback_Wrapper final {
+  class Func_void_TransferNotificationInspection_Wrapper final {
   public:
-    explicit Func_void_TransferNotificationReadback_Wrapper(std::function<void(const TransferNotificationReadback& /* result */)>&& func): _function(std::make_unique<std::function<void(const TransferNotificationReadback& /* result */)>>(std::move(func))) {}
-    inline void call(TransferNotificationReadback result) const noexcept {
+    explicit Func_void_TransferNotificationInspection_Wrapper(std::function<void(const TransferNotificationInspection& /* result */)>&& func): _function(std::make_unique<std::function<void(const TransferNotificationInspection& /* result */)>>(std::move(func))) {}
+    inline void call(TransferNotificationInspection result) const noexcept {
       _function->operator()(result);
     }
   private:
-    std::unique_ptr<std::function<void(const TransferNotificationReadback& /* result */)>> _function;
+    std::unique_ptr<std::function<void(const TransferNotificationInspection& /* result */)>> _function;
   } SWIFT_NONCOPYABLE;
-  Func_void_TransferNotificationReadback create_Func_void_TransferNotificationReadback(void* NON_NULL swiftClosureWrapper) noexcept;
-  inline Func_void_TransferNotificationReadback_Wrapper wrap_Func_void_TransferNotificationReadback(Func_void_TransferNotificationReadback value) noexcept {
-    return Func_void_TransferNotificationReadback_Wrapper(std::move(value));
+  Func_void_TransferNotificationInspection create_Func_void_TransferNotificationInspection(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_TransferNotificationInspection_Wrapper wrap_Func_void_TransferNotificationInspection(Func_void_TransferNotificationInspection value) noexcept {
+    return Func_void_TransferNotificationInspection_Wrapper(std::move(value));
   }
   
   // pragma MARK: std::shared_ptr<HybridNetworkTestHooksSpec>
@@ -2189,13 +2189,13 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   using std__weak_ptr_HybridNetworkTestHooksSpec_ = std::weak_ptr<HybridNetworkTestHooksSpec>;
   inline std__weak_ptr_HybridNetworkTestHooksSpec_ weakify_std__shared_ptr_HybridNetworkTestHooksSpec_(const std::shared_ptr<HybridNetworkTestHooksSpec>& strong) noexcept { return strong; }
   
-  // pragma MARK: Result<std::shared_ptr<Promise<TransferNotificationReadback>>>
-  using Result_std__shared_ptr_Promise_TransferNotificationReadback___ = Result<std::shared_ptr<Promise<TransferNotificationReadback>>>;
-  inline Result_std__shared_ptr_Promise_TransferNotificationReadback___ create_Result_std__shared_ptr_Promise_TransferNotificationReadback___(const std::shared_ptr<Promise<TransferNotificationReadback>>& value) noexcept {
-    return Result<std::shared_ptr<Promise<TransferNotificationReadback>>>::withValue(value);
+  // pragma MARK: Result<std::shared_ptr<Promise<TransferNotificationInspection>>>
+  using Result_std__shared_ptr_Promise_TransferNotificationInspection___ = Result<std::shared_ptr<Promise<TransferNotificationInspection>>>;
+  inline Result_std__shared_ptr_Promise_TransferNotificationInspection___ create_Result_std__shared_ptr_Promise_TransferNotificationInspection___(const std::shared_ptr<Promise<TransferNotificationInspection>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<TransferNotificationInspection>>>::withValue(value);
   }
-  inline Result_std__shared_ptr_Promise_TransferNotificationReadback___ create_Result_std__shared_ptr_Promise_TransferNotificationReadback___(const std::exception_ptr& error) noexcept {
-    return Result<std::shared_ptr<Promise<TransferNotificationReadback>>>::withError(error);
+  inline Result_std__shared_ptr_Promise_TransferNotificationInspection___ create_Result_std__shared_ptr_Promise_TransferNotificationInspection___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<TransferNotificationInspection>>>::withError(error);
   }
   
   // pragma MARK: std::shared_ptr<Promise<bool>>

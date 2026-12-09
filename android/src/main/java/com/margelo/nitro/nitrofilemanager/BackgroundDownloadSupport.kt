@@ -17,8 +17,9 @@ internal object BackgroundDownloadSupport {
 
   /** `unsupported` on a device that cannot run background downloads. */
   fun require() {
-    if (!isSupported) {
-      throw FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background downloads need Android 14 (API 34) or later")
-    }
+    if (!isSupported) throw unsupported()
   }
+
+  /** The error of a device that cannot run background downloads. */
+  fun unsupported() = FileSystemException(FileSystemErrorCode.UNSUPPORTED, "Background downloads need Android 14 (API 34) or later")
 }

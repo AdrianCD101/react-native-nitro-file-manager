@@ -135,7 +135,8 @@ for (const { id } of await Network.pendingBackgroundDownloads()) {
 - **Destination (`to`):** `File` or `Directory` inside **app-owned storage only** (picked folders
   reject `invalidArgument`; move after arrival).
 - **Options:** `id` (required non-empty string), `headers`, `overwrite`, `allowMetered` (default
-  `true`; `false` waits for unmetered), `signal`, `onProgress`.
+  `true`; `false` waits for unmetered), `signal`, `onProgress`, and Android-only
+  `android.notification` ([Android notifications](#android-notifications)).
 - **Retries & failures:** offline waits for network. Online drops retry automatically on Android
   only after attempts that received new bytes (else `networkError`); iOS resumes with range
   requests until it gives up. Non-2xx ends as `failed` with `httpError` (`error.status`). Partial
@@ -170,7 +171,8 @@ for (const { id } of await Network.pendingBackgroundUploads()) {
 
 - **Options:** same `method`, `headers`, `body` (binary/multipart), `mimeType`, and readable `File`
   sources as `upload()`, plus `id` (required non-empty string), `allowMetered` (default `true`),
-  `signal`, `onProgress`.
+  `signal`, `onProgress`, and Android-only `android.notification`
+  ([Android notifications](#android-notifications)).
 - **Reply shape:** resolves `{ status, headers }` for **any** HTTP status — **no `body`** (the
   reply may arrive while terminated). Check `status`; `completed` only means a reply arrived.
 - **Body snapshot:** writes a library-owned snapshot of the full request body before sending (costs

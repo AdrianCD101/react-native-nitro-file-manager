@@ -7,16 +7,16 @@
 
 #include "JHybridNetworkTestHooksSpec.hpp"
 
-// Forward declaration of `TransferNotificationReadback` to properly resolve imports.
-namespace margelo::nitro::nitrofilemanager { struct TransferNotificationReadback; }
+// Forward declaration of `TransferNotificationInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct TransferNotificationInspection; }
 // Forward declaration of `TransferHoldStage` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class TransferHoldStage; }
 
 #include <NitroModules/Promise.hpp>
 #include <NitroModules/JPromise.hpp>
 #include <NitroModules/JUnit.hpp>
-#include "TransferNotificationReadback.hpp"
-#include "JTransferNotificationReadback.hpp"
+#include "TransferNotificationInspection.hpp"
+#include "JTransferNotificationInspection.hpp"
 #include <string>
 #include <optional>
 #include "TransferHoldStage.hpp"
@@ -158,13 +158,13 @@ namespace margelo::nitro::nitrofilemanager {
       return __promise;
     }();
   }
-  std::shared_ptr<Promise<TransferNotificationReadback>> JHybridNetworkTestHooksSpec::backgroundDownloadNotification(const std::string& id) {
+  std::shared_ptr<Promise<TransferNotificationInspection>> JHybridNetworkTestHooksSpec::backgroundDownloadNotification(const std::string& id) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* id */)>("backgroundDownloadNotification");
     auto __result = method(_javaPart, jni::make_jstring(id));
     return [&]() {
-      auto __promise = Promise<TransferNotificationReadback>::create();
+      auto __promise = Promise<TransferNotificationInspection>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<JTransferNotificationReadback>(__boxedResult);
+        auto __result = jni::static_ref_cast<JTransferNotificationInspection>(__boxedResult);
         __promise->resolve(__result->toCpp());
       });
       __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
@@ -261,13 +261,13 @@ namespace margelo::nitro::nitrofilemanager {
       return __promise;
     }();
   }
-  std::shared_ptr<Promise<TransferNotificationReadback>> JHybridNetworkTestHooksSpec::backgroundUploadNotification(const std::string& id) {
+  std::shared_ptr<Promise<TransferNotificationInspection>> JHybridNetworkTestHooksSpec::backgroundUploadNotification(const std::string& id) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* id */)>("backgroundUploadNotification");
     auto __result = method(_javaPart, jni::make_jstring(id));
     return [&]() {
-      auto __promise = Promise<TransferNotificationReadback>::create();
+      auto __promise = Promise<TransferNotificationInspection>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<JTransferNotificationReadback>(__boxedResult);
+        auto __result = jni::static_ref_cast<JTransferNotificationInspection>(__boxedResult);
         __promise->resolve(__result->toCpp());
       });
       __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
