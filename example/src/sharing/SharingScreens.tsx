@@ -5,9 +5,9 @@ import { SharingBackgroundChecksScreen } from "./SharingBackgroundChecksScreen";
 import { SharingChooserActionChecksScreen } from "./SharingChooserActionChecksScreen";
 import { SharingDismissalChecksScreen } from "./SharingDismissalChecksScreen";
 import { SharingDuplicateChecksScreen } from "./SharingDuplicateChecksScreen";
-import { SharingExcludedActivityChecksScreen } from "./SharingExcludedActivityChecksScreen";
 import { SharingExclusionChecksScreen } from "./SharingExclusionChecksScreen";
 import { SharingForeignGrantChecksScreen } from "./SharingForeignGrantChecksScreen";
+import { SharingHiddenActivityChecksScreen } from "./SharingHiddenActivityChecksScreen";
 import { SharingLifecycleChecksScreen } from "./SharingLifecycleChecksScreen";
 import { SharingOpenChecksScreen } from "./SharingOpenChecksScreen";
 import { SharingOpenExternalChecksScreen } from "./SharingOpenExternalChecksScreen";
@@ -100,8 +100,8 @@ export function sharingScreens(): React.JSX.Element {
         options={{ title: "AS-12" }}
       />
       <Stack.Screen
-        name="SharingExcludedActivityChecks"
-        component={SharingExcludedActivityChecksScreen}
+        name="SharingHiddenActivityChecks"
+        component={SharingHiddenActivityChecksScreen}
         options={{ title: "AS-23" }}
       />
     </Stack.Group>

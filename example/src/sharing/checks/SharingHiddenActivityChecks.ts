@@ -7,7 +7,7 @@ import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
 /**
- * AS-23 excluded-activity driver (iOS). Shares one owned text file without awaiting it, once with
+ * AS-23 hidden-activity driver (iOS). Shares one owned text file without awaiting it, once with
  * nothing excluded and once with Copy in `ios.excludedActivityTypes`, so the flow can read the
  * real share sheet each time: Copy offered, then hidden. That the sheet hides it is the OS fact the
  * flow reads. The driver owns what it can prove: the request settles
@@ -25,8 +25,8 @@ export const EXCLUDED_ACTIVITY_TYPES = ["com.apple.UIKit.activity.CopyToPasteboa
 
 const FIXTURE_TEXT = "AS-23 excluded activities fixture.\nSecond line.\n";
 
-export const EXCLUDED_ACTIVITY_FIXTURE = {
-  name: "excluded-activities.txt",
+export const HIDDEN_ACTIVITY_FIXTURE = {
+  name: "hidden-activities.txt",
   text: FIXTURE_TEXT,
   size: FIXTURE_TEXT.length,
 } as const;
@@ -34,13 +34,13 @@ export const EXCLUDED_ACTIVITY_FIXTURE = {
 /** How long a settled record waits for the presentation gate to be released. */
 const RELEASE_TIMEOUT_MS = 3000;
 
-export type ExcludedActivityKind = "baseline" | "excluded";
+export type HiddenActivityKind = "baseline" | "excluded";
 
-export type ExcludedActivityCheck = { field: string; actual: string; expected: string };
+export type HiddenActivityCheck = { field: string; actual: string; expected: string };
 
-export type ExcludedActivityRecord = {
+export type HiddenActivityRecord = {
   entry: number;
-  kind: ExcludedActivityKind;
+  kind: HiddenActivityKind;
   /** `presenting…` until settled, then `dismissed`, `handed-off` or `rejected: <code>`. */
   result: string;
   activity: string;
@@ -49,11 +49,11 @@ export type ExcludedActivityRecord = {
 };
 
 function fixtureDirectory(): Directory {
-  return FileSystem.directory(`${FileSystem.cacheDirectory}excluded-activities/`);
+  return FileSystem.directory(`${FileSystem.cacheDirectory}hidden-activities/`);
 }
 
 function fixtureFile(): File {
-  return FileSystem.file(`${fixtureDirectory().uri}${EXCLUDED_ACTIVITY_FIXTURE.name}`);
+  return FileSystem.file(`${fixtureDirectory().uri}${HIDDEN_ACTIVITY_FIXTURE.name}`);
 }
 
 function codeOf(cause: unknown): string {
@@ -87,13 +87,13 @@ async function presentationReleased(): Promise<boolean> {
   return false;
 }
 
-function optionsOf(kind: ExcludedActivityKind): ShareOptions {
+function optionsOf(kind: HiddenActivityKind): ShareOptions {
   return kind === "excluded"
     ? { ios: { excludedActivityTypes: [...EXCLUDED_ACTIVITY_TYPES] } }
     : {};
 }
 
-export function checksOf(record: ExcludedActivityRecord): Array<ExcludedActivityCheck> {
+export function checksOf(record: HiddenActivityRecord): Array<HiddenActivityCheck> {
   return [
     { field: "result", actual: record.result, expected: "dismissed" },
     {
@@ -104,7 +104,7 @@ export function checksOf(record: ExcludedActivityRecord): Array<ExcludedActivity
   ];
 }
 
-export function summaryOf(record: ExcludedActivityRecord): string {
+export function summaryOf(record: HiddenActivityRecord): string {
   if (!record.final) {
     return "pending";
   }
@@ -114,7 +114,7 @@ export function summaryOf(record: ExcludedActivityRecord): string {
   return failed.length === 0 ? "ok" : `fail: ${failed.map((check) => check.field).join(", ")}`;
 }
 
-const emptyRecord = (entry: number, kind: ExcludedActivityKind): ExcludedActivityRecord => ({
+const emptyRecord = (entry: number, kind: HiddenActivityKind): HiddenActivityRecord => ({
   entry,
   kind,
   result: "presenting…",
@@ -124,8 +124,8 @@ const emptyRecord = (entry: number, kind: ExcludedActivityKind): ExcludedActivit
 });
 
 /** Example-only driver. Settlement is applied out of band through `subscribe`. */
-export class SharingExcludedActivityChecks {
-  private records: Array<ExcludedActivityRecord> = [];
+export class SharingHiddenActivityChecks {
+  private records: Array<HiddenActivityRecord> = [];
   private listeners = new Set<() => void>();
 
   subscribe(listener: () => void): () => void {
@@ -136,7 +136,7 @@ export class SharingExcludedActivityChecks {
     };
   }
 
-  getRecords(): Array<ExcludedActivityRecord> {
+  getRecords(): Array<HiddenActivityRecord> {
     return this.records;
   }
 
@@ -144,13 +144,13 @@ export class SharingExcludedActivityChecks {
     return this.records.some((record) => !record.final);
   }
 
-  /** `excluded latest: <n> <kind> <result> <summary>`, the newest record as one header line. */
+  /** `hidden latest: <n> <kind> <result> <summary>`, the newest record as one header line. */
   latestLine(): string {
     const record = this.records.at(-1);
 
     return record === undefined
-      ? "excluded latest: none"
-      : `excluded latest: ${String(record.entry)} ${record.kind} ${record.result} ${summaryOf(record)}`;
+      ? "hidden latest: none"
+      : `hidden latest: ${String(record.entry)} ${record.kind} ${record.result} ${summaryOf(record)}`;
   }
 
   /** `pending` while a request is unsettled or before the first record, `ok` when all are ok. */
@@ -168,7 +168,7 @@ export class SharingExcludedActivityChecks {
     }
   }
 
-  private patch(entry: number, patch: Partial<ExcludedActivityRecord>) {
+  private patch(entry: number, patch: Partial<HiddenActivityRecord>) {
     this.records = this.records.map((record) =>
       record.entry === entry ? { ...record, ...patch } : record,
     );
@@ -184,23 +184,23 @@ export class SharingExcludedActivityChecks {
     }
 
     const file = fixtureFile();
-    await file.writeText(EXCLUDED_ACTIVITY_FIXTURE.text);
+    await file.writeText(HIDDEN_ACTIVITY_FIXTURE.text);
 
-    return `excluded fixture ready: ${String(file.size === EXCLUDED_ACTIVITY_FIXTURE.size)}`;
+    return `hidden fixture ready: ${String(file.size === HIDDEN_ACTIVITY_FIXTURE.size)}`;
   }
 
-  /** Removes the owned `cache/excluded-activities/` folder. */
+  /** Removes the owned `cache/hidden-activities/` folder. */
   async cleanup(): Promise<void> {
     await fixtureDirectory().remove({ idempotent: true });
   }
 
   /** Fires one share without awaiting it; its record updates once it settles. */
-  start(kind: ExcludedActivityKind): void {
+  start(kind: HiddenActivityKind): void {
     const entry = this.records.length + 1;
     this.records = [...this.records, emptyRecord(entry, kind)];
     this.emit();
 
-    const settle = async (patch: Partial<ExcludedActivityRecord>) => {
+    const settle = async (patch: Partial<HiddenActivityRecord>) => {
       this.patch(entry, patch);
       this.patch(entry, { presentationHeldAfter: await presentationReleased(), final: true });
     };
@@ -216,4 +216,4 @@ export class SharingExcludedActivityChecks {
   }
 }
 
-export const excludedActivityChecks = new SharingExcludedActivityChecks();
+export const hiddenActivityChecks = new SharingHiddenActivityChecks();
