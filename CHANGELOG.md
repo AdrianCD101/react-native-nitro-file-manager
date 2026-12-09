@@ -1,3 +1,9 @@
+## [1.2.2](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.2.1...v1.2.2) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* set peer floors to react-native 0.87 and nitro-modules 0.37.2 ([aa3351d](https://github.com/[secure]/react-native-nitro-file-manager/commit/aa3351d25d27e3432da85f9bb3cff76cf85707ef)), references [#21](https://github.com/[secure]/react-native-nitro-file-manager/issues/21)
+
 ## [1.2.1](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.2.0...v1.2.1) (2026-12-08)
 
 ### 🐛 Bug Fixes
