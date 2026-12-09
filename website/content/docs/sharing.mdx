@@ -1,110 +1,71 @@
 ---
 title: "Sharing"
-description: "The system share sheet, and opening a file in another app."
+description: "Outbound system share sheet and opening a file in another app."
 ---
+
+`Sharing` is outbound-only and shares the single presentation gate with `Picker`: competing
+requests reject `busy`, and background calls reject `notForeground` (wait for `AppState` `active`).
+On Android, calling `share()` or `openWith()` immediately after a `Picker` settles — or back-to-back
+after another share/open — can transiently reject `notForeground` while window focus restores;
+retry after a short delay.
 
 ## Share files
 
-`Sharing.share(fileOrFiles, options?)` prepares native-owned copies, then opens the
-system share sheet. It accepts local files, bundled assets, and readable picked
-documents, including Android provider streams with unknown sizes.
+`Sharing.share(fileOrFiles, options?)` copies every file into an app-private share cache before
+opening the system share sheet. Accepts local files, bundled assets, and readable picked documents
+(including Android non-seekable streams, `noBackupDirectory`, and secondary external volumes).
 
 ```ts
-import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
+import { FileSystem, Sharing } from "react-native-nitro-file-manager";
 
 const report = FileSystem.file(`${FileSystem.cacheDirectory}report.txt`);
 await report.writeText("Quarterly report");
+
 const result = await Sharing.share(report, {
-  text: "Please review the attached quarterly report.",
+  text: "Please review the attached report.",
   subject: "Quarterly report",
+  ios: { excludedActivityTypes: ["com.apple.UIKit.activity.AirDrop"] },
+  signal: controller.signal,
+  onProgress: ({ bytesDone, totalBytes, filesDone, totalFiles }) => {
+    updatePreparation(bytesDone, totalBytes, filesDone, totalFiles);
+  },
 });
-await report.remove(); // recipients read the prepared copy, not this original
+
+await report.remove(); // recipients read the share copy, not the original
 if (result.outcome === "handed-off") {
-  console.log(`Sent to ${result.activity ?? "an unreported target"}`);
+  console.log(`Sent to ${result.activity ?? "unreported target"}`);
 }
 ```
 
-```ts
-const controller = new AbortController();
-try {
-  await Sharing.share([photo, receipt], {
-    signal: controller.signal,
-    onProgress: ({ bytesDone, totalBytes, filesDone, totalFiles }) => {
-      updatePreparation({ bytesDone, totalBytes, filesDone, totalFiles });
-    },
-  });
-} catch (error) {
-  if (error instanceof FileSystemError && error.code === "cancelled") {
-    // Preparation was cancelled; native cleanup may still be finishing.
-  } else {
-    throw error;
-  }
-}
-// From the app's Cancel action: controller.abort()
-```
-
-- **Resolution means reported handoff or dismissal**, not successful delivery or
-  completed recipient reads. The `ShareResult` reports `outcome: 'handed-off'` with
-  the platform `activity` identifier when known (an iOS activity type or an Android
-  component name), or `outcome: 'dismissed'` with no activity. On iOS, backing out of a
-  chosen activity, such as Print then Cancel, is a dismissal; Android reports the choice
-  itself, so the same steps there are a handoff.
-- **Cancellation ends at presentation.** Until the library asks the system to show the
-  sheet, accepted abort rejects `cancelled` promptly and prevents late presentation. After
-  that, even while the sheet is still appearing, abort has no effect and cannot dismiss the
-  recipient's UI or recall attachments.
-- Every attachment must finish preparation before any UI appears. Keep originals
-  stable during preparation. Batches preserve order, repeated entries, usable
-  names and known MIME metadata; duplicate names are supported without renaming.
-  Unsafe or empty names become `shared-file-N`, unknown MIME is sent as a generic
-  binary type, and on Android a batch of mixed types is sent as `*/*`.
-- Progress is preparation-only, approximately every 100 ms plus a final update.
-  `totalBytes` is a source-metadata estimate, or `undefined` when any size is unknown. The final
-  update sets a known `totalBytes` to `bytesDone`, as other progress does.
-  `filesDone` counts completed attachments. There is no artificial size/count cap.
-- The app must be in the foreground: otherwise sharing rejects `notForeground`
-  (wait for `AppState` `active`). If the app leaves the foreground during preparation,
-  for example after Home, the share rejects once and is never shown on return. On
-  Android, `share()` or `openWith()` called straight after a `Picker` promise settles can
-  reject the same way, because the chooser is still closing. Pickers and sharing use
-  one presentation gate; competing requests reject `busy`. iPad anchoring
-  is automatic.
-- Copies use a dedicated share cache. On later shares, the library cleans copies
-  eligible after 24 hours from presentation, protecting active native owners. The
-  OS can evict cache earlier; this is not a recipient availability guarantee.
-- Empty batches and foreign/directory objects reject `invalidArgument`; unreadable
-  files retain their filesystem error codes. Storage/preparation failures generally
-  use `ioError`. An expired-cache cleanup failure rejects before new preparation.
-- `text` accompanies the attachments; `subject` is supplied to recipients that support
-  a subject field. Both are optional and passed unchanged. Recipients may drop text
-  when files are attached, so check the target app's behavior. Files are always
-  required: `Sharing.share([], { text: 'Hello' })` rejects `invalidArgument`.
-- `ios.excludedActivityTypes` hides activities from the iOS share sheet. Pass
-  `UIActivity.ActivityType` identifiers, the same ones iOS reports in `result.activity`, such
-  as `com.apple.UIKit.activity.AirDrop` or `com.apple.UIKit.activity.Print`. A type the sheet
-  would not offer hides nothing, and `[]` excludes nothing. Android checks the values, then
-  ignores them. A list that is not an array, or an entry that is blank or contains NUL, rejects
-  `invalidArgument` on both platforms before any copy is prepared.
-
-  ```ts
-  await Sharing.share(report, {
-    ios: { excludedActivityTypes: ["com.apple.UIKit.activity.AirDrop"] },
-  });
-  ```
-
-- Not supported: receiving shares from other apps, text-only or link-only shares,
-  choosing the target app, an availability check, a title (Android 10 and later ignore a
-  chooser title when sharing, and iOS has none), renaming files or overriding their MIME type,
-  a custom iPad anchor, and cache control.
-
-For consumer tests, configure `Sharing.share.mockResolvedValue({ outcome: 'dismissed' })` through
-the `/mock` entry; `createMockSharing()` returns independent strict mocks. An unconfigured
-`share` rejects `cancelled` for an already-aborted signal.
+- **Result means handoff, not delivery:** resolves `{ outcome: 'handed-off', activity? }` or
+  `{ outcome: 'dismissed' }`. `activity` is an iOS activity type or Android component name when
+  known. On iOS, backing out of a chosen activity (e.g. Print → Cancel) resolves `'dismissed'`;
+  Android reports the target choice itself as `'handed-off'`.
+- **Preparation & share cache:** all copies finish before UI shows (keep originals stable during
+  preparation). Order, duplicates, safe names, and MIME are preserved (unsafe names become
+  `shared-file-N`; mixed Android batches use `*/*`). Expired share copies (24h after presentation)
+  are swept on a later `share()` — a cleanup policy, not a retention guarantee (sweep failure
+  rejects before new preparation).
+- **Cancellation:** stops at presentation. Aborting before the sheet is committed rejects
+  `cancelled` immediately (cleanup finishes in the background) and shows no UI. Once committed,
+  abort is ignored.
+- **`onProgress`:** preparation-only `ShareProgress` (`bytesDone`, `totalBytes`, `filesDone`,
+  `totalFiles`) ~every 100 ms plus a final update (`totalBytes` is `undefined` if any size is
+  unknown).
+- **`text` and `subject`:** optional strings passed unchanged alongside files (some recipients drop
+  `text` with file attachments). Files are always required (`[]` rejects `invalidArgument`).
+- **`ios.excludedActivityTypes`:** hides `UIActivity.ActivityType` raw values (e.g.
+  `com.apple.UIKit.activity.AirDrop`, `com.apple.UIKit.activity.Print`) in request order on iOS;
+  `[]` excludes nothing. Validated on **both** platforms before copying (non-array or blank,
+  NUL-bearing, non-string, or sparse entry rejects `invalidArgument`), ignored natively on Android.
+- **Not supported:** receiving inbound shares, text/link-only shares, choosing a target app,
+  availability checks, chooser titles (Android 10+ drops them), MIME/filename overrides, custom
+  iPad anchors (bottom-center is automatic), and share-cache controls.
 
 ## Open a file in another app
 
-`Sharing.openWith(file): Promise<ShareResult>` presents the system's available file-opening
-apps for one existing file. It returns `handed-off` or `dismissed`, just like `share()`.
+`Sharing.openWith(file)` shows the system open-with menu for one existing file and resolves with
+`ShareResult` (`'handed-off'` or `'dismissed'`).
 
 ```ts
 import { FileSystemError, Sharing } from "react-native-nitro-file-manager";
@@ -112,41 +73,23 @@ import { FileSystemError, Sharing } from "react-native-nitro-file-manager";
 try {
   const result = await Sharing.openWith(report);
   console.log(result.outcome, result.activity);
-  // Keep report available: handoff does not mean the recipient has finished reading.
 } catch (error) {
   if (error instanceof FileSystemError && error.code === "noHandler") {
-    console.log("Install an app that can open this file type.");
+    console.log("No app installed can open this file type.");
   } else {
     throw error;
   }
 }
 ```
 
-- **Opens the original.** No library-managed copy is prepared. Do not remove, rename,
-  overwrite or revoke access to the source while the recipient needs it. Opening does
-  not guarantee editing or saving changes back. Use `Sharing.share()` for owned copies.
-- **One file, one presentation.** Foreign objects/directories reject `invalidArgument`;
-  competing picker, share or open requests reject `busy`, and a call while your app is not
-  the foreground app rejects `notForeground`. There is no cancellation option.
-  The presentation reservation may outlive the Promise; retry after the system UI closes
-  and the app returns to the foreground.
-- **Outcomes are handoffs, not reads.** `activity` is an iOS application bundle ID or
-  Android flattened component when reported; it is absent on dismissal. Neither the
-  result nor a later return to the app establishes that all recipient reads finished.
-- **Errors.** Missing files reject `notFound`; access failures retain their filesystem
-  codes. `noHandler` means the system found no opening app. An unfamiliar MIME type may
-  still match a wildcard viewer, so it does not necessarily produce `noHandler`.
-- **Android.** Local files use a FileProvider URI, so only files in the app's files,
-  cache, external files and external cache directories can be opened. Elsewhere,
-  `noBackupDirectory` and secondary volumes included, `openWith()` rejects
-  `invalidArgument`; a missing file still rejects `notFound` first. `Sharing.share()`
-  still works there, because it copies first. Picked content URIs are forwarded with
-  read-only grants. `asset://` rejects `unsupportedScheme`; copy an asset to a local
-  file first. The library manifest includes the scoped handler-visibility query.
-- **iOS.** Native scoped access is retained through document sending. Provider/cloud
-  availability can still change; a successful handoff is not a durability guarantee.
-  Choosing an action extension such as Save to Files reports `dismissed`, even though
-  the extension saved the file: iOS only reports sending to apps.
-
-For consumer tests, configure `Sharing.openWith.mockResolvedValue({ outcome: 'dismissed' })`
-or a handoff result. `openWith` and `share` mocks are independent and strict by default.
+- **Uses the original file:** no share copy is made and there is no `signal` option. Keep the file
+  intact while the receiving app may still read it, even after `openWith()` resolves.
+- **Errors:** missing file rejects `notFound`; foreign/directory rejects `invalidArgument`; no
+  installed handler rejects `noHandler` (unfamiliar MIME types may still match a wildcard viewer).
+- **Android:** local `file://` entries must be in the four `FileProvider` roots
+  (`documentDirectory`, `cacheDirectory`, `externalFilesDirectory`, `externalCacheDirectory`).
+  Existing files elsewhere (`noBackupDirectory`, secondary volumes) reject `invalidArgument` (use
+  `Sharing.share()` instead). Picked `content://` URIs are forwarded read-only; `asset://`
+  rejects `unsupportedScheme`.
+- **iOS:** retains scoped access while sending. Choosing an action extension (e.g. Save to Files)
+  resolves `'dismissed'` because iOS only reports sending to apps.

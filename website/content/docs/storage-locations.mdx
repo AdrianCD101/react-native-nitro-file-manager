@@ -1,35 +1,29 @@
 ---
 title: "Storage locations"
-description: "The app's directories on iOS and Android."
+description: "App directories and disk space on iOS and Android."
 ---
 
-Directory URIs on `FileSystem` end in `/`. Individual platform-specific locations are
-`undefined` where they do not apply; `externalFilesDirectories` returns an empty array.
+Directory URIs on `FileSystem` end in `/`. Platform-only locations are `undefined` where they do
+not apply; `externalFilesDirectories` returns `[]`.
 
-| Property                                                                                       | iOS                                                                                                                    | Android                                                                                         |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `cacheDirectory`                                                                               | App cache directory. The OS may remove its contents.                                                                   | App cache directory. The OS may remove its contents.                                            |
-| `documentDirectory`                                                                            | App document directory for persistent app-owned files.                                                                 | App files directory for persistent app-owned files.                                             |
-| `noBackupDirectory`                                                                            | `Library/NoBackup/`, created and flagged on first access.                                                              | The no-backup files directory.                                                                  |
-| `bundleDirectory`                                                                              | The read-only app bundle.                                                                                              | `asset:///`, the read-only APK assets.                                                          |
-| `libraryDirectory`                                                                             | App Library directory.                                                                                                 | `undefined`                                                                                     |
-| `externalCacheDirectory`, `externalFilesDirectory`                                             | `undefined`                                                                                                            | App-specific external storage, or `undefined` when unavailable. No permission needed.           |
-| `externalFilesDirectories`                                                                     | `[]`                                                                                                                   | App-specific external-files URIs across available volumes, primary first. No permission needed. |
-| `downloadDirectory`, `dcimDirectory`, `picturesDirectory`, `moviesDirectory`, `musicDirectory` | `undefined`                                                                                                            | Public media directories, or `undefined`. Locations only; no write access is granted.           |
-| `appleSharedContainers`                                                                        | App group identifier to shared container URI; see [iOS shared containers](/docs/platform-notes#ios-shared-containers). | `{}`                                                                                            |
+| Property                                                                                       | iOS                                                                                            | Android                                                                               |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `cacheDirectory`                                                                               | App cache. OS may evict.                                                                       | App cache. OS may evict.                                                              |
+| `documentDirectory`                                                                            | Persistent app documents.                                                                      | Persistent app files.                                                                 |
+| `noBackupDirectory`                                                                            | `Library/NoBackup/` (created and flagged on first access).                                     | No-backup files directory.                                                            |
+| `bundleDirectory`                                                                              | Read-only app bundle.                                                                          | `asset:///`, read-only APK assets.                                                    |
+| `libraryDirectory`                                                                             | App Library directory.                                                                         | `undefined`                                                                           |
+| `externalCacheDirectory`, `externalFilesDirectory`                                             | `undefined`                                                                                    | App-specific external storage, or `undefined` when unavailable. No permission needed. |
+| `externalFilesDirectories`                                                                     | `[]`                                                                                           | External-files URIs across available volumes, primary first. No permission needed.    |
+| `downloadDirectory`, `dcimDirectory`, `picturesDirectory`, `moviesDirectory`, `musicDirectory` | `undefined`                                                                                    | Public media directory URIs, or `undefined`. Locations only — no write grant.         |
+| `appleSharedContainers`                                                                        | App Group ID to URI map ([iOS shared containers](/docs/platform-notes#ios-shared-containers)). | `{}`                                                                                  |
 
-`getTotalDiskSpace()` and `getAvailableDiskSpace()` return bytes for the volume holding app
-data, synchronously, and throw when the platform cannot report them. Available space is not a
-reservation or a write guarantee.
+`getTotalDiskSpace()` and `getAvailableDiskSpace()` synchronously return bytes for the app-data
+volume (throwing if unavailable). Available space is not a reservation or write guarantee.
 
 ```ts
 import { FileSystem } from "react-native-nitro-file-manager";
 
-const cacheUri = FileSystem.cacheDirectory;
-try {
-  const availableBytes = FileSystem.getAvailableDiskSpace();
-  console.log(cacheUri, availableBytes);
-} catch (error) {
-  console.error("Unable to query disk space", error);
-}
+const availableBytes = FileSystem.getAvailableDiskSpace();
+console.log(FileSystem.cacheDirectory, availableBytes);
 ```

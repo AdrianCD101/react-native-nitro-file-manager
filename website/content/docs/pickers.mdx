@@ -1,14 +1,11 @@
 ---
 title: "Pickers"
-description: "System choosers for files, folders, photos and videos, exporting a copy, and keeping access."
+description: "System choosers for files, folders, photos and videos, exporting, and saved access."
 ---
 
-`Picker` is a second root beside `FileSystem`: the system document
-chooser, and the system photo picker for the media library (see
-[Photos and videos](#photos-and-videos)). `Picker.pickFile(options?)` resolves with a `File` or `undefined` when the
-chooser is dismissed, `Picker.pickFiles(options?)` resolves with a `File[]` that is
-empty on dismissal, and `Picker.pickDirectory(options?)` resolves with a `Directory`
-or `undefined`. Dismissal is a normal outcome, not an error.
+`Picker` wraps the system document chooser and the system photo picker
+([Photos and videos](#photos-and-videos)). Dismissal is a normal outcome, not an error: single
+picks and exports resolve `undefined`; multi-file picks resolve `[]`.
 
 ```ts
 import { Picker } from "react-native-nitro-file-manager";
@@ -26,73 +23,36 @@ if (folder !== undefined) {
 
 ## Copies, originals, and MIME filters
 
-- `mode: 'copy'` (the default) imports files into app-owned cache locations on
-  **both iOS and Android**, returning ordinary `file://` entries. Safe source
-  basenames are preserved; duplicate names get separate private parent folders so
-  neither another selected file nor an earlier import is overwritten. Provider
+- **`mode: 'copy'` (default):** imports files into app-owned cache as plain `file://` entries on
+  both platforms. Safe basenames are kept; duplicates get separate private parent folders. Provider
   names are never trusted as paths.
-- `mode: 'open'` returns the originals, so edits reach the source documents when
-  the provider permits writes. Directories always open in place: security-scoped
-  locations on iOS and Storage Access Framework trees on Android. Access is managed
-  automatically for the live entries and their children. Picking acquires access
-  for the current workflow; use `persist` for access across launches.
-- `types` accepts MIME filters such as `application/pdf` or `image/*`. Omitted
-  `types` and `types: []` allow any file. Malformed or unsupported filters reject
-  `invalidArgument` **before UI**, even alongside a valid filter; they never
-  silently broaden the selection.
-- Some types have different spellings on each platform: Apple spells XML
-  `application/xml` and Android spells it `text/xml`. iOS accepts any spelling
-  Apple maps to the same specific type, while Android matches the spelling the
-  provider reports, so list both, as in `types: ["application/xml", "text/xml"]`.
-- With an active filter, every selected file must have a known, specific matching
-  MIME type from source/provider/OS metadata. Unknown, generic (for example
-  `application/octet-stream` or a wildcard), and mismatching types reject
-  `invalidArgument` in both copy and open modes. Validation never sniffs file
-  contents and is not a guarantee that the bytes are a valid instance of the format.
-- `initialDirectory` is a best-effort starting-location hint. On Android, use a
-  previously picked directory or a `Directory` made from `FileSystem.downloadDirectory`,
-  `dcimDirectory`, `picturesDirectory`, `moviesDirectory` or `musicDirectory`.
-  The chooser may ignore the hint; it does not grant access to that folder.
-
-```ts
-const pictures = FileSystem.picturesDirectory;
-const file = await Picker.pickFile({
-  initialDirectory: pictures === undefined ? undefined : FileSystem.directory(pictures),
-  types: ["image/*"],
-});
-```
-
-`pickFiles({ mode: 'copy' })` publishes all imported files together. If any selection
-or import fails, the request rejects without returning files and attempts cleanup
-of every output it owns, never the originals. Provider reads and copying run off
-the JS and main/UI threads. Pass `onImportStart(count)` to `pickFile` or `pickFiles`
-to be notified once after the chooser closes with a selection and before the first
-copy starts (for example, to show an importing indicator or start an abort timer);
-it never fires on dismissal or with `mode: 'open'`.
-
-The returned copy's `File.type` retains its source MIME metadata, including an
-explicitly unknown or generic type. This matters for extensionless documents or
-misleading filename extensions. That native metadata snapshot survives reads and
-writes but is cleared by a successful move or rename. Entries reconstructed from
-a URI, directory listing, or saved registration use ordinary local type inference.
-
-Successful copies belong to your app: remove them with `await file.remove()` when
-finished, or move them to durable app storage if needed. The library does not evict
-successful copies by age. The OS can still clear cache contents. Once you remove or
-move a copy, a later import removes the empty private folder it lived in; you never
-remove folders yourself, and folders that still hold files are kept. A removed copy's
-location is not reusable: once its folder is swept, writing to that path rejects
-`notFound`, because whole-file writes never create parent folders. Failed or abandoned
-imports use a separate library-owned staging area; cleanup is retried on a later
-import without sweeping active requests or successful copies. If cleanup also
-fails, the original import error remains the rejection.
+- **`mode: 'open'`:** returns originals in place (writes reach the source when permitted).
+  `pickDirectory()` always opens in place (iOS security scope / Android SAF tree). Access is
+  managed for live entries and their children; use `persist()` for access across launches.
+- **`types`:** strict MIME filters (`application/pdf`, `image/*`). Omitted or `[]` allows any file.
+  Malformed or unrepresentable filters reject `invalidArgument` before UI. Every selected file must
+  have a known, specific matching MIME type from OS/provider metadata — unknown, generic
+  (`application/octet-stream`), or mismatching types reject `invalidArgument` (no byte sniffing; on
+  iOS type checking runs inside a coordinated read, which may download an iCloud file first).
+  - **Cross-platform spellings:** iOS accepts any spelling Apple maps to one specific type, while
+    Android matches the provider's exact spelling — list both when they differ (e.g.
+    `types: ["application/xml", "text/xml"]`).
+- **`initialDirectory`:** best-effort starting hint (does not grant access). On Android, pass a
+  picked directory or a `Directory` from `downloadDirectory`, `dcimDirectory`, `picturesDirectory`,
+  `moviesDirectory`, or `musicDirectory`.
+- **All-or-none import & `onImportStart`:** `pickFiles({ mode: 'copy' })` publishes all copies
+  together or rejects after removing every partial output. `onImportStart(count)` fires once after
+  selection closes and before the first copy (never on dismissal or `mode: 'open'`).
+- **Import ownership & metadata:** finished copies belong to your app (never evicted by age, though
+  the OS may clear cache). Remove with `file.remove()` or move to durable storage; a later import
+  sweeps abandoned staging and empty import folders (do not reuse a removed copy's path). An
+  import's `File.type` preserves its source MIME snapshot until moved or renamed.
 
 ## Photos and videos
 
-`Picker.pickMediaFile(options?)` and `Picker.pickMediaFiles(options?)` open the system photo
-picker: Apple's on iOS, and Android's photo picker, or Google Play's backport of it, on Android.
-Neither needs a permission. They resolve like `pickFile` and `pickFiles`: `undefined` or `[]` on
-dismissal ([ADR-0043](https://github.com/AdrianCD101/react-native-nitro-file-manager/blob/main/docs/adr/0043-media-library-picks-import-through-the-system-photo-picker.md)).
+`Picker.pickMediaFile(options?)` and `Picker.pickMediaFiles(options?)` open the system photo picker
+(`PHPickerViewController` on iOS; Android Photo Picker or Google Play backport on Android). No
+media-library permission is needed. Dismissal resolves `undefined` or `[]`.
 
 ```ts
 const controller = new AbortController();
@@ -104,7 +64,6 @@ try {
     signal: controller.signal,
     onImportStart: (count) => {
       showSpinner(`Importing ${count} items…`);
-      // Time spent browsing doesn't count: the deadline starts with the import.
       timer = setTimeout(() => controller.abort(), 60_000);
     },
   });
@@ -113,113 +72,63 @@ try {
 }
 ```
 
-- Every result is an import, as with `mode: 'copy'`: an app-owned `file://` copy, published all
-  together or not at all. There is no open mode.
-- `kinds` takes `'image'` and `'video'`. Left out or empty, the picker offers both.
-- `limit` (only `pickMediaFiles`) is the most files the user may choose, a whole number of 1 or
-  more. Without it the picker allows as many as it can: no limit on iOS, the photo picker's maximum
-  on Android (100 on stock Android). A larger limit allows that maximum. On an Android device
-  without the photo picker, the file chooser that stands in cannot cap the count, so an
-  unspecified `limit` of the selected files is imported.
-- Files keep their original format: an iPhone photo arrives as HEIC and a video as HEVC. A Live
-  Photo arrives as its still image. Location metadata stays as the OS hands it over: Android
-  removes it by default and iOS keeps it.
-- The order of the result is unspecified.
-- `onImportStart(count)` runs once, after the picker closes with a selection and before the
-  first copy. The photo picker closes before files load, and an item stored only in iCloud
-  downloads first, so this is when to show progress. It never runs on dismissal.
-- If one item cannot be loaded, such as an iCloud photo while offline, the whole pick rejects
-  `ioError` after its partial copies are removed. The library sets no timeout; abort through
-  `signal` as above.
+- **Always copy mode, all-or-none:** no open mode; returns app-owned `file://` imports in
+  unspecified order. Any item load failure (e.g. offline iCloud photo) rejects the whole pick with
+  `ioError` after removing partial copies.
+- **`kinds`:** `'image'` and/or `'video'` (omitted or `[]` allows both).
+- **`limit` (`pickMediaFiles` only):** integer `>= 1`. Omitted allows unlimited on iOS and the
+  picker max on Android (100 on stock Android; larger values cap at that max). On older Android
+  devices falling back to the file chooser, an unspecified `limit` subset of selected files is
+  imported.
+- **Format & metadata:** keeps original format (HEIC/HEVC, no transcoding). iOS Live Photos arrive
+  as still images. Location metadata follows OS defaults (Android strips it; iOS keeps it).
+- **`onImportStart(count)`:** fires once after selection closes and before copying/iCloud download
+  starts (never on dismissal). No built-in timeout — enforce deadlines with `signal` started here.
 
-## Cancellation
+## Cancellation and presentation gate
 
-All three pick methods accept an optional `signal: AbortSignal` to cancel the
-chooser or an import. Create a new controller for each operation and connect your
-Cancel action to `controller.abort()` while awaiting the result:
+All five pick methods (`pickFile`, `pickFiles`, `pickMediaFile`, `pickMediaFiles`, `pickDirectory`)
+and `exportFile` accept `signal?: AbortSignal`.
 
-```ts
-import { FileSystemError, Picker } from "react-native-nitro-file-manager";
-
-const controller = new AbortController();
-const pending = Picker.pickFiles({ mode: "copy", signal: controller.signal });
-// Your Cancel handler can call controller.abort() while pending is unsettled.
-try {
-  const files = await pending;
-  console.log(files.length === 0 ? "Chooser dismissed" : `Imported ${files.length} files`);
-} catch (error) {
-  if (error instanceof FileSystemError && error.code === "cancelled") {
-    console.log("Picking or importing was cancelled");
-  } else {
-    throw error;
-  }
-}
-```
-
-Chooser dismissal is normal absence (`undefined` for a single file/directory,
-`[]` for multiple files). Programmatic abort rejects with a `FileSystemError` whose
-code is `cancelled`; an already-aborted signal shows no chooser. An abort while the
-chooser is on screen rejects at once, although the chooser may close later. Once a
-copy-mode import has started copying, the abort rejects only after the import has removed
-its partial files, so a retry starts clean. Late results are discarded. Native completion wins against a
-later abort, so an abort cannot undo an already-committed success.
-
-Only one chooser can be presented at a time; a second pick rejects
-`busy`. A cancelled chooser keeps its slot until it is actually dismissed. A pick or
-export while your app is not the foreground app rejects `notForeground` at once, on both
-platforms, and the chooser is not shown when the app returns; retry once `AppState` is
-`active`.
-The native chooser may cover your app's Cancel button; once it returns, that button
-can cancel a still-running import. There is **no byte-progress API** for picking or
-importing in v1.
+- **Abort vs. dismissal:** dismissal resolves `undefined` / `[]`; abort rejects `cancelled`.
+  Already-aborted signals show no chooser. Native completion wins over a late abort.
+- **Cleanup timing:** aborting while the chooser is open rejects immediately (late results are
+  discarded). Once a copy-mode import starts copying, abort rejects `cancelled` only after partial
+  files are removed. No byte-progress callback is provided.
+- **Shared presentation gate:** `Picker` and `Sharing` allow only one active session at a time — a
+  second request rejects `busy` (a cancelled chooser holds the gate until dismissed). Calling
+  outside the foreground app rejects `notForeground` immediately (iOS foreground scene with no
+  window rejects `unknown`). On Android, calling `Sharing.share()` or `openWith()` immediately
+  after a picker settles can still fail while the chooser closes.
 
 ## Exporting a copy
 
-`Picker.exportFile(file, options?)` shows the system "save to" chooser and resolves
-with the destination as a `File`, or `undefined` when the chooser is dismissed. The
-export is **always a copy**: the source stays where it is and is never modified.
+`Picker.exportFile(file, options?)` opens the system "save to" chooser, copies `file` (source stays
+untouched), and resolves with the destination `File` opened in place (`undefined` on dismissal).
 
 ```ts
-const report = FileSystem.file(`${FileSystem.cacheDirectory}report.pdf`);
 const saved = await Picker.exportFile(report, { suggestedName: "Q3 report.pdf" });
 if (saved !== undefined) {
-  console.log(`saved to ${saved.uri}`);
-  const token = await Picker.persist(saved); // optional: keep access across launches
+  const token = await Picker.persist(saved);
 }
 ```
 
-- `suggestedName` is the filename the chooser proposes; it defaults to the source
-  basename and the user can still change it. It must be a single filename: an empty
-  name, `.`, `..`, a separator, or a control character rejects `invalidArgument`
-  before UI. On iOS a differently named export offers a temporary renamed copy so
-  both platforms propose the same name; that staging is removed when the request ends.
-- `initialDirectory` and `signal` behave as for `pickFile`. Only one chooser can be
-  presented at a time, a pre-aborted signal shows no UI, and an abort after the
-  destination is written cannot undo it. On Android, an abort while the file is
-  copied into the destination rejects only after the export has tried to remove the
-  partial destination.
-- The destination is **opened in place** for the current workflow, like an
-  `open`-mode pick: later writes reach the chosen location, and `Picker.persist`
-  can register it for later launches. On iOS it is a security-scoped `file://`
-  location; on Android a `content://` document of the chosen provider.
-- A foreign or directory entry rejects `invalidArgument`; a missing source rejects
-  `notFound`. If the provider refuses the write after the document was created, the
-  request rejects with that error and attempts to remove the partial destination.
-  `asset://` sources are exported through their normal read path on Android.
+- **`suggestedName`:** defaults to source `basename`; must be a single filename without separators
+  or control characters (else `invalidArgument` before UI). On iOS, a different name stages a
+  temporary renamed copy before the chooser.
+- **Destination:** opened in place like `mode: 'open'` (iOS security-scoped `file://`, Android
+  `content://`), so later writes reach it and `Picker.persist()` works.
+- **Cancellation:** on Android, cancelling while the chooser is open leaves the destination
+  untouched, while cancelling during post-chooser copy removes the partial destination before
+  rejecting `cancelled`. On iOS, UIKit owns the post-chooser copy so cancel rejects immediately
+  (aborted pre-chooser staging is swept on the next import).
+- **Errors:** foreign entry or directory rejects `invalidArgument`; missing source rejects
+  `notFound`. Android supports `asset://` sources.
 
 ## Saving and forgetting access
 
-`persist(entry): Promise<string>`, `listRegistrations(): Promise<PickerRegistration[]>`,
-`restore(token): Promise<File | Directory>`, and `forget(token): Promise<void>` are
-**all asynchronous**. Await each operation.
-`persist` establishes and verifies durable access, saves a managed registration in
-app-private durable storage, then returns its opaque token. Sandbox entries need
-no external grant, but must exist and have the expected kind. Persisting a cache
-file does not preserve its cache contents.
-
-Store each token in your own durable storage so you can restore or forget it on a
-later launch. In this example, `storage` represents your app's durable key-value
-store; forgetting also removes the app's saved token:
+`persist(entry)`, `listRegistrations()`, `restore(token)`, and `forget(token)` are all async.
+Store returned tokens in your app's own durable storage.
 
 ```ts
 const folder = await Picker.pickDirectory();
@@ -228,66 +137,32 @@ if (folder !== undefined) {
   storage.set("exportFolder", token);
 }
 
-// On a later launch:
+// Next launch:
 const token = storage.getString("exportFolder");
 if (token !== undefined) {
   const restored = await Picker.restore(token);
   if (restored.isDirectory) await restored.createFile("export.csv").writeText(csv);
 
-  // When this saved registration is no longer needed:
   await Picker.forget(token);
   storage.delete("exportFolder");
-
-  // The live object still has access after forget:
-  if (restored.isDirectory) console.log(await restored.list());
+  // `restored` keeps access while alive even after forget().
 }
 ```
 
-Recover tokens that your app lost before saving them with `Picker.listRegistrations()`:
-
-```ts
-const registrations = await Picker.listRegistrations();
-for (const { token, basename, isDirectory } of registrations) {
-  console.log(token, basename, isDirectory);
-  // Choose a token to restore, or forget a registration your app no longer needs.
-}
-```
-
-Listing reads stored metadata without opening provider documents or checking current
-access. Missing, offline, or revoked sources remain discoverable; `restore` verifies
-access and can reject while retaining the registration. `basename` is captured when
-persisted and does not follow later renames; it is `undefined` for registrations saved
-by older versions. Result order is unspecified.
-
-Each `persist` call creates an **independent registration**, even for the same
-entry. Track every returned token: overwriting your stored token does not forget
-its old registration. Forgetting one token never invalidates another registration
-for the same location. Repeated `forget` calls for a validly formed, already-missing
-token succeed. Forget invalidates only that registration; it does not delete the
-source or any imported copy.
-
-Tokens are versioned registration IDs, not embedded bookmarks or URIs. Treat them
-as opaque: do not parse, construct, or reuse a URI string in their place. Malformed
-tokens, old payload tokens, and tokens for another platform or version reject
-`invalidArgument`. Restoring a forgotten/missing registration or deleted source
-rejects `notFound`; revoked access rejects `permissionDenied`. Other failures keep
-their filesystem error code. A failed restore **retains** the registration for a
-later retry or explicit forget.
-
-On Android, restoring a document covered by a saved tree grant may return a
-tree-document URI rather than its originally picked bare document URI. Both
-identify the same document; use the restored entry's URI for subsequent access.
-
-Existing `File`, `Directory`, and `FileHandle` objects retain access after forget,
-including descendants and URI-created entries made while access is live. In-flight
-native work retains the access it needs too. A URI string alone is not an access
-lease and cannot restore external access after a process restart. The underlying
-library-owned grant is eventually released once no saved registration or live
-native holder needs it; grants owned by the host app are respected. Release is not
-tied to a JS lexical scope, a forced GC, or a fixed deadline. Close file handles
-explicitly in `finally` for deterministic handle cleanup. A React runtime reload
-is not process death, and native holders may survive it.
-
-The example app's Pickers module has driver screens for import, multi-import, export,
-grant survival across a kill, Activity recreation, external providers, abort under the
-chooser and process death.
+- **Opaque tokens:** versioned registration IDs (`nfm-picker:2:<ios|android>:<uuid>`). Do not
+  parse or substitute URIs — malformed or wrong-platform tokens reject `invalidArgument`.
+- **Independent registrations:** each `persist()` creates its own registration, even for the same
+  entry. Track every token; overwriting your stored value does not forget the old registration.
+  `forget()` is idempotent for validly formed tokens, never deletes files, and keeps the
+  registration restorable if forgetting fails.
+- **Backup exclusion:** the registration store is excluded from device backups on both platforms —
+  saved access does not survive a backup restore.
+- **`listRegistrations()`:** returns `{ token, basename, isDirectory }[]` in unspecified order
+  without probing providers (use it to recover lost tokens; `basename` is captured at persist time).
+- **`restore(token)`:** verifies access and rejects `notFound` (missing registration or deleted
+  source) or `permissionDenied` (revoked), **retaining** the registration for retry or `forget()`.
+  On Android, restoring a document inside a saved tree may return a tree-document URI instead of
+  the original bare document URI.
+- **Grant lifetime:** live `File`, `Directory`, `FileHandle`, descendants, and in-flight native
+  calls retain their access lease after `forget()`. A raw URI string does not hold a lease.
+  Sandbox entries need no OS grant, and persisting a cache file does not prevent cache eviction.

@@ -1,62 +1,48 @@
 ---
 title: "Files"
-description: "Read, write, hash and stream a file, or open a handle for chunked access."
+description: "Read, write, hash, stream, and open handles on files."
 ---
 
-`FileSystem.file(uri)` returns a `File` for a location that may not exist yet.
-`FileSystem.entry(uri)` stats an existing location and returns a `File` or a `Directory`.
-`FileSystem.findEntry(uri)` returns the same objects, or `undefined` when the entry or a parent
-is missing. Invalid URIs, denied access, and unsupported entry kinds still throw.
-Metadata is live: `exists`, `size`, `type`, `modificationTime`, `basename`,
-`parentUri` and `uri` read the current state on each access, and `info()` returns the same fields
-as a plain snapshot.
+- `FileSystem.file(uri)` creates a `File` handle without touching disk.
+- `FileSystem.entry(uri)` stats an existing path and returns `File | Directory` (throws `notFound`
+  if missing). `FileSystem.findEntry(uri)` returns `undefined` when missing (still throws on bad
+  URIs, denied access, or unsupported kinds).
+- Metadata getters (`exists`, `size`, `type`, `modificationTime`, `basename`, `parentUri`, `uri`)
+  read live state and never throw — on both missing files and provider failures, `exists` is
+  `false` and optional fields are `undefined`. Use `info()` to distinguish a provider failure from
+  a missing entry.
 
 ```ts
 const file = FileSystem.file(`${FileSystem.documentDirectory}settings.json`);
 
-await file.writeText(JSON.stringify(settings)); // creates the file when its parent exists
-await file.writeBase64(encoded); // decodes first; malformed base64 rejects `invalidArgument`
-await file.writeBytes(buffer, { append: true }); // an ArrayBuffer or a view, unchanged until settled
+await file.writeText(JSON.stringify(settings)); // creates file; parent must exist
+await file.writeBase64(encoded); // invalid base64 rejects invalidArgument
+await file.writeBytes(buffer, { append: true }); // ArrayBuffer or view
 
-const text = await file.text(); // strict UTF-8; invalid bytes reject `ioError`
+const text = await file.text(); // strict UTF-8; invalid bytes reject ioError
 const base64 = await file.base64();
 const bytes = await file.bytes(); // ArrayBuffer
 ```
 
-- Writes replace the contents unless `{ append: true }` is passed. They create a missing file when
-  its parent directory exists and never create parents: call `create({ intermediates: true })`
-  on the file, or create the directory, first. Writes are not atomic replacements and may leave
-  partial contents on failure.
-- `create(options?)` makes an empty file synchronously and takes `FileCreateOptions`. An
-  existing file throws `alreadyExists` unless `{ overwrite: true }` truncates it; an entry of the
-  other kind at the location always throws.
-- Whole-file reads allocate a result the size of the file. For large files use a
-  [file handle](#file-handles) or a [stream](#streams).
-- `type` is the MIME type from the extension or the storage provider, or `undefined` when unknown.
-  A picker-imported copy keeps its source MIME snapshot until it is moved or renamed.
-- There is no creation time: Android cannot read one, so neither platform reports it.
-  `touch()` keeps whole seconds on Android.
-- Await each mutation before starting another operation on the same location, including through
-  another object for the same URI.
+- **Writes:** replace by default, or pass `{ append: true }`. Never create missing parents — call
+  `file.create({ intermediates: true })` or create the folder first. Not atomic (a mid-write error
+  can leave partial bytes).
+- **`create(options?)`:** creates an empty file synchronously (`FileCreateOptions`:
+  `intermediates`, `overwrite`). Existing files throw `alreadyExists` unless `{ overwrite: true }`;
+  a directory at the path always throws.
+- **Large files:** whole-file reads allocate the full size in memory and cap `file://` reads at
+  2 GiB (Android `content://` has no cap). Use a [file handle](#file-handles) or [stream](#streams)
+  for large files or cancellable I/O (whole-file reads/writes take no `AbortSignal`).
+- **Metadata notes:** `type` is the MIME type from extension or provider (`undefined` if unknown;
+  picker imports keep source MIME until moved or renamed). No creation time is exposed.
+- **Concurrency:** await each mutation before starting another on the same path, even through a
+  second handle for the same URI.
 
 ## Hashing
 
-`await file.hash(algorithm, options?)` returns a lowercase hexadecimal digest. Algorithms are `'md5'`,
-`'sha1'`, `'sha256'` and `'sha512'`; MD5 and SHA-1 are for compatibility checks, not security.
-Hashing reads the file in chunks rather than loading it whole; the Harness suite covers 100 MiB
-files.
-
-Pass `{ signal: controller.signal }` to cancel a hash. It stops soon, at the next step
-(each 64 KiB chunk), and rejects with `cancelled` after its resources close. An already-aborted
-signal reads nothing; aborting after the digest finishes leaves the result unchanged.
-
-Pass `onProgress` to follow a long hash. It receives a `ByteProgress`: `bytesDone`, the bytes read
-so far, and `totalBytes`, the file's size when the hash started. `totalBytes` is `undefined` when
-the size is unknown, such as some provider files and compressed Android assets, so show an
-indeterminate bar then. Updates arrive about every 100 ms, the same rhythm as `share()` progress,
-plus one final update when the hash succeeds; there `bytesDone` equals `totalBytes` when the total
-is known. No update arrives after the promise settles, whether it resolved, was cancelled or failed,
-so a cancelled or failed hash never sends that final update.
+`await file.hash(algorithm, options?)` streams in 64 KiB chunks and returns lowercase hex.
+Algorithms: `'md5'`, `'sha1'`, `'sha256'`, `'sha512'` (MD5 and SHA-1 are for compatibility, not
+security).
 
 ```ts
 const digest = await file.hash("sha256", {
@@ -67,14 +53,24 @@ const digest = await file.hash("sha256", {
 });
 ```
 
+- `signal`: stops at the next 64 KiB chunk and rejects `cancelled` after resources close. Already-
+  aborted signals read nothing; late aborts after completion do not undo the result.
+- `onProgress`: `ByteProgress` (`{ bytesDone, totalBytes }`) ~every 100 ms plus one final update on
+  success (`bytesDone === totalBytes` when known). `totalBytes` is `undefined` when unknown (some
+  provider files and compressed Android assets). No callbacks fire after settlement.
+
 ## File handles
 
-`file.open(mode?)` returns a `FileHandle` for incremental, synchronous byte access. Modes are
-`'read'` (the default), `'write'`, `'readwrite'`, `'append'` and `'truncate'`. Opening never
-creates a file, so a missing file throws `notFound`. `truncate` clears existing contents on
-open and permits writes starting at byte zero; reading throws `permissionDenied`. The first
-three modes preserve existing contents and start at byte zero. `append` preserves contents,
-starts at the end and every write lands there regardless of `seek`, like POSIX `O_APPEND`.
+`file.open(mode?)` synchronously opens a `FileHandle` for bounded, chunked byte I/O. Opening never
+creates a file (missing files throw `notFound`).
+
+| Mode          | Existing contents | Start offset | Allowed ops                |
+| ------------- | ----------------- | ------------ | -------------------------- |
+| `'read'`      | Kept (default)    | `0`          | Read only                  |
+| `'write'`     | Kept              | `0`          | Write only                 |
+| `'readwrite'` | Kept              | `0`          | Read and write             |
+| `'append'`    | Kept              | End          | Write only (always at end) |
+| `'truncate'`  | Cleared on open   | `0`          | Write only                 |
 
 ```ts
 const handle = file.open("read");
@@ -89,32 +85,22 @@ try {
 }
 ```
 
-- Byte operations are synchronous and bounded by their arguments. Read and write in chunks to keep
-  the JS thread responsive. `readBytes(length)` returns a shorter buffer near the end of the file
-  and an empty one at or past it.
-- `getOffset()`, `seek(offset)` and `getSize()` are methods rather than properties because they
-  can fail. `isOpen` and `mode` stay readable after `close()`. Seeking past the end is allowed; a
-  later write extends the file.
-- `truncate(size)` sets the file length in place: bytes past `size` are dropped, and growing the
-  file adds zeros. The offset stays where it is unless it is past `size`, in which case it moves to
-  `size`; in `append` mode the next write still lands at the new end. It needs write access, so a
-  `read` handle throws `permissionDenied`, and `size` follows the same rules as `seek`. Use it to
-  preallocate a file before random-access writes or to cut a log back to a known-good length. The
-  `'truncate'` mode differs: it only empties the file, once, when the handle opens.
-- Always `close()` in a `finally` block. Repeated calls are safe. Operations on a closed handle
-  throw `handleClosed`; reading a write-only handle or writing a read-only one throws
-  `permissionDenied`. Garbage collection releases a forgotten handle eventually, as a safety net
-  only.
-- `content://` documents need a provider that serves seekable descriptors; `readableStream()`
-  reads the rest. `asset://` files are read-only.
+- Read/write in bounded chunks to keep the JS thread responsive. `readBytes(length)` returns a
+  shorter buffer near EOF and an empty one at or past EOF.
+- `getOffset()`, `seek(offset)`, and `getSize()` are methods (they can throw). `isOpen` and `mode`
+  stay readable after `close()`. Seeking past EOF is allowed; writing extends the file.
+- `truncate(size)` shrinks or zero-extends in place (requires write access; clamps offset to `size`
+  if past it). Unlike `'truncate'` mode, it resizes an already-open handle.
+- Always `close()` in `finally` (idempotent). Closed handles throw `handleClosed`; disallowed reads
+  or writes throw `permissionDenied`. GC is a safety net only.
+- `content://` requires a seekable descriptor — use `readableStream()` for piped streams.
+  `asset://` is read-only.
 
 ## Streams
 
-`File.readableStream()` and `File.writableStream(options?)` return WHATWG streams
-over a `FileHandle`. React Native ships neither `ReadableStream` nor
-`WritableStream`, so install a polyfill and import it once at startup before the
-first stream is created; without one the methods throw a `FileSystemError` with
-code `unknown` that names the missing constructor.
+`File.readableStream()` and `File.writableStream(options?)` expose WHATWG streams. React Native
+does not ship them, so load a polyfill once at startup (otherwise these throw `FileSystemError`
+with code `unknown`):
 
 ```sh
 bun add web-streams-polyfill
@@ -122,57 +108,38 @@ bun add web-streams-polyfill
 
 ```ts
 import "web-streams-polyfill/polyfill";
-```
 
-```ts
 const source = FileSystem.file(`${FileSystem.documentDirectory}video.mp4`);
 const copy = FileSystem.file(`${FileSystem.cacheDirectory}video.mp4`);
 await source.readableStream().pipeTo(copy.writableStream());
 ```
 
-- `readableStream()` opens the file for reading immediately, so a missing file
-  throws `notFound` from the call itself. A default reader receives `Uint8Array`
-  chunks of up to 64 KiB; a BYOB reader fills its own buffers. The handle closes at
-  end of file, on `cancel`, and when a read fails. On Android it also reads a
-  `content://` document the provider streams through a pipe, which `open()` rejects
-  because it cannot seek.
-- `writableStream(options?)` accepts `ArrayBuffer` chunks and views such as
-  `Uint8Array`. Starting the stream behaves like `writeBytes`: it creates a missing
-  file when the parent exists and truncates existing contents unless
-  `{ append: true }` is passed, before the first chunk is written. Failures error
-  the stream, so the writer's `write`, `close`, and `closed` promises reject with a
-  `FileSystemError`. `close` and `abort` release the file.
+- `readableStream()` opens immediately (missing files throw `notFound`). Default readers receive
+  `Uint8Array` chunks up to 64 KiB; BYOB readers fill their own buffers. Closes on EOF, `cancel`,
+  or error. On Android, also reads non-seekable `content://` pipes.
+- `writableStream(options?)` accepts `ArrayBuffer` and views. On start, creates a missing file if
+  its parent exists and truncates unless `{ append: true }`. Errors reject `write`/`close`/`closed`
+  with `FileSystemError`; `close` and `abort` release the file.
 
-## Content URIs and housekeeping
-
-Three small operations round out the entry classes. None is a no-op on either platform;
-where the platforms differ, the notes below say how.
+## `touch()` and `contentUri()`
 
 ```ts
-// Large files the app can download again belong where backups never reach
-const model = FileSystem.file(`${FileSystem.noBackupDirectory}model.gguf`);
+file.touch(); // set modificationTime to now
+file.touch(Date.UTC(2026, 0, 1)); // or an epoch-ms timestamp
 
-model.touch(); // bump the modification time to now
-model.touch(Date.UTC(2026, 0, 1)); // or to a specific instant
-
-// Hand a file to another app
-const uri = photo.contentUri();
-// Android: content://<applicationId>.nitrofilemanager.fileprovider/... ; iOS: the file:// URI
+const uri = file.contentUri();
+// Android: content://<applicationId>.nitrofilemanager.fileprovider/...
+// iOS: the file:// URI
 ```
 
-- `FileSystem.noBackupDirectory` is an app-private directory excluded from device and
-  cloud backups: Android's no-backup files directory, and on iOS `Library/NoBackup/`,
-  created and flagged on first access.
-- `touch(modificationTime?)` sets an existing entry's modification time, in
-  milliseconds since the epoch, or to now. Android keeps whole seconds. `invalidArgument`
-  for a time that is not finite, before 1970 or past the latest `Date`; `notFound`
-  when nothing is there; `unsupportedScheme` for `content://` and `asset://`.
-- `File.contentUri()` returns a URI another app can open. On Android a `file://` file is
-  served by this library's FileProvider; add `FLAG_GRANT_READ_URI_PERMISSION` to the
-  Intent you send it with. Only files in the app's files, cache, external files and
-  external cache directories (`documentDirectory`, `cacheDirectory`,
-  `externalFilesDirectory` and `externalCacheDirectory`) can be handed over. Elsewhere,
-  `noBackupDirectory` and secondary volumes from `externalFilesDirectories` included, it
-  throws `invalidArgument`. `Sharing.share()` still works there, because it copies first.
-  A `content://` file is returned unchanged; `asset://` throws `unsupportedScheme`. On
-  iOS the file URI itself is returned for any file, which share sheets accept.
+- **`touch(modificationTime?)`:** updates an existing entry's modification time (ms since epoch;
+  whole seconds on Android). Throws `invalidArgument` if not finite, before 1970, or past the max
+  `Date`; `notFound` if missing; `unsupportedScheme` for `content://` and `asset://`.
+- **`contentUri()`:** returns a URI another app can open.
+  - **Android:** serves `file://` entries in the four primary app roots (`documentDirectory`,
+    `cacheDirectory`, `externalFilesDirectory`, `externalCacheDirectory`) via `FileProvider` (grant
+    `FLAG_GRANT_READ_URI_PERMISSION` on your Intent). Other `file://` locations — including
+    `noBackupDirectory` and secondary `externalFilesDirectories` — throw `invalidArgument` (use
+    `Sharing.share()`, which copies first). `content://` returns unchanged; `asset://` throws
+    `unsupportedScheme`.
+  - **iOS:** returns the `file://` URI unchanged.

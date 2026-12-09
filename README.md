@@ -13,18 +13,18 @@ The full documentation is at **[adriancd101.github.io/react-native-nitro-file-ma
 
 ## Requirements
 
-- React Native 0.87 or later with the New Architecture enabled, and `react-native-nitro-modules`
-  0.37.2 or later. The library is developed and tested against React Native 0.88.1 and
-  `react-native-nitro-modules` 0.37.2.
-- iOS: build with Xcode 26 or later.
-- iOS: the minimum iOS version of your React Native release. The pod bundles a privacy manifest
-  for the file-timestamp and disk-space APIs it uses; see
-  [iOS privacy manifest](https://adriancd101.github.io/react-native-nitro-file-manager/docs/platform-notes/#ios-privacy-manifest).
-- Android: `minSdkVersion` 23. `FileSystem.publish` and `Gallery.save` need API 29 or later;
-  `FileSystem.supportsPublish` and `Gallery.supportsSave` report it. The library depends on
-  `androidx.activity` 1.7.0 or later for the photo picker, so apps compile against SDK 33 or later.
-- `File.readableStream()` and `File.writableStream()` need a WHATWG streams polyfill; see
-  [Streams](https://adriancd101.github.io/react-native-nitro-file-manager/docs/files/#streams).
+- **React Native** 0.87+ (New Architecture) and `react-native-nitro-modules` 0.37.2+ (tested on
+  RN 0.88.1 / Nitro 0.37.2).
+- **iOS:** Xcode 26+, your RN release's minimum iOS version. Bundles `PrivacyInfo.xcprivacy`
+  ([iOS privacy manifest](https://adriancd101.github.io/react-native-nitro-file-manager/docs/platform-notes/#ios-privacy-manifest)).
+- **Android:** `minSdkVersion` 23, `compileSdk` 33+ (for `androidx.activity` 1.7.0+ photo picker).
+  Feature API floors:
+  - `FileSystem.publish` and `Gallery.save`: API 29+ (`FileSystem.supportsPublish`,
+    `Gallery.supportsSave`).
+  - `Network.backgroundDownload` and `Network.backgroundUpload`: API 34+
+    (`Network.supportsBackgroundDownloads`, `Network.supportsBackgroundUploads`).
+- **Streams:** `File.readableStream()` and `File.writableStream()` require a WHATWG streams
+  polyfill ([Streams](https://adriancd101.github.io/react-native-nitro-file-manager/docs/files/#streams)).
 
 ## Installation
 
@@ -33,13 +33,19 @@ bun add react-native-nitro-file-manager react-native-nitro-modules
 cd ios && pod install
 ```
 
-Both platforms autolink; there is nothing to register by hand. The Android library manifest
-contributes two non-exported `FileProvider` entries and a `<queries>` element, used by
-`File.contentUri()`, `Sharing.share()` and `Sharing.openWith()`, and a disabled
-`com.google.android.gms.metadata.ModuleDependencies` service that asks Google Play to install the
-photo picker on Android 4.4 to 10; drop it with `tools:node="remove"` if you do not want that.
-Apps that call `Gallery.save` add an iOS usage description (see [Gallery](https://adriancd101.github.io/react-native-nitro-file-manager/docs/gallery/)); apps that
-use App Groups list them in Info.plist (see [iOS shared containers](https://adriancd101.github.io/react-native-nitro-file-manager/docs/platform-notes/#ios-shared-containers)).
+Both platforms autolink with no manual registration.
+
+- **Android manifest (merged automatically):** adds `INTERNET`, `RUN_USER_INITIATED_JOBS`,
+  `ACCESS_NETWORK_STATE`, two non-exported `FileProvider` entries, a `<queries>` element for
+  `Sharing.openWith()`, and a disabled `com.google.android.gms.metadata.ModuleDependencies` service
+  for Google Play's Android 4.4–10 photo picker backport (remove with `tools:node="remove"` if
+  unwanted).
+- **Optional host setup:**
+  - `FileSystem.publish` on iOS: add `Info.plist` keys ([Publish](https://adriancd101.github.io/react-native-nitro-file-manager/docs/publish/)).
+  - `Gallery.save` on iOS: add `NSPhotoLibraryAddUsageDescription` ([Gallery](https://adriancd101.github.io/react-native-nitro-file-manager/docs/gallery/)).
+  - iOS App Groups: list IDs in `Info.plist` ([iOS shared containers](https://adriancd101.github.io/react-native-nitro-file-manager/docs/platform-notes/#ios-shared-containers)).
+  - Background transfers: forward iOS background session events and request Android
+    `POST_NOTIFICATIONS` ([Network](https://adriancd101.github.io/react-native-nitro-file-manager/docs/network/#background-setup)).
 
 ## Quick start
 
