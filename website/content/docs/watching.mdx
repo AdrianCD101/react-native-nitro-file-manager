@@ -1,15 +1,9 @@
 ---
 title: "Watching"
-description: "Observe a file or a folder for changes."
+description: "Observe a file or folder for changes."
 ---
 
-`file.watch(listener, options?)` and `directory.watch(listener, options?)` observe
-one entry and return a `WatchSubscription`. A watched file reports `modified`, and
-`deleted` or `renamed` when it goes away. A watched directory reports `created` and
-`deleted` for its immediate children and `modified` for itself when it changed
-without a child appearing or vanishing. Subdirectories are not watched recursively.
-Each event carries a `target` that is a `File` or `Directory`; for `renamed`, it is
-the location before the move.
+`entry.watch(listener, options?)` observes one `file://` entry and returns a `WatchSubscription`.
 
 ```ts
 import { FileSystem } from "react-native-nitro-file-manager";
@@ -24,23 +18,20 @@ const subscription = inbox.watch(
   { debounceMs: 250, events: ["created"] },
 );
 
-// Later:
 subscription.remove();
 ```
 
-Rapid changes to one entry within `debounceMs` (default 100) are coalesced into
-one event; `0` delivers every change immediately. `events` limits which types are
-delivered. When the watched entry itself is deleted or moved, the listener receives
-that event and the subscription ends: `isActive` turns `false` and later `remove()`
-calls do nothing. Filtering never keeps a watcher alive past that point.
-
-Hold the subscription for as long as events should arrive. Nothing but your reference
-keeps the watcher alive, so a subscription that is garbage collected stops on its own;
-`remove()` is the deliberate way to stop and releases the native resources at once.
-
-Two behaviours are platform-specific. Android reports `modified` for a child whose
-contents changed; iOS does not observe child contents from a directory watch. Android
-pairs a move inside the watched directory into one `renamed` event with `newTarget`;
-iOS reports it as `deleted` then `created`. Only `file://` entries can be watched:
-`watch()` throws `unsupportedScheme` for `content://` and `asset://`, `notFound` for
-a missing entry, and `permissionDenied` when it cannot be read.
+- **Events:** files emit `modified`, `deleted`, or `renamed`. Directories emit `created` and
+  `deleted` for immediate children (non-recursive) and `modified` for self. `event.target` is a
+  `File | Directory` (the pre-move location for `renamed`).
+- **Options (`WatchOptions`):** `debounceMs` coalesces rapid events per entry (default `100`, `0`
+  for immediate); `events` filters delivered types.
+- **Lifecycle:** deleting or moving the watched entry delivers that terminal event and stops the
+  watcher (`isActive` becomes `false`, regardless of `events` filter). Keep a reference to the
+  subscription while active — GC stops unreferenced watchers; `remove()` releases native resources
+  immediately and is idempotent.
+- **Platform differences:** Android reports child `modified` events and pairs same-directory moves
+  into one `renamed` event with `newTarget`. iOS omits child `modified` and emits `deleted` then
+  `created` without `newTarget`.
+- **Limits:** `file://` only — throws `unsupportedScheme` for `content://` and `asset://`,
+  `notFound` if missing, and `permissionDenied` if unreadable.

@@ -3,44 +3,37 @@ title: "Gallery"
 description: "Save images and videos to the media library."
 ---
 
+`Gallery.save(file, options?): Promise<string>` copies one image or video into the device's media library and
+resolves with an opaque identifier once saved. To import items _from_ the media library without
+permissions, use [Photos and videos](/docs/pickers#photos-and-videos).
+
 ```ts
 import { FileSystem, FileSystemError, Gallery } from "react-native-nitro-file-manager";
 
 const photo = FileSystem.file(`${FileSystem.cacheDirectory}photo.png`);
-// Write or copy valid image bytes into photo first.
 try {
-  const identifier = await Gallery.save(photo);
-  // Saving is complete. The original remains yours; removing it won't remove the asset.
-  console.log(identifier);
+  const id = await Gallery.save(photo);
+  console.log(id); // original stays yours; removing it won't remove the asset
 } catch (error) {
   if (error instanceof FileSystemError && error.code === "permissionDenied") {
-    // Check the platform setup below and the app's Photos permission in Settings.
+    // Missing Info.plist key or Photos permission denied
   } else {
     throw error;
   }
 }
 ```
 
-`Gallery.save(file, options?): Promise<string>` copies one image or video into the device's
-media library. Each successful call creates a separate asset. It resolves after the native save
-completes, not when permission is granted or saving is merely scheduled.
-
-- Keep the source and its provider access available and unchanged until the promise settles.
-  The original is never moved, removed or modified by Gallery.
-- Returned identifiers are opaque: a Photos asset local identifier on iOS, a `content://`
-  MediaStore URI on Android. An iOS identifier cannot be passed to `FileSystem.file`.
-  Saving does not grant read/delete access to the Photos library.
-- MIME must be `image/*` or `video/*` with a concrete subtype. Unknown/non-media MIME,
-  directories and foreign objects reject `invalidArgument`; missing files reject `notFound`.
-  Input validation precedes permission requests. Undecodable bytes reject `ioError` with
-  nothing saved: Photos decodes natively on iOS; Android runs a header decode (image bounds,
-  or a `video/` track in the container) before any MediaStore row exists. This checks the
-  container, not every frame, and the library does not transcode.
-- Android supports the existing local, content-provider and bundled-asset backends and
-  streams bytes natively. iOS retains scoped access through the Photos transaction.
-- `android.album` saves into the folder `Pictures/<album>/` on Android, for images and videos
-  alike, so gallery apps show them as one album; the folder is created when missing. Without it,
-  images go to `Pictures/` and videos to `Movies/`. The name must be one folder name of at most
+- **Input validation (before permission prompts):** requires a concrete `image/*` or `video/*` MIME
+  type. Non-media files, directories, and foreign objects reject `invalidArgument`; missing files
+  reject `notFound`.
+- **Decoding & copy:** keeps the original untouched until you remove it (keep it readable until the
+  promise settles). Undecodable bytes reject `ioError` with nothing saved (native Photos decode on
+  iOS; container/header check on Android; no transcoding). Each call creates a separate asset.
+- **Opaque ID:** Photos local identifier on iOS (not usable with `FileSystem.file`); MediaStore
+  `content://` URI on Android. Saving does not grant media-library read/delete access.
+- **Album (Android):** `android.album` saves into the folder `Pictures/<album>/`, for images and
+  videos alike, so gallery apps show them as one album; the folder is created when missing. Without
+  it, images go to `Pictures/` and videos to `Movies/`. The name must be one folder name of at most
   255 UTF-8 bytes (not `.` or `..`, no `/`, `\` or control characters), or the save rejects
   `invalidPath` on both platforms before any permission prompt. iOS checks it, then ignores it.
 
@@ -48,25 +41,20 @@ completes, not when permission is granted or saving is merely scheduled.
   await Gallery.save(photo, { android: { album: "MyApp" } }); // Android: Pictures/MyApp/
   ```
 
-- No iOS albums (they would need full Photos read/write access instead of add-only), batch
-  options, progress callbacks or cancellation are exposed.
+- **Omitted:** iOS albums (they would need full Photos read/write access instead of add-only),
+  batching, progress, or cancellation.
 
-**iOS setup:** add a nonempty usage description to the consuming app's Info.plist:
+## Platform setup
+
+- **iOS:** add a non-empty add-only usage description to `Info.plist` (missing/empty key, denied,
+  or restricted access rejects `permissionDenied`):
 
 ```xml
 <key>NSPhotoLibraryAddUsageDescription</key>
 <string>Save images and videos to your photo library.</string>
 ```
 
-Gallery requests **add-only** authorization. A missing/empty key, denied permission or
-restricted access rejects `permissionDenied`. Full-library read permission is not required.
-
-**Android:** requires API 29+. Saves use MediaStore's pending-insert mechanism; no storage or
-media-read permission is requested for adding the app's media. Older Android versions reject
-`unsupported`, and `Gallery.supportsSave` is `false` there; adding `WRITE_EXTERNAL_STORAGE` does
-not enable this API. Copy/publish
-failures attempt to remove the newly inserted row, retaining the original error if cleanup fails.
-
-For consumer tests, configure `Gallery.save.mockResolvedValue('opaque-id')` or
-`mockRejectedValue(error)` through `/mock`; `createMockGallery()` returns independent strict
-mocks.
+- **Android (API 29+):** uses MediaStore pending inserts with no storage or media-read permission;
+  accepts local, `content://`, and `asset://` files. API 28 and lower reject `unsupported`
+  (`Gallery.supportsSave` is `false`; adding `WRITE_EXTERNAL_STORAGE` does not enable it). Failed
+  writes attempt to delete the pending MediaStore row while preserving the original error.

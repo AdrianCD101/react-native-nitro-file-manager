@@ -2,39 +2,32 @@
 title: "Introduction"
 ---
 
-A file system library for React Native, built on [Nitro Modules](https://nitro.margelo.com).
-`File`, `Directory`, `Paths` and `FileHandle` objects for app storage, plus the system document
-picker, the share sheet, "open in another app" and the media library, all behind one
-`FileSystemError` contract. Swift on iOS, Kotlin on Android, no shared C++.
+A React Native file system library on [Nitro Modules](https://nitro.margelo.com) — `File`,
+`Directory`, `Paths`, and `FileHandle` plus system pickers, sharing, media library, and HTTP
+transfers behind one `FileSystemError` contract. Swift on iOS, Kotlin on Android, no shared C++.
 
 ## Overview
 
-| Export                                       | What it is                                                                                                 |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `FileSystem`                                 | Storage locations, disk space, and the only factory for `File` and `Directory` objects.                    |
-| `File`, `Directory`, `FileSystemEntry`       | Locations that may or may not exist yet: metadata, create, read, write, copy, move, rename, remove, watch. |
-| `FileHandle`                                 | Synchronous, chunked byte access returned by `File.open()`.                                                |
-| `Paths`                                      | Pure POSIX-style helpers for paths and URIs.                                                               |
-| `Picker`                                     | System choosers: pick files, directories, photos and videos, export a copy, keep access across launches.   |
-| `Sharing`                                    | The system share sheet and "open in another app".                                                          |
-| `Gallery`                                    | Save images and videos to the media library.                                                               |
-| `Network`                                    | Download a URL into a file and upload a file to a URL, also in the background, over plain HTTP.            |
-| `FileSystemError`, `FILE_SYSTEM_ERROR_CODES` | The one error type every operation throws or rejects with, and its codes.                                  |
+| Export                                       | Role                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `FileSystem`                                 | Storage roots, disk space, `publish()`, and factory for `File` / `Directory`.         |
+| `File`, `Directory`, `FileSystemEntry`       | Live entry handles: metadata, create, read, write, copy, move, rename, remove, watch. |
+| `FileHandle`                                 | Synchronous, chunked byte I/O from `File.open()`.                                     |
+| `Paths`                                      | Pure POSIX path and URI helpers.                                                      |
+| `Picker`                                     | Document chooser, photo picker, file export, and saved access across launches.        |
+| `Sharing`                                    | Outbound share sheet and "open with" menu.                                            |
+| `Gallery`                                    | Save images and videos to the media library.                                          |
+| `Network`                                    | Plain-HTTP downloads and uploads, resumable and in the background.                    |
+| `FileSystemError`, `FILE_SYSTEM_ERROR_CODES` | Single error type and code list for every failure.                                    |
 
-Three rules hold everywhere:
+## Core rules
 
-- **Synchronous for metadata, asynchronous for content.** Constructing objects, reading `exists`,
-  `size`, `type` and `modificationTime`, `create()`, `info()`, `touch()`, `open()` and every
-  `FileHandle` byte operation are synchronous. Anything that scales with contents returns a
-  Promise and runs off the JS thread: reads, writes, hashing, `list()`, `listInfo()`,
-  `getSize()`, `copy`, `move` and `remove`. `rename` is a Promise too. Pickers, sharing, the
-  gallery and network transfers are asynchronous.
-- **Bytes are `ArrayBuffer`s**, not base64 strings or number arrays. `bytes()` and
-  `FileHandle.readBytes()` return one; wrap a result in `new Uint8Array(buffer)` to inspect it.
-  `writeBytes()` and stream writers take an `ArrayBuffer` or a view such as `Uint8Array`, and write
-  only the bytes inside a view: a view over a whole `ArrayBuffer` is passed without a copy, and
-  any other view is copied first. Leave the bytes unchanged until the write settles.
-- **One error type.** Synchronous methods throw a `FileSystemError`; promises reject with one.
-  Branch on `error.code`; see [Errors](/docs/errors).
-
-Network transfers move one file's bytes between a local file and one URL; see [Network](/docs/network).
+- **Sync for metadata, async for content.** Entry construction, metadata getters, `create()`,
+  `info()`, `touch()`, `open()`, and `FileHandle` calls are synchronous. Content-scaling work runs
+  off the JS thread and returns a Promise (`text`, `bytes`, `write*`, `hash`, `list`, `listInfo`,
+  `getSize`, `copy`, `move`, `rename`, `remove`, pickers, sharing, gallery, network).
+- **Bytes are `ArrayBuffer`s.** `bytes()` and `FileHandle.readBytes()` return `ArrayBuffer`.
+  `writeBytes()` and stream writers accept `ArrayBuffer` or a view (`Uint8Array`) — whole-buffer
+  views are zero-copy, subviews are copied first. Keep bytes unchanged until writes settle.
+- **One error type.** Sync calls throw `FileSystemError`; async calls reject with one. Branch on
+  `error.code` ([Errors](/docs/errors)).
