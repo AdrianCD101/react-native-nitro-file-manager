@@ -14,6 +14,15 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 An ADR's `## Proof` names the tests that assert it and the gaps found. It covers only what it names: a behaviour it does not mention was not checked. Update it when a cited test moves or a gap gets a test.
 
+## Writing and updating ADRs
+
+- **Pass the 3-part ADR bar:** record only decisions that are hard to reverse, surprising without context, and the result of a real trade-off. Changelogs, git provenance, feature specs, and reversible tooling belong in git or code, not `docs/adr/`.
+- **Keep the body to 1–3 sentences:** state the context, decision, and _why_. Leave exhaustive _what_ (field lists, step-by-step flows) to the code and types. Use `## Considered options`, `## Consequences`, and `## Proof` only when they carry non-obvious value.
+- **Rewrite in timeless present tense:** when a decision evolves, update the existing ADR cleanly rather than appending dated deltas, prerelease history, `"used to"`, `"before this"`, or commit SHAs. Never renumber when deleting an obsolete ADR.
+- **Single source of truth:** one ADR owns a rule; related ADRs cite it (`ADR-XXXX`) rather than repeating paragraphs.
+- **Keep `## Proof` repeatable:** list saved tests (repo-relative paths) and `Untested:` gaps only—omit one-off simulator, emulator, or debugger run logs.
+- **Reconcile in the same change:** update any sibling ADR or `GLOSSARY.md` entry whose wording would otherwise conflict.
+
 ## File structure
 
 Single-context repo (most repos):
