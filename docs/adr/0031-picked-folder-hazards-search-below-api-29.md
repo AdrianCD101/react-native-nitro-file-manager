@@ -1,22 +1,21 @@
 # Picked-folder hazards search folders below API 29
 
-On Android 6 to 9 (API 23 to 28), the hazard check for a folder `copy` or `move` between picked-folder entries finds parents the document IDs do not show by listing folders with API 21 queries (decided 2026-11-26). The provider's own answer, `DocumentsContract.isChildDocument`, is public only from API 29. A cloud provider's opaque IDs show no parents, so an entry wrapped from a saved URI knew none, the check passed, and an overwrite onto the folder that held the source removed the source with it.
+On Android, when checking folder `copy` or `move` hazards between picked-folder entries (the `content://` counterpart to ADR-0023), the library falls back to listing subfolders with API 21 queries whenever document IDs do not reveal parentage and `DocumentsContract.isChildDocument` is unavailable (API 23–28) or throws (API 29+). Cloud providers use opaque document IDs that hide ancestry, so without this fallback an entry wrapped from saved access could overwrite its own ancestor and delete the source.
 
 ## Considered options
 
-- **Document the gap as a known limit.** Free, but the failure is lost user data, as in ADR-0023.
-- **`DocumentsContract.findDocumentPath`.** API 26 and later, and optional for providers, so it misses API 23 to 25 and any provider that does not implement it.
-- **The provider's `isChildDocument` call by its hidden method name.** The library makes no hidden provider calls.
+- **Document the gap as a known limit:** free, but loses user data (ADR-0023).
+- **`DocumentsContract.findDocumentPath`:** API 26+ only and optional for providers, missing API 23–25 and providers that omit it.
+- **Call `isChildDocument` via its hidden provider method:** the library avoids hidden platform APIs.
+- **Reject whenever `isChildDocument` throws on API 29+:** a provider whose `isChildDocument` always fails would block every folder `copy` and `move`.
 
 ## Consequences
 
-- The search runs only when the parent walk cannot decide, because a side's known parents stop short of the tree the other side lies in, and the provider cannot be asked. Path-shaped IDs (`root/a/b`, `primary:a/b`) reach their tree root, so those pairs make no extra queries. On API 29 and later the provider is asked first, and the search runs only when that call fails (decided 2026-11-27). Before, a failed call read as "does not contain" and the check passed. Rejecting instead was considered: a provider whose call always fails would then block every folder `copy` and `move`.
-- A failed search rejects with its own code before anything is created, written or removed, as a failed lookup does in ADR-0023: no cursor, or a cursor still loading, rejects `ioError`; a provider refusal rejects `permissionDenied`. A destination that is a file holds nothing and is left to the kind check.
-- Cost: every folder under the searched one is listed, one query each. That is the existing destination for "holds the source" and the source for "lies inside the source". A stop is checked before each listing, and the request's signal reaches the provider.
+- **Fast paths:** the search runs only when the parent walk stops short of the other entry's tree and `isChildDocument` cannot answer; path-shaped IDs (`root/a/b`, `primary:a/b`) reach their tree root with no extra queries.
+- **Failure handling:** a failed search rejects before changing anything (ADR-0023, ADR-0035): no cursor or a loading cursor rejects `ioError`, and a provider refusal rejects `permissionDenied`; a file destination holds nothing and is left to the kind check.
+- **Cost and cancellation:** the search lists every subfolder under the destination (for "contains source") or source (for "inside source"), checking cancel before each query and forwarding `CancellationSignal` to the provider.
 
 ## Proof
 
-- Android Harness skips the provider's own check with `FileSystemTestHooks.skipNextChildDocumentCheck()`, so a current emulator checks as API 23 to 28 do, on the harness provider's opaque-ID tree. It asserts that a `copy` or `move` onto a folder that holds the source, or into the source's own subtree, rejects `invalidArgument` and changes nothing, for entries wrapped from saved URIs and from listings. It also asserts that a move between such entries that is not a hazard succeeds, that a search meeting a folder still loading or no cursor rejects `ioError` and a refused listing `permissionDenied` before anything changes, that a destination that is a file is left to the kind check, and that path-shaped IDs make no extra provider queries (`example/__tests__/fileSystem/relocationHazards.android.harness.ts`).
-- On an API 28 emulator (`DEVICE_API_LEVEL=28`), where the provider cannot be asked, the same suite passes.
-- On API 29 and later, Android Harness makes the provider's `isChildDocument` call about one folder throw, through the example provider's one-time `next-is-child` fault. It asserts that the check then searches: a hazard it finds rejects `invalidArgument` with every entry unchanged, a folder still loading rejects `ioError`, a search that finds nothing lets the move go ahead, and path-shaped IDs make the same queries as when the provider answers (same file).
-- Untested: API 24 to 27 (the example app needs API 24, so API 23 cannot run it), `primary:a/b` IDs, overlapping picked trees of one provider (the check covers them), and a stop during the search.
+- Android Harness asserts in `example/__tests__/fileSystem/relocationHazards.android.harness.ts` (using `FileSystemTestHooks.skipNextChildDocumentCheck()` on newer APIs, and natively on API 28, plus the provider's `next-is-child` fault on API 29+): copying or moving onto an ancestor or into a descendant rejects `invalidArgument` unchanged for both saved-URI and listed opaque-ID entries; non-hazard moves succeed; missing or loading cursors reject `ioError` and refused listings reject `permissionDenied` before mutating anything; file destinations pass to the kind check; and path-shaped IDs make no extra queries.
+- Untested: API 23–27 (example app `minSdk` is 24), `primary:a/b` IDs, overlapping picked trees on one provider, and cancelling mid-search.

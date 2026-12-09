@@ -33,7 +33,7 @@ export default defineConfig({
     ".roo/**",
     ".windsurf/**",
     "tools/oxlint/anti-slop/**",
-    // The docs site is a Next.js app with its own typecheck (ADR-0045).
+    // The docs site is a Next.js app with its own typecheck.
     "website/**",
   ],
   jsPlugins: [

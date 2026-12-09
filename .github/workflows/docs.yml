@@ -4,7 +4,7 @@ permissions:
   contents: read
 
 # Builds the docs site in website/ when a pull request touches it, and deploys it to GitHub Pages
-# from main (ADR-0045).
+# from main.
 on:
   push:
     branches:

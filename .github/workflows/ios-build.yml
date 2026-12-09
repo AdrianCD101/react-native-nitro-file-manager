@@ -3,7 +3,7 @@ name: iOS build
 permissions:
   contents: read
 
-# Compiles the example app, and with it the library and its test hooks, on Xcode 26 (ADR-0044).
+# Compiles the example app, and with it the library and its test hooks, on Xcode 26 (ADR-0028).
 # Build only: the iOS Harness runs the suites, on demand.
 on:
   push:

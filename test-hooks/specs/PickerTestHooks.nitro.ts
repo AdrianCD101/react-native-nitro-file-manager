@@ -310,7 +310,7 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
    * so it answers while a grant release is parked. Unlike `listRegistrations`, it does not wait
    * for a scheduled recovery pass. Each call reads one whole committed generation, but this and
    * `readPendingGrantReleases` read separately, so a commit between the calls shows in only one.
-   * They are two methods, not one struct, so the generated Swift compiles on Xcode 26 (ADR-0044).
+   * They are two methods, not one struct, so the generated Swift compiles on Xcode 26 (ADR-0028).
    * iOS rejects `unsupportedScheme`.
    */
   readCommittedRegistrations(): Promise<Array<string>>;

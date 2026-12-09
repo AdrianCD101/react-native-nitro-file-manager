@@ -1,11 +1,17 @@
 # Saved access uses opaque tokens
 
-`persist()` stores saved access in library-owned, app-private storage and returns a token of the form `nfm-picker:2:<ios|android>:<uuid>`. The token is only an ID: it is not a bookmark or a URI packed into a string. Each `persist()` creates its own saved access, and the underlying grant is released only when no saved access and no live object needs it. This replaces an earlier decision where the token was the bookmark or the URI itself. We chose this so `forget()` can be exact, a failed or interrupted write never leaves a half-written registration, and one `forget()` never cuts off another holder.
+`persist()` stores each registration in library-owned, app-private storage and returns an opaque ID token (`nfm-picker:2:<ios|android>:<uuid>`) rather than encoding a bookmark or URI. Each `persist()` creates an independent registration, and the underlying grant is released only when no registration and no active access lease needs it. Keeping an app-private registry makes `forget()` exact, prevents interrupted writes from leaving half-written registrations, and ensures forgetting one registration leaves other holders intact.
 
-The registry is excluded from device backups on both platforms: Android keeps it in the no-backup directory, and iOS flags its folder on every write. Saved access therefore does not survive a restore from backup, and a restored app picks again.
+## Considered options
+
+- **Encode the bookmark or URI directly in the token:** cannot cleanly track independent registrations or coordinate grant release across live holders.
+
+## Consequences
+
+- The registry is excluded from device backups on both platforms (Android no-backup directory; iOS excludes its folder on every write), so saved access does not survive a backup restore and a restored app picks again.
 
 ## Proof
 
-- Harness asserts the token format, and that forgetting one of two registrations keeps the other (`example/__tests__/picker/picker.harness.ts`, `example/__tests__/picker/pickerGrants.android.harness.ts`), and that the grant is kept while a holder lives and released once by the last one (`example/__tests__/picker/pickerFinalRelease.harness.ts`).
+- Harness asserts the token format, that forgetting one of two registrations keeps the other (`example/__tests__/picker/picker.harness.ts`, `example/__tests__/picker/pickerGrants.android.harness.ts`), and that the grant stays alive until the last holder releases it once (`example/__tests__/picker/pickerFinalRelease.harness.ts`).
 - Argent asserts that saved access from a real pick still works after the app is killed and relaunched (`.argent/e2e/qa-pickers-grant-survives-kill-ios.yaml`, `.argent/e2e/qa-pickers-grant-survives-kill-android.yaml`).
 - Harness asserts that an interrupted write is never read as a registration, and that a failed `forget()` keeps the registration restorable (`example/__tests__/picker/pickerFaults.harness.ts`).

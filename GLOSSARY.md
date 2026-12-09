@@ -1,33 +1,37 @@
 # react-native-nitro-file-manager
 
-A file system library for React Native. Besides plain file work, it lets the user pick files, save files out, and send files to other apps through the system screens.
+A file system library for React Native on Nitro Modules. Besides plain file and directory work, it lets the user pick and export files, share files with other apps, save to and pick from the media library, and run plain-HTTP file transfers.
 
 ## Language
 
 ### Shared
 
 **Request**:
-One call that takes time to finish, such as a pick, a share, a publish, a copy or a hash, from start to finish.
+One async call from start to finish, such as a **Pick**, **Share**, **Publish**, **Transfer**, copy, or hash.
 _Avoid_: operation, job
 
 **Cancel**:
-The caller stopping a request before it finishes. A request that already finished stays finished.
+Stopping a **Request** before it finishes, via the caller's `AbortSignal` or the Android background-transfer notification's Cancel. A **Request** that already finished stays finished.
 _Avoid_: abort (for the outcome), dismiss
 
 **Session**:
-The time a system screen (picker, share sheet or open-with menu) is showing. It can last longer than its request.
+The time a system screen (**Chooser**, share sheet, or open-with menu) is showing. It can last longer than its **Request**.
 _Avoid_: presentation, request
 
 **Presentation gate**:
-The single slot that only one session can hold at a time.
+The single slot that only one **Session** can hold at a time.
 _Avoid_: lock, UI slot
 
 **Foreground app**:
-The app is open and in front of the user, so it can show a system screen.
+The app is open and in front of the user, so it can show a system screen or start a **Background download** or **Background upload**.
 _Avoid_: presenter, foreground host
 
+**Dismissal**:
+The user closing a system screen without a **Pick**, **Export**, or **Handoff**.
+_Avoid_: cancel (that is a **Cancel** of the **Request**)
+
 **Provider**:
-The app or storage service that owns a file outside this app, such as iCloud Drive or Google Drive.
+The app or storage service that owns a file or directory outside this app, such as iCloud Drive or Google Drive.
 _Avoid_: source app
 
 **Foreign entry**:
@@ -35,77 +39,77 @@ A file or directory object that this library did not create.
 _Avoid_: external object
 
 **Sweep**:
-A later request's cleanup of leftovers that the library owns.
+Cleanup run by a later **Request** to remove library-owned leftovers (abandoned **Staging**, empty import folders, or expired **Share copies**).
 _Avoid_: eviction, garbage collection
 
 **Publish**:
-Placing a copy of a file where the user can find it in the system file browser, with no prompt. Differs from an **Export**, where the user picks the place.
+Placing a copy of a file where the user can find it in the system file browser, with no prompt. Differs from an **Export**, where the user chooses the destination.
 _Avoid_: download, save, export
 
 **Media library**:
-The device's shared store of photos and videos, which the user browses in the system photos app. The app can save into it and **Pick** from it.
-_Avoid_: photo library, camera roll, gallery
+The device's shared store of photos and videos, browsed in the system photos app. The app can save into it (via `Gallery`) and **Pick** from it.
+_Avoid_: photo library, camera roll, gallery (for the store itself; `Gallery` is the API root)
 
 ### Picker
 
 **Pick**:
-The user chooses existing files or a directory in the chooser and gives them to the app.
+The user choosing existing files or a directory in a **Chooser** and giving them to the app.
 _Avoid_: select, import (for the act itself)
 
 **Chooser**:
-The system screen for picking files from storage or the **Media library**, or for exporting files.
+The system screen for picking files or directories from storage, picking items from the **Media library**, or choosing an **Export** destination.
 _Avoid_: picker dialog, file browser
 
 **Copy mode**:
-A pick that gives the app its own copy of the file. This is the default.
+A file **Pick** that gives the app its own **Import**. This is the default.
 
 **Open mode**:
-A pick that gives the app the original file, in place.
+A file **Pick** that gives the app the original file in place. Directories always open in place.
 _Avoid_: reference mode
 
 **Import**:
-The app's own copy of a file made by a copy-mode pick. It belongs to the caller once handed over.
+The app's own copy of a file made by a **Copy mode** or **Media library** **Pick**. It belongs to the caller once handed over.
 _Avoid_: cached file, picked copy
 
 **Staging**:
-Picker work that is not finished yet. It belongs to the library.
+Unfinished Picker work (such as an in-progress **Import** or a renamed **Export** copy before the **Chooser**) owned by the library.
 _Avoid_: temp, scratch
 
 **Export**:
-Saving a copy of an app file to a place the user picks outside the app.
+Saving a copy of a file to a destination the user chooses in a **Chooser**, returning that destination opened in place.
 _Avoid_: save as, share
 
 **Saved access**:
-Lasting permission to reach a picked file or directory again after the app restarts.
+Lasting access to a picked, exported, or **Sandbox entry** file or directory across app restarts.
 _Avoid_: bookmark, persisted URI
 
 **Registration**:
-The record the library keeps for one saved access. `listRegistrations` lists them.
+The stored record for one **Saved access**, listed by `listRegistrations()`.
 
 **Token**:
-The text ID of one saved access, as returned by `persist`.
+The opaque ID string of one **Registration**, returned by `persist()`.
 _Avoid_: bookmark, key
 
 **Grant**:
-Permission from the OS or a provider to read or write a file outside the app.
+Permission from the OS or a **Provider** to read or write a file or directory outside the app.
 _Avoid_: scope, permission (alone)
 
 **Access lease**:
-A hold on a grant that keeps it alive while something still needs the file.
+A hold on a **Grant** that keeps it alive while something still needs the file or directory.
 _Avoid_: retain, reference
 
 **Sandbox entry**:
-A file or directory inside the app's own storage. It needs no grant.
+A file or directory inside the app's own storage. It needs no **Grant**.
 _Avoid_: local file
 
 ### Sharing
 
 **Share**:
-Sending copies of existing files out of the app through the share sheet.
+Sending **Share copies** of existing files out of the app through the share sheet.
 _Avoid_: send, export
 
 **Open with**:
-Handing the original file to another app that can open it.
+Showing the open-with menu so another app can open the original file in place.
 _Avoid_: open in, view
 
 **Share copy**:
@@ -113,54 +117,50 @@ The library's own copy of a file being shared. Other apps read this, not the ori
 _Avoid_: staged file, attachment
 
 **Share cache**:
-Where share copies live until they are swept.
+The app-private cache where **Share copies** live until a **Sweep** removes them.
 
 **Preparation**:
-Making every share copy before the share sheet shows.
+Creating every **Share copy** before the share sheet shows.
 _Avoid_: staging (Picker word)
 
 **Handoff**:
-The user chose an app to receive the file. It does not mean the file arrived.
+The user choosing a target app in the share sheet or open-with menu. It does not mean the file arrived or was read.
 _Avoid_: success, delivered, completed
-
-**Dismissal**:
-The system screen closed without a handoff.
-_Avoid_: cancel (that is the caller's abort)
 
 ### Network
 
 **Transfer**:
-A request that moves one file's bytes between a local file and a URL: a download or an upload.
+A **Request** that moves one file's bytes between a file on the device and one URL: a **Download** or an **Upload**.
 _Avoid_: task, network operation
 
 **Download**:
-A transfer from a URL into a local file.
+A **Transfer** from a URL into a file.
 _Avoid_: fetch, save
 
 **Upload**:
-A transfer of a local file's bytes to a URL.
+A **Transfer** of a file's bytes to a URL.
 _Avoid_: send, post
 
 **Partial file**:
-The bytes a download has received so far, kept on disk so it can resume.
+The bytes a foreground **Download** has received so far, kept on disk when `resumable` is enabled so it can resume.
 _Avoid_: temp file, staging
 
 **Resume data**:
-The text an interrupted resumable download hands back to continue from its partial file.
+The opaque text an interrupted resumable **Download** carries on its error so a later **Request** can continue from its **Partial file**.
 _Avoid_: pause token, checkpoint
 
 **Background download**:
-A download the system carries on after the app is suspended or killed. Its outcome waits until the app attaches.
+A **Download** the system carries on after the app is suspended or killed. Its outcome waits until its **Request** settles or the app runs an **Attach**.
 _Avoid_: background task, offline download
 
 **Background upload**:
-An upload the system carries on after the app is suspended or killed. It sends a snapshot, and its outcome waits until the app attaches.
+An **Upload** the system carries on after the app is suspended or killed. It sends a **Snapshot**, and its outcome waits until its **Request** settles or the app runs an **Attach**.
 _Avoid_: background task, queued upload
 
 **Snapshot**:
-The library's own copy of a background upload's request body, made when the upload starts. The source can change or go away afterwards.
+The library's own copy of a **Background upload**'s request body, written when the upload starts so the source can change or go away afterwards.
 _Avoid_: staging file, temp file, body file
 
 **Attach**:
-A request that joins a background download or a background upload started earlier and settles with its outcome.
-_Avoid_: resume (that continues a partial file), reattach, collect
+A **Request** that joins an earlier **Background download** or **Background upload** by ID and settles with its live or stored outcome.
+_Avoid_: resume (that continues a **Partial file**), reattach, collect
