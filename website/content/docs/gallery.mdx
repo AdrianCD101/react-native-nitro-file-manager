@@ -21,8 +21,8 @@ try {
 }
 ```
 
-`Gallery.save(file): Promise<string>` copies one image or video into the device's media
-library. Each successful call creates a separate asset. It resolves after the native save
+`Gallery.save(file, options?): Promise<string>` copies one image or video into the device's
+media library. Each successful call creates a separate asset. It resolves after the native save
 completes, not when permission is granted or saving is merely scheduled.
 
 - Keep the source and its provider access available and unchanged until the promise settles.
@@ -38,7 +38,18 @@ completes, not when permission is granted or saving is merely scheduled.
   container, not every frame, and the library does not transcode.
 - Android supports the existing local, content-provider and bundled-asset backends and
   streams bytes natively. iOS retains scoped access through the Photos transaction.
-- No albums, batch options, progress callbacks or cancellation are exposed.
+- `android.album` saves into the folder `Pictures/<album>/` on Android, for images and videos
+  alike, so gallery apps show them as one album; the folder is created when missing. Without it,
+  images go to `Pictures/` and videos to `Movies/`. The name must be one folder name of at most
+  255 UTF-8 bytes (not `.` or `..`, no `/`, `\` or control characters), or the save rejects
+  `invalidPath` on both platforms before any permission prompt. iOS checks it, then ignores it.
+
+  ```ts
+  await Gallery.save(photo, { android: { album: "MyApp" } }); // Android: Pictures/MyApp/
+  ```
+
+- No iOS albums (they would need full Photos read/write access instead of add-only), batch
+  options, progress callbacks or cancellation are exposed.
 
 **iOS setup:** add a nonempty usage description to the consuming app's Info.plist:
 

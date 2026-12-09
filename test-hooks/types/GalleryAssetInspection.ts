@@ -19,4 +19,9 @@ export interface GalleryAssetInspection {
    * asset; for an image, it handed back image data. `false` when not found.
    */
   decodable: boolean;
+  /**
+   * Android only: the asset's MediaStore `RELATIVE_PATH`, such as `Pictures/MyApp/`. Undefined
+   * when not found, and always on iOS.
+   */
+  relativePath?: string;
 }

@@ -20,6 +20,7 @@ import type {
   PickerRegistration,
   PickMediaFilesOptions,
   PickMediaOptions,
+  GallerySaveOptions,
   ShareIosOptions,
   ShareOptions,
   ShareProgress,
@@ -157,6 +158,12 @@ const shareIosOptions: ShareIosOptions = {
 };
 
 export const iosShareOptions: ShareOptions = { ios: shareIosOptions };
+
+// The Gallery album is Android-only, under `android` (ADR-0029, ADR-0030).
+export const gallerySaveOptions: GallerySaveOptions = { android: { album: "MyApp" } };
+
+// @ts-expect-error iOS albums need full Photos access, so there is no `ios.album` (ADR-0030).
+export const iosAlbum: GallerySaveOptions = { ios: { album: "MyApp" } };
 
 // @ts-expect-error Android ignores a chooser title for shares, so there is no title (ADR-0008).
 export const shareTitle: ShareOptions = { android: { title: "Share report" } };

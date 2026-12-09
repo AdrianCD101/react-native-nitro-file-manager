@@ -244,7 +244,7 @@ describe("Gallery wrapper", () => {
     const gallery = GalleryClient.fromNative(native);
     expectHiddenNativeSlot(gallery);
     const result = gallery.save(File.fromNative(source));
-    expect(native.save).toHaveBeenCalledWith({ entry: source });
+    expect(native.save).toHaveBeenCalledWith({ entry: source }, undefined);
     saved.resolve("opaque-asset-id/L0/001");
     await expect(result).resolves.toBe("opaque-asset-id/L0/001");
     expect(source.remove).not.toHaveBeenCalled();
@@ -263,6 +263,66 @@ describe("Gallery wrapper", () => {
       await expect(result).rejects.toMatchObject({ code: "invalidArgument" });
     }
 
+    expect(native.save).not.toHaveBeenCalled();
+  });
+
+  it("forwards android.album as the native album and saves without one by default", async () => {
+    const native = nativeGallery();
+    native.save.mockResolvedValue("content://media/external_primary/images/media/7");
+    const gallery = GalleryClient.fromNative(native);
+    const source = fakeFile("file:///photo.png");
+    const file = File.fromNative(source);
+
+    await gallery.save(file, { android: { album: "Holiday 2026 \u{e9}t\u{e9}" } });
+    expect(native.save).toHaveBeenLastCalledWith(
+      { entry: source },
+      { androidAlbum: "Holiday 2026 \u{e9}t\u{e9}" },
+    );
+    await gallery.save(file, { android: { album: "a".repeat(255) } });
+    expect(native.save).toHaveBeenLastCalledWith(
+      { entry: source },
+      { androidAlbum: "a".repeat(255) },
+    );
+    await gallery.save(file, { android: {} });
+    expect(native.save).toHaveBeenLastCalledWith({ entry: source }, undefined);
+    await gallery.save(file);
+    expect(native.save).toHaveBeenLastCalledWith({ entry: source }, undefined);
+  });
+
+  it.each<[string, string]>([
+    ["an empty name", ""],
+    ["a dot", "."],
+    ["a dot-dot", ".."],
+    ["a slash", "a/b"],
+    ["a backslash", String.raw`a\b`],
+    ["a control character", "a\u{1}b"],
+    ["a NUL character", "a\0b"],
+    ["a DEL character", "a\u{7f}b"],
+    ["256 UTF-8 bytes", "\u{e9}".repeat(128)],
+  ])(
+    "rejects an android.album with %s as invalidPath before any native call",
+    async (_case, album) => {
+      const native = nativeGallery();
+      const file = File.fromNative(fakeFile("file:///photo.png"));
+
+      const result = GalleryClient.fromNative(native).save(file, { android: { album } });
+
+      await expect(result).rejects.toMatchObject({ code: "invalidPath" });
+      expect(native.save).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects an android.album that is not a string as invalidArgument", async () => {
+    const native = nativeGallery();
+    // SAFETY: deliberately mistyped; the wrapper must reject it at runtime.
+    const album = JSON.parse("42") as string;
+
+    const result = GalleryClient.fromNative(native).save(
+      File.fromNative(fakeFile("file:///photo.png")),
+      { android: { album } },
+    );
+
+    await expect(result).rejects.toMatchObject({ code: "invalidArgument" });
     expect(native.save).not.toHaveBeenCalled();
   });
 

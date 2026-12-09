@@ -23,6 +23,7 @@ namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
 #include "GalleryMediaKind.hpp"
 #include "JGalleryMediaKind.hpp"
 #include <string>
+#include <optional>
 #include <vector>
 
 namespace margelo::nitro::nitrofilemanager {

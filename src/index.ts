@@ -114,6 +114,10 @@ export type { PickDirectoryOptions } from "./types/PickDirectoryOptions";
 
 export type { MediaKind } from "./types/MediaKind";
 
+export type { GallerySaveOptions } from "./types/GallerySaveOptions";
+
+export type { GallerySaveAndroidOptions } from "./types/GallerySaveAndroidOptions";
+
 export type { PickMediaOptions } from "./types/PickMediaOptions";
 
 export type { PickMediaFilesOptions } from "./types/PickMediaFilesOptions";

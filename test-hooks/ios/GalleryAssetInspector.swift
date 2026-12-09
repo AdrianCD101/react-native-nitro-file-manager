@@ -4,7 +4,8 @@ import Photos
 /// Test-only PhotoKit readback for assets `Gallery.save` created. Always called on a worker queue.
 enum GalleryAssetInspector {
   private static let absent = GalleryAssetInspection(
-    found: false, mediaKind: .other, pixelWidth: 0, pixelHeight: 0, durationSeconds: 0, decodable: false
+    found: false, mediaKind: .other, pixelWidth: 0, pixelHeight: 0, durationSeconds: 0, decodable: false,
+    relativePath: nil
   )
 
   static func inspect(_ identifier: String, completion: @escaping @Sendable (Result<GalleryAssetInspection, Error>) -> Void) {
@@ -22,7 +23,7 @@ enum GalleryAssetInspector {
     let report: @Sendable (Bool) -> Void = { decodable in
       completion(.success(GalleryAssetInspection(
         found: true, mediaKind: kind, pixelWidth: Double(asset.pixelWidth), pixelHeight: Double(asset.pixelHeight),
-        durationSeconds: asset.duration, decodable: decodable
+        durationSeconds: asset.duration, decodable: decodable, relativePath: nil
       )))
     }
     switch kind {

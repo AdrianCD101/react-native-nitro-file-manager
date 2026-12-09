@@ -38,6 +38,8 @@ namespace margelo::nitro::nitrofilemanager { enum class FileOpenMode; }
 namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
 // Forward declaration of `GalleryMediaKind` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
+// Forward declaration of `GallerySaveRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GallerySaveRequest; }
 // Forward declaration of `GrantReleaseHoldRecord` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GrantReleaseHoldRecord; }
 // Forward declaration of `HybridDirectoryListingSpec` to properly resolve imports.
@@ -212,6 +214,7 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "FileOpenMode.hpp"
 #include "GalleryAssetInspection.hpp"
 #include "GalleryMediaKind.hpp"
+#include "GallerySaveRequest.hpp"
 #include "GrantReleaseHoldRecord.hpp"
 #include "HybridDirectoryListingSpec.hpp"
 #include "HybridDirectorySpec.hpp"
@@ -1199,6 +1202,21 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   }
   inline Result_WatcherListenerSubscription_ create_Result_WatcherListenerSubscription_(const std::exception_ptr& error) noexcept {
     return Result<WatcherListenerSubscription>::withError(error);
+  }
+  
+  // pragma MARK: std::optional<GallerySaveRequest>
+  /**
+   * Specialized version of `std::optional<GallerySaveRequest>`.
+   */
+  using std__optional_GallerySaveRequest_ = std::optional<GallerySaveRequest>;
+  inline std::optional<GallerySaveRequest> create_std__optional_GallerySaveRequest_(const GallerySaveRequest& value) noexcept {
+    return std::optional<GallerySaveRequest>(value);
+  }
+  inline bool has_value_std__optional_GallerySaveRequest_(const std::optional<GallerySaveRequest>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline GallerySaveRequest get_std__optional_GallerySaveRequest_(const std::optional<GallerySaveRequest>& optional) noexcept {
+    return optional.value();
   }
   
   // pragma MARK: std::shared_ptr<HybridGallerySpec>

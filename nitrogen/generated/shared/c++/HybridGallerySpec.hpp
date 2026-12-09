@@ -15,10 +15,14 @@
 
 // Forward declaration of `EntryReference` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct EntryReference; }
+// Forward declaration of `GallerySaveRequest` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GallerySaveRequest; }
 
 #include <string>
 #include <NitroModules/Promise.hpp>
 #include "EntryReference.hpp"
+#include "GallerySaveRequest.hpp"
+#include <optional>
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -51,7 +55,7 @@ namespace margelo::nitro::nitrofilemanager {
 
     public:
       // Methods
-      virtual std::shared_ptr<Promise<std::string>> save(const EntryReference& file) = 0;
+      virtual std::shared_ptr<Promise<std::string>> save(const EntryReference& file, const std::optional<GallerySaveRequest>& options) = 0;
 
     protected:
       // Hybrid Setup

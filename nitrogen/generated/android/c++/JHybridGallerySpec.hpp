@@ -54,7 +54,7 @@ namespace margelo::nitro::nitrofilemanager {
 
   public:
     // Methods
-    std::shared_ptr<Promise<std::string>> save(const EntryReference& file) override;
+    std::shared_ptr<Promise<std::string>> save(const EntryReference& file, const std::optional<GallerySaveRequest>& options) override;
 
   private:
     jni::global_ref<JHybridGallerySpec::JavaPart> _javaPart;

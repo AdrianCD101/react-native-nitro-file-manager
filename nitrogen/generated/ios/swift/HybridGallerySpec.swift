@@ -13,7 +13,7 @@ public protocol HybridGallerySpec_protocol: HybridObject {
   var supportsSave: Bool { get }
 
   // Methods
-  func save(file: EntryReference) throws -> Promise<String>
+  func save(file: EntryReference, options: GallerySaveRequest?) throws -> Promise<String>
 }
 
 public extension HybridGallerySpec_protocol {

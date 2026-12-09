@@ -12,7 +12,8 @@ internal object GalleryMediaStore {
   @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
   val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-  fun save(source: UnifiedFile): String {
+  /** Saves into [album] below Pictures/ when given, else into the collection's default folder. */
+  fun save(source: UnifiedFile, album: String?): String {
     if (source.existingKind() != EntryKind.FILE) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Gallery.save requires a file, not a directory")
     }
@@ -33,7 +34,11 @@ internal object GalleryMediaStore {
     } else {
       MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
     }
-    return MediaStoreInsert.insert(source, collection, source.basename, mime, validateMedia = true, gate = GalleryInsertGate)
+    val relativePath = album?.let(GalleryAlbum::relativePath)
+    return MediaStoreInsert.insert(
+      source, collection, source.basename, mime,
+      relativePath = relativePath, validateMedia = true, gate = GalleryInsertGate,
+    )
   }
 
 }

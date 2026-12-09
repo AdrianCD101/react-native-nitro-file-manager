@@ -84,6 +84,35 @@ describe("Gallery MediaStore copies", () => {
   }
 
   if (Number(Platform.Version) >= 29) {
+    it("android.album saves images and videos into one Pictures/<album>/ folder; no album keeps the defaults", async () => {
+      const album = "nfm-harness-album";
+
+      const cases = [
+        { fixture: galleryFixtures.image, defaultPath: "Pictures/" },
+        { fixture: galleryFixtures.video, defaultPath: "Movies/" },
+      ];
+
+      for (const { fixture, defaultPath } of cases) {
+        const source = root.createFile(fixture.name);
+        await source.writeBase64(fixture.base64);
+
+        const inAlbum = await Gallery.save(source, { android: { album } });
+        saved.add(inAlbum);
+
+        expect(await GalleryTestHooks.inspectAsset(inAlbum)).toMatchObject({
+          found: true,
+          decodable: true,
+          relativePath: `Pictures/${album}/`,
+        });
+        expect(await FileSystem.file(inAlbum).base64()).toBe(fixture.base64);
+
+        const plain = await Gallery.save(source);
+        saved.add(plain);
+        expect((await GalleryTestHooks.inspectAsset(plain)).relativePath).toBe(defaultPath);
+        await source.remove();
+      }
+    });
+
     it("AG-8: rejects undecodable image and video bytes as ioError and publishes nothing", async () => {
       const corrupt = [
         { name: "ag8-corrupt.png", mime: "image/png" },

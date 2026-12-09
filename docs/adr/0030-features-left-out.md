@@ -8,6 +8,6 @@ This library intentionally keeps its public API focused on the modern `File` / `
 - **Alternative API shapes from other libraries:** single `write(content, { encoding })`, an `md5` getter, segment-joining constructors, `{ result, canceled }` pick results (dismissal resolves `undefined` or `[]`), and RNFS's `originalFilepath` (sync twins are ADR-0026; `parentUri` is ADR-0028).
 - **`sha224`, `sha384`, and `Blob` interop:** bytes stay `ArrayBuffer`, keeping the hash and binary surface minimal.
 - **`temporaryDirectory`:** on Android it aliases `cacheDirectory`, and on iOS it would introduce a third short-lived location.
-- **Albums in `Gallery.save()`:** free on Android via `RELATIVE_PATH`, but requires full media-library read/write permission on iOS, making the permission cost asymmetric across platforms.
+- **iOS albums in `Gallery.save()`:** an iOS album needs full media-library read/write permission, where saving needs only add access. Android's album costs no permission, so it is `android.album` (ADR-0029): one `Pictures/<album>/` folder for images and videos, which gallery apps show as one album.
 - **Copying media-library assets by ID:** reading an asset returned by `Gallery.save()` requires media-library read permission, which this library avoids; `Picker.pickMediaFile()` reaches the same items with no permission (ADR-0043).
 - **Android `res/raw` access and POSIX `mode`:** low value and not modelled uniformly across the library's backends.
