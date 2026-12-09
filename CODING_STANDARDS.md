@@ -56,7 +56,7 @@ Flag:
 ## Platform files
 
 - A one-platform Harness test lives in `<subject>.ios.harness.ts` or
-  `<subject>.android.harness.ts` (ADR 0016).
+  `<subject>.android.harness.ts` (ADR-0016).
 - A shared test keeps small per-platform differences, and Android API-level gates, as branches
   inside the test.
 
@@ -72,6 +72,19 @@ An Argent e2e test reads one verdict line, its OS fact, from a driver screen in
 - The driver owns its fixture: prepared on mount, removed on unmount.
 - Expected values come from fixture constants, never from library output.
 - Each action renders its own verdict, plus one summary verdict.
+
+## ADRs and Glossary
+
+Follow `docs/agents/domain.md` when adding or editing ADRs or `GLOSSARY.md`.
+
+Flag:
+
+- An ADR edit that appends dated history, prerelease notes, commit SHAs, `"before this"` /
+  `"used to"` prose, or one-off manual run logs instead of rewriting cleanly in present tense.
+- A new ADR that logs a changelog, feature spec, or reversible choice instead of a hard-to-reverse
+  trade-off.
+- A rule duplicated across ADRs, or a behaviour or API change that contradicts an existing ADR or
+  `GLOSSARY.md` without reconciling it.
 
 ## Skills
 
