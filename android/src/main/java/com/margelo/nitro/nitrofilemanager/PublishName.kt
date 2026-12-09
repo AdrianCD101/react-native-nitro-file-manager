@@ -13,18 +13,22 @@ internal object PublishName {
   const val FOLDER_BYTE_LIMIT = 255
 
   /** Accepts a published file name that both platforms keep exactly as given. */
-  fun validateName(name: String) = validate(name, "name", NAME_BYTE_LIMIT)
+  fun validateName(name: String) = validateComponent(name, "Publish name", NAME_BYTE_LIMIT)
 
   /** Accepts the single folder below Downloads that a copy is published into. */
-  fun validateFolder(folder: String) = validate(folder, "folder", FOLDER_BYTE_LIMIT)
+  fun validateFolder(folder: String) = validateComponent(folder, "Publish folder", FOLDER_BYTE_LIMIT)
 
-  private fun validate(component: String, role: String, byteLimit: Int) {
+  /**
+   * Accepts one portable path component of at most [byteLimit] UTF-8 bytes: no separator of either
+   * platform, no dot segment, no control character. [role] names it in the error.
+   */
+  fun validateComponent(component: String, role: String, byteLimit: Int) {
     FileSystemEntryName.validate(component)
     if (component.contains('\\')) {
-      throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "Publish $role must contain no separators")
+      throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "$role must contain no separators")
     }
     if (component.toByteArray(Charsets.UTF_8).size > byteLimit) {
-      throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "Publish $role must fit in $byteLimit UTF-8 bytes")
+      throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "$role must fit in $byteLimit UTF-8 bytes")
     }
   }
 }

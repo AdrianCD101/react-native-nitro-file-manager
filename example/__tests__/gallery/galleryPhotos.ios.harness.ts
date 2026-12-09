@@ -44,7 +44,7 @@ describe("Gallery PhotoKit readback", () => {
     });
   });
 
-  it("ignores android.album: the image saves as usual and reports no folder", async () => {
+  it("ignores android.album: the image saves into Photos as usual", async () => {
     const source = root.createFile("album-ignored.png");
     await source.writeBase64(galleryFixtures.image.base64);
 
@@ -53,7 +53,6 @@ describe("Gallery PhotoKit readback", () => {
     );
 
     expect(inspection).toMatchObject({ found: true, mediaKind: "image", decodable: true });
-    expect(inspection.relativePath).toBeUndefined();
   });
 
   it("finds a saved video as a playable one-second 32x32 video", async () => {

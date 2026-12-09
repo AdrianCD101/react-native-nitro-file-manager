@@ -50,6 +50,10 @@ _Avoid_: download, save, export
 The device's shared store of photos and videos, browsed in the system photos app. The app can save into it (via `Gallery`) and **Pick** from it.
 _Avoid_: photo library, camera roll, gallery (for the store itself; `Gallery` is the API root)
 
+**Album**:
+An Android folder of the **Media library** that gallery apps show as one collection. `Gallery.save` saves into one with `android.album`; iOS albums are out of scope.
+_Avoid_: collection, folder (for the user-facing grouping)
+
 ### Picker
 
 **Pick**:

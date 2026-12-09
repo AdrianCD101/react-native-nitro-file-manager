@@ -9,13 +9,7 @@ import android.os.Environment
 internal object GalleryAlbum {
   /** The MediaStore relative path for [album], after the same one-folder-name check JS made. */
   fun relativePath(album: String): String {
-    FileSystemEntryName.validate(album)
-    if (album.contains('\\') || album.toByteArray(Charsets.UTF_8).size > PublishName.FOLDER_BYTE_LIMIT) {
-      throw FileSystemException(
-        FileSystemErrorCode.INVALID_PATH,
-        "Gallery album must be one folder name of at most ${PublishName.FOLDER_BYTE_LIMIT} UTF-8 bytes",
-      )
-    }
+    PublishName.validateComponent(album, "Gallery album", PublishName.FOLDER_BYTE_LIMIT)
     return "${Environment.DIRECTORY_PICTURES}/$album/"
   }
 }
