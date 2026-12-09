@@ -8,17 +8,20 @@ import { messageOf, wait } from "../../driverSupport";
 
 /**
  * AS-23 excluded-activity driver (iOS). Shares one owned text file without awaiting it, once with
- * nothing excluded and once with Print in `ios.excludedActivityTypes`, so the flow can read the
- * real share sheet each time: Print offered (as the AS-3 driver relies on), then hidden. That the
- * sheet hides it is the OS fact the flow reads. The driver owns what it can prove: the request settles
+ * nothing excluded and once with Copy in `ios.excludedActivityTypes`, so the flow can read the
+ * real share sheet each time: Copy offered, then hidden. That the sheet hides it is the OS fact the
+ * flow reads. The driver owns what it can prove: the request settles
  * `dismissed` once the flow closes the sheet, and the presentation gate is released. Android
  * ignores the option, so both shares there show the same chooser.
  *
  * Expected values are constants, never library output. Records append oldest first.
  */
 
-/** Print, which the iOS sheet offers for a text file when nothing is excluded (AS-3). */
-export const EXCLUDED_ACTIVITY_TYPES = ["com.apple.UIKit.activity.Print"] as const;
+/**
+ * Copy, which the iOS sheet offers for a text file when nothing is excluded. Print is not offered
+ * for one (live check, iPhone 18 Pro simulator, iOS 27.2, December 9, 2026).
+ */
+export const EXCLUDED_ACTIVITY_TYPES = ["com.apple.UIKit.activity.CopyToPasteboard"] as const;
 
 const FIXTURE_TEXT = "AS-23 excluded activities fixture.\nSecond line.\n";
 

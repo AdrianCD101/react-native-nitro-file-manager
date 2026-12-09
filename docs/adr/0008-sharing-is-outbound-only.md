@@ -15,4 +15,4 @@
 
 - Harness asserts that iOS hands `ios.excludedActivityTypes` to the share sheet in request order, that an empty list excludes nothing, and that Android records none (`example/__tests__/sharing/sharePresentation.harness.ts`).
 - Jest asserts that a non-array list, or a blank, NUL-bearing, non-string or missing entry, rejects `invalidArgument` before any native call (`example/__tests__/unit/wrappers.test.ts`).
-- Untested: that the iOS sheet hides an excluded activity; the AS-23 driver (`example/src/sharing/SharingExcludedActivityChecksScreen.tsx`) shares with and without Print excluded for a real-sheet check.
+- Untested: that the iOS sheet hides an excluded activity; the AS-23 driver (`example/src/sharing/SharingExcludedActivityChecksScreen.tsx`) shares with and without Copy excluded for a real-sheet check.

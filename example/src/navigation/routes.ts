@@ -219,7 +219,7 @@ export const routeDescriptions: Record<RouteName, string> = {
   SharingOpenExternalChecks:
     "Pick a file in Preview's folder through Files and open it in Preview; access is retained through and after the handoff.",
   SharingExcludedActivityChecks:
-    "iOS: the share sheet offers Print, then hides it when it is excluded; each request settles as dismissed.",
+    "iOS: the share sheet offers Copy, then hides it when it is excluded; each request settles as dismissed.",
   GalleryPermission:
     "Save under the grant, deny and recovery paths of the Photos add-only permission.",
   GallerySource:
