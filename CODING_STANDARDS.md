@@ -91,6 +91,26 @@ Flag:
 Each skill under **Native work** in `AGENTS.md` is a review standard for the code it covers.
 Load it for each area the diff touches, and cite the skill and its rule with each finding.
 
+## Comments
+
+Comments explain what the code cannot: public contracts, _why_ a choice exists, OS quirks,
+invariants, and `SAFETY:` proofs (Google Style Guide / Ousterhout).
+
+- **Public API** (`src/`, `src/specs/`, `src/types/`, `test-hooks/specs/`): doc-comment the
+  contract, error codes, and platform caveats.
+- **Internal code** (`src/internal/`, `ios/`, `android/`, `example/`, tests): leave helpers,
+  local types, and UI components bare by default; add a one-line comment only for a non-obvious
+  _why_, OS quirk, invariant, or `SAFETY:` justification.
+- **Landmarks:** use section comments only when a long file holds distinct, unrelated groups.
+
+Flag:
+
+- A comment that restates the next line, a function's signature, or obvious control flow.
+- Doc comments (`/** ... */`, `///`) on private helpers, local types, or small UI components whose
+  names already say what they do.
+- Multi-sentence narration where one line states the constraint, or a stale comment that no longer
+  matches the code.
+
 ## Cognitive Complexity
 
 Score every hand-written function the diff adds or changes (Swift, Kotlin, TypeScript) with
