@@ -34,6 +34,8 @@ namespace margelo::nitro::nitrofilemanager { struct EntryReference; }
 namespace margelo::nitro::nitrofilemanager { struct ExportFileRequest; }
 // Forward declaration of `FileOpenMode` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class FileOpenMode; }
+// Forward declaration of `GalleryAlbumInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GalleryAlbumInspection; }
 // Forward declaration of `GalleryAssetInspection` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
 // Forward declaration of `GalleryMediaKind` to properly resolve imports.
@@ -214,6 +216,7 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "EntryReference.hpp"
 #include "ExportFileRequest.hpp"
 #include "FileOpenMode.hpp"
+#include "GalleryAlbumInspection.hpp"
 #include "GalleryAssetInspection.hpp"
 #include "GalleryMediaKind.hpp"
 #include "GallerySaveRequest.hpp"
@@ -2122,6 +2125,40 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return Func_void_GalleryAssetInspection_Wrapper(std::move(value));
   }
   
+  // pragma MARK: std::shared_ptr<Promise<GalleryAlbumInspection>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<GalleryAlbumInspection>>`.
+   */
+  using std__shared_ptr_Promise_GalleryAlbumInspection__ = std::shared_ptr<Promise<GalleryAlbumInspection>>;
+  inline std::shared_ptr<Promise<GalleryAlbumInspection>> create_std__shared_ptr_Promise_GalleryAlbumInspection__() noexcept {
+    return Promise<GalleryAlbumInspection>::create();
+  }
+  inline PromiseHolder<GalleryAlbumInspection> wrap_std__shared_ptr_Promise_GalleryAlbumInspection__(std::shared_ptr<Promise<GalleryAlbumInspection>> promise) noexcept {
+    return PromiseHolder<GalleryAlbumInspection>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const GalleryAlbumInspection& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const GalleryAlbumInspection&)>`.
+   */
+  using Func_void_GalleryAlbumInspection = std::function<void(const GalleryAlbumInspection& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const GalleryAlbumInspection& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_GalleryAlbumInspection_Wrapper final {
+  public:
+    explicit Func_void_GalleryAlbumInspection_Wrapper(std::function<void(const GalleryAlbumInspection& /* result */)>&& func): _function(std::make_unique<std::function<void(const GalleryAlbumInspection& /* result */)>>(std::move(func))) {}
+    inline void call(GalleryAlbumInspection result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const GalleryAlbumInspection& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_GalleryAlbumInspection create_Func_void_GalleryAlbumInspection(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_GalleryAlbumInspection_Wrapper wrap_Func_void_GalleryAlbumInspection(Func_void_GalleryAlbumInspection value) noexcept {
+    return Func_void_GalleryAlbumInspection_Wrapper(std::move(value));
+  }
+  
   // pragma MARK: std::shared_ptr<HybridGalleryTestHooksSpec>
   /**
    * Specialized version of `std::shared_ptr<HybridGalleryTestHooksSpec>`.
@@ -2141,6 +2178,15 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   }
   inline Result_std__shared_ptr_Promise_GalleryAssetInspection___ create_Result_std__shared_ptr_Promise_GalleryAssetInspection___(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<GalleryAssetInspection>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<GalleryAlbumInspection>>>
+  using Result_std__shared_ptr_Promise_GalleryAlbumInspection___ = Result<std::shared_ptr<Promise<GalleryAlbumInspection>>>;
+  inline Result_std__shared_ptr_Promise_GalleryAlbumInspection___ create_Result_std__shared_ptr_Promise_GalleryAlbumInspection___(const std::shared_ptr<Promise<GalleryAlbumInspection>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<GalleryAlbumInspection>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_GalleryAlbumInspection___ create_Result_std__shared_ptr_Promise_GalleryAlbumInspection___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<GalleryAlbumInspection>>>::withError(error);
   }
   
   // pragma MARK: std::shared_ptr<Promise<TransferNotificationInspection>>

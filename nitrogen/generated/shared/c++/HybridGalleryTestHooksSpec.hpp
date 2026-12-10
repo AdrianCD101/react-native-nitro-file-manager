@@ -17,12 +17,15 @@
 namespace margelo::nitro::nitrofilemanager { enum class GalleryReadAuthorization; }
 // Forward declaration of `GalleryAssetInspection` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
+// Forward declaration of `GalleryAlbumInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GalleryAlbumInspection; }
 
 #include "GalleryReadAuthorization.hpp"
 #include "GalleryAssetInspection.hpp"
 #include <NitroModules/Promise.hpp>
 #include <string>
 #include <vector>
+#include "GalleryAlbumInspection.hpp"
 
 namespace margelo::nitro::nitrofilemanager {
 
@@ -57,6 +60,8 @@ namespace margelo::nitro::nitrofilemanager {
       // Methods
       virtual std::shared_ptr<Promise<GalleryAssetInspection>> inspectAsset(const std::string& identifier) = 0;
       virtual std::shared_ptr<Promise<double>> deleteAssets(const std::vector<std::string>& identifiers) = 0;
+      virtual std::shared_ptr<Promise<GalleryAlbumInspection>> inspectAlbum(const std::string& identifier, const std::string& title) = 0;
+      virtual std::shared_ptr<Promise<double>> deleteAlbums(const std::string& title) = 0;
 
     protected:
       // Hybrid Setup

@@ -53,6 +53,71 @@ describe("Gallery PhotoKit readback", () => {
     expect(inspection).toMatchObject({ found: true, mediaKind: "image", decodable: true });
   });
 
+  it("ios.album saves an image and a video into one Photos album, created on the first save", async () => {
+    // A fresh title per run: Harness cannot answer the delete alert, so old albums stay.
+    const album = `nfm-harness-album-${Date.now()}`;
+    expect((await GalleryTestHooks.inspectAlbum("none", album)).albumsWithTitle).toBe(0);
+
+    const image = root.createFile("album-image.png");
+    await image.writeBase64(galleryFixtures.image.base64);
+    const inAlbum = await Gallery.save(image, { ios: { album } });
+    expect(await GalleryTestHooks.inspectAlbum(inAlbum, album)).toEqual({
+      albumsWithTitle: 1,
+      assetInFirstAlbum: true,
+    });
+
+    const video = root.createFile("album-video.mp4");
+    await video.writeBase64(galleryFixtures.video.base64);
+    const videoInAlbum = await Gallery.save(video, { ios: { album } });
+    expect(await GalleryTestHooks.inspectAlbum(videoInAlbum, album)).toEqual({
+      albumsWithTitle: 1,
+      assetInFirstAlbum: true,
+    });
+    expect((await GalleryTestHooks.inspectAlbum(inAlbum, album)).assetInFirstAlbum).toBe(true);
+
+    const plain = await Gallery.save(image);
+    expect(await GalleryTestHooks.inspectAlbum(plain, album)).toEqual({
+      albumsWithTitle: 1,
+      assetInFirstAlbum: false,
+    });
+  });
+
+  it("ios.album with undecodable bytes rejects ioError and creates no album", async () => {
+    const album = `nfm-harness-corrupt-${Date.now()}`;
+    const corrupt = root.createFile("album-corrupt.png");
+    await corrupt.writeText("AG-9: image/png MIME with bytes that are not a PNG.");
+
+    await expect(Gallery.save(corrupt, { ios: { album } })).rejects.toMatchObject({
+      code: "ioError",
+    });
+    expect((await GalleryTestHooks.inspectAlbum("none", album)).albumsWithTitle).toBe(0);
+  });
+
+  it("concurrent saves with one ios.album make one album holding every image", async () => {
+    const album = `nfm-harness-concurrent-${Date.now()}`;
+
+    const sources = await Promise.all(
+      ["concurrent-1.png", "concurrent-2.png", "concurrent-3.png"].map(async (name) => {
+        const source = root.createFile(name);
+        await source.writeBase64(galleryFixtures.image.base64);
+
+        return source;
+      }),
+    );
+
+    const identifiers = await Promise.all(
+      sources.map((source) => Gallery.save(source, { ios: { album } })),
+    );
+
+    const inspections = await Promise.all(
+      identifiers.map((identifier) => GalleryTestHooks.inspectAlbum(identifier, album)),
+    );
+
+    expect(inspections).toEqual(
+      identifiers.map(() => ({ albumsWithTitle: 1, assetInFirstAlbum: true })),
+    );
+  });
+
   it("finds a saved video as a playable one-second 32x32 video", async () => {
     const source = root.createFile(galleryFixtures.video.name);
     await source.writeBase64(galleryFixtures.video.base64);

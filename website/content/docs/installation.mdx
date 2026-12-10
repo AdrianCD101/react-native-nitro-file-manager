@@ -34,7 +34,7 @@ Both platforms autolink with no manual registration.
   unwanted).
 - **Optional host setup:**
   - `FileSystem.publish` on iOS: add `Info.plist` keys ([Publish](/docs/publish)).
-  - `Gallery.save` on iOS: add `NSPhotoLibraryAddUsageDescription` ([Gallery](/docs/gallery)).
+  - `Gallery.save` on iOS: add `NSPhotoLibraryAddUsageDescription`, plus `NSPhotoLibraryUsageDescription` for `ios.album` ([Gallery](/docs/gallery)).
   - iOS App Groups: list IDs in `Info.plist` ([iOS shared containers](/docs/platform-notes#ios-shared-containers)).
   - Background transfers: forward iOS background session events and request Android
     `POST_NOTIFICATIONS` ([Network](/docs/network#background-setup)).

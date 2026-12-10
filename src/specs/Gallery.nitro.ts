@@ -13,7 +13,8 @@ export interface Gallery extends HybridObject<{ ios: "swift"; android: "kotlin" 
 
   /**
    * Copy an image or video into the media library and return its opaque identifier. Android saves
-   * into `options.androidAlbum` below `Pictures/` when given; iOS ignores it.
+   * into `options.androidAlbum` below `Pictures/`, iOS into the Photos album `options.iosAlbum`;
+   * each ignores the other's.
    */
   save(file: EntryReference, options?: GallerySaveRequest): Promise<string>;
 }

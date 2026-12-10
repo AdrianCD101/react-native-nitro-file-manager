@@ -13,6 +13,8 @@ namespace margelo::nitro::nitrofilemanager { enum class GalleryReadAuthorization
 namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
 // Forward declaration of `GalleryMediaKind` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
+// Forward declaration of `GalleryAlbumInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GalleryAlbumInspection; }
 
 #include "GalleryReadAuthorization.hpp"
 #include "JGalleryReadAuthorization.hpp"
@@ -24,6 +26,8 @@ namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
 #include "JGalleryMediaKind.hpp"
 #include <string>
 #include <optional>
+#include "GalleryAlbumInspection.hpp"
+#include "JGalleryAlbumInspection.hpp"
 #include <vector>
 
 namespace margelo::nitro::nitrofilemanager {
@@ -91,6 +95,38 @@ namespace margelo::nitro::nitrofilemanager {
       }
       return __array;
     }(identifiers));
+    return [&]() {
+      auto __promise = Promise<double>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<jni::JDouble>(__boxedResult);
+        __promise->resolve(__result->value());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<GalleryAlbumInspection>> JHybridGalleryTestHooksSpec::inspectAlbum(const std::string& identifier, const std::string& title) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* identifier */, jni::alias_ref<jni::JString> /* title */)>("inspectAlbum");
+    auto __result = method(_javaPart, jni::make_jstring(identifier), jni::make_jstring(title));
+    return [&]() {
+      auto __promise = Promise<GalleryAlbumInspection>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JGalleryAlbumInspection>(__boxedResult);
+        __promise->resolve(__result->toCpp());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<double>> JHybridGalleryTestHooksSpec::deleteAlbums(const std::string& title) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* title */)>("deleteAlbums");
+    auto __result = method(_javaPart, jni::make_jstring(title));
     return [&]() {
       auto __promise = Promise<double>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {

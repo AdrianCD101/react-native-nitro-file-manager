@@ -17,6 +17,8 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridGetter("readAuthorization", &HybridGalleryTestHooksSpec::getReadAuthorization);
       prototype.registerHybridMethod("inspectAsset", &HybridGalleryTestHooksSpec::inspectAsset);
       prototype.registerHybridMethod("deleteAssets", &HybridGalleryTestHooksSpec::deleteAssets);
+      prototype.registerHybridMethod("inspectAlbum", &HybridGalleryTestHooksSpec::inspectAlbum);
+      prototype.registerHybridMethod("deleteAlbums", &HybridGalleryTestHooksSpec::deleteAlbums);
     });
   }
 

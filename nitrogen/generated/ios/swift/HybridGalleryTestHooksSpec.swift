@@ -15,6 +15,8 @@ public protocol HybridGalleryTestHooksSpec_protocol: HybridObject {
   // Methods
   func inspectAsset(identifier: String) throws -> Promise<GalleryAssetInspection>
   func deleteAssets(identifiers: [String]) throws -> Promise<Double>
+  func inspectAlbum(identifier: String, title: String) throws -> Promise<GalleryAlbumInspection>
+  func deleteAlbums(title: String) throws -> Promise<Double>
 }
 
 public extension HybridGalleryTestHooksSpec_protocol {

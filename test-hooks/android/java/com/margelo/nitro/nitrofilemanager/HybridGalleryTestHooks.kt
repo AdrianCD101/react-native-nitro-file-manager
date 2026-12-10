@@ -16,4 +16,10 @@ class HybridGalleryTestHooks : HybridGalleryTestHooksSpec() {
 
   override fun deleteAssets(identifiers: Array<String>): Promise<Double> =
     FileSystemDispatcher.async { MediaStoreInspector.delete(identifiers.map(Uri::parse)).toDouble() }
+
+  override fun inspectAlbum(identifier: String, title: String): Promise<GalleryAlbumInspection> =
+    Promise.rejected(FileSystemException(FileSystemErrorCode.UNSUPPORTED_SCHEME, "Photos albums are an iOS test seam"))
+
+  override fun deleteAlbums(title: String): Promise<Double> =
+    Promise.rejected(FileSystemException(FileSystemErrorCode.UNSUPPORTED_SCHEME, "Photos albums are an iOS test seam"))
 }

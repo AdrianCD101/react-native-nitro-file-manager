@@ -41,10 +41,11 @@ namespace margelo::nitro::nitrofilemanager {
   struct GallerySaveRequest final {
   public:
     std::optional<std::string> androidAlbum     SWIFT_PRIVATE;
+    std::optional<std::string> iosAlbum     SWIFT_PRIVATE;
 
   public:
     GallerySaveRequest() = default;
-    explicit GallerySaveRequest(std::optional<std::string> androidAlbum): androidAlbum(androidAlbum) {}
+    explicit GallerySaveRequest(std::optional<std::string> androidAlbum, std::optional<std::string> iosAlbum): androidAlbum(androidAlbum), iosAlbum(iosAlbum) {}
 
   public:
     friend bool operator==(const GallerySaveRequest& lhs, const GallerySaveRequest& rhs) = default;
@@ -60,12 +61,14 @@ namespace margelo::nitro {
     static inline margelo::nitro::nitrofilemanager::GallerySaveRequest fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
       jsi::Object obj = arg.asObject(runtime);
       return margelo::nitro::nitrofilemanager::GallerySaveRequest(
-        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidAlbum")))
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidAlbum"))),
+        JSIConverter<std::optional<std::string>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "iosAlbum")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::GallerySaveRequest& arg) {
       jsi::Object obj(runtime);
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "androidAlbum"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.androidAlbum));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "iosAlbum"), JSIConverter<std::optional<std::string>>::toJSI(runtime, arg.iosAlbum));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -77,6 +80,7 @@ namespace margelo::nitro {
         return false;
       }
       if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidAlbum")))) return false;
+      if (!JSIConverter<std::optional<std::string>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "iosAlbum")))) return false;
       return true;
     }
   };

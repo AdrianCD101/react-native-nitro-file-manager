@@ -9,7 +9,7 @@ enum GalleryAssetInspector {
   )
 
   static func inspect(_ identifier: String, completion: @escaping @Sendable (Result<GalleryAssetInspection, Error>) -> Void) {
-    do { try requireReadAuthorization() }
+    do { try GalleryReadAuthorization.require() }
     catch { return completion(.failure(error)) }
     guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject else {
       return completion(.success(absent))
@@ -48,24 +48,15 @@ enum GalleryAssetInspector {
 
   /// Blocks the worker until the user answers Photos' delete confirmation.
   static func delete(_ identifiers: [String]) throws -> Int {
-    try requireReadAuthorization()
+    try GalleryReadAuthorization.require()
     guard !identifiers.isEmpty else { return 0 }
     let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
     guard assets.count > 0 else { return 0 }
     do {
       try PHPhotoLibrary.shared().performChangesAndWait { PHAssetChangeRequest.deleteAssets(assets) }
     } catch {
-      let native = error as NSError
-      let refused = native.domain == PHPhotosErrorDomain && native.code == PHPhotosError.userCancelled.rawValue
-      throw FileSystemError(refused ? .permissionDenied : .ioError, native.localizedDescription)
+      throw FileSystemError.photosDelete(error)
     }
     return assets.count
-  }
-
-  private static func requireReadAuthorization() throws {
-    let status = GalleryReadAuthorization.current()
-    guard status == .authorized || status == .limited else {
-      throw FileSystemError(.permissionDenied, "GalleryTestHooks needs read/write Photos authorization (granted as test setup)")
-    }
   }
 }

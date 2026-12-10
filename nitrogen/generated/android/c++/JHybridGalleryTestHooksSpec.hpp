@@ -56,6 +56,8 @@ namespace margelo::nitro::nitrofilemanager {
     // Methods
     std::shared_ptr<Promise<GalleryAssetInspection>> inspectAsset(const std::string& identifier) override;
     std::shared_ptr<Promise<double>> deleteAssets(const std::vector<std::string>& identifiers) override;
+    std::shared_ptr<Promise<GalleryAlbumInspection>> inspectAlbum(const std::string& identifier, const std::string& title) override;
+    std::shared_ptr<Promise<double>> deleteAlbums(const std::string& title) override;
 
   private:
     jni::global_ref<JHybridGalleryTestHooksSpec::JavaPart> _javaPart;

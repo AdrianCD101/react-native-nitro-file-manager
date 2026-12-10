@@ -5,4 +5,6 @@ export interface GallerySaveRequest {
    * ignores it.
    */
   androidAlbum?: string;
+  /** The Photos album title on iOS, already checked. Android ignores it. */
+  iosAlbum?: string;
 }

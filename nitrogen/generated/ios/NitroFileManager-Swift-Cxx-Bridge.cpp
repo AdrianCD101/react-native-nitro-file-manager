@@ -482,6 +482,14 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     };
   }
   
+  // pragma MARK: std::function<void(const GalleryAlbumInspection& /* result */)>
+  Func_void_GalleryAlbumInspection create_Func_void_GalleryAlbumInspection(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = NitroFileManager::Func_void_GalleryAlbumInspection::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const GalleryAlbumInspection& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
   // pragma MARK: std::shared_ptr<HybridGalleryTestHooksSpec>
   std::shared_ptr<HybridGalleryTestHooksSpec> create_std__shared_ptr_HybridGalleryTestHooksSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
     NitroFileManager::HybridGalleryTestHooksSpec_cxx swiftPart = NitroFileManager::HybridGalleryTestHooksSpec_cxx::fromUnsafe(swiftUnsafePointer);
