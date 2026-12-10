@@ -1,3 +1,29 @@
+## [1.3.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.2.2...v1.3.0) (2026-12-10)
+
+### ✨ Features
+
+* **gallery:** save into an Android album with android.album ([93763ec](https://github.com/[secure]/react-native-nitro-file-manager/commit/93763ecf3f26ad7c8d7a314cb91d50432663834d)), references [#37](https://github.com/[secure]/react-native-nitro-file-manager/issues/37)
+* **network:** set the Android notification's words for background transfers ([92b9ce9](https://github.com/[secure]/react-native-nitro-file-manager/commit/92b9ce91b1eba590927ede5b601ba41bb02c56a9)), references [#35](https://github.com/[secure]/react-native-nitro-file-manager/issues/35)
+* **sharing:** hide iOS share sheet activities with ios.excludedActivityTypes ([1562f4b](https://github.com/[secure]/react-native-nitro-file-manager/commit/1562f4bbedd96e098bdea6f65581c129bec80890)), references [#36](https://github.com/[secure]/react-native-nitro-file-manager/issues/36)
+
+### 🔄 Code Refactors
+
+* cut comments to the new comment rules ([f6bb1c4](https://github.com/[secure]/react-native-nitro-file-manager/commit/f6bb1c4e7ed3cc6bca74ece42d1bd72301396ca2))
+* **example:** name the AS-23 driver for hidden activities and split its screen ([0b87263](https://github.com/[secure]/react-native-nitro-file-manager/commit/0b87263cd66ea66ba05766718b694b58d01e8334)), references [#36](https://github.com/[secure]/react-native-nitro-file-manager/issues/36)
+* **gallery:** share the folder-name checks and tighten the album tests ([066843b](https://github.com/[secure]/react-native-nitro-file-manager/commit/066843bdfc4a51bd6f4d91058fc020ee54578b36)), references [#37](https://github.com/[secure]/react-native-nitro-file-manager/issues/37)
+
+### 📚 Documentation
+
+* **adr:** tighten ADRs, remove historical notes, and align GLOSSARY ([b2a0531](https://github.com/[secure]/react-native-nitro-file-manager/commit/b2a05314d5cd7c0582058f53a1f9389561295f4c))
+* **agents:** add the ADR writing rules ([17c02aa](https://github.com/[secure]/react-native-nitro-file-manager/commit/17c02aac9bc7fda9aacae379e56af3263de02d6a))
+* **agents:** add the comment rules ([ebf63c8](https://github.com/[secure]/react-native-nitro-file-manager/commit/ebf63c80c33da3ae1996b04841d42c1848982eb8))
+* condense the site pages and README ([84a58c1](https://github.com/[secure]/react-native-nitro-file-manager/commit/84a58c1e46318787c54cda04508cd7b49cc385c4))
+
+### 🛠️ Other changes
+
+* **example:** refresh Podfile.lock for NitroFileManager 1.2.2 ([726a562](https://github.com/[secure]/react-native-nitro-file-manager/commit/726a562caf21c8ae3007f83ded36a7771249a979))
+* refine Worth-fixing rules and ignore example/ios in Android Harness CI ([a7abfdb](https://github.com/[secure]/react-native-nitro-file-manager/commit/a7abfdb055ff64e1a033044055db8cf11ee97f58))
+
 ## [1.2.2](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.2.1...v1.2.2) (2026-12-09)
 
 ### 🐛 Bug Fixes
