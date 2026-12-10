@@ -3,37 +3,12 @@ import type { DisplayMetrics } from "react-native";
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareResult } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf } from "../../driverSupport";
 
-/**
- * AS-22 host lifecycle driver, Android reachable subset.
- *
- * Every request is fired without `await`, so the system chooser stays presented while the flow
- * rotates the device or presses Home. The request's own settlement arrives later and updates its
- * record through `subscribe`.
- *
- * - **share-rotate**: `Sharing.share` of the owned fixture; the flow rotates to landscape and back
- *   while the share sheet is up, then dismisses it with Back.
- * - **share-home**: `Sharing.share`; the flow presses Home, brings the app back, then dismisses.
- * - **open-rotate-handoff**: `Sharing.openWith` of the same fixture (two installed VIEW handlers, so
- *   the chooser always shows); the flow rotates and back, then picks a viewer (handoff), then
- *   returns with Back.
- * - **share-followup**: a plain `Sharing.share` of the same source after each scenario. It must
- *   present and settle normally (source access intact, gate free) with its own record.
- *
- * Each record counts its own settlements, so a double settlement or a stale settlement landing
- * on the wrong request shows up as a count other than 1 or a result in the wrong row. It also
- * counts `onProgress` events that arrive after its settlement (late callbacks), notes whether
- * the host left `active` and whether the window turned landscape while the request was pending
- * (so the configuration change demonstrably reached the host), reads the presentation gate right
- * after settlement, and rehashes the source.
- *
- * The owned `cache/lifecycle/lifecycle.html` fixture is idempotently (re)written on mount and
- * removed on unmount.
- */
+// AS-22 host lifecycle, Android subset. Requests are not awaited, so the chooser stays up while
+// the flow rotates or presses Home; settlements arrive through `subscribe`.
 
 export type LifecycleScenario =
   | "share-rotate"
@@ -44,28 +19,20 @@ export type LifecycleScenario =
 export type LifecycleRecord = {
   scenario: LifecycleScenario;
   entry: number;
-  /** `presenting…` until settled, then `dismissed`, `handed-off` or `rejected: <code>`. */
   result: string;
-  /** The activity reported with a handoff, or `none`. */
   activity: string;
   settlements: number;
-  /** `onProgress` events delivered after this request settled. */
   lateProgressEvents: number;
-  /** `AppState` left `active` while this request was pending. */
   hostLeftActive: boolean;
-  /** The window reported a landscape size while this request was pending. */
+  // Proves the configuration change reached the host.
   landscapeSeen: boolean;
-  /** `AppState` was `active` when the request settled. */
   activeAtSettlement: boolean;
-  /** Presentation gate reading taken right after settlement. */
   presentationHeldAfter: boolean;
-  /** The source still exists with its prepared sha256 after settlement. */
   sourceIntact: boolean;
 };
 
 export type PresentationRecheck = { entry: number; held: boolean };
 
-/** Request and settlement counts across every record. */
 export type LifecycleTotals = { requests: number; settlements: number };
 
 const HTML_TEXT =
@@ -118,7 +85,7 @@ const emptyRecord = (scenario: LifecycleScenario, entry: number): LifecycleRecor
   sourceIntact: false,
 });
 
-/** Example-only driver. Settlement is applied out of band through `subscribe`. */
+// Settlement is applied out of band through `subscribe`.
 export class SharingLifecycleChecks {
   private entries = new Map<LifecycleScenario, number>();
   private records: Array<LifecycleRecord> = [];
@@ -164,7 +131,6 @@ export class SharingLifecycleChecks {
     return this.pending.size > 0;
   }
 
-  /** `lifecycle requests: <n> settlements: <m>` across every record. */
   totals(): LifecycleTotals {
     return {
       requests: this.records.length,
@@ -207,7 +173,6 @@ export class SharingLifecycleChecks {
     return entry;
   }
 
-  /** Idempotent: (re)writes the owned fixture and records its hash. */
   async prepare(): Promise<Array<string>> {
     const directory = fixtureDirectory();
 
@@ -236,7 +201,6 @@ export class SharingLifecycleChecks {
     }
   }
 
-  /** Fires the request without awaiting it and returns once its record exists. */
   private start(scenario: LifecycleScenario, kind: "share" | "open"): void {
     const entry = this.nextEntry(scenario);
     const key = `${scenario}:${entry}`;
@@ -296,7 +260,6 @@ export class SharingLifecycleChecks {
     this.start("share-followup", "share");
   }
 
-  /** Read the presentation gate again, independent of any request's own post-settlement read. */
   async recheckPresentation(): Promise<PresentationRecheck> {
     const held = await presentationHeld();
     const recheck = { entry: this.rechecks.length + 1, held };
@@ -305,7 +268,6 @@ export class SharingLifecycleChecks {
     return recheck;
   }
 
-  /** Remove the owned fixture folder. */
   async cleanup(): Promise<Array<string>> {
     const directory = fixtureDirectory();
     await directory.remove({ idempotent: true });

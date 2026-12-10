@@ -1,14 +1,10 @@
 import { FileSystemError } from "react-native-nitro-file-manager";
 import { SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
-/** Helpers for the sharing Harness suites. Source ASCII only. */
-
-/** Every batch id in the share cache, read from its persisted record. */
 export async function batchIds(): Promise<Array<string>> {
   return (await SharingTestHooks.listBatches()).map((record) => record.id);
 }
 
-/** The batch ids in the share cache that `before` did not list. */
 export async function newBatches(before: Array<string>): Promise<Array<string>> {
   return (await batchIds()).filter((id) => !before.includes(id));
 }
@@ -30,7 +26,6 @@ export interface Settlement {
   settlements: number;
 }
 
-/** Awaits the request and counts every settlement callback it delivers. */
 export async function settle(request: Promise<unknown>): Promise<Settlement> {
   let settlements = 0;
   let outcome = "";

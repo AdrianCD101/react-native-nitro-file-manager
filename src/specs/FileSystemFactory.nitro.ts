@@ -14,8 +14,7 @@ import type { RequestOperation } from "./RequestOperation.nitro";
  * iOS accepts only local absolute `file://` URIs with an empty or `localhost`
  * authority, normalized to an empty authority. Raw paths, query strings, fragments,
  * invalid percent escapes, encoded slashes, and NUL characters (including encoded NUL)
- * are rejected. Android additionally supports `content://` and read-only `asset://`
- * URIs. Backend restrictions can cause individual operations to fail.
+ * are rejected. Android additionally supports `content://` and read-only `asset://` URIs.
  */
 export interface FileSystemFactory extends HybridObject<{ ios: "swift"; android: "kotlin" }> {
   /** Internal request-scoped cancellation arbiter. */
@@ -87,51 +86,63 @@ export interface FileSystemFactory extends HybridObject<{ ios: "swift"; android:
   /** Total capacity in bytes of the storage volume containing app data. Throws if unavailable. */
   getTotalDiskSpace(): number;
 
-  /** Currently available capacity in bytes on the app data volume. Throws if unavailable; not a reservation or write guarantee. */
+  /**
+   * Available capacity in bytes on the app data volume; not a reservation or write guarantee.
+   * Throws if unavailable.
+   */
   getAvailableDiskSpace(): number;
 
   /**
    * Public Downloads directory URI, or undefined on iOS or when unavailable.
-   * Does not grant write access; Use `publish` for a copy in Downloads or `Gallery.save` for photo-library media.
+   * Grants no write access: `publish` copies to Downloads, `Gallery.save` to the media library.
    * @platform android
    */
   readonly downloadDirectory: string | undefined;
 
   /**
    * Public camera media (DCIM) directory URI, or undefined on iOS or when unavailable.
-   * Does not grant write access; Use `publish` for a copy in Downloads or `Gallery.save` for photo-library media.
+   * Grants no write access: `publish` copies to Downloads, `Gallery.save` to the media library.
    * @platform android
    */
   readonly dcimDirectory: string | undefined;
 
   /**
    * Public Pictures directory URI, or undefined on iOS or when unavailable.
-   * Does not grant write access; Use `publish` for a copy in Downloads or `Gallery.save` for photo-library media.
+   * Grants no write access: `publish` copies to Downloads, `Gallery.save` to the media library.
    * @platform android
    */
   readonly picturesDirectory: string | undefined;
 
   /**
    * Public Movies directory URI, or undefined on iOS or when unavailable.
-   * Does not grant write access; Use `publish` for a copy in Downloads or `Gallery.save` for photo-library media.
+   * Grants no write access: `publish` copies to Downloads, `Gallery.save` to the media library.
    * @platform android
    */
   readonly moviesDirectory: string | undefined;
 
   /**
    * Public Music directory URI, or undefined on iOS or when unavailable.
-   * Does not grant write access; Use `publish` for a copy in Downloads or `Gallery.save` for photo-library media.
+   * Grants no write access: `publish` copies to Downloads, `Gallery.save` to the media library.
    * @platform android
    */
   readonly musicDirectory: string | undefined;
 
-  /** Construct a file object without creating it on disk. Throws for invalid URIs or an existing directory at the URI. */
+  /**
+   * Construct a file object without creating it on disk. Throws for invalid URIs or an existing
+   * directory at the URI.
+   */
   createFile(uri: string): File;
 
-  /** Construct a directory object without creating it on disk. Throws for invalid URIs or an existing file at the URI. */
+  /**
+   * Construct a directory object without creating it on disk. Throws for invalid URIs or an
+   * existing file at the URI.
+   */
   createDirectory(uri: string): Directory;
 
-  /** Stat the URI synchronously and return the matching file or directory object. Throws if missing or its type cannot be resolved. */
+  /**
+   * Stat the URI synchronously and return the matching file or directory object. Throws if
+   * missing or its type cannot be resolved.
+   */
   entry(uri: string): FileSystemEntry;
 
   /**

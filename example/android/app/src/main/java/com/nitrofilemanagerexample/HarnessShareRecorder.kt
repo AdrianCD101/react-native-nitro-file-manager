@@ -13,16 +13,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Records what a share intent delivered, as JSON at `cache/harness-received/result.json`, and
- * copies every stream to `cache/harness-received/received/<n>/<name>` in `EXTRA_STREAM` order.
- *
- * Behaviour is set by `cache/harness-received/control.json`, written by the test before the
- * share (all keys optional): `readDelayMs` waits before the first read, `rereadAfterMs` reads
- * every stream a second time after that wait, `holdMs` keeps a read descriptor per stream open
- * after the Activity finishes (until `release: true` appears in the control file, or holdMs
- * passes). `result.json` is written atomically: phase `arrived` with URIs and MIME types,
- * then phase `done`. The receiver shares the app's uid, so it proves the provider and staged
- * bytes, not a foreign URI grant.
+ * Writes `cache/harness-received/result.json` atomically (phase `arrived`, then `done`) and
+ * copies each stream to `received/<n>/<name>`. Optional `control.json` keys: `readDelayMs`,
+ * `rereadAfterMs`, and `holdMs`, which keeps descriptors open until `release: true`. It shares
+ * the app's uid, so it proves the provider and staged bytes, not a foreign URI grant.
  */
 internal object HarnessShareRecorder {
   fun handle(context: Context, intent: Intent, finishActivity: () -> Unit) {
@@ -73,7 +67,7 @@ internal object HarnessShareRecorder {
     hold(directory, held, control.optLong("holdMs"))
   }
 
-  /** Holds the descriptors after the Activity is gone, so only the provider's pin protects the batch. */
+  /** Held after the Activity is gone, so only the provider's pin protects the batch. */
   private fun hold(directory: File, held: List<ParcelFileDescriptor>, holdMs: Long) {
     if (held.isEmpty()) return
     val deadline = System.currentTimeMillis() + holdMs

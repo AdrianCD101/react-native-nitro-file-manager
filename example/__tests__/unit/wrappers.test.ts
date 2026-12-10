@@ -32,11 +32,7 @@ import type { WatchChange } from "../../../src/types/WatchChange";
 import type { WatchEvent } from "../../../src/types/WatchEvent";
 import { WatchSubscription } from "../../../src/WatchSubscription";
 
-/**
- * The wrappers are tested over hand-built native stand-ins. Every method is a
- * `jest.fn` that rejects or throws a native-formatted message unless a test
- * configures it, mirroring what the HybridObjects do.
- */
+// Unconfigured stand-in methods fail with a native-formatted message, as the HybridObjects do.
 
 type HybridMembers = Pick<
   FileSystemEntrySpec,
@@ -57,7 +53,6 @@ setRequestOperationFactory(fakeRequestOperation);
 
 const nativeFailure = (code: string) => new Error(`${code}: native detail`);
 
-/** A public object that keeps its native object in a hidden symbol slot. */
 type NativeBacked =
   | FileHandle
   | FileSystemClient
@@ -108,7 +103,6 @@ function observedSignal() {
   };
 }
 
-/** A `jest.fn` whose argument tuple and return type come from the spec method it stands in for. */
 function stub<M extends (...args: Array<never>) => void>(
   implementation: (...args: Parameters<M>) => ReturnType<M>,
 ): jest.Mock<ReturnType<M>, Parameters<M>> {
@@ -142,7 +136,6 @@ function fakeEntry(uri: string, isDirectory: boolean): jest.Mocked<FileSystemEnt
   };
 }
 
-/** A native watcher stand-in that records listeners so a test can push changes through them. */
 function fakeWatcher(): jest.Mocked<FileSystemWatcherSpec> & {
   changeListeners: Array<(change: WatchChange) => void>;
 } {
@@ -870,8 +863,7 @@ describe("File", () => {
       undefined,
       undefined,
     );
-    // SAFETY: deliberately forge the Directory prototype without a native registration.
-    // Used only as a copy destination expected to reject before native.copy is called again.
+    // SAFETY: a forged Directory with no native registration; copy must reject it before native.
     const foreign = Object.create(Directory.prototype) as Directory;
     expect((await rejection(file.copy(foreign))).code).toBe("invalidArgument");
     expect(native.copy).toHaveBeenCalledTimes(1);
@@ -1071,7 +1063,6 @@ describe("FileHandle", () => {
   });
 });
 
-/** The one buffer native received; fails the test unless there was exactly one write. */
 function onlyBuffer(calls: ReadonlyArray<readonly [ArrayBuffer, ...Array<unknown>]>): ArrayBuffer {
   expect(calls).toHaveLength(1);
   const [call] = calls;
@@ -1084,7 +1075,6 @@ function onlyBuffer(calls: ReadonlyArray<readonly [ArrayBuffer, ...Array<unknown
 }
 
 describe("writeBytes byte input", () => {
-  /** Writes the bytes and resolves with the one buffer native received. */
   type NativeBufferFor = (bytes: ArrayBuffer | ArrayBufferView) => Promise<ArrayBuffer>;
 
   const writers: Array<[string, NativeBufferFor]> = [
@@ -1380,11 +1370,7 @@ describe("PickerClient", () => {
     };
   }
 
-  /**
-   * Native owns the terminal decision. Committing and delivering are separate so
-   * an abort can arrive after native success but before JS receives its Promise.
-   * Cancellation rejects the native deferred only while it is uncommitted.
-   */
+  /** Separate commit and delivery let an abort land after native success, before JS sees it. */
   function pendingPicker() {
     const native = fakePicker();
     const operation = fakeOperation();
@@ -1876,8 +1862,7 @@ describe("PickerClient", () => {
       const settled = result.then(fulfilled, rejected);
 
       controller.abort();
-      // Await cancellation before releasing any provider callback: no timer or
-      // late completion is needed to make the public Promise reject.
+      // Settles before any provider callback: no timer or late completion is needed to reject.
       await settled;
       expect(operation.cancel).toHaveBeenCalledTimes(1);
       expect(rejected).toHaveBeenCalledTimes(1);
@@ -1900,8 +1885,7 @@ describe("PickerClient", () => {
       const deliver = commit();
       controller.abort();
       expect(operation.cancel).toHaveBeenCalledTimes(1);
-      // Native has already committed; cancellation cannot change that outcome.
-      // A JS Promise.race against AbortSignal would incorrectly reject here.
+      // Native already committed, so cancellation cannot change it (Promise.race would reject).
       deliver();
       const picked = await result;
 

@@ -14,15 +14,7 @@ import {
 } from "./pickerExportHarnessSupport";
 import { names } from "./pickerHarnessSupport";
 
-/**
- * `Picker.exportFile` without a human at the chooser: validation, the shared
- * presentation gate, and scripted destinations. On Android the scripted result
- * is a document of the example's own `HarnessDocumentsProvider`, streamed into
- * exactly as a system-created document would be. On iOS the seam performs the
- * copy UIKit would otherwise do, into a `file://` destination under cache.
- * Real Files / Drive / Downloads destinations are device QA, recorded as Argent
- * e2e tests under .argent/e2e/. Android-only cases are in pickerExport.android.harness.ts.
- */
+// On iOS the seam does UIKit's copy; real destinations are Argent e2e tests in .argent/e2e/.
 describe("Picker export validation", () => {
   const root = setupExportRoot();
   let source: File;
@@ -33,8 +25,7 @@ describe("Picker export validation", () => {
   });
 
   it("rejects a missing source with notFound and leaves the gate free", async () => {
-    // `Directory.createFile` creates the child on disk, which would make this a
-    // valid export and present a real chooser with nobody to answer it.
+    // `Directory.createFile` would create the child and present a real chooser.
     const missing = FileSystem.file(`${root.uri}missing.txt`);
     expect(missing.exists).toBe(false);
     expect((await rejection(Picker.exportFile(missing))).code).toBe("notFound");
@@ -104,7 +95,6 @@ describe("Picker export with scripted destinations", () => {
     expect(await source.text()).toBe("Second report fixture, different bytes\n");
     expect(await names(staging)).toEqual([]);
 
-    // Opened in place: later writes reach the chosen location, and it can be registered.
     await exported.writeText("appended\n", { append: true });
     expect(await backingFile("report.txt").text()).toBe(
       "Second report fixture, different bytes\nappended\n",
@@ -164,7 +154,6 @@ describe("Picker export with scripted destinations", () => {
     expect(await source.text()).toBe("Second report fixture, different bytes\n");
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
 
-    // The next export still works once the destination is usable.
     if (Platform.OS === "android") {
       backingFile("after-failure.txt").create();
     }

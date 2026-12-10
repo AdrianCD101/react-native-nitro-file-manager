@@ -8,32 +8,25 @@ import type { ShareHoldStatus } from "../types/ShareHoldStatus";
 import type { SharePresentation } from "../types/SharePresentation";
 
 /**
- * Test-only seams into sharing preparation and the share cache. Not part of the
- * public API: it exists so the on-device harness and the QA drivers can land an
- * abort or a process kill at a deterministic preparation point, and read or
- * sweep the persisted share cache. Import it from
- * `react-native-nitro-file-manager/src/testing`.
+ * Test-only share preparation holds and share-cache seams.
+ * Import from `react-native-nitro-file-manager/src/testing`.
  *
- * There is one hold at a time. Always pair `holdNextShare` with `releaseHold()`
- * or `reset()` in a `finally` block; a held share that is never released fails
- * with `ioError` when its timeout passes. A timeout is a failure, never evidence.
+ * One hold at a time: pair `holdNextShare` with `releaseHold()` or `reset()` in `finally`. A
+ * held share that times out fails `ioError`.
  */
 export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: "kotlin" }> {
   /**
-   * The next share to reach `stage` parks there until `releaseHold()`, `reset()`
-   * or its runtime's teardown (on Android, once the replacement runtime has created
-   * its `Sharing` or `SharingTestHooks` root). Abort does not release it: the share rejects
-   * `cancelled` promptly while its worker stays parked, and cleanup follows the
-   * release. After `timeoutMs` the parked share fails with `ioError`.
-   * @throws `invalidArgument` while another hold is armed or held, or for a
-   * non-positive timeout.
+   * Park the next share at `stage` until `releaseHold()`, `reset()` or its runtime's teardown (on
+   * Android, once the replacement runtime creates its `Sharing` or `SharingTestHooks` root).
+   * Abort rejects `cancelled` at once while the worker stays parked until release. A timed-out
+   * share fails `ioError`.
+   * @throws `invalidArgument` while another hold is armed or held, or for a non-positive timeout.
    */
   holdNextShare(stage: ShareHoldStage, timeoutMs: number): void;
 
   /**
-   * Resolves once a share is parked at the armed hold. Rejects `invalidArgument`
-   * when nothing is armed or the hold ended without being reached, and `ioError`
-   * when no share reaches it within `timeoutMs`.
+   * Resolve once a share parks at the armed hold. Rejects `invalidArgument` when nothing is
+   * armed or the hold ended unreached, and `ioError` on timeout.
    */
   awaitHold(timeoutMs: number): Promise<ShareHoldStatus>;
 
@@ -41,10 +34,9 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   releaseHold(): void;
 
   /**
-   * Release the parked share from the presentation of the next share: once another
-   * batch's sheet is accepted (iOS) or its chooser is started (Android), the held
-   * share continues, so it unwinds while that sheet is up. Cleared by `releaseHold()`,
-   * `reset()` and by firing.
+   * Release the parked share once another batch's sheet is accepted (iOS) or its chooser
+   * started (Android), so it unwinds while that sheet is up. Cleared by `releaseHold()`, `reset()`
+   * and firing.
    * @throws `invalidArgument` unless a share is `held`.
    */
   releaseHoldOnNextPresentation(): void;
@@ -53,11 +45,10 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly releaseOnNextPresentationArmed: boolean;
 
   /**
-   * Release the parked share natively when the app next goes to the background, so the
-   * release lands while JS may be paused: on iOS at `UIApplication.didEnterBackgroundNotification`,
-   * on Android when the app's last started Activity stops other than for a configuration
-   * change. `simulateBackground()` fires it through the same native path. Cleared by
-   * `releaseHold()`, `reset()` and by firing.
+   * Release the parked share natively when the app next goes to the background, while JS may
+   * be paused: iOS at `UIApplication.didEnterBackgroundNotification`, Android when its last
+   * started Activity stops other than for a configuration change. `simulateBackground()` fires
+   * it too. Cleared by `releaseHold()`, `reset()` and firing.
    * @throws `invalidArgument` unless a share is `held`.
    */
   releaseHoldOnBackground(): void;
@@ -66,19 +57,16 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly releaseOnBackgroundArmed: boolean;
 
   /**
-   * Behave as if the app went to the background while its screen stays in front: the native
-   * background observers run, which fires a `releaseHoldOnBackground()` arm, and until
-   * `simulateForeground()` or `reset()` every presenter check (`share` and `openWith`, at the
-   * start and before presenting, and every pick and export before its chooser) fails as it
-   * does when the app is not the foreground app, with `notForeground` on both platforms.
+   * Act as if the app went to the background while its screen stays in front: the native
+   * observers run, firing a `releaseHoldOnBackground()` arm, and until `simulateForeground()` or
+   * `reset()` every presenter check (`share`, `openWith`, pick, export) fails `notForeground`.
    * Resolves once the observers have run on the main thread.
    */
   simulateBackground(): Promise<void>;
 
   /**
-   * End a simulated background, as a return to the app would: sharing treats the host as in
-   * front again when it really is. A no-op when no background is simulated. Resolves on the
-   * main thread, after anything queued there before the call.
+   * End a simulated background; sharing treats the host as in front again when it really is.
+   * A no-op with none simulated. Resolves on the main thread after anything queued before it.
    */
   simulateForeground(): Promise<void>;
 
@@ -111,9 +99,8 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly stagingDirectory: string;
 
   /**
-   * iOS only: every open-in delegate callback recorded since the last
-   * `clearOpenInCallbacks()`, in arrival order, across every `Sharing.openWith` session.
-   * Android has no open-in delegate and always returns an empty list.
+   * iOS only: open-in delegate callbacks since `clearOpenInCallbacks()`, in arrival order,
+   * across every `Sharing.openWith` session. Android returns an empty list.
    */
   openInCallbacks(): Array<OpenInCallback>;
 
@@ -121,12 +108,10 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   clearOpenInCallbacks(): void;
 
   /**
-   * The next share's copy of attachment `attachmentIndex` (0-based, in request order)
-   * fails at its first write with a disk-full error (`ENOSPC`, mapped to `ioError` by the
-   * same errno mapping a real write uses; the message starts `Injected share copy failure`
-   * and carries the platform's "No space left on device" text), after the destination file
-   * was created and every earlier attachment was copied. Consumed exactly once, by the
-   * first share that reaches that attachment.
+   * The next share's copy of attachment `attachmentIndex` (0-based, in request order) fails at
+   * its first write with `ENOSPC`, mapped to `ioError` (message starts `Injected share copy
+   * failure`), after the file is created and earlier attachments are copied. Consumed by the
+   * first share reaching it.
    * @throws `invalidArgument` for a negative or non-integer index.
    */
   failNextShareCopy(attachmentIndex: number): void;
@@ -135,16 +120,16 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly shareCopyFailureArmed: boolean;
 
   /**
-   * The next share's byte estimate is `extraBytes` larger than its sources' sizes, as when a
-   * source shrinks after it is measured. A batch with no known total keeps it unknown. Consumed
-   * by the next share that makes its estimate; `reset()` clears it.
+   * The next share's byte estimate is `extraBytes` over its sources' sizes, as when a source
+   * shrinks after measuring; an unknown total stays unknown. Consumed by the next estimate;
+   * `reset()` clears it.
    * @throws `invalidArgument` for a negative or non-integer count.
    */
   overstateNextShareEstimate(extraBytes: number): void;
 
   /**
-   * The next batch cleanup (`discard` of a failed, cancelled or declined share) fails
-   * with `ioError` and leaves the batch on disk for a later sweep. Consumed exactly once.
+   * The next batch cleanup (`discard` of a failed, cancelled or declined share) fails `ioError`
+   * and leaves the batch for a later sweep. One-shot.
    */
   failNextShareCleanup(): void;
 
@@ -158,50 +143,43 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly shareCleanupFailures: number;
 
   /**
-   * Native share-sheet presentation attempts since the last `reset()`. Incremented
-   * immediately before asking the system to present, including attempts it refuses.
-   * Counts `Sharing.share` only, never `Sharing.openWith`; dismissal does not clear it.
-   * Process-local, shared across hook instances, and not persisted. Hook disposal
-   * resets it (including iOS runtime teardown); Android also resets it when a
-   * replacement runtime creates its `Sharing` or `SharingTestHooks` root.
-   * Read after the request and its cleanup settle; do not reset during observation.
+   * `Sharing.share` sheet presentation attempts since `reset()`, counted just before asking the
+   * system, refused ones included. Process-wide and in memory; hook disposal resets it, and on
+   * Android so does a replacement runtime creating its `Sharing` or `SharingTestHooks` root.
+   * Dismissal does not clear it. Read after the request and its cleanup settle.
    */
   readonly sharePresentationAttempts: number;
 
   /**
-   * Open-with (`Sharing.openWith`) presentation attempts since the last `reset()`. Incremented
-   * immediately before asking the system to present the open-with menu (iOS) or start the
-   * viewer chooser (Android), including attempts it refuses. Counts `Sharing.openWith` only,
-   * never `Sharing.share`. Same lifetime rules as `sharePresentationAttempts`.
+   * `Sharing.openWith` presentation attempts since `reset()`, counted just before presenting
+   * the open-with menu (iOS) or starting the viewer chooser (Android), refused ones included.
+   * Same lifetime as `sharePresentationAttempts`.
    */
   readonly openInPresentationAttempts: number;
 
   /**
-   * Sharing operations that are bound and not yet terminal (preparing or presented),
-   * across every runtime in the process. A gauge of live state, not a count: `reset()`
-   * does not zero it, so a leak in one test is visible in the next. Zero when idle.
+   * Bound, non-terminal sharing operations across every runtime in the process. A gauge:
+   * `reset()` does not zero it, so a leak shows in the next test. Zero when idle.
    */
   readonly liveOperations: number;
 
   /**
-   * Open-with sessions that still own a native controller and gate reservation (iOS:
-   * `OpenInSession.sessions`; Android: open sessions in `SharingSession.sessions`). A gauge;
+   * Open-with sessions still owning a native controller and gate reservation. A gauge;
    * `reset()` does not zero it. Zero when idle.
    */
   readonly openInSessionsLive: number;
 
   /**
-   * Access leases held on open-with sources. iOS: one per `OpenInSource` from its capture until
-   * the last copy of the source is released, so a lease outlives the JS settlement while
-   * native sending continues. Android: the source backend an open session retains until the
-   * originating Activity returns, so it moves with `openInSessionsLive`. A gauge;
-   * `reset()` does not zero it. Zero when idle.
+   * Access leases on open-with sources. iOS: one per source until its last copy is released,
+   * so it outlives JS settlement while sending continues. Android: held until the originating
+   * Activity returns, tracking `openInSessionsLive`. A gauge; `reset()` does not zero it. Zero
+   * when idle.
    */
   readonly openInAccessLeases: number;
 
   /**
-   * The next retention sweep (a share's own or `sweep(now)`) fails with `ioError`
-   * before it inspects any batch. Consumed exactly once.
+   * The next retention sweep (a share's own or `sweep(now)`) fails `ioError` before it
+   * inspects any batch. One-shot.
    */
   failNextSweep(): void;
 
@@ -209,27 +187,22 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly sweepFailureArmed: boolean;
 
   /**
-   * What the library handed the OS for the last `Sharing.share` or `Sharing.openWith`
-   * presentation, or undefined since the last `reset()`. Captured at the point the
-   * presentation counters increment (after the `before-presentation` hold, after the
-   * commit), so a request that never reaches presentation records nothing. Record only:
-   * it says what the library passed, never what the OS did with it. Same lifetime rules
-   * as `sharePresentationAttempts`.
+   * What the library handed the OS for the last `Sharing.share` or `Sharing.openWith`, captured
+   * where the presentation counters increment, or undefined since `reset()`. It records what the
+   * library passed, never what the OS did. Same lifetime as `sharePresentationAttempts`.
    */
   readonly lastSharePresentation: SharePresentation | undefined;
 
   /**
    * Whether shares and opens keep what `lastSharePresentation` and `openInCallbacks()` read.
-   * Creating these hooks turns it on. An app without them never records, so nothing it shares
-   * stays in memory. Turning it off drops what is kept; `reset()` leaves it as it is.
+   * On once these hooks are created, so an app without them keeps nothing. Turning it off drops
+   * what is kept; `reset()` leaves it.
    */
   recordsPresentations: boolean;
 
   /**
-   * The next `Sharing.share` records its presentation and increments the counter as usual,
-   * then behaves as if the OS declined to present: no sheet or chooser is shown, the batch
-   * is discarded and the share rejects `ioError`. Lets a Harness case read
-   * `lastSharePresentation` with no system UI. Consumed exactly once.
+   * The next `Sharing.share` records and counts its presentation, then acts as if the OS
+   * declined: no sheet or chooser, the batch is discarded, and it rejects `ioError`. One-shot.
    */
   declineNextSharePresentation(): void;
 
@@ -237,11 +210,9 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly sharePresentationDeclineArmed: boolean;
 
   /**
-   * iOS only: the next `Sharing.openWith` records its presentation and increments
-   * `openInPresentationAttempts` as usual, then behaves as if
-   * `UIDocumentInteractionController.presentOpenInMenu` returned `false`: no menu is shown,
-   * the session and reservation are released and the open rejects `noHandler`. Consumed
-   * exactly once. Android has no open-in menu and throws `unsupportedScheme`.
+   * iOS only: the next `Sharing.openWith` records and counts its presentation, then acts as if
+   * `presentOpenInMenu` returned `false`: no menu, the session and reservation are released, and
+   * it rejects `noHandler`. One-shot. Android throws `unsupportedScheme`.
    */
   failNextOpenInPresentation(): void;
 
@@ -249,13 +220,10 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly openInPresentationFailureArmed: boolean;
 
   /**
-   * iOS only: the next `Sharing.share` records its presentation and increments
-   * `sharePresentationAttempts` as usual, then, with no sheet shown, takes the accepted
-   * presentation path (the batch record becomes `presented` with its 24-hour expiry) and
-   * delivers the activity completion handler `completed: false` with a non-nil error for
-   * the Print activity, followed by the sheet's disappearance. The share rejects with the
-   * mapped error. Consumed exactly once. Android has no activity completion and throws
-   * `unsupportedScheme`.
+   * iOS only: the next `Sharing.share` records and counts its presentation, takes the accepted
+   * path with no sheet shown (record `presented`, 24-hour expiry), then gets a Print activity
+   * completion with `completed: false` and an error, then the sheet's disappearance; it rejects
+   * with the mapped error. One-shot. Android throws `unsupportedScheme`.
    */
   failNextActivityCompletion(): void;
 
@@ -263,11 +231,9 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   readonly activityCompletionFailureArmed: boolean;
 
   /**
-   * Android only: the next `Sharing.share` starts `component` (a flattened
-   * `ComponentName`, for example `com.pkg/.HarnessShareReceiver`) directly with the share
-   * intent and no chooser. The share settles `handedOff` with `activity` set to
-   * `component`. Consumed exactly once. iOS has no component targeting and throws
-   * `unsupportedScheme`.
+   * Android only: the next `Sharing.share` starts `component` (a flattened `ComponentName` such
+   * as `com.pkg/.HarnessShareReceiver`) directly, with no chooser, and settles `handedOff` with
+   * `activity` set to it. One-shot. iOS throws `unsupportedScheme`.
    * @throws `invalidArgument` for a string that is not a flattened component name.
    */
   scriptNextShareTarget(component: string): void;
@@ -275,9 +241,6 @@ export interface SharingTestHooks extends HybridObject<{ ios: "swift"; android: 
   /** Whether a `scriptNextShareTarget` arm is still pending. Always false on iOS. */
   readonly shareTargetScripted: boolean;
 
-  /**
-   * Release any hold and return to `idle`; disarm every fault, end a simulated background and
-   * zero the counters.
-   */
+  /** Release any hold, disarm every fault, end a simulated background and zero the counters. */
   reset(): void;
 }

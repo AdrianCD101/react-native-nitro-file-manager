@@ -1,12 +1,9 @@
 import Foundation
 import NitroModules
 
-/// One upload over its own URLSession, whose serial delegate queue owns this object's state. The
-/// session retains this delegate until the upload settles, so dropping every JS reference does
-/// not stop it (ADR-0003). It resolves with the reply for any status. The operation commits once
-/// the reply has arrived, so an abort after that is too late.
+/// The delegate queue owns this state; the session retains this delegate until it settles, so
+/// dropping every JS reference does not stop it (ADR-0003). It commits when the reply arrives.
 final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-  /// The largest reply body an upload keeps, in bytes.
   private static let replyLimit = 16 * 1024 * 1024
   private let operation: HybridTransferOperation
   private let plan: UploadPlan
@@ -22,9 +19,8 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
   private var reply = Data()
   private var sent: Int64 = 0
   private var failure: Error?
-  /// A multipart body file, removed before the upload settles.
+  /// Removed before the upload settles.
   private var temporaryBody: URL?
-  /// Scoped access started for a source no live picker grant covers, ended when the upload settles.
   /// URLSession reads the source after `begin` returns, so one `withAccess` closure cannot cover it.
   private var accessing = false
 
@@ -36,7 +32,7 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     super.init()
   }
 
-  /// Starts the upload on its own queue and returns the promise it settles. The test holds are claimed now.
+  /// The test holds are claimed now, on the calling thread.
   static func start(operation: HybridTransferOperation, plan: UploadPlan, onProgress: ((ByteProgress) -> Void)?) -> Promise<UploadResult> {
     let transfer = UploadTransfer(
       operation: operation, plan: plan, holds: TransferHolds(), progress: onProgress.map(TransferProgressReporter.init))
@@ -60,7 +56,6 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     }
   }
 
-  /// The request and the file its body streams from: the source, or a multipart body file.
   private func prepare() throws -> (URLRequest, URL) {
     let source = plan.source.url
     guard try plan.source.withAccess({ try FileSystemFileIO.metadata($0) }) != nil else {
@@ -155,7 +150,6 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     }
   }
 
-  /// Rejects after cleanup, with `cancelled` when a cancel won and any cleanup failure in the message.
   private func fail(_ error: Error) {
     var failure = operation.rejection(for: error)
     if let cleanup = cleanUp() {
@@ -165,7 +159,7 @@ final class UploadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendabl
     promise.reject(withError: failure)
   }
 
-  /// Removes the multipart body file and ends scoped access; returns a failed removal.
+  /// Returns a failed removal.
   private func cleanUp() -> Error? {
     var failure: Error?
     if let temporaryBody {

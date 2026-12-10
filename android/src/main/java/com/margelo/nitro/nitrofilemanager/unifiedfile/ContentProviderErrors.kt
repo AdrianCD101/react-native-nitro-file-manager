@@ -5,7 +5,6 @@ import com.margelo.nitro.nitrofilemanager.FileSystemException
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Maps the ways a `ContentProvider` or `ContentResolver` refuses onto the shared error codes. */
 internal object ContentProviderErrors {
   inline fun <T> map(operation: String, call: () -> T): T = try {
     call()
@@ -26,13 +25,8 @@ internal object ContentProviderErrors {
   }
 
   /**
-   * [map] for opening a document in a write [mode] (`w`, `wt`, `wa`, `rw`). Some providers
-   * refuse a mode they do not support with `FileNotFoundException`, the type they also use
-   * for a missing document: Google Drive throws `FileNotFoundException("Unsupported mode: wa")`
-   * for a document that exists and stays readable. The exception cannot tell the two
-   * apart, and its message is provider-specific, so [exists] asks the provider instead: a
-   * document that is still there was refused (`permissionDenied`, the provider-refusal code);
-   * one that is gone, or that the provider will not confirm, stays `notFound`.
+   * Some providers refuse an unsupported write mode with `FileNotFoundException`, as Drive does
+   * for `wa`, so [exists] decides: a document still there was refused (`permissionDenied`).
    */
   inline fun <T> mapWriteOpen(operation: String, mode: String, exists: () -> Boolean, call: () -> T): T = try {
     map(operation, call)

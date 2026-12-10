@@ -1,8 +1,7 @@
 import PhotosUI
 import UIKit
 
-/// Presents the photo picker under the shared presentation gate and reports the chosen items
-/// once. All state belongs to main. An empty list is a dismissal.
+/// Main only. An empty list is a dismissal.
 @MainActor
 final class MediaPickerSession: NSObject, PHPickerViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
   private static var current: MediaPickerSession?
@@ -107,8 +106,7 @@ final class MediaPickerSession: NSObject, PHPickerViewControllerDelegate, UIAdap
     completion(result)
   }
 
-  /// The photo picker never closes itself: the session dismisses it after a selection, a
-  /// cancel, or an abort.
+  /// The photo picker never closes itself, so the session dismisses it.
   private func requestDismissal() {
     wantsDismissal = true
     guard !presenting else { return }

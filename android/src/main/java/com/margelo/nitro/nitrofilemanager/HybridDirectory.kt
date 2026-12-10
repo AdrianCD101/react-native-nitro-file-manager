@@ -16,25 +16,19 @@ class HybridDirectory private constructor(private val location: FileSystemLocati
   /** Wrap an already resolved backend without re-validating it. */
   constructor(file: UnifiedFile) : this(FileSystemLocation(file))
 
-  /** Resolve a JS-supplied URI. The location must hold a directory or nothing at all. */
+  /** The location must hold a directory or nothing at all. */
   constructor(uri: String) : this(UnifiedFileResolver.resolve(uri, isDirectory = true)) {
     FileSystemDispatcher.sync { file.directoryMetadata() }
   }
 
-  /** Current backend; replaced after a successful move or rename. */
   private val file: UnifiedFile get() = location.current
 
-  /**
-   * Current backend for work this object does not track (a relocation destination,
-   * persist, a chooser's initial directory). A `content://` backend comes behind its own
-   * holder, so that work keeps access even if this object is disposed meanwhile.
-   */
+  /** A `content://` backend gets its own holder, so untracked work survives a dispose. */
   internal val backend: UnifiedFile get() = location.current.let { (it as? AccessLeasedFile)?.separateHolder() ?: it }
 
   /**
-   * Internal (the public wrapper hides it; tests reach it with `nativeEntryOf`): stop
-   * being a holder now instead of at collection. Idempotent; must not throw. Nitro then
-   * clears the JS object's native state, so later calls through it are a programming error.
+   * Stops being a holder now instead of at collection. Idempotent and must not throw: Nitro then
+   * clears the JS object's native state.
    */
   override fun dispose() {
     runCatching { location.release() }.onFailure { Log.w("NitroFileManager", "Entry access release failed", it) }
@@ -65,7 +59,6 @@ class HybridDirectory private constructor(private val location: FileSystemLocati
     file.setModificationTime(modificationTime ?: System.currentTimeMillis().toDouble())
   }
 
-  /** Creates this directory, preserving an existing one when [CreateOptions.idempotent] is true. */
   override fun create(options: CreateOptions?): Unit = FileSystemDispatcher.sync {
     val file = file
     if (options?.idempotent == true && file.directoryMetadata() != null) return@sync
@@ -82,7 +75,7 @@ class HybridDirectory private constructor(private val location: FileSystemLocati
     val file = file
     return FileRequest.run(operation, retaining = file) { steps ->
       ScopedHoldSeams.passList(file)
-      // A stop during the walk throws before any child holds access; after it, only commit can fail.
+      // A stop in the walk throws before any child holds access; after it, only commit can fail.
       val children = file.list(steps.listingControl)
       val entries = children.map { child -> if (child.isDirectory) HybridDirectory(child.file) else HybridFile(child.file) }
       try {
@@ -101,7 +94,6 @@ class HybridDirectory private constructor(private val location: FileSystemLocati
     return FileRequest.run(operation, retaining = file) { steps -> file.listInfo(steps.listingControl).toTypedArray() }
   }
 
-  /** Calculate recursive file bytes on the I/O dispatcher using the captured backend. */
   override fun getSize(operation: HybridRequestOperationSpec): Promise<Double> {
     val file = file
     return FileRequest.run(operation, retaining = file) { steps -> DirectorySize.of(file, steps.listingControl) }

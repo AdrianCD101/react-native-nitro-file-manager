@@ -1,7 +1,6 @@
 import Foundation
 
-/// Test-only reads and writes of the share cache in the exact on-disk format
-/// `SharingStore` uses. Worker-only: every member performs file I/O.
+/// Worker-only: every member performs file I/O.
 enum SharingStoreInspector {
   static let seededName = "seeded.txt"
   static let seededText = "seeded share batch\n"
@@ -14,9 +13,7 @@ enum SharingStoreInspector {
     }
   }
 
-  /// `nil` when the batch vanished between listing and inspection. A worker may remove its
-  /// own staging at any point during the reads below, so every read is guarded, not only
-  /// the first.
+  /// `nil` when the batch vanished: a worker may remove it during any read, not only the first.
   private static func record(at batch: URL) throws -> ShareBatchRecord? {
     do { return try readRecord(at: batch) } catch {
       let failure = FileSystemError.convert(error)

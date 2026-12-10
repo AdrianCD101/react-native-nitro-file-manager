@@ -5,69 +5,50 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 import org.json.JSONObject
 import java.util.UUID
 
-/**
- * What the library keeps on disk for one background upload until its outcome reaches JS: the
- * request, the source the snapshot is made from, the snapshot's size and content type once it is
- * complete, and the outcome once known. It survives process death; the transfer itself runs in a
- * job.
- */
+/** Persisted until the outcome reaches JS, so it survives process death. */
 internal data class StoredBackgroundUpload(
   val id: String,
-  /** The id of this upload's job in the library's JobScheduler namespace for uploads. */
+  /** In the library's JobScheduler namespace for uploads. */
   val jobId: Int,
   val url: String,
-  /** The HTTP method's name. */
   val method: String,
   val headers: Map<String, String>,
-  /** The file the snapshot is made from. It is read only until the snapshot is complete. */
+  /** Read only until the snapshot is complete. */
   val sourceUri: String,
-  /** The caller's content type for the file, if any. */
   val mimeType: String?,
-  /**
-   * The file name of this upload's snapshot, unique to this start: a later start under the same
-   * id never shares a file with it, and a snapshot no record names is an orphan.
-   */
+  /** Unique per start, so a snapshot no record names is an orphan. */
   val snapshotName: String,
-  /** Present for a multipart body; absent for the file's bytes alone. */
   val multipart: MultipartRequest?,
   val allowMetered: Boolean,
   val state: BackgroundUploadState = BackgroundUploadState.ACTIVE,
-  /** The source's name, once the snapshot is complete: the notification's title. */
+  /** Set once the snapshot is complete; the notification's default title. */
   val fileName: String? = null,
-  /** The snapshot's length once it is complete; null while it is still to be written. */
+  /** Null until the snapshot is complete. */
   val snapshotSize: Long? = null,
-  /** The request's `Content-Type` once the snapshot is complete, a multipart form's with its boundary. */
+  /** Includes a multipart form's boundary. */
   val bodyContentType: String? = null,
-  /** The most body bytes a failed attempt sent: another attempt follows only one that sent more. */
+  /** Another attempt follows only one that sent more than this. */
   val mostSent: Long = 0,
-  /** The reply's status once [state] is completed. */
   val status: Int? = null,
-  /** The reply's headers once [state] is completed, with lowercase names. */
+  /** Lowercase names. */
   val responseHeaders: Map<String, String>? = null,
-  /** The `FileSystemErrorCode` spelling once [state] is failed. */
+  /** A `FileSystemErrorCode` raw value. */
   val errorCode: String? = null,
   val errorMessage: String? = null,
-  /** The caller's notification title, which wins over the file's name. */
   val notificationTitle: String? = null,
-  /** The caller's line under the notification's title. */
   val notificationDescription: String? = null,
 ) {
-  /** The record JS lists. */
   fun toRecord() = BackgroundUploadRecord(id, url, state)
 
-  /** The reply a completed upload resolves with. */
   fun result() = BackgroundUploadResult((status ?: 0).toDouble(), responseHeaders.orEmpty())
 
-  /** The error a failed upload rejects with. */
   fun storedError() = FileSystemException(
     FileSystemErrorCode.entries.firstOrNull { it.rawValue == errorCode } ?: FileSystemErrorCode.UNKNOWN,
     errorMessage ?: "The background upload failed",
   )
 
-  /** The notification's title and description for this upload's job: the caller's, else the source's name. */
   fun notificationText() = TransferNotificationText(notificationTitle, notificationDescription, fileName)
 
-  /** The file the snapshot is made from, as a later process finds it. */
   fun source(): UnifiedFile = UnifiedFileResolver.resolve(sourceUri)
 
   fun toJson(): String = JSONObject()
@@ -98,10 +79,7 @@ internal data class StoredBackgroundUpload(
   companion object {
     private const val VERSION = 1
 
-    /**
-     * Validates a start's inputs on the JS thread and builds its record, without a job id yet.
-     * An empty id, a URL that is not http or https and a malformed header are `invalidArgument`.
-     */
+    /** On the JS thread; an empty id, a non-http(s) URL or a bad header is `invalidArgument`. */
     fun draft(sourceUri: String, url: String, request: BackgroundUploadRequest): StoredBackgroundUpload {
       if (request.id.isEmpty()) {
         throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "A background upload needs a non-empty id")
@@ -125,7 +103,7 @@ internal data class StoredBackgroundUpload(
       )
     }
 
-    /** Reads a record written by [toJson]; throws for text another version wrote. */
+    /** Throws for text another version wrote. */
     fun fromJson(text: String): StoredBackgroundUpload {
       val json = JSONObject(text)
       if (json.optInt("v") != VERSION) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Unrecognized background upload record")

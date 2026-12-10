@@ -1,13 +1,9 @@
 import Foundation
 
-/// Security-scoped bookmark creation and resolution shared by picker registrations
-/// and background-download destinations. Always called on a worker queue.
+/// Always called on a worker queue.
 enum FileSystemBookmark {
-  /// Create a bookmark for the lease's root, then prove the bookmark itself can
-  /// reach `relativePath` before the caller commits anything durable. A verified
-  /// acquisition is shared with the live lease so both owners release together.
-  /// iOS document-provider bookmarks use minimalBookmark; the macOS-only
-  /// withSecurityScope creation option must not be used on iOS.
+  /// Proves the bookmark itself reaches `relativePath` before anything durable commits. iOS uses
+  /// minimalBookmark: the macOS-only withSecurityScope option must not be used here.
   static func capture(root lease: FileSystemAccessLease, relativePath: String, entryIsDirectory: Bool,
     denied message: String) throws -> Data {
     let bookmark = try lease.root.bookmarkData(options: .minimalBookmark,
@@ -23,7 +19,6 @@ enum FileSystemBookmark {
     return bookmark
   }
 
-  /// Resolve a bookmark and acquire (or rejoin) the process-wide lease for its root.
   /// `isStale` asks the caller to refresh the stored bookmark data from `root`.
   static func resolve(_ bookmark: Data, id: String, isDirectory: Bool)
     throws -> (root: URL, lease: FileSystemAccessLease, isStale: Bool) {

@@ -4,7 +4,7 @@ import type { Directory, File, ShareResult } from "react-native-nitro-file-manag
 import { PickerTestHooks, SharingTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
-/** AS-14 / SH13 iOS driver. The native background seam is armed before Home is pressed. */
+// AS-14/SH13, iOS. The native background seam is armed before Home is pressed.
 
 const HOLD_TIMEOUT_MS = 30_000;
 
@@ -98,7 +98,7 @@ async function gateFree(): Promise<boolean> {
   }
 }
 
-/** State outlives the screen so Home / launch-app can cross the native background boundary. */
+// State outlives the screen so Home / launch-app can cross the native background boundary.
 export class SharingBackgroundChecks {
   private listeners = new Set<() => void>();
   private background = freshBackground();
@@ -212,7 +212,6 @@ export class SharingBackgroundChecks {
     await this.inspectBackground();
   }
 
-  /** Arms the hold and native release, then returns while the request is still held. */
   async startBackground(): Promise<void> {
     if (this.backgroundRequest !== undefined || this.inspection !== undefined) {
       return;
@@ -254,7 +253,7 @@ export class SharingBackgroundChecks {
     }
   }
 
-  /** Reads the verdict after launch-app returns from Home; safe to press more than once. */
+  // Safe to press more than once.
   async inspectBackground(): Promise<void> {
     this.inspection ??= this.inspectBackgroundAfterReturn(this.backgroundId)
       .catch((cause: unknown) => {
@@ -326,7 +325,6 @@ export class SharingBackgroundChecks {
     this.emit();
   }
 
-  /** Starts the real post-return share; the flow dismisses its iOS sheet. */
   startRetry(): void {
     if (
       this.retryRequest !== undefined ||

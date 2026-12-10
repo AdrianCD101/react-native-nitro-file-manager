@@ -70,8 +70,7 @@ describe("SAF listing snapshots and identities", () => {
     expect(extensionless.uri).toBe(documentUri("report"));
     await extensionless.writeText("%PDF-1.7\nfixture");
     expect(await FileSystem.file(`${fixtures.uri}report`).text()).toBe("%PDF-1.7\nfixture");
-    // This provider infers returned metadata from names; its trace independently checks
-    // the MIME argument received at creation, rather than inferring it from file.type.
+    // The provider infers metadata from names, so its trace checks the MIME sent at creation.
     const calls = await recordedEvents();
     expect(calls).toContain(`create:application/pdf\t${SCOPE}/report`);
     expect(calls).toContain(`create:application/pdf\t${SCOPE}/report.txt`);

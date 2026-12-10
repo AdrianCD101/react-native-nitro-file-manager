@@ -3,10 +3,10 @@ package com.margelo.nitro.nitrofilemanager
 import android.system.ErrnoException
 import android.system.OsConstants
 
-/** Test-only, process-wide one-shot faults for share preparation, cleanup and the
- * retention sweep, plus cleanup and share-presentation counters. Faults are inert until armed.
- * Workers consume arms, main counts presentation attempts, and JS arms and reads.
- * The lock guards only these values and is never held over IO or presentation. */
+/**
+ * One-shot share faults and counters, inert until armed. Workers consume arms, main counts
+ * presentations and JS arms and reads; the lock is never held over IO or presentation.
+ */
 internal object SharingFaultSeams {
   private val lock = Any()
   private var copyIndex: Int? = null
@@ -36,7 +36,7 @@ internal object SharingFaultSeams {
   val openInPresentationAttempts: Int get() = synchronized(lock) { openAttempts }
   val lastPresentation: SharePresentation? get() = synchronized(lock) { recorded }
 
-  /** Whether presentations are kept for [lastPresentation]. Turning it off drops the one kept. */
+  /** Turning it off drops the kept presentation. */
   var recordsPresentations: Boolean
     get() = synchronized(lock) { recording }
     set(value) {
@@ -113,7 +113,7 @@ internal object SharingFaultSeams {
       ErrnoException("write", OsConstants.ENOSPC))
   }
 
-  /** Worker-only. Runs one batch cleanup, counting it and its failure, injected or real. */
+  /** Worker-only; counts real and injected failures. */
   fun cleanup(work: () -> Unit) {
     val inject = synchronized(lock) {
       attempts += 1

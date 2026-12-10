@@ -1,9 +1,7 @@
 import Foundation
 
-/// One-shot, path-targeted hold for one kind of scoped work, such as a directory list or a
-/// relocation. It records only the access facts the parked work reports, never a snapshot or
-/// lease, so it cannot supply the retention a test observes. Only the worker waits; observers
-/// wait on the test-hook queue, so `forget` can finish while the work is parked.
+/// Records only the access facts parked work reports, never a snapshot or lease, so it cannot
+/// supply retention a test observes. Observers wait on the test-hook queue, so `forget` can run.
 final class ScopedHoldSeam<Access>: @unchecked Sendable {
   private let work: String
   private let condition = NSCondition()
@@ -18,13 +16,12 @@ final class ScopedHoldSeam<Access>: @unchecked Sendable {
     self.work = work
   }
 
-  /// Cheap, synchronized observation of the current hold.
   var current: PickHoldState {
     condition.lock(); defer { condition.unlock() }
     return state
   }
 
-  /// Arm the next pass for `url`; a new generation cannot recapture a previously released worker.
+  /// A new generation cannot recapture a previously released worker.
   func arm(_ url: URL, timeout: TimeInterval) throws {
     let key = FileSystemPath.key(url)
     condition.lock(); defer { condition.unlock() }
@@ -39,8 +36,7 @@ final class ScopedHoldSeam<Access>: @unchecked Sendable {
     condition.broadcast()
   }
 
-  /// Called by the worker inside its retained access, before the work's I/O. Unarmed, it only
-  /// reads the state: the path key and `access` are evaluated only while armed.
+  /// Worker, inside its retained access; unarmed, it evaluates neither the path key nor `access`.
   func pass(_ url: URL, access: @autoclosure () -> Access) throws {
     guard current == .armed else { return }
     let key = FileSystemPath.key(url)
@@ -61,7 +57,7 @@ final class ScopedHoldSeam<Access>: @unchecked Sendable {
     }
   }
 
-  /// Observe the parked work from the test-hook queue and return the access it reported.
+  /// Test-hook queue only.
   func awaitHeld(timeout: TimeInterval) throws -> Access {
     condition.lock(); defer { condition.unlock() }
     let owner = generation
@@ -77,7 +73,6 @@ final class ScopedHoldSeam<Access>: @unchecked Sendable {
     return access
   }
 
-  /// Continue the parked work, or disarm a hold that was never reached.
   func release() {
     condition.lock(); defer { condition.unlock() }
     if state == .held { state = .released }
@@ -85,7 +80,7 @@ final class ScopedHoldSeam<Access>: @unchecked Sendable {
     condition.broadcast()
   }
 
-  /// Reset also releases any worker and invalidates observers of the old generation.
+  /// Also releases any worker and invalidates observers of the old generation.
   func reset() {
     condition.lock(); defer { condition.unlock() }
     generation += 1

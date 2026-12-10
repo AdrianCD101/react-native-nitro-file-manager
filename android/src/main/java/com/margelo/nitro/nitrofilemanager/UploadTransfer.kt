@@ -10,8 +10,8 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * One upload, run to its end on [NetworkHttpClient.scope]. It resolves with the reply for any
- * status. The operation commits once the reply has arrived, so an abort after that is too late.
+ * Any reply status resolves. The operation commits once the reply arrived, so an abort after
+ * that is too late.
  */
 internal class UploadTransfer(
   private val operation: HybridTransferOperation,
@@ -38,7 +38,6 @@ internal class UploadTransfer(
     }
   }
 
-  /** The file's bytes alone, or a multipart form with the text fields first in key order. */
   private fun body(): RequestBody {
     val metadata = source.fileMetadata()
       ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "The file to upload does not exist")
@@ -62,7 +61,6 @@ internal class UploadTransfer(
     TransferCalls.networkFailure(error, operation)
   }
 
-  /** Lowercase names; a repeated header's values joined with `, `. */
   private fun lowercased(headers: Headers): Map<String, String> =
     headers.names().associate { name -> name.lowercase() to headers.values(name).joinToString(", ") }
 

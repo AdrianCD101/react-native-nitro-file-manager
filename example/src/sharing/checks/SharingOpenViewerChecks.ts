@@ -2,8 +2,7 @@ import { Platform } from "react-native";
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks, SharingTestHooks } from "../../../../test-hooks/testing";
 import type { SharePresentation } from "../../../../test-hooks/testing";
 import { messageOf } from "../../driverSupport";
@@ -17,37 +16,16 @@ import {
 } from "./openInPresentationTrace";
 import type { OpenInIdleSample, OpenInPresentationTrace } from "./openInPresentationTrace";
 
-/**
- * AS-18 / AS-19 open-with driver: open a PDF and an image (AS-18), and dismiss/reopen a
- * chooser (AS-19). The dismissal action also checks SH10's real-presentation counter.
- *
- * Fixtures are owned and seeded on demand under `cache/open-viewer/`:
- *
- * - `open-viewer.pdf`: an ASCII PDF, `application/pdf`. Android retains the one-handler
- *   fixture; iOS uses a complete xref/font version so Preview renders the owned page.
- * - `open-viewer.png`: the shared 32×32 blue PNG fixture, `image/png`. Same single-handler
- *   auto-launch behavior as the PDF (AS-18).
- * - `open-viewer.html`: HTML with more than one installed VIEW handler (Chrome and HTML
- *   Viewer), so `Sharing.openWith` presents the system chooser. This is the fixture used for the
- *   AS-19 dismiss/reopen path, since the PDF and PNG never show a chooser to dismiss.
- *
- * Each run renders per-request, testID-labelled rows prefixed `<kind>/<entry>` so a recorded
- * flow can assert exact values. Records render newest first.
- */
+// AS-18 open-with and AS-19 dismiss/reopen. The HTML fixture has several VIEW handlers, so only
+// it shows a chooser to dismiss; the PDF and PNG auto-launch their single handler.
 
 export type OpenViewerKind = "pdf" | "png" | "html";
 
-/** One later reading of the shared presentation gate, taken after the recipient returned. */
 export type PresentationRecheck = { entry: number; held: boolean; lifetime: OpenInIdleSample };
 
-/**
- * iOS only (AS-18 callback order). The open-in delegate callbacks recorded for the latest
- * request, read after the recipient returned, with the driver's verdict against that
- * request's expected outcome. `summary` reads `ok` or `fail: <field>, …`.
- */
+// iOS only (AS-18 callback order), read after the recipient returned.
 export type CallbackRecord = {
   entry: number;
-  /** `<kind>/<entry>` of the request the callbacks belong to. */
   request: string;
   expectedOutcome: "handed-off" | "dismissed";
   summary: string;
@@ -57,27 +35,18 @@ export type CallbackRecord = {
 export type OpenViewerRecord = {
   kind: OpenViewerKind;
   entry: number;
-  /** The outcome requested by this driver action, independent of the native result. */
   expectedOutcome?: "handed-off" | "dismissed";
-  /** `handed-off`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** `none` or the FileSystemError code / message. */
   errorCode: string;
-  /** Reported component for a handoff, or `none`. */
   activity: string;
-  /** Whether the shared picker/sharing presentation gate is still held after settlement. */
   presentationHeld: boolean;
-  /** Source file still exists with the expected size after the request. */
   originalIntact: boolean;
-  /** sha256 of the source, recomputed after the request, unchanged from the prepared value. */
   originalHashUnchanged: boolean;
-  /** Content URI the library exposes for this file (what a handler would receive). */
   contentUri: string;
-  /** SH10 real-menu/chooser positive control, only on the dismissal action. */
+  // Only on the dismissal action (SH10 positive control).
   trace?: OpenInPresentationTrace;
-  /** This request's OS-payload record, captured before the dismissal observer resets hooks. */
   presentation: SharePresentation | undefined;
 };
 
@@ -104,7 +73,7 @@ const PDF_TEXT = [
   "",
 ].join("\n");
 
-/** Preview requires a complete cross-reference table and font resource to render the page. */
+// Preview requires a complete cross-reference table and font resource to render the page.
 function previewPdf(): string {
   const page = "BT /F1 18 Tf 24 100 Td (AS-18 owned PDF) Tj ET\n";
 
@@ -186,7 +155,7 @@ function fixtureFile(kind: OpenViewerKind): File {
   return FileSystem.file(`${fixtureDirectory().uri}${fixture.name}`);
 }
 
-/** Example-only driver. The surrounding screen serializes every action. */
+// The screen serializes every action.
 export class SharingOpenViewerChecks {
   baseline: OpenInIdleSample | undefined;
   private entries = new Map<OpenViewerKind, number>();
@@ -207,11 +176,7 @@ export class SharingOpenViewerChecks {
     return this.callbackRecords;
   }
 
-  /**
-   * Read the open-in callbacks recorded since the latest request cleared the log, and judge
-   * them against that request's expected outcome. `did-end-sending` arrives after `open`
-   * resolved, so this is a separate later action, like `recheckPresentation`.
-   */
+  // `did-end-sending` arrives after `open` resolved, so this is a separate later action.
   checkCallbacks(): CallbackRecord {
     const latest = this.records[0];
     const expectedOutcome = latest?.expectedOutcome ?? "handed-off";
@@ -238,11 +203,8 @@ export class SharingOpenViewerChecks {
     return record;
   }
 
-  /**
-   * Read the presentation gate again. `open` resolves on the chooser selection while the
-   * recipient is still in front (AS-12), so the record's `presentationHeld` can be true at
-   * settlement; this reading, taken after the user returned, proves the slot was released.
-   */
+  // `open` resolves while the recipient is still in front (AS-12), so only this later reading
+  // proves the presentation slot was released.
   async recheckPresentation(): Promise<PresentationRecheck> {
     const lifetime = await settledOpenInSample();
     const recheck = { entry: this.rechecks.length + 1, held: lifetime.gateHeld, lifetime };
@@ -251,7 +213,6 @@ export class SharingOpenViewerChecks {
     return recheck;
   }
 
-  /** Idempotent: (re)writes all three owned fixtures, verifies their sizes, and records hashes. */
   async prepare(): Promise<Array<string>> {
     this.entries.clear();
     this.records = [];
@@ -367,7 +328,6 @@ export class SharingOpenViewerChecks {
     return record;
   }
 
-  /** Remove the owned fixture folder. */
   async cleanup(): Promise<Array<string>> {
     const directory = fixtureDirectory();
     await directory.remove({ idempotent: true });
@@ -377,7 +337,7 @@ export class SharingOpenViewerChecks {
   }
 }
 
-/** The driver, rather than the flow, owns the field-by-field verdict. */
+// The driver, rather than the flow, owns the field-by-field verdict.
 export function openViewerPayloadVerdict(record: OpenViewerRecord): string {
   const fixture = OPEN_VIEWER_FIXTURES[record.kind];
   const android = Platform.OS === "android";
@@ -390,7 +350,7 @@ export function openViewerPayloadVerdict(record: OpenViewerRecord): string {
   });
 }
 
-/** Includes the native payload, so the existing request-summary flow gates cover every field. */
+// Includes the native payload, so the existing request-summary flow gates cover every field.
 export function openViewerVerdict(record: OpenViewerRecord): string {
   const failed: Array<string> = [];
 

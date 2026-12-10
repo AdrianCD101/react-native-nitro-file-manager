@@ -7,11 +7,7 @@ import com.margelo.nitro.nitrofilemanager.FileSystemErrorCode
 import com.margelo.nitro.nitrofilemanager.FileSystemException
 import com.margelo.nitro.nitrofilemanager.unifiedfile.JavaFileIO.io
 
-/**
- * A read-only `FileHandle` over a provider stream that cannot seek, such as a pipe. It reads
- * front to back and knows only how far it has read, which is all `readableStream()` needs.
- * `open()` still rejects such a stream ([ContentHandle.open]), since a handle promises seeking.
- */
+/** Serves only `readableStream()`: `open()` still rejects a pipe, as a handle promises seeking. */
 internal class PipeReadHandle(private val descriptor: ParcelFileDescriptor) : FileHandleBackend {
   private var position = 0L
 
@@ -25,7 +21,7 @@ internal class PipeReadHandle(private val descriptor: ParcelFileDescriptor) : Fi
     throw cannotSeek("Read document size")
   }
 
-  /** Reads until [length] bytes arrive or the stream ends, since a pipe can return fewer per read. */
+  /** Reads until [length] bytes or the end, since a pipe can return fewer per read. */
   override fun read(length: Long): ArrayBuffer {
     val capacity = minOf(length, Int.MAX_VALUE.toLong()).toInt()
     if (capacity == 0) return ArrayBuffer.allocate(0)

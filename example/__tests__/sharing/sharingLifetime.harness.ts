@@ -10,13 +10,7 @@ import {
   setupBalancedLifetimeCheck,
 } from "./sharingLifetimeSupport";
 
-/**
- * AS-22 instrumented resource lifetime, for every scenario that needs no share sheet:
- * gate, operations, Open In sessions and Open In source leases are balanced after each.
- * The `afterEach` below is the check; each case also asserts its own moment where a gauge
- * must be non-zero, so an always-zero getter fails. Sheet-window scenarios (reload with a
- * menu up, native sending) stay with the QA drivers. Source stays ASCII only.
- */
+// Each case asserts a moment where a gauge is non-zero, so an always-zero getter fails.
 const HOLD_TIMEOUT = 30_000;
 
 async function outcome(result: Promise<unknown>): Promise<string> {

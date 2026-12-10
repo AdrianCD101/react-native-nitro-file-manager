@@ -30,12 +30,7 @@ function rows(record: PickRecord): Array<[string, string]> {
   ];
 }
 
-/**
- * AP-20 host recreation driver. Each button fires one real chooser pick without awaiting it, so
- * DocumentsUI stays up while the flow recreates the host Activity. The records live in the
- * driver module, which outlives this screen: recreation remounts React at Home and unmounts it.
- * Unmounting must not abort a pick, so this screen does not use `usePickerRunner`.
- */
+// Recreation unmounts this screen, which must not abort a pick, so it skips `usePickerRunner`.
 export function PickerRecreationScreen(): React.JSX.Element {
   const [, setTick] = useState(0);
   const [fixture, setFixture] = useState<Array<string>>(["ap20 fixture: preparing"]);

@@ -15,12 +15,8 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 
 /**
- * The `asset://` backend: the app bundle, read-only by construction, served by
- * `AssetManager`. It has no `stat`: a name is a directory when it lists
- * children and a file when it opens, so an empty directory (which APK packaging
- * drops anyway) reads as missing. There are no timestamps. Every mutation
- * rejects `permissionDenied`, including relocation into the bundle; copying
- * out of it goes through [UnifiedFileCopy].
+ * `AssetManager` has no `stat`: a name is a directory when it lists children and a file when it
+ * opens, so an empty directory (APK packaging drops them anyway) reads as missing.
  */
 class AssetFile(val location: FileUri) : UnifiedFile {
   /** `AssetManager` paths are relative to the assets root and never start with `/`. */
@@ -125,8 +121,6 @@ class AssetFile(val location: FileUri) : UnifiedFile {
     return AssetHandle(openFile(AssetManager.ACCESS_RANDOM))
   }
 
-  // Probing
-
   private fun probe(): AssetFileProbe {
     if (assetPath.isEmpty()) return AssetFileProbe.DIRECTORY
     if (names(assetPath).isNotEmpty()) return AssetFileProbe.DIRECTORY
@@ -138,13 +132,12 @@ class AssetFile(val location: FileUri) : UnifiedFile {
     }
   }
 
-  /** Child names under [path]; empty for files and for names that do not exist. */
+  /** Empty for files and for names that do not exist. */
   private fun names(path: String): Array<String> =
     io("Read directory") { assets.list(path) } ?: emptyArray()
 
   private fun childPath(name: String): String = if (assetPath.isEmpty()) name else "$assetPath/$name"
 
-  /** Open the asset as a regular file with the usual kind errors. */
   private fun openFile(access: Int = AssetManager.ACCESS_STREAMING): InputStream {
     when (probe()) {
       AssetFileProbe.MISSING -> throw notFound("Open file")
@@ -160,7 +153,7 @@ class AssetFile(val location: FileUri) : UnifiedFile {
     }
   }
 
-  /** Descriptor metadata only; compressed assets have no known length here. */
+  /** Compressed assets have no descriptor, so no known length. */
   private fun length(): Long? {
     try {
       assets.openFd(assetPath).use { descriptor ->

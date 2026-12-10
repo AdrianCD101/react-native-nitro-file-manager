@@ -2,16 +2,12 @@ import { PermissionsAndroid, Platform } from "react-native";
 import { FileSystem, Network } from "react-native-nitro-file-manager";
 import type { File } from "react-native-nitro-file-manager";
 
-/**
- * The AN-3 fixture: a short body from the Android runner's local fixture server
- * (example/harness-server.mjs). The Argent test starts the server and denies the notification
- * permission before it opens the app.
- */
+// Served by example/harness-server.mjs, which the Argent test starts.
 export const notificationDeniedFixture = {
   id: "an3-download",
   name: "an3-download.bin",
   size: 2 * 1024 * 1024,
-  /** Milliseconds per 64 KiB: well under a second for the whole body. */
+  // Milliseconds per 64 KiB.
   slowMs: 10,
 } as const;
 
@@ -35,19 +31,16 @@ function destination(): File {
   return FileSystem.file(`${folder().uri}${notificationDeniedFixture.name}`);
 }
 
-/** Whether the app may post notifications. The app never asks: the run needs it denied. */
 function notificationsAllowed(): Promise<boolean> {
   return PermissionsAndroid.check(POST_NOTIFICATIONS);
 }
 
-/** The record the library holds for the fixture's id, by state, or `none`. */
 async function recordState(): Promise<string> {
   const records = await Network.pendingBackgroundDownloads();
 
   return records.find((record) => record.id === notificationDeniedFixture.id)?.state ?? "none";
 }
 
-/** Ends whatever the library still holds under the fixture's id. */
 async function forgetRecord(): Promise<void> {
   const controller = new AbortController();
   controller.abort();
@@ -57,19 +50,14 @@ async function forgetRecord(): Promise<void> {
       signal: controller.signal,
     });
   } catch {
-    // Nothing was held, or the download was cancelled or had failed: all leave no record.
+    // Nothing held, cancelled or failed: none leaves a record.
   }
 }
 
-/**
- * AN-3 QA driver: a background download runs to its end while the app may not post
- * notifications. Google's documentation does not say whether a user-initiated data transfer
- * job runs without that permission, so only the real OS can settle it.
- */
+// Google's docs don't say if a user-initiated data transfer job runs without POST_NOTIFICATIONS.
 export class NotificationDeniedChecks {
   details: Array<string> = [];
 
-  /** Creates the fixture folder and reports the permission the run starts with. */
   async prepare(): Promise<string> {
     if (!ANDROID) {
       return "an3 ready: Android only";
@@ -86,7 +74,6 @@ export class NotificationDeniedChecks {
       : "an3 ready: notifications denied";
   }
 
-  /** Downloads the fixture to its end with the permission denied before and after. */
   async download(): Promise<string> {
     requireCheck(ANDROID, "AN-3 runs on Android only.");
     requireCheck(Network.supportsBackgroundDownloads, "This device has no background downloads.");
@@ -110,7 +97,6 @@ export class NotificationDeniedChecks {
     return "an3 download: ok";
   }
 
-  /** Removes everything the run left, for an immediate repeat. */
   async cleanup(): Promise<string> {
     await this.removeRun();
     this.details = [];

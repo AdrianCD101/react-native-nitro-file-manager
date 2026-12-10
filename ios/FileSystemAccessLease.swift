@@ -37,9 +37,8 @@ final class FileSystemAccessLease: @unchecked Sendable {
     return verified
   }
 
-  /// A host-accessible URL may not itself carry scope. If persistence resolves a
-  /// usable scoped bookmark, share that acquisition with the original live owner
-  /// as well as its saved registration. Never stop the host's own acquisition.
+  /// A host-accessible URL may carry no scope itself: share a resolved bookmark's acquisition with
+  /// the live owner too. Never stop the host's own acquisition.
   func adoptVerifiedAccess(_ lease: FileSystemAccessLease) {
     guard !started, lease !== self, lease.started else { return }
     lock.lock()
@@ -47,8 +46,7 @@ final class FileSystemAccessLease: @unchecked Sendable {
     lock.unlock()
   }
 
-  /// Called only after a successful move of the granted root itself. The original
-  /// URL still owns the start/stop pair; new URI-created descendants match here.
+  /// After a move of the granted root itself; the original URL still owns the start/stop pair.
   func relocateRoot(from source: URL, to destination: URL) {
     lock.lock()
     if FileSystemPath.key(currentRoot) == FileSystemPath.key(source) { currentRoot = destination }

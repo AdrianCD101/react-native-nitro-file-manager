@@ -2,53 +2,14 @@ import { AppState, Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareProgress } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { wait } from "../../driverSupport";
 import { summarizeProgress } from "./progressSummary";
 import type { ProgressEvent, ProgressExpectation, ProgressSummary } from "./progressSummary";
 
-/**
- * AS-7 / SH9 progress driver, plus the AS-1 iOS "prepared bytes survive removal" leg.
- *
- * Every scenario calls the public `Sharing.share` with an `onProgress` callback and records
- * each event with its arrival time (ms since the call). The share sheet appears; the flow or
- * person dismisses it (Android Back, iOS outside tap) or picks a recipient. The button's own
- * await covers the whole request, so the screen meta returns to `fixture owned` only after the
- * request has settled and every row is final.
- *
- * Scenarios (AS-7):
- * - **known**: the three owned large files (about 4 MiB each, distinct ASCII content and
- *   distinct sizes). Every size is known, so `totalBytes` must equal the fixture sum.
- * - **zero**: the owned zero-byte file alone. `totalBytes` is known and `0`.
- * - **mixed**: large A, zero-byte, large B, in that order.
- * - **unknown** (Android only): the bundled `asset:///harness/hello.txt` plus the zero-byte
- *   file. Android never estimates an asset's size (see `SharingSource.kt`), so `totalBytes`
- *   must stay undefined in every event. iOS has no public source without a size estimate, so
- *   the unknown-total variant stays open there.
- *
- * - **unknown-pipe** (Android only, SH3): the zero-byte file plus a `pipe-` document from the
- *   Harness content provider. The provider reports no size and streams the bytes through a
- *   pipe, so `totalBytes` must stay undefined in every event although the zero-byte file's size
- *   is known, and the pipe's bytes must still be counted (`bytesDone` reaches the pipe size).
- *
- * Scenario (AS-1): **saved-large** shares a 4 MiB sample with a known sha256 alone, deletes the
- * original once the sheet is up, and Verify saved copy reads it back (`kind: large`).
- *
- * Scenario (AS-1): **saved** seeds a 36-byte sample with a known sha256 and a zero-byte file
- * under `saved/`, shares both, and once the sheet covers the host (Android: `AppState` leaves
- * `active`; iOS: 1500 ms after the complete progress event, since an in-app sheet never changes
- * `AppState`) deletes both originals. After the person saves to Files, **Verify saved copy**
- * picks the saved file back in open mode and compares its sha256 with the pre-delete value.
- *
- * Owned fixtures live under `cache/share-progress/`. Prepare runs on mount, is idempotent and
- * rewrites every fixture; unmount removes the folder. Both go through one queue so a quick
- * remount never interleaves with the previous cleanup.
- *
- * All fixture content is ASCII. Rows are prefixed `<scenario>/<entry>` so every line is
- * globally unique; records render newest first.
- */
+// AS-7 progress and the AS-1 saved-copy leg. Prepare and cleanup share one queue so a quick
+// remount never interleaves with the previous cleanup.
 
 export type ProgressScenario =
   | "known"
@@ -59,7 +20,7 @@ export type ProgressScenario =
   | "saved"
   | "saved-large";
 
-/** Deterministic ASCII content: a 64-byte line repeated to a 1024-byte block, `blocks` times. */
+// `blocks` 1024-byte blocks of a repeated 64-byte ASCII line.
 export function largeFixtureText(letter: string, blocks: number): string {
   const line = `${`AS-7 share progress fixture ${letter} `.padEnd(63, letter)}\n`;
 
@@ -79,13 +40,11 @@ const largeSize = (name: LargeName): number =>
 
 const ZERO_NAME = "progress-zero.txt";
 
-/** Bundled Android asset without a size estimate (`SharingSource.kt` never probes assets). */
+// No size estimate: `SharingSource.kt` never probes assets.
 export const UNKNOWN_ASSET = { uri: "asset:///harness/hello.txt", size: 26 } as const;
 
-/**
- * Android provider pipe (SH3): `HarnessContentProvider` reports no size for `pipe-` names and
- * serves their bytes through a pipe. `printf 'AS-7 provider pipe unknown total\n' | shasum -a 256`.
- */
+// Android only. `pipe-` makes HarnessContentProvider report no size and stream a pipe.
+// `hash`: `printf 'AS-7 provider pipe unknown total\n' | shasum -a 256`.
 export const UNKNOWN_PIPE = {
   name: "pipe-as7-total.txt",
   uri: "content://com.nitrofilemanagerexample.harness/pipe-as7-total.txt",
@@ -98,7 +57,7 @@ function harnessContentDirectory(): Directory {
   return FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 }
 
-/** The AS-1 sample. sha256 computed independently with `shasum -a 256`. */
+// sha256 computed independently with `shasum -a 256`.
 export const SAVED_SAMPLE = {
   name: "share-progress-report.txt",
   text: "First report: native prepared copy.\n",
@@ -108,10 +67,7 @@ export const SAVED_SAMPLE = {
 
 const SAVED_EMPTY_NAME = "share-progress-empty.txt";
 
-/**
- * The AS-1 large sample: `largeFixtureText('L', 4096)`, 4 MiB. sha256 computed independently
- * with `python3 -c` over the same generator (`shasum -a 256` of the written file agrees).
- */
+// `largeFixtureText('L', 4096)`; sha256 from python3 over the same generator.
 export const SAVED_LARGE = {
   name: "share-progress-large.txt",
   letter: "L",
@@ -120,10 +76,10 @@ export const SAVED_LARGE = {
   hash: "871ba8d8891239260c33a30d5f7c4fec5ea94cb87bc425fa1726782a4d216a6d",
 } as const;
 
-/** sha256 of zero bytes, computed independently with `shasum -a 256 /dev/null`. */
+// `shasum -a 256 /dev/null`.
 const EMPTY_HASH = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
-/** iOS has no host-lifecycle signal for an in-app sheet; wait this long after completion. */
+// iOS has no host-lifecycle signal for an in-app sheet; wait this long after completion.
 const IOS_REMOVAL_DELAY_MS = 1500;
 
 function rootDirectory(): Directory {
@@ -138,7 +94,6 @@ const rootFile = (name: string): File => FileSystem.file(`${rootDirectory().uri}
 
 const savedFile = (name: string): File => FileSystem.file(`${savedDirectory().uri}${name}`);
 
-/** A rejection as a row value: the FileSystemError code, else the message. */
 function codeOf(error: FileSystemError | Error): string {
   return error instanceof FileSystemError ? error.code : error.message;
 }
@@ -151,11 +106,7 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/**
- * Android: resolves once `AppState` leaves `active`, meaning the share sheet Activity covers
- * the host. JS timers pause while it is in front, so the fallback delay only applies if the
- * host is never covered.
- */
+// JS timers pause while the sheet covers the host, so the fallback fires only if it never does.
 function untilHostCovered(): Promise<void> {
   return new Promise<void>((resolve) => {
     let done = false;
@@ -188,7 +139,6 @@ export type PresentationRecheck = { entry: number; held: boolean };
 
 export type RemovalOutcome = {
   removed: boolean;
-  /** ms since the share call when both originals were gone. */
   at: number;
   trigger: string;
 };
@@ -196,23 +146,18 @@ export type RemovalOutcome = {
 export type ProgressRecord = {
   scenario: ProgressScenario;
   entry: number;
-  /** `handed-off`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
   errorCode: string;
   activity: string;
   summary: ProgressSummary;
-  /** ms since the call when the promise settled. */
   settledAt: number;
-  /** ms since the call when `AppState` first left `active`; undefined if it never did. */
   hostCoveredAt: number | undefined;
-  /** Complete event arrived no later than settlement. */
   finalBeforeSettle: boolean;
-  /** `true` / `false`, or `unobserved` when the host was never covered (iOS in-app sheet). */
   finalBeforeHostCovered: string;
   presentationHeld: boolean;
-  /** AS-1 only. */
+  // AS-1 only.
   saved?: {
     preDeleteHashExpected: boolean;
     originalsRemoved: boolean;
@@ -223,26 +168,17 @@ export type ProgressRecord = {
 
 export type VerifyRecord = {
   entry: number;
-  /** `picked`, `dismissed`, or `rejected: <code>`. */
   result: string;
   basename: string;
   size: string;
-  /** Which owned saved copy was picked: `report`, `empty`, or `other`. */
   kind: string;
-  /**
-   * sha256 of the picked file equals the hash taken before the originals were deleted. The
-   * report uses the hash recorded by the last saved run; the empty copy uses the zero-byte hash.
-   */
   hashMatchesPreDelete: boolean;
-  /** sha256 of the picked file equals the independently computed hash for its kind. */
   hashMatchesExpected: boolean;
-  /** The shared originals are still gone, so the bytes came from the prepared copy. */
+  // Originals still gone, so the bytes came from the prepared copy.
   originalsAbsent: boolean;
-  /** `true`, `skipped` (not our sample), or `failed: <code>`. Observation only. */
   savedCopyRemoved: string;
 };
 
-/** Values the share's callbacks record while the request is pending. */
 type ShareObservation = {
   hostCoveredAt?: number;
   removal?: Promise<RemovalOutcome>;
@@ -263,15 +199,13 @@ function enqueue<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Example-only driver. The surrounding screen serializes every action. */
+// The screen serializes every action.
 export class SharingProgressChecks {
   private entries = new Map<ProgressScenario, number>();
   private records: Array<ProgressRecord> = [];
   private verifies: Array<VerifyRecord> = [];
   private rechecks: Array<PresentationRecheck> = [];
-  /** sha256 of the AS-1 sample taken right before the last saved run deleted it. */
   private preDeleteHash: string | undefined;
-  /** sha256 of the AS-1 large sample taken right before the last saved-large run deleted it. */
   private preDeleteLargeHash: string | undefined;
 
   getRecords(): Array<ProgressRecord> {
@@ -293,7 +227,6 @@ export class SharingProgressChecks {
     return recheck;
   }
 
-  /** Idempotent: rewrites every owned fixture and verifies sizes and the sample hash. */
   prepare(): Promise<Array<string>> {
     return enqueue(async () => {
       const root = rootDirectory();
@@ -329,7 +262,6 @@ export class SharingProgressChecks {
     });
   }
 
-  /** Remove the owned folder, including any saved-run leftovers. */
   cleanup(): Promise<void> {
     return enqueue(async () => {
       await rootDirectory().remove({ idempotent: true });
@@ -342,7 +274,6 @@ export class SharingProgressChecks {
     });
   }
 
-  /** Write the pipe document through file:// and read it back through content://. */
   private async seedPipe(): Promise<{ ok: boolean; size: string }> {
     const backing = harnessContentDirectory();
 
@@ -572,11 +503,6 @@ export class SharingProgressChecks {
     return record;
   }
 
-  /**
-   * AS-1: pick a saved copy back and compare it with the pre-delete hash. Recognises both owned
-   * copies (the 36-byte report and the zero-byte file) so a run can verify and remove each one,
-   * leaving Files clean for an immediate repeat.
-   */
   async verifySavedCopy(): Promise<VerifyRecord> {
     const entry = this.verifies.length + 1;
     let result: string;

@@ -33,12 +33,6 @@ const shownButtons = buttons.filter(
 
 const ANDROID = Platform.OS === "android";
 
-/**
- * External-provider driver (AP-2, AP-5, AP-7, AP-11, AP-13, AP-14, AP-15, L3, AL-3): Preview's
- * folder through Files on iOS, the seeded `Download/nfm-ext-provider/` of the system
- * ExternalStorageProvider through DocumentsUI on Android. The ledger survives the flow's
- * `launch:` kill; unmount cleanup only runs when a person navigates back.
- */
 export function ExternalProviderScreen(): React.JSX.Element {
   const [driver] = useState(() => new PickerExternalProviderDriver());
   const [status, setStatus] = useState("ext preparing");
@@ -103,9 +97,8 @@ export function ExternalProviderScreen(): React.JSX.Element {
         ? "ok"
         : "fail";
 
-  // The buttons scroll inside the sticky header when it is taller than the screen (font scale
-  // 1.5 on the POCO F2 Pro phone), so the status, latest and summary lines below stay visible.
-  // When the header fits, the scroller does not move and the layout is as before.
+  // Buttons scroll inside the sticky header when it is taller than the screen (font scale 1.5 on
+  // the POCO F2 Pro), so the status lines below stay visible.
   const header = (
     <>
       <ScrollView

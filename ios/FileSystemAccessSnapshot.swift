@@ -10,8 +10,7 @@ struct FileSystemAccessSnapshot: @unchecked Sendable {
     self.lease = lease ?? FileSystemScopedRoots.shared.lease(containing: url)
   }
 
-  /// A snapshot that holds no lease, even when a live one covers `url`. For an owner
-  /// that has given its lease up and must not pick one up again.
+  /// For an owner that gave its lease up and must not pick one up again.
   init(unleased url: URL) {
     self.url = url
     lease = nil

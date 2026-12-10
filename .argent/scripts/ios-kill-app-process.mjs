@@ -1,9 +1,6 @@
-// End the example app's process on the booted simulator with SIGKILL, as the system ends a
-// process under memory pressure. Not a swipe in the app switcher: that is a user stop, which
-// Apple documents as cancelling the app's background transfers (the iOS 27.2 simulator let
-// the transfer finish; ADR-0032). A simulator app is a process of
-// this Mac, found through the simulator's launchd. A script gets no device id, so the
-// simulator comes from IOS_SIMULATOR_UDID, defaulting to the booted one.
+// SIGKILL, as memory pressure does. Not an app-switcher swipe: Apple documents that user stop as
+// cancelling background transfers (ADR-0032). A simulator app is a process of this Mac, found
+// through the simulator's launchd. IOS_SIMULATOR_UDID names the simulator.
 import { execFileSync } from 'node:child_process'
 
 const device = process.env.IOS_SIMULATOR_UDID ?? 'booted'
@@ -14,7 +11,6 @@ const sleep = (ms) => new Promise((resolve) => {
   setTimeout(resolve, ms)
 })
 
-/** The app's pid from the simulator's launchd, or undefined when it has no process. */
 function pid() {
   const jobs = execFileSync('xcrun', ['simctl', 'spawn', device, 'launchctl', 'list'], {
     encoding: 'utf8',

@@ -2,60 +2,32 @@ import { Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as PickerDismissalChecks: the package subpath
-// does not resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 
-/**
- * AP-2 / P1 single-file import driver. Wraps the same `Picker.pickFile()` call the
- * manual buttons use, once with the mode omitted and once with `mode: 'copy'`, and
- * records what a recorded flow can assert on. The user selects the fixture in the
- * real system chooser; nothing here scripts the selection.
- *
- * Fixture: the driver seeds one owned `ap2/report.txt` (`First report fixture\n`,
- * 21 bytes, SHA-256 below, computed independently with node:crypto). On Android the
- * file lives under `cache/harness-saf/ap2/` so the example's Harness documents
- * provider exposes it in DocumentsUI as Harness › ap2 › report.txt. On iOS it lives
- * under `Documents/ap2/` so Files shows it under On My iPhone › NitroFileManagerExample.
- *
- * Every check is per request and renders under `import-check-<variant>-<entry>-<field>`
- * with a `<variant>/<entry>` text prefix, newest first, like the AP-1 driver. After
- * verification the driver removes the copy it received so that repeated runs leave the
- * published-import directory as they found it.
- */
+// AP-2 import. The person selects the fixture in the real chooser (nothing scripts it); its
+// SHA-256 was computed independently with node:crypto.
 
 export type ImportVariant = "default" | "copy";
 
 export type ImportRecord = {
   variant: ImportVariant;
   entry: number;
-  /** `imported`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** `none` or the FileSystemError code / message. */
   errorCode: string;
-  /** Returned URI starts with `file://`. */
   uriIsFile: boolean;
-  /** Returned URI lives inside the library's published-import directory. */
   uriOwned: boolean;
-  /** Returned copy's basename. */
   basename: string;
-  /** Returned copy's reported size. */
   size: string;
-  /** Returned copy's reported MIME type. */
   type: string;
-  /** SHA-256 of the copy equals the independently computed fixture hash. */
   hashMatch: boolean;
-  /** `text()` of the copy equals the fixture text. */
   textMatch: boolean;
-  /** Published-import entry count grew by exactly one. */
   importsDelta: string;
-  /** Staging directory has no entries after the request settled. */
   stagingEmpty: boolean;
-  /** Source fixture still exists with the same hash (copy, not move). */
+  // A copy, not a move.
   originalIntact: boolean;
-  /** The copy was removed afterwards and the published count is back to its baseline. */
   copyRemoved: boolean;
 };
 
@@ -94,14 +66,8 @@ async function hashOf(file: File): Promise<string | undefined> {
   }
 }
 
-/**
- * Remove an imported copy and the per-request folder the library created for it.
- * The library publishes each request under `<published>/<request-id>/<index>/<name>`
- * (observed on Android, September 18, 2026), so removing only the file would leave
- * two empty folders behind and the published entry count would never return to its
- * baseline. The request folder is owned by the request that received the copy, so
- * the caller can remove it along with the copy.
- */
+// Copies land in `<published>/<request-id>/<index>/<name>` (seen on Android), so removing only
+// the file would leave two empty folders and the published count above its baseline.
 async function removeImport(file: File, published: string): Promise<void> {
   await file.remove({ idempotent: true });
 
@@ -119,18 +85,17 @@ async function removeImport(file: File, published: string): Promise<void> {
   await FileSystem.directory(`${published}${requestFolder}/`).remove({ idempotent: true });
 }
 
-/** Example-only driver. The surrounding PickerSection serializes every action. */
+// The screen serializes every action.
 export class PickerImportChecks {
   private entries = new Map<ImportVariant, number>();
   private records: Array<ImportRecord> = [];
-  /** Copies this driver received, including ones that failed verification. */
+  // Includes copies that failed verification.
   private owned = new Map<string, File>();
 
   getRecords(): Array<ImportRecord> {
     return this.records;
   }
 
-  /** Idempotent: (re)writes the owned fixture and verifies it independently. */
   async prepare(): Promise<Array<string>> {
     const directory = sourceDirectory();
     const parent = FileSystem.directory(directory.parentUri ?? directory.uri);
@@ -175,9 +140,7 @@ export class PickerImportChecks {
     let errorCode = "none";
     let file: File | undefined;
 
-    // iOS: pin Files to the owned fixture folder so the flow needs no Files navigation.
-    // Android ignores a directory the user has not picked before, so the flow navigates
-    // DocumentsUI.
+    // iOS: pin Files to the fixture folder. Android ignores a directory the user has not picked.
     const initialDirectory = Platform.OS === "ios" ? sourceDirectory() : undefined;
 
     try {
@@ -268,7 +231,6 @@ export class PickerImportChecks {
     return record;
   }
 
-  /** Remove the owned fixture folder and any copy still tracked from this session. */
   async cleanup(): Promise<Array<string>> {
     const lines: Array<string> = [];
 

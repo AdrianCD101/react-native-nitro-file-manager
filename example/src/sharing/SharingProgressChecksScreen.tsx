@@ -34,8 +34,7 @@ const allButtons: Array<[ButtonId, string]> = [
   ["share-progress-check-presentation-run", "Recheck presentation"],
 ];
 
-// iOS has no public share source without a size estimate, so the unknown-total button is
-// Android only.
+// iOS has no public share source without a size estimate: unknown-total is Android only.
 const buttons = allButtons.filter(
   ([id]) =>
     Platform.OS === "android" ||
@@ -104,12 +103,6 @@ function verifyRows(record: VerifyRecord): Array<[string, string]> {
   ];
 }
 
-/**
- * AS-7 progress and AS-1 saved-copy driver. The owned `cache/share-progress/` fixtures are
- * prepared when the screen mounts and removed when it unmounts. Each share button awaits the
- * whole request: the share sheet appears, the flow or person dismisses it or picks a
- * recipient, and the rows render once the request has settled.
- */
 export function SharingProgressChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<ProgressRecord>>(progressChecks.getRecords());
   const [verifies, setVerifies] = useState<Array<VerifyRecord>>(progressChecks.getVerifies());

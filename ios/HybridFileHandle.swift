@@ -2,13 +2,9 @@ import Foundation
 import Darwin
 import NitroModules
 
-/// An open descriptor created by `HybridFile.open`. All members run on the JS
-/// thread; `deinit` is the only other entry point and merely closes a leaked
-/// descriptor.
+/// JS thread only; `deinit` merely closes a leaked descriptor.
 final class HybridFileHandle: HybridFileHandleSpec {
-  /// Kernel and buffer cost attributed to one open descriptor. The JS VM uses
-  /// this to collect handles whose owners forgot to `close()`; the value is
-  /// deliberately generous because descriptors, not bytes, are the scarce resource.
+  /// Lets the VM collect leaked handles; generous, since descriptors are the scarce resource.
   private static let openHandleMemorySize = 16 * 1024
 
   private var descriptor: FileSystemDescriptor?
@@ -35,7 +31,6 @@ final class HybridFileHandle: HybridFileHandleSpec {
     return descriptor
   }
 
-  /// Every mode except `read` may change the file.
   private func requireWriteMode() throws {
     guard mode != .read else {
       throw FileSystemError(.permissionDenied, "The file handle was not opened for writing")

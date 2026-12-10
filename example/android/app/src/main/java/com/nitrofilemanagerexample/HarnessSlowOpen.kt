@@ -10,17 +10,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Example-only slow open for `slowopen-` documents of [HarnessDocumentsProvider]: it
- * imitates a cloud provider (Google Drive) downloading a file that is not on the device
- * yet, so `openDocument` blocks for [DELAY_MS] before serving the bytes. The wait honours
- * the caller's `CancellationSignal` the way a real provider abandons its download: a
- * cancelled open throws `OperationCanceledException` at once (`slowopen-ioerror-` instead
- * throws `IOException`, exercising providers that report a stopped download as I/O failure). Without a signal the caller
- * cannot stop it and the open runs to the end (T-64).
- *
- * Tests read `cacheDir/harness-slow-open/events.txt` through `file://`. Each open records
- * one line per event through [HarnessEventLog]: `open\t<name>\tsignal|nosignal`, then
- * `cancelled\t<name>` or `served\t<name>`.
+ * Imitates a cloud provider (Google Drive) downloading the file: the open blocks for [DELAY_MS],
+ * and a cancelled signal throws `OperationCanceledException` at once (`slowopen-ioerror-`:
+ * `IOException`). Without a signal the open runs to the end (T-64). Events go to
+ * `cacheDir/harness-slow-open/events.txt`: `open`, then `cancelled` or `served`.
  */
 internal object HarnessSlowOpen {
   const val PREFIX = "slowopen-"

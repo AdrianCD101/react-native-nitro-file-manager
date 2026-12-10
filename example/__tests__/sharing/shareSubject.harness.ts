@@ -13,16 +13,7 @@ import { SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { setupCacheRoot } from "../harnessSupport";
 
-/**
- * AS-17 (staging half): a subject, and text, add no attachment. On iOS the first
- * staged URL is wrapped in `SharingSubjectItemSource`; the wrapper carries the URL
- * it wraps and a subject, so the staged batch must hold exactly one attachment
- * directory per source file and nothing for the subject or text. The batch is read
- * at the `before-presentation` hold, after every attachment is copied and before the
- * sheet is asked for, and then aborted; no share sheet is shown. The item list the
- * sheet itself receives is not observable without a record-only presentation seam.
- * Source ASCII only.
- */
+// On iOS `SharingSubjectItemSource` wraps the first staged URL; it must stage nothing itself.
 const HOLD_TIMEOUT = 30_000;
 
 async function batchEntries(
@@ -39,7 +30,6 @@ async function childNames(uri: string): Promise<Array<string>> {
   return (await FileSystem.directory(uri).list()).map((entry) => entry.basename).sort();
 }
 
-/** Share, park at the armed batch, read the staged layout, then abort and confirm cleanup. */
 async function stagedLayout(
   files: File | Array<File>,
   options: { text?: string; subject?: string },

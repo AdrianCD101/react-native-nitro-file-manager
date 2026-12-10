@@ -1,10 +1,8 @@
 import Foundation
 import Darwin
 
-/// Descriptor-based directory operations. Leaf symlinks are rejected; the root directory is not supported.
+/// Leaf symlinks are rejected; the root directory is not supported.
 enum FileSystemDirectoryIO {
-  /// Require `value` to describe a directory; symlinks and other kinds fail
-  /// with the matching `FileSystemErrorCode`.
   static func requireDirectory(_ value: stat) throws {
     switch value.st_mode & mode_t(S_IFMT) {
     case mode_t(S_IFDIR): return
@@ -13,8 +11,7 @@ enum FileSystemDirectoryIO {
     }
   }
 
-  /// The `stat` record of the directory at `url`, or nil when nothing exists
-  /// there. An entry of another kind throws instead of returning nil.
+  /// Nil when nothing exists; an entry of another kind throws.
   static func metadata(_ url: URL) throws -> stat? {
     do {
       guard url.path != "/" else { throw FileSystemError(.isADirectory, "The filesystem root is not supported") }
@@ -28,9 +25,6 @@ enum FileSystemDirectoryIO {
     }
   }
 
-  /// Create the directory at `url`, and its missing ancestors when
-  /// `intermediates` is set. An existing directory fails with `alreadyExists`;
-  /// an existing file with `notADirectory`.
   static func create(_ url: URL, intermediates: Bool) throws {
     try FileSystemFileIO.withParent(url, intermediates: intermediates, writing: true) { parent, name in
       var value = stat()
@@ -55,9 +49,6 @@ enum FileSystemDirectoryIO {
     }
   }
 
-  /// Remove the directory at `url` and everything inside it. A missing
-  /// directory is ignored when `idempotent` is set and fails with `notFound`
-  /// otherwise.
   static func remove(_ url: URL, idempotent: Bool, afterFirstChildRemoved: (() -> Void)? = nil) throws {
     do {
       try FileSystemFileIO.withParent(url, writing: true) { parent, name in
@@ -75,16 +66,14 @@ enum FileSystemDirectoryIO {
     }
   }
 
-  /// Open the directory `name` under an already open `parent`. Symlinks are
-  /// not followed. The caller owns the descriptor.
+  /// The caller owns the descriptor.
   static func openDirectory(in parent: FileSystemDescriptor, named name: String) throws -> FileSystemDescriptor {
     let descriptor = openat(parent.rawValue, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
     guard descriptor >= 0 else { throw FileSystemError.posix("Open directory") }
     return FileSystemDescriptor(rawValue: descriptor)
   }
 
-  /// The names of every entry directly inside `directory`, excluding `.` and
-  /// `..`. The descriptor stays open and its offset is untouched.
+  /// Excludes `.` and `..`; the descriptor stays open and its offset is untouched.
   static func childNames(of directory: FileSystemDescriptor) throws -> [String] {
     // fdopendir takes ownership of its descriptor, so enumerate through a duplicate.
     let duplicate = dup(directory.rawValue)
@@ -112,8 +101,7 @@ enum FileSystemDirectoryIO {
     }
   }
 
-  /// Remove the directory `name` under `parent` together with its whole
-  /// subtree. Children that vanish mid-walk are ignored.
+  /// Children that vanish mid-walk are ignored.
   static func removeTree(in parent: FileSystemDescriptor, named name: String,
     afterFirstChildRemoved: (() -> Void)? = nil
   ) throws {

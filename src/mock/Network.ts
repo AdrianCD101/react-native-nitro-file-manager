@@ -18,15 +18,13 @@ export type MockNetwork = Omit<
 };
 
 /**
- * Fresh {@linkcode NetworkClient} mock. `download`, `resumeDownload`, `upload`,
- * `backgroundDownload` and `backgroundUpload` reject `cancelled` for an aborted signal and are
- * otherwise unconfigured; configure them with `mockResolvedValue`, or with
- * {@linkcode replayTransfer} to play progress first. `attachBackgroundDownload` and
- * `attachBackgroundUpload` are unconfigured and leave an aborted signal to their configured
- * behavior, as the real ones leave it to native. `discardResumeData` is unconfigured.
- * `supportsBackgroundDownloads` and `supportsBackgroundUploads` are `true`, and
- * `pendingBackgroundDownloads` and `pendingBackgroundUploads` resolve `[]` until a test fills
- * them with `mockResolvedValue`. No network or disk I/O.
+ * Fresh {@linkcode NetworkClient} mock, with no network or disk I/O. `download`,
+ * `resumeDownload`, `upload`, `backgroundDownload` and `backgroundUpload` reject `cancelled`
+ * for an aborted signal and are otherwise unconfigured; configure them with `mockResolvedValue`,
+ * or {@linkcode replayTransfer} to play progress first. `attachBackgroundDownload`,
+ * `attachBackgroundUpload` and `discardResumeData` are unconfigured, and the attach methods leave
+ * an aborted signal to their configured behavior, as the real ones leave it to native. The
+ * `supports*` flags are `true`, and the `pending*` methods resolve `[]`.
  */
 export function createMockNetwork(): MockNetwork {
   return {
@@ -79,11 +77,10 @@ export interface MockTransfer<T> {
 }
 
 /**
- * Play a transfer for a configured {@linkcode createMockNetwork} method, as the real root does:
- * an aborted signal starts nothing, an abort during the progress rejects `cancelled` and stops
- * the updates, and nothing is delivered after the transfer settles. For
- * `attachBackgroundDownload` and `attachBackgroundUpload` it plays a transfer that still runs,
- * which an aborted signal cancels.
+ * Play a transfer for a configured {@linkcode createMockNetwork} method as the real root does: an
+ * aborted signal starts nothing, an abort during the progress rejects `cancelled` and stops the
+ * updates, and nothing is delivered after settling. For the attach methods it plays a transfer
+ * that still runs, which an aborted signal cancels.
  *
  * @example
  * Network.download.mockImplementation((_url, _to, options) =>

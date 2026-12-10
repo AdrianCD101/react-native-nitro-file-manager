@@ -4,13 +4,6 @@ import type { Directory, File, HashAlgorithm } from "react-native-nitro-file-man
 
 import { setupCacheRoot } from "../harnessSupport";
 
-/**
- * Shared `File` suite for both runners.
- *
- * A literal NUL in a URI or a new name is rejected in JS on both platforms, because
- * the JNI bridge would truncate it before Kotlin saw it.
- */
-
 const SAMPLE_BYTES = [0, 1, 127, 128, 255];
 
 const SAMPLE_BASE64 = "AAF/gP8=";

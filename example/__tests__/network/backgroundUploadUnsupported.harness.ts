@@ -8,11 +8,7 @@ import { backgroundId } from "./backgroundDownloadSupport";
 import { pattern, snapshots, uploadRequests, uploadSummary } from "./backgroundUploadSupport";
 import { BASE, recordId } from "./networkHarnessSupport";
 
-/**
- * A device without background uploads: Android below API 34. On such a device these tests run
- * as they are and prove the real thing. Everywhere else a test hook flips the same check the
- * API level decides, so the same facts hold.
- */
+// Below API 34 these tests prove the real thing; elsewhere a test hook flips the same check.
 const BELOW_API_34 = Platform.OS === "android" && Platform.Version < 34;
 
 describe("Background uploads on a device without support", () => {

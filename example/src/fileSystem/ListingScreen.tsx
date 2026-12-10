@@ -16,7 +16,6 @@ type Snapshot =
   | { status: "loaded"; uri: string; entries: Array<EntryInfo> }
   | { status: "error"; message: string };
 
-/** Read-only showcase of immediate-child metadata snapshots on both platforms. */
 export function ListingScreen(): React.JSX.Element {
   const [snapshot, setSnapshot] = useState<Snapshot>({ status: "idle" });
   const running = useRef(false);

@@ -4,7 +4,7 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 import java.security.MessageDigest
 
 internal object FileSystemFileHash {
-  /** Digest the file in bounded chunks and return lowercase hex; memory stays at one read buffer. */
+  /** Lowercase hex; memory stays at one read buffer. */
   fun digest(file: UnifiedFile, algorithm: HashAlgorithm, steps: RequestSteps): String {
     val digest = MessageDigest.getInstance(
       when (algorithm) {

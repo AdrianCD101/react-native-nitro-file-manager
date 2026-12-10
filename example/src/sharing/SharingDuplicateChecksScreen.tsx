@@ -14,10 +14,6 @@ const buttons: Array<[ButtonId, string]> = [
   ["duplicate-check-verify-run", "Verify saved copies · AS-2"],
 ];
 
-/**
- * AS-2 duplicate names driver. The owned `cache/duplicate/` sources are prepared on mount and
- * removed on unmount; saved Files copies are removed by Verify saved copies.
- */
 export function SharingDuplicateChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<DuplicateRecord>>(duplicateChecks.getRecords());
   const [fixture, setFixture] = useState("duplicate fixture: preparing");
@@ -103,7 +99,7 @@ export function SharingDuplicateChecksScreen(): React.JSX.Element {
       <Text testID="duplicate-check-summary-all" selectable style={styles.log}>
         duplicate summary: {duplicateChecks.summaryAll(running)}
       </Text>
-      {/* Header copy of the newest record, so a flow gates each action without reading a results row. */}
+      {/* Header copy of the newest record, so a flow gates each action without reading a row. */}
       <Text testID="duplicate-check-latest" selectable style={styles.log}>
         {duplicateChecks.latestLine()}
       </Text>

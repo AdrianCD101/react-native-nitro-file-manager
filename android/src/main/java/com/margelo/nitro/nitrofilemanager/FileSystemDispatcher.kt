@@ -9,13 +9,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 
 /**
- * Owner of all asynchronous filesystem work. Bounded I/O parallelism keeps a
- * burst of whole-file reads from exhausting the shared IO pool, and the
- * supervisor keeps one failed operation from cancelling its siblings.
- *
- * Callers capture immutable inputs (the current backend, option values, copied
- * buffers) on the JS thread before calling [async]; nothing here reads mutable
- * HybridObject state.
+ * Bounded parallelism keeps a burst of whole-file reads from exhausting the shared IO pool.
+ * Callers capture inputs on the JS thread; nothing here reads mutable HybridObject state.
  */
 object FileSystemDispatcher {
   @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,11 +26,7 @@ object FileSystemDispatcher {
     }
   }
 
-  /**
-   * [async] that retains [retaining]'s access lease, taken now on the calling thread,
-   * until [operation] settles. The work then outlives its entry's `dispose()` (L2),
-   * and its lease ends with the work rather than at garbage collection.
-   */
+  /** The lease, taken now, lets the work outlive its entry's `dispose()` (L2). */
   fun <T> async(retaining: UnifiedFile, operation: suspend () -> T): Promise<T> {
     val access: AutoCloseable = (retaining as? AccessLeasedFile)?.retainAccess() ?: AutoCloseable {}
     try {
@@ -48,7 +39,7 @@ object FileSystemDispatcher {
     }
   }
 
-  /** Run a bounded synchronous [operation] on the calling thread with the same error conversion. */
+  /** For bounded work only: it runs on the calling thread. */
   inline fun <T> sync(operation: () -> T): T = try {
     operation()
   } catch (error: Throwable) {

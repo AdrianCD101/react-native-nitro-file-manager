@@ -1,7 +1,5 @@
-// End the example app's process the way the system does under memory pressure: SIGKILL, with
-// the app in the background. Not `am force-stop`: that is a user stop, and it cancels the
-// app's jobs. `run-as` sends the signal from the app's own uid, so it needs no root, only a
-// debuggable build. A script gets no device id, so the serial comes from ANDROID_SERIAL.
+// SIGKILL in the background, as memory pressure does. Not `am force-stop`: a user stop cancels
+// the app's jobs. `run-as` needs no root, only a debuggable build. ANDROID_SERIAL names the device.
 import { execFileSync } from 'node:child_process'
 
 const serial = process.env.ANDROID_SERIAL ?? 'emulator-5554'
@@ -15,7 +13,6 @@ const sleep = (ms) => new Promise((resolve) => {
   setTimeout(resolve, ms)
 })
 
-/** The app's pid, or undefined when it has no process. */
 function pid() {
   try {
     return adb('shell', 'pidof', PACKAGE).trim() || undefined

@@ -7,8 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** Main-owned routing, bound to the actual Activity's retained result Fragment.
- * Unlike a React-context listener, this survives a React reload AND Activity recreation. */
+/** Main-owned routing via the Activity's retained Fragment survives reloads and recreation. */
 internal object PickerActivityResults {
   private var pending: PickerActivityRequest? = null
   // Never reuse an ID in this process: duplicate/late results cannot become new picks.
@@ -60,9 +59,7 @@ internal object PickerActivityResults {
     return result
   }
 
-  /** Test seam: with a `dismissal` hold armed, a scripted selection stands in for a chooser
-   * that is still on screen. It keeps the shared presentation gate until the hold is
-   * released, then frees the gate before the selection is used. */
+  /** Test seam: a scripted selection holds the gate as an on-screen chooser would. */
   private suspend fun holdScriptedDismissal() {
     if (!PickerHoldSeams.isArmed(PickHoldStage.DISMISSAL)) return
     val token = Any()

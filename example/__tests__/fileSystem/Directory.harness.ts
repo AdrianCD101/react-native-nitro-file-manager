@@ -3,15 +3,7 @@ import { Directory, File, FileSystem } from "react-native-nitro-file-manager";
 
 import { setupCacheRoot } from "../harnessSupport";
 
-/**
- * Shared `Directory` suite for both runners.
- *
- * Platform split: `.md` reports `text/markdown` through
- * Android's `MimeTypeMap` and, since iOS 27, through Darwin's UTType as well (earlier
- * Darwin releases reported `text/x-markdown`). A literal NUL
- * in a child name is rejected in JS on both platforms, because the JNI bridge would
- * truncate it before Kotlin saw it.
- */
+// .md is text/markdown on Android and on iOS 27+ (earlier Darwin said text/x-markdown).
 
 async function listedNames(folder: Directory): Promise<Array<string>> {
   return (await folder.list()).map((entry) => entry.basename).sort();

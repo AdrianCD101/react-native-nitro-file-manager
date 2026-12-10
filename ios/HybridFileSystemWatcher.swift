@@ -2,17 +2,10 @@ import Darwin
 import Foundation
 import NitroModules
 
-/// One observation of a file or directory through a `DispatchSource` on its
-/// descriptor. JS calls arrive on the JS thread; vnode events arrive on `queue`,
-/// which owns the pending flags, the debounce timer, and the directory snapshot.
-/// `active` and `listeners` are read from both sides and guarded by `lock`.
-///
-/// The source handlers never retain `self`, so once JS drops the object `deinit`
-/// cancels the source and the cancel handler closes the descriptor. `stop()`
-/// does the same eagerly.
+/// JS calls come on the JS thread, vnode events on `queue` (which owns flags, timer, snapshot);
+/// `lock` guards `active` and `listeners`. Handlers never retain `self`, so `deinit` cancels.
 final class HybridFileSystemWatcher: HybridFileSystemWatcherSpec {
-  /// Kernel cost attributed to one descriptor plus its kqueue registration, so a
-  /// watcher whose owner forgot `stop()` is collected under memory pressure.
+  /// Kernel cost of one descriptor and its kqueue entry, so a forgotten watcher is collected.
   private static let watcherMemorySize = 8 * 1024
   private static let defaultDebounce: TimeInterval = 0.1
 
@@ -34,8 +27,7 @@ final class HybridFileSystemWatcher: HybridFileSystemWatcherSpec {
   private var pendingFlush: DispatchWorkItem?
   private var snapshot = DirectorySnapshot.empty
 
-  /// Open the entry for events and start observing. Throws `notFound`,
-  /// `permissionDenied`, or a kind mismatch before any resource is retained.
+  /// Throws `notFound`, `permissionDenied` or a kind mismatch before retaining any resource.
   init(access: FileSystemAccessSnapshot, isDirectory: Bool, options: WatchOptions?) throws {
     let url = access.url
     let descriptor = try access.withAccess { url -> Int32 in
@@ -76,8 +68,7 @@ final class HybridFileSystemWatcher: HybridFileSystemWatcherSpec {
       guard let self else { return }
       self.handle(self.source.data)
     }
-    // The source owns access through the last event and the descriptor close,
-    // including when stop/deinit has already dropped the JavaScript watcher.
+    // The source keeps access through its last event and the close, even after stop or deinit.
     source.setCancelHandler {
       withExtendedLifetime(access) { _ = close(descriptor) }
     }
@@ -122,8 +113,7 @@ final class HybridFileSystemWatcher: HybridFileSystemWatcherSpec {
 
   // MARK: Lifecycle shared by both sides
 
-  /// Stop delivering, drop listeners, and cancel the source; the pending flush is
-  /// cleared on the queue because the queue owns it. Idempotent.
+  /// Idempotent; the pending flush is cleared on the queue, which owns it.
   private func deactivate() {
     lock.lock()
     let wasActive = active
@@ -171,10 +161,7 @@ final class HybridFileSystemWatcher: HybridFileSystemWatcherSpec {
     queue.asyncAfter(deadline: .now() + debounce, execute: item)
   }
 
-  /// Deliver whatever accumulated. For a directory the listing is re-read (or taken
-  /// from `relistingAs` when the directory is known to be gone) and diffed against
-  /// the last snapshot; a vnode event without a listing change is reported as the
-  /// directory itself being modified.
+  /// A vnode event with no listing change reports the directory itself as modified.
   private func flush(relistingAs known: DirectorySnapshot?) {
     pendingFlush = nil
     let flags = pendingFlags

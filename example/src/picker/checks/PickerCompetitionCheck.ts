@@ -2,7 +2,6 @@ import { Picker } from "react-native-nitro-file-manager";
 
 import { wait } from "../../driverSupport";
 
-/** The competing pick, made while the first chooser should still be up. */
 async function attemptCompetingPick(): Promise<string> {
   const attemptedAt = new Date().toISOString();
   const controller = new AbortController();
@@ -22,7 +21,7 @@ async function attemptCompetingPick(): Promise<string> {
   }
 }
 
-/** Keep the first chooser visible until the timed competing request has been attempted. */
+// Keep the first chooser visible until the timed competing request has been attempted.
 export async function checkCompetingPick(signal: AbortSignal): Promise<Array<string>> {
   let firstSettled = false;
 

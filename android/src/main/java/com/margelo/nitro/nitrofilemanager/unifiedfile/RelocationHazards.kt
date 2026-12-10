@@ -12,15 +12,8 @@ import com.margelo.nitro.nitrofilemanager.FileSystemException
 import com.margelo.nitro.nitrofilemanager.PickerDocumentAncestry
 
 /**
- * Rejects a copy or move whose resolved destination is its source, lies inside it, or contains
- * it, before anything is created, written or removed. Runs with or without `overwrite`.
- *
- * `file://` paths compare with each side's parent folders resolved through symlinks
- * ([JavaFileRelocation.checkHazards], ADR 0023). Provider documents
- * compare by authority and document ID, because one document can have several URIs: one per
- * tree that holds it, and a bare document URI. Expo fixed the same data loss by comparing
- * document IDs (expo/expo#53675); the idea is taken, not the code. Entries on different backends
- * are never compared.
+ * Provider documents compare by authority and ID, as one document has a URI per tree that holds
+ * it (idea, not code, from expo/expo#53675). Different backends are never compared.
  */
 internal object RelocationHazards {
   fun check(source: UnifiedFile, destination: UnifiedFile, sourceIsDirectory: Boolean, control: FileReadControl) {
@@ -36,12 +29,7 @@ internal object RelocationHazards {
 
   private fun isProviderBacked(file: UnifiedFile): Boolean = file is SAFDocumentFile || file is ContentProviderFile
 
-  /**
-   * Picked-tree entries. Each side's known parents are walked by document ID, which covers a
-   * destination that does not exist yet. A folder source also needs the parents the walk cannot
-   * see, such as those of an opaque document ID wrapped from a saved URI ([holdsBeyondWalk]).
-   * [control] stops a search for them when the request stops.
-   */
+  /** A folder source also needs the parents the walk cannot see, as of an opaque ID. */
   private fun checkTree(source: SAFDocumentFile, destination: SAFDocumentFile, sourceIsDirectory: Boolean, control: FileReadControl) {
     val providerAnswers = providerAnswers()
     // A source that does not exist has nothing to lose; the copy or move rejects it itself.
@@ -66,12 +54,8 @@ internal object RelocationHazards {
   }
 
   /**
-   * A bare document is a file whose URI shows no parents. Besides the same document, the hazard is
-   * a picked folder that holds a bare source, which only the provider can answer (API 29 and
-   * later). It is asked only when the listing that found the destination showed a folder, so a
-   * call that would succeed makes no extra query and a loose answer cannot refuse a file-onto-file
-   * overwrite. A provider that cannot answer leaves the folder in the way, which the copy rejects
-   * itself (`alreadyExists`, or `isADirectory` with `overwrite`).
+   * Only the provider (API 29+) knows if a picked folder holds a bare source. It is asked only when
+   * the listing showed a folder, so a loose answer cannot refuse a file-onto-file overwrite.
    */
   private fun checkDocument(source: UnifiedFile, destination: UnifiedFile) {
     val from = providerDocument(source)
@@ -87,7 +71,6 @@ internal object RelocationHazards {
     if (holdsSource) RelocationHazard.DESTINATION_CONTAINS_SOURCE.reject()
   }
 
-  /** The documents-provider URI behind a picked-tree entry or a bare document; null for anything else. */
   private fun providerDocument(file: UnifiedFile): Uri? {
     if (file is SAFDocumentFile) return file.documentOrNull()
     if (file !is ContentProviderFile) return null
@@ -95,17 +78,13 @@ internal object RelocationHazards {
     return if (DocumentsContract.isDocumentUri(ApplicationContext.application(), uri)) uri else null
   }
 
-  /** The documents of [file]'s known parents, nearest first. A parent that does not exist yet has none. */
+  /** Nearest first; a parent that does not exist yet is skipped. */
   private fun parentDocuments(file: SAFDocumentFile): List<Uri> =
     generateSequence(file.parent) { it.parent }.mapNotNull { it.documentOrNull() }.toList()
 
   /**
-   * Whether [ancestor] holds the first of [lineage] (a document, then its known parents, nearest
-   * first) when the walk did not find it there. The provider answers on API 29 and later. Below
-   * that, or when the provider's call fails, a walk that reaches as far up as [ancestor] can be
-   * has decided ([walkDecides]), and otherwise a folder [ancestor] is listed in search of the
-   * lineage; a file holds nothing and is left to the kind check. A failed search rejects with its
-   * own code before anything changes, as ADR 0023 has a failed lookup do (ADR 0031).
+   * The provider answers on API 29 and later; otherwise a folder [ancestor] is searched unless the
+   * walk decided. A failed search rejects before anything changes (ADR 0023, ADR 0031).
    */
   private fun holdsBeyondWalk(ancestor: Uri, lineage: List<Uri>, providerAnswers: Boolean, control: FileReadControl): Boolean {
     val document = lineage.firstOrNull() ?: return false
@@ -119,10 +98,7 @@ internal object RelocationHazards {
     }
   }
 
-  /**
-   * Whether [document] is a folder, from one metadata query. A document with no row is not one;
-   * a provider that returns no cursor rejects `ioError` rather than passing the check.
-   */
+  /** No cursor rejects `ioError` rather than passing the check. */
   private fun isFolder(resolver: ContentResolver, document: Uri, control: FileReadControl): Boolean {
     control.beforeRead()
     val cursor = resolver.query(document, arrayOf(Document.COLUMN_MIME_TYPE), null, null, null, control.cancellationSignal)
@@ -133,10 +109,8 @@ internal object RelocationHazards {
   }
 
   /**
-   * Whether [lineage] reaches as far up as [ancestor] can be. [ancestor] lies at or below its
-   * tree's root, so a lineage that meets that root's own lineage has passed every place it could
-   * be. A lineage that climbs past its own tree root comes from path-shaped IDs
-   * ([SAFDocumentLineage]), which run to the top of the provider.
+   * [ancestor] lies at or below its tree's root, so a lineage that meets the root's lineage, or
+   * climbs past its own root (path-shaped IDs), has passed every place it could be.
    */
   private fun walkDecides(lineage: List<Uri>, ancestor: Uri): Boolean {
     val ids = lineage.map { DocumentsContract.getDocumentId(it) }
@@ -146,20 +120,15 @@ internal object RelocationHazards {
       .any { DocumentsContract.getDocumentId(it) in ids }
   }
 
-  /**
-   * Whether this check may ask the provider (API 29 and later). Claimed by every picked-tree
-   * check, so a skip armed for one relocation never outlives it.
-   */
+  /** Every picked-tree check claims the seam, so a skip armed for one relocation dies with it. */
   private fun providerAnswers(): Boolean = !ChildDocumentCheckSeam.take() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
   private fun identity(document: Uri): Pair<String?, String> =
     Pair(document.authority, DocumentsContract.getDocumentId(document))
 
   /**
-   * Whether the provider says [document] lies below [ancestor] (API 29 and later), or null when it
-   * cannot be asked or its call fails. An answer, true or false, is believed: the framework calls
-   * the same method for every tree URI, so a provider that serves a picked tree implements it. A
-   * failed call leads [holdsBeyondWalk] to the search it makes below API 29.
+   * Null when it cannot be asked or fails. An answer is believed: the framework calls it for every
+   * tree URI, so a provider serving a picked tree implements it.
    */
   private fun providerContains(ancestor: Uri, document: Uri): Boolean? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null

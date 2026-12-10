@@ -10,11 +10,10 @@ import type { RootStackParamList, RouteName } from "./routes";
 type Props = {
   title: string;
   routes: ReadonlyArray<Exclude<RouteName, "Home">>;
-  /** Label-only rows with tighter padding, so a module's whole driver list fits without scrolling. */
+  // Tighter label-only rows, so a module's whole driver list fits without scrolling.
   compact?: boolean;
 };
 
-/** A titled list of `nav-<route>` links; Home lists modules, a module lists its test screens. */
 export function NavLinks({ title, routes, compact = false }: Props): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 

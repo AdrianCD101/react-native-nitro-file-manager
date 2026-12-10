@@ -17,24 +17,11 @@ import { rejection } from "../harnessSupport";
 import { BACKING, discard, names, sourceUri, directoryUri } from "./pickerHarnessSupport";
 import { gateFree, tracked } from "./pickerHoldSupport";
 
-/**
- * Android-only picker subjects with one test each. They share one test file;
- * each keeps its own describe and setup, and resets the picker test hooks it relies on.
- */
-
-/**
- * C3 on Android against a provider that is still downloading. `slowopen-`
- * documents of the example's `HarnessDocumentsProvider` block their read open for 20 s,
- * the way Google Drive opens a file that is not on the device yet, and give up at once
- * when the caller's `CancellationSignal` is cancelled. Abort must reach the provider
- * during that open: the pick rejects `cancelled`, the provider sees the cancellation,
- * and staging is gone long before the open would have finished. The provider logs its
- * events to `cacheDir/harness-slow-open/events.txt` (see `HarnessSlowOpen.kt`).
- * Sources stay ASCII only.
- */
+// slowopen- documents block their open for 20 s, as Google Drive opens a file not yet on the
+// device, and give up once the CancellationSignal fires (HarnessSlowOpen.kt).
 const SLOW_OPEN_DELAY = 20_000;
 
-/** Well under the provider's delay: anything slower means the open was not cancelled. */
+// Well under the provider's delay: anything slower means the open was not cancelled.
 const PROMPT = 3000;
 
 const EVENTS = `${FileSystem.cacheDirectory}harness-slow-open/events.txt`;
@@ -63,8 +50,7 @@ describe("Picker abort during a slow provider open (Android)", () => {
 
   beforeEach(async () => {
     PickerTestHooks.reset();
-    // Earlier suites may leave imports that the abort sweep is allowed to remove.
-    // Own an empty baseline so cleanup cannot change a snapshot of unrelated copies.
+    // Earlier suites' imports could be swept by the abort, so start from an empty baseline.
     await published.remove({ idempotent: true });
     await FileSystem.file(EVENTS).remove({ idempotent: true });
     await backing.remove({ idempotent: true });
@@ -143,16 +129,13 @@ describe("Picker abort during a slow provider open (Android)", () => {
   });
 });
 
-// AP-4 on Android: scripted selections of the example's own controlled
-// provider (HarnessDocumentsProvider) exercise copy isolation. Source-app
-// inspection and empty private-folder sweeping are outside this test.
+// AP-4 on Android: scripted picks from HarnessDocumentsProvider exercise copy isolation.
 const ORIGINAL_BYTES = [0x00, 0x41, 0x50, 0x34, 0x0a, 0x7f, 0x80, 0xff];
 
 const UNRELATED_BYTES = [0xff, 0x10, 0x00, 0x55, 0x4e, 0x52, 0x45, 0x4c, 0x0a];
 
 const EDITED_BYTES = [0x45, 0x44, 0x49, 0x54, 0x00];
 
-/** Check live identity and read the recorded location through a fresh object. */
 async function expectIntact(
   file: File,
   uri: string,
@@ -318,12 +301,8 @@ describe("AP-4: Android copy edit/remove isolation", () => {
   }
 });
 
-/**
- * Regression: a live holder can outlast PickerTestHooks.reset(). Its eventual Android
- * grant release must not enter the next reset's counters, while a grant acquired after reset
- * must still be counted. The test drops holders through the native test seam so it does not
- * depend on Hermes collection timing.
- */
+// A live holder can outlast reset(); its later release must not enter the next counters. Holders
+// drop through the native seam, so the test does not depend on Hermes collection timing.
 describe("Picker grant counter epochs (Android)", () => {
   const OLD = "counter-epoch-old";
   const CURRENT = "counter-epoch-current";

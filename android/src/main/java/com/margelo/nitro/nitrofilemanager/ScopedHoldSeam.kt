@@ -6,15 +6,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * One-shot, URI-targeted hold for one kind of scoped work, such as a directory list or a
- * relocation. It stores only the access facts the parked work reports, never a backend or
- * lease: the suspended work's coroutine retains the backends it captured. [work] names the
- * held operation in error messages, such as "directory list".
- *
- * [recordHeld] and [clearRecord] let a hold keep a durable record of the parked work: the
- * record is written under the lock before the state reads `held` (so an observer that sees
- * `held` can rely on it), and cleared by [reset]. A record that cannot be written ends the hold
- * unreached and fails the work with `ioError`.
+ * Stores only the access facts the parked work reports, never a backend or lease. [recordHeld]
+ * runs under the lock before the state reads `held`; a failed record fails the work `ioError`.
  */
 internal class ScopedHoldSeam<A : Any>(
   private val work: String,
@@ -31,7 +24,7 @@ internal class ScopedHoldSeam<A : Any>(
 
   val current: PickHoldState get() = synchronized(lock) { state }
 
-  /** Arm the next pass for [uri]; a new generation cannot recapture a previously released worker. */
+  /** A new generation cannot recapture a previously released worker. */
   fun arm(uri: String, timeoutMs: Long) {
     synchronized(lock) {
       if (state == PickHoldState.ARMED || state == PickHoldState.HELD) {
@@ -47,16 +40,14 @@ internal class ScopedHoldSeam<A : Any>(
   }
 
   /**
-   * Called by the worker after it captured its backends, before the work's I/O. Unarmed, it
-   * only reads the state: [entry]'s URI, which a provider may have to resolve, and [access]
-   * are evaluated only while armed.
+   * Called after the worker captured its backends, before its I/O. [entry]'s URI, which a provider
+   * may have to resolve, and [access] are evaluated only while armed.
    */
   suspend fun pass(entry: UnifiedFile, access: () -> A) {
     if (current != PickHoldState.ARMED) return
     pass(entry.uri, access)
   }
 
-  /** The same pass for work keyed by a string the worker already holds, such as a grant record. */
   suspend fun pass(key: String, access: () -> A) {
     if (current != PickHoldState.ARMED) return
     val (owner, timeout) = synchronized(lock) {
@@ -86,7 +77,6 @@ internal class ScopedHoldSeam<A : Any>(
     throw FileSystemException(FileSystemErrorCode.IO_ERROR, "The $work hold timed out; release it in finally")
   }
 
-  /** Observe the parked work and return the access it reported. */
   suspend fun awaitHeld(timeoutMs: Long): A {
     val owner = synchronized(lock) { generation }
     val reached = withTimeoutOrNull(timeoutMs) {
@@ -102,7 +92,6 @@ internal class ScopedHoldSeam<A : Any>(
     }
   }
 
-  /** Continue the parked work, or disarm a hold that was never reached. */
   fun release() {
     synchronized(lock) {
       when (state) {

@@ -2,8 +2,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 enum PickedDocument {
-  /// Runs only on the request's worker. The actual scoped URL stays alive through
-  /// coordination, verification, copying and construction of the returned object.
+  /// Worker only. The scoped URL stays alive through coordination, copying and construction.
   static func prepare(_ url: URL, configuration: PickerConfiguration, operation: HybridPickerOperation,
     transaction: PickerImportTransaction?) throws -> PickerPreparedEntry {
     try operation.requireRunning()
@@ -26,8 +25,7 @@ enum PickedDocument {
         return PickerPreparedEntry(snapshot: try transaction.copy(readable, named: name, operation: operation),
           importedType: FileSystemImportedType(mimeType: mimeType))
       }
-      // Preserve the original scoped root, even when coordination handed us a
-      // temporary readable alias; open mode always returns the original location.
+      // Keep the original scoped root even if coordination gave a temporary alias.
       let snapshot = FileSystemAccessSnapshot(URL(fileURLWithPath: url.path, isDirectory: configuration.isDirectory), lease: lease)
       return PickerPreparedEntry(snapshot: snapshot, importedType: nil)
     }

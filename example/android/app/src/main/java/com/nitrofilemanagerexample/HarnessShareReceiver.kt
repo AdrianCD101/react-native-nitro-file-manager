@@ -5,10 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Test-only recipient for the on-device Harness (N1). It has no UI and no intent filter, so it
- * never appears in a real chooser; `SharingTestHooks.scriptNextShareTarget` starts it directly
- * with the library's share intent. It records what arrived under `cache/harness-received/`
- * (see [HarnessShareRecorder]) and finishes, unless the control file asks it to wait.
+ * Has no intent filter, so it never appears in a real chooser:
+ * `SharingTestHooks.scriptNextShareTarget` starts it directly (N1).
  */
 class HarnessShareReceiver : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {

@@ -2,11 +2,8 @@ import Foundation
 import Darwin
 import NitroModules
 
-/// Descriptor-based operations on regular files. Leaf symlinks are rejected.
-/// Existing files open directly; creation/removal pin the parent by descriptor.
+/// Leaf symlinks are rejected; creation and removal pin the parent by descriptor.
 enum FileSystemFileIO {
-  /// Require `value` to describe a regular file; directories, symlinks, and
-  /// other kinds fail with the matching `FileSystemErrorCode`.
   static func requireRegular(_ value: stat) throws {
     switch value.st_mode & mode_t(S_IFMT) {
     case mode_t(S_IFREG): return
@@ -16,8 +13,7 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Require the entry behind `descriptor` to live outside the app bundle,
-  /// resolving aliases first so the bundle stays protected through them.
+  /// Resolves aliases first so the bundle stays protected through them.
   static func requireWritable(_ descriptor: FileSystemDescriptor) throws {
     let resolved = try resolvedPath(of: descriptor)
     let bundle = Bundle.main.bundleURL.resolvingSymlinksInPath().path
@@ -26,8 +22,6 @@ enum FileSystemFileIO {
     }
   }
 
-  /// The path the kernel knows the entry behind `descriptor` by, with every symlink and system
-  /// alias such as /var -> /private/var resolved.
   static func resolvedPath(of descriptor: FileSystemDescriptor) throws -> String {
     var path = [CChar](repeating: 0, count: Int(MAXPATHLEN))
     guard fcntl(descriptor.rawValue, F_GETPATH, &path) != -1 else {
@@ -36,10 +30,7 @@ enum FileSystemFileIO {
     return String(cString: path)
   }
 
-  /// `url`'s path with its parent folders resolved through symlinks and its last component as
-  /// written. A parent that does not exist yet resolves through its deepest existing folder,
-  /// with the rest appended as written. Only that folder is opened, as `withParent` does.
-  /// - Throws: Any failure to open that folder other than a missing one, with its own code.
+  /// A missing parent resolves through its deepest existing folder; only that folder is opened.
   static func pathWithResolvedParents(of url: URL) throws -> String {
     var folders = url.path.split(separator: "/").map(String.init)
     guard let name = folders.popLast() else { return "/" }
@@ -58,10 +49,7 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Open the parent directory of `url` and run `operation` with its descriptor
-  /// and the entry's last path component. Missing ancestors are created when
-  /// `intermediates` is set; `writing` additionally requires the parent to be
-  /// outside the app bundle. The descriptor is closed when `operation` returns.
+  /// `writing` also requires the parent to be outside the app bundle.
   static func withParent<T>(
     _ url: URL, intermediates: Bool = false, writing: Bool = false,
     _ operation: (FileSystemDescriptor, String) throws -> T
@@ -97,8 +85,7 @@ enum FileSystemFileIO {
     return try operation(directory, name)
   }
 
-  /// The `stat` record of the regular file at `url`, or nil when nothing exists
-  /// there. An entry of another kind throws instead of returning nil.
+  /// Nil when nothing exists; an entry of another kind throws.
   static func metadata(_ url: URL) throws -> stat? {
     do {
       let value = try FileSystemDirectIO.metadata(url)
@@ -111,9 +98,7 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Open `name` under an already open `parent` and return a descriptor that is
-  /// verified to reference a regular file. `flags` carries the access mode and
-  /// `O_APPEND`; the safety flags are added here. The caller owns the descriptor.
+  /// `flags` holds the access mode and `O_APPEND`; safety flags are added. Caller owns the result.
   static func openRegular(
     in parent: FileSystemDescriptor, named name: String, flags: Int32,
     create: Bool = false, overwrite: Bool = true
@@ -145,24 +130,17 @@ enum FileSystemFileIO {
     return FileSystemDescriptor(rawValue: descriptor)
   }
 
-  /// Open the regular file at `url` read-only and run `operation` with its
-  /// descriptor. The descriptor is closed when `operation` returns.
   static func withFile<T>(_ url: URL, _ operation: (FileSystemDescriptor) throws -> T) throws -> T {
     let descriptor = try FileSystemDirectIO.openFile(url, flags: O_RDONLY)
     return try closing(descriptor, after: operation)
   }
 
-  /// Open the regular file at `url` for writing as `access` describes and run
-  /// `operation` with its descriptor. Missing parents are created when
-  /// `intermediates` is set. Fails before `operation` runs when the target is
-  /// inside the app bundle. A close failure after a successful operation is
-  /// reported, since that is where some filesystems surface write errors.
+  /// A close failure is reported, since some filesystems surface write errors there.
   static func withFile<T>(
     _ url: URL, writing access: FileSystemWriteAccess, intermediates: Bool = false,
     _ operation: (FileSystemDescriptor) throws -> T
   ) throws -> T {
-    // Exclusive creation must go through O_CREAT | O_EXCL, including when the
-    // existing entry is unreadable. Never open that collision for reading first.
+    // Exclusive creation needs O_CREAT | O_EXCL: never open the collision for reading first.
     if access != .createExclusive, try metadata(url) != nil {
       return try withExistingFile(url, writing: access, operation)
     }
@@ -181,8 +159,7 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Run `operation`, then close `descriptor`. A failure inside `operation`
-  /// still closes the descriptor but wins over any close error.
+  /// A failure inside `operation` wins over any close error.
   static func closing<T>(
     _ descriptor: FileSystemDescriptor, after operation: (FileSystemDescriptor) throws -> T
   ) throws -> T {
@@ -194,10 +171,7 @@ enum FileSystemFileIO {
     return result
   }
 
-  /// Fill `buffer` from `descriptor` and require EOF immediately after it.
-  /// Whole-file reads size their result from `fstat` first, so a file that
-  /// changes length while it is being read fails instead of returning a
-  /// truncated or padded result.
+  /// Requires EOF right after `buffer`, so a file that changes length mid-read fails.
   private static func readExactly(
     from descriptor: FileSystemDescriptor, into buffer: UnsafeMutableRawBufferPointer
   ) throws {
@@ -221,16 +195,13 @@ enum FileSystemFileIO {
     }
   }
 
-  /// The current length in bytes of the file behind `descriptor`.
   static func length(of descriptor: FileSystemDescriptor) throws -> Int {
     var value = stat()
     guard fstat(descriptor.rawValue, &value) == 0 else { throw FileSystemError.posix("Read file size") }
     return Int(value.st_size)
   }
 
-  /// Stream the file through `body` in 64 KiB chunks without materializing it.
   /// Reads until EOF, so it tolerates a file whose length changes mid-read.
-  /// `onOpen`, when given, gets the opened file's length before the first read.
   static func forEachChunk(
     _ url: URL, beforeRead: () throws -> Void = {}, onOpen: ((Int) -> Void)? = nil,
     _ body: (UnsafeRawBufferPointer) throws -> Void
@@ -247,7 +218,6 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Retry interrupted reads while still checking cancellation before each attempt.
   private static func readChunk(_ descriptor: FileSystemDescriptor, into buffer: UnsafeMutableRawBufferPointer, beforeRead: () throws -> Void) throws -> Int {
     var count: Int
     repeat {
@@ -258,7 +228,6 @@ enum FileSystemFileIO {
     return count
   }
 
-  /// Read the whole file into a Swift-owned `Data`.
   static func data(_ url: URL) throws -> Data {
     try withFile(url) { descriptor in
       let length = try length(of: descriptor)
@@ -271,10 +240,7 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Read the whole file into a new owning `ArrayBuffer` with a single allocation.
-  /// The buffer is owned by native code and copied nowhere else; it is safe to
-  /// resolve from the I/O queue. This is not zero-copy: the bytes still cross
-  /// from the kernel into the buffer once.
+  /// Native-owned, so safe to resolve off the JS thread. Not zero-copy: the kernel copies in once.
   static func arrayBuffer(_ url: URL) throws -> ArrayBuffer {
     try withFile(url) { descriptor in
       let length = try length(of: descriptor)
@@ -286,8 +252,7 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Read the whole file as strict UTF-8. Invalid sequences fail with `ioError`
-  /// rather than being replaced.
+  /// Strict: invalid UTF-8 fails `ioError` rather than being replaced.
   static func text(_ url: URL) throws -> String {
     let contents = try data(url)
     guard let text = String(data: contents, encoding: .utf8) else {
@@ -296,14 +261,11 @@ enum FileSystemFileIO {
     return text
   }
 
-  /// Write `text` as UTF-8 to the file at `url`, replacing or extending it.
   static func writeText(_ text: String, to url: URL, append: Bool) throws {
     try write(Data(text.utf8), to: url, append: append)
   }
 
-  /// Write `contents` to the file at `url`, replacing or extending it. The
-  /// caller must already own `contents`; buffers borrowed from JS must be
-  /// copied before this runs on the I/O queue.
+  /// The caller must own `contents`: copy buffers borrowed from JS before the I/O queue.
   static func write(_ contents: Data, to url: URL, append: Bool) throws {
     try withFile(url, writing: append ? .append : .truncate) { descriptor in
       try contents.withUnsafeBytes { bytes in
@@ -322,8 +284,6 @@ enum FileSystemFileIO {
     }
   }
 
-  /// Remove the regular file at `url`. A missing file is ignored when
-  /// `idempotent` is set and fails with `notFound` otherwise.
   static func remove(_ url: URL, idempotent: Bool) throws {
     do {
       try withParent(url, writing: true) { parent, name in

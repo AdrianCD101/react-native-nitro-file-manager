@@ -5,15 +5,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { rejection, setupCacheRoot } from "../harnessSupport";
 import { pickGranted } from "./pickerHarnessSupport";
 
-/**
- * Durable SAF grant ownership (manual cases S5, S6 grant half, and the
- * acquisition half of L3) through the picker test hooks. The chooser is bypassed
- * with a scripted, persistable selection from the example's own
- * `HarnessDocumentsProvider`, which lets the app grant itself the same
- * persistable permission a real chooser result would carry. Balanced release
- * needs every live holder gone, which JS garbage collection cannot promise, so
- * the release half of L3 stays manual.
- */
+// HarnessDocumentsProvider lets the app grant itself the persistable grant a chooser carries.
 const AUTHORITY = "com.nitrofilemanagerexample.documents";
 
 const TREE_URI = `content://${AUTHORITY}/tree/root`;
@@ -28,7 +20,7 @@ function documentUri(relativePath: string): string {
   return `${TREE_URI}/document/${encodeURIComponent(`root/${relativePath}`)}`;
 }
 
-/** The bare `document/<id>` spelling a single-document chooser result carries. */
+/** A single-document chooser result carries this bare `document/<id>` spelling. */
 function bareDocumentUri(relativePath: string): string {
   return `content://${AUTHORITY}/document/${encodeURIComponent(`root/${relativePath}`)}`;
 }
@@ -190,7 +182,6 @@ describe("Picker durable grants (Android)", () => {
     await Picker.forget(second);
     expect(await Picker.forget(second)).toBeUndefined();
     expect((await rejection(Picker.restore(second))).code).toBe("notFound");
-    // The source itself is untouched by forgetting.
     expect(await FileSystem.file(`${BACKING}granted.txt`).text()).toBe("granted\n");
   });
 

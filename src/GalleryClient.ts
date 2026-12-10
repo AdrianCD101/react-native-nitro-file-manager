@@ -29,26 +29,23 @@ export class GalleryClient {
   }
 
   /**
-   * Copy one image or video into the device's media library. Keep the source and
-   * its provider access available and unchanged until this promise settles.
-   * Successful saving leaves the original intact; later removing it does not
-   * remove the saved asset. Each call creates a new asset.
-   *
-   * MIME eligibility is checked before requesting permission. The OS may still
-   * reject an unsupported or corrupt media resource. No transcoding is performed.
-   * iOS requires NSPhotoLibraryAddUsageDescription and requests add-only access.
-   * Android requires API 29 or later; no storage permission is requested.
+   * Copy one image or video into the device's media library as a new asset, without transcoding.
+   * Keep the source and its provider access available and unchanged until this settles; the
+   * original stays, and removing it later does not remove the asset. MIME eligibility is checked
+   * before permission is requested, but the OS may still reject unsupported or corrupt media.
+   * iOS requires `NSPhotoLibraryAddUsageDescription` and requests add-only access. Android
+   * requires API 29 or later and requests no storage permission.
    * @param file One File created by this library.
    * @param options Android-only settings, such as the album to save into; see
    * {@linkcode GallerySaveOptions}.
-   * @returns An opaque identifier after saving completes: a Photos local identifier
-   * on iOS, or a content URI on Android. Do not treat it as a portable file path.
-   * @throws `FileSystemError` with `invalidArgument` for foreign/directory/non-media
-   * inputs or an `android.album` that is not a string, `invalidPath` for an `android.album` that is not one folder name (on both
-   * platforms, before permission is requested), `notFound` for missing files, `permissionDenied` for denied access or a
-   * missing iOS usage description, and `unsupported` below Android API 29 (see
-   * {@linkcode GalleryClient.supportsSave}). Other native failures retain their
-   * filesystem error codes.
+   * @returns An opaque identifier: a Photos local identifier on iOS, a content URI on Android.
+   * Not a portable file path.
+   * @throws `FileSystemError` with `invalidArgument` for foreign/directory/non-media inputs or an
+   * `android.album` that is not a string; `invalidPath` for an `android.album` that is not one
+   * folder name (on both platforms, before permission is requested); `notFound` for missing
+   * files; `permissionDenied` for denied access or a missing iOS usage description; `unsupported`
+   * below Android API 29 (see {@linkcode GalleryClient.supportsSave}). Other native failures
+   * retain their filesystem error codes.
    */
   save(file: File, options?: GallerySaveOptions): Promise<string> {
     return guardAsync(() => {
@@ -63,10 +60,7 @@ export class GalleryClient {
 /** The longest album name, in UTF-8 bytes: one path component, as native checks it. */
 const ALBUM_BYTE_LIMIT = 255;
 
-/**
- * Validates `android.album` on both platforms (ADR-0029). Native gets no request without an album,
- * so a save without one is the save it always was.
- */
+/** Validated on both platforms (ADR-0029); without an album, native gets no request. */
 function saveRequestOf(options: GallerySaveOptions | undefined): GallerySaveRequest | undefined {
   const album = options?.android?.album;
 
@@ -103,7 +97,8 @@ const NATIVE_GALLERY = Symbol("nativeGallery");
 type Attached = { readonly [NATIVE_GALLERY]?: GallerySpec };
 
 function nativeOf(gallery: GalleryClient): GallerySpec {
-  // SAFETY: only the constructor defines the symbol, always with a GallerySpec; foreign objects and copies read undefined.
+  // SAFETY: only the constructor defines the symbol, always with a GallerySpec; foreign objects and
+  // copies read undefined.
   const native = readSlot(gallery as Attached, NATIVE_GALLERY);
 
   if (native === undefined) {

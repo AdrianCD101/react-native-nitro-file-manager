@@ -14,7 +14,7 @@ const buttons: Array<[ButtonID, string]> = [
   ["c2-cleanup", "Clean up · C2"],
 ];
 
-/** Sticky controls and verdicts keep C2 evidence visible after each system UI round trip. */
+// Sticky controls keep C2 evidence visible after each system UI round trip.
 export function ChooserAbortScreen(): React.JSX.Element {
   const [checks] = useState(() => new PickerChooserAbortChecks());
   const [, setTick] = useState(0);

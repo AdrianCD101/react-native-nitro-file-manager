@@ -3,30 +3,19 @@ import type { File } from "react-native-nitro-file-manager";
 
 import { galleryFixtures } from "./galleryFixtures";
 
-/** Under Documents so Files can be pinned to it with `initialDirectory` (ADR-0025). */
+// Under Documents so Files can be pinned to it with `initialDirectory` (ADR-0025).
 function root() {
   return FileSystem.directory(`${FileSystem.documentDirectory}ag7-gallery-source/`);
 }
 
-/** The app's own container root; a picked source outside it came from another provider. */
+// A picked source outside this came from another provider.
 function sandboxRoot() {
   return FileSystem.documentDirectory.replace(/Documents\/$/, "");
 }
 
-/**
- * AG-7 iOS driver: backend and source lifetime. `saveLocal` exercises the sandbox-local
- * source path (kept as an explicit contrast to the scoped-provider path, both going through
- * the same `Gallery.save` call). `pickAndSave` lets the user choose a real file through the
- * system Files chooser in `mode: 'open'` (no copy), keeping the returned scoped-access `File`
- * alive across the whole async `Gallery.save` transaction, then saves it — proving the
- * library's security-scoped access lives long enough for the Photos transaction rather than
- * being inferred from a sandbox-only save. Files opens pinned to the owned fixture folder so
- * the flow's walk to the provider file starts from a known place; the rows report whether the
- * picked source lies outside this app's container. Owned fixtures live under a dedicated
- * subtree, removed by cleanup().
- */
+// AG-7, iOS. `saveLocal` is the sandbox-local contrast to the scoped-provider `pickAndSave`.
 export class GallerySourceLifetimeChecks {
-  /** Photos identifiers this process saved, reported by cleanup so a flow's report can record them. */
+  // Reported by cleanup so a flow's report can record them.
   private saved: Array<string> = [];
 
   async prepare(): Promise<Array<string>> {
@@ -67,7 +56,6 @@ export class GallerySourceLifetimeChecks {
     }
   }
 
-  /** The user selects a file through the real Files chooser; nothing here scripts the pick. */
   async pickAndSave(): Promise<Array<string>> {
     const label = "ag7-provider";
     let picked: File | undefined;
@@ -98,8 +86,7 @@ export class GallerySourceLifetimeChecks {
     ];
 
     try {
-      // The picked File is held in this local variable across the whole async Gallery.save
-      // call, so its scoped access must stay valid for the entire Photos transaction.
+      // Held across the whole save, so its scoped access must outlive the Photos transaction.
       const identifier = await Gallery.save(picked);
       this.saved.push(identifier);
 

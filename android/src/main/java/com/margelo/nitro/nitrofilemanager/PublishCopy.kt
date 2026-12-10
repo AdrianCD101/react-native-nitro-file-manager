@@ -9,15 +9,11 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 
 /** Downloads insert. Source preflight and option validation precede every destination write. */
 internal object PublishCopy {
-  /** Whether this device can publish: API 29 and later, where the Downloads collection exists. */
+  /** The Downloads collection exists from API 29. */
   @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
   val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-  /**
-   * Copies [source] into Downloads, plus `folder`, under `name` or the source's basename. The row
-   * gets a MIME type under which MediaStore keeps that name ([PublishMimeType]). Returns the
-   * revealed row.
-   */
+  /** The row's MIME type keeps MediaStore from renaming it ([PublishMimeType]). */
   fun copy(source: UnifiedFile, options: PublishRequest?, operation: HybridPublishOperation): HybridFileSpec {
     operation.requireActive()
     if (source.existingKind() == EntryKind.DIRECTORY) {

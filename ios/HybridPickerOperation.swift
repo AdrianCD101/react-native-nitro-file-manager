@@ -1,9 +1,8 @@
 import Foundation
 import NitroModules
 
-/// The single terminal arbiter shared by the caller, UI delegate and import worker.
-/// Cancellation never queues behind provider work. Only the bounded local cache
-/// rename is inside the terminal lock, so publication and success are indivisible.
+/// The one terminal arbiter for caller, UI delegate and import worker; cancel never waits on
+/// provider work. Only the local cache rename runs under the lock, so publish and success are one.
 final class HybridPickerOperation: HybridPickerOperationSpec, @unchecked Sendable {
   private let lock = NSLock()
   private weak var runtime: PickerRuntimeLifetime?
@@ -55,7 +54,6 @@ final class HybridPickerOperation: HybridPickerOperationSpec, @unchecked Sendabl
     if cancelled { dismiss() }
   }
 
-  /// Throws `cancelled` once the operation has ended or its runtime is gone.
   func requireRunning() throws {
     let ownerAlive = runtime?.isActive == true
     lock.lock()
@@ -64,9 +62,7 @@ final class HybridPickerOperation: HybridPickerOperationSpec, @unchecked Sendabl
     guard running && ownerAlive else { throw FileSystemError(.cancelled, "The picker was cancelled") }
   }
 
-  /// Registers a native cancellation action for work that is already running.
-  /// The registration closes the race where cancellation lands just before the
-  /// worker installs its provider-specific handle.
+  /// Runs at once when not running, so a cancel just before registration is not lost.
   @discardableResult
   func onCancellation(_ handler: @escaping () -> Void) -> () -> Void {
     let id = UUID()
@@ -86,8 +82,7 @@ final class HybridPickerOperation: HybridPickerOperationSpec, @unchecked Sendabl
     }
   }
 
-  /// Called by an import before it creates staging. From then on a cancellation is
-  /// reported only after that staging is removed (ADR 0021).
+  /// From here a cancellation is reported only after the staging is removed (ADR 0021).
   func ownCleanup() {
     lock.lock(); defer { lock.unlock() }
     if state == .running { cleanupOwned = true }
@@ -145,10 +140,8 @@ final class HybridPickerOperation: HybridPickerOperationSpec, @unchecked Sendabl
 
   func fail(_ error: Error) { decideFailure(error)?() }
 
-  /// Makes a failure terminal without reporting it, so a later abort cannot replace it.
-  /// Returns the report to run once request-owned cleanup has finished (ADR 0021), or nil
-  /// when the operation had already ended. A cancellation accepted while cleanup was owned
-  /// is reported here, as `cancelled`.
+  /// Makes a failure terminal without reporting it; the returned report runs after cleanup
+  /// (ADR 0021). A cancellation deferred by owned cleanup is reported here as `cancelled`.
   func decideFailure(_ error: Error) -> (() -> Void)? {
     let converted = FileSystemError.convert(error)
     lock.lock()

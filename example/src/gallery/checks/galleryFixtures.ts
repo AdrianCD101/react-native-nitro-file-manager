@@ -1,6 +1,4 @@
-/** Owned deterministic media: a blue 32×32 PNG and a one-second blue H.264 baseline MP4.
- * Generated with ffmpeg lavfi color; no downloaded media or third-party content.
- */
+// Generated with ffmpeg lavfi color; no downloaded media or third-party content.
 export const galleryFixtures = {
   image: {
     name: "gallery-blue.png",

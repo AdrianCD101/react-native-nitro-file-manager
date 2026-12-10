@@ -1,8 +1,7 @@
 import Foundation
 import NitroModules
 
-/// Owns all registry I/O and saved-access pins on one queue. Live holders use ARC,
-/// not this queue. No shared-state lock encloses bookmark/provider/storage work.
+/// Registry I/O and saved-access pins run on `queue`; no lock encloses bookmark or storage work.
 final class PickerAccessRegistry: @unchecked Sendable {
   static let shared = PickerAccessRegistry()
   private let queue = DispatchQueue(label: "nitro.picker.registry", qos: .userInitiated)
@@ -16,8 +15,7 @@ final class PickerAccessRegistry: @unchecked Sendable {
         _ = try self.loaded()
         self.reapAbandoned()
       } catch {
-        // The next explicit registry operation retries and reports storage errors.
-        // No synchronous I/O or queue hop occurs while constructing the root.
+        // The next registry call retries and reports storage errors; init does no blocking I/O.
       }
     }
   }
@@ -40,12 +38,10 @@ final class PickerAccessRegistry: @unchecked Sendable {
         var next = try self.loaded()
         next.grants[root.id] = PickerGrantRecord(bookmark: bookmark, isDirectory: root.isDirectory,
           releasePending: !next.hasRegistrations(for: root.id))
-        // Write release intent before attaching a new registration. A failure in
-        // the next commit leaves a recoverable grant record, never a valid token.
+        // Write release intent first: a failed next commit leaves a grant record, never a token.
         try self.commit(next)
         location = .grant(id: root.id, relativePath: relative)
-        // Hold through the registration commit and any rollback; the saved pin is
-        // installed only after the registration becomes durable.
+        // Held through the commit and any rollback; the saved pin is set only once it is durable.
         return try withExtendedLifetime(root) {
           let token = try self.register(PickerRegistrationRecord(isDirectory: target.isDirectory, location: location,
             basename: target.url.lastPathComponent), lease: root)
@@ -116,11 +112,8 @@ final class PickerAccessRegistry: @unchecked Sendable {
     }
   }
 
-  /// Runs a lease's balanced `stop` on the registry queue once its last owner is gone,
-  /// then reaps the grant record it kept pending. The lease's deinit queues this
-  /// synchronously, so any registry operation started after the last owner dropped
-  /// (for example `PickerTestHooks.listRegistrations`) runs after the stop is counted.
-  /// That FIFO order is the barrier the final-release Harness relies on.
+  /// The lease's deinit queues this synchronously, so registry calls after the last owner drops
+  /// run after the stop is counted: the final-release Harness relies on that FIFO order.
   func scheduleRelease(_ id: String, stop: @escaping @Sendable () -> Void) {
     queue.async {
       stop()
@@ -192,9 +185,7 @@ final class PickerAccessRegistry: @unchecked Sendable {
     }
     guard !abandoned.isEmpty else { return }
     for id in abandoned { next.grants.removeValue(forKey: id) }
-    // iOS start/stop ownership dies with the process. After a crash there is no OS
-    // persistent-grant revoke call: deleting the unused bookmark completes release.
-    // Keep the old obligation if storage fails; retry on the next registry action.
+    // After a crash iOS has no grant revoke call: deleting the unused bookmark completes release.
     do { try commit(next) } catch { /* Durable release records remain for retry. */ }
   }
 }

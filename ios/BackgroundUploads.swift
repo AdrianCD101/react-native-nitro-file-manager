@@ -2,18 +2,8 @@ import Foundation
 import NitroModules
 import UIKit
 
-/// Background uploads (ADR-0036): one stored record per upload until its outcome reaches JS, the
-/// snapshot of its request body, the system's background session that sends it, and the
-/// promises waiting on it in this process. The lock guards the records, the live uploads and the
-/// session; promises settle and callbacks run outside it. Requests run on the worker queue, the
-/// snapshot and the start of each attempt on the sender queue, where a test hold may park, and
-/// the system's callbacks on the session's delegate queue.
-///
-/// A record is written before the snapshot, and the snapshot before the first session task. Each
-/// task carries its upload's start, so a task of an upload that ended never reaches a later one
-/// under the same id. The snapshot is deleted when the upload ends; the record, with only the
-/// reply's status and headers or the error, stays until the outcome reaches JS. Both are gone
-/// before the promises the outcome settles are told.
+/// ADR-0036. The lock guards records, live uploads and the session; promises settle outside it.
+/// Record, then snapshot, then task; a task carries its start, so it never reaches a reused id.
 final class BackgroundUploads: @unchecked Sendable {
   static let shared = BackgroundUploads()
 
@@ -22,10 +12,8 @@ final class BackgroundUploads: @unchecked Sendable {
   private let sender = DispatchQueue(label: "nitro.network.background-uploads.sender", qos: .utility)
   private var live: [String: BackgroundUpload] = [:]
   private var session: BackgroundUploadSession?
-  /// True once the session's tasks were matched to the records.
   private var isReady = false
   private var readyWork: [() -> Void] = []
-  /// The app delegate's handlers, to call once the system has delivered every queued event.
   private var eventHandlers: [() -> Void] = []
 
   private init() {}
@@ -34,9 +22,7 @@ final class BackgroundUploads: @unchecked Sendable {
 
   // MARK: Requests
 
-  /// The app uses `Network`: connect to the background session when a record or a snapshot
-  /// exists, so uploads that ended while the app was not running get their outcome stored, a
-  /// snapshot an ended process did not finish is made again, and orphans are removed.
+  /// Connects only when a record or snapshot exists, to store outcomes and remake snapshots.
   func wake() {
     worker.async {
       BackgroundSessionEvents.register()
@@ -44,7 +30,6 @@ final class BackgroundUploads: @unchecked Sendable {
     }
   }
 
-  /// Stores `draft`'s record, then writes the snapshot from `source` and sends it.
   func start(
     _ draft: StoredBackgroundUpload, source: FileSystemAccessSnapshot, operation: HybridTransferOperation,
     onProgress: ((ByteProgress) -> Void)?, lifetime: NetworkRuntimeLifetime
@@ -68,7 +53,6 @@ final class BackgroundUploads: @unchecked Sendable {
     return promise
   }
 
-  /// One record per upload whose outcome has not reached JS; none on a device without support.
   func pending() -> Promise<[BackgroundUploadRecord]> {
     let promise = Promise<[BackgroundUploadRecord]>()
     worker.async {
@@ -86,7 +70,6 @@ final class BackgroundUploads: @unchecked Sendable {
     return promise
   }
 
-  /// Settles with a stored outcome at once, or waits on an active upload.
   func attach(
     to id: String, operation: HybridTransferOperation, onProgress: ((ByteProgress) -> Void)?,
     lifetime: NetworkRuntimeLifetime
@@ -115,7 +98,6 @@ final class BackgroundUploads: @unchecked Sendable {
     }
   }
 
-  /// Claims the id and stores the record. Writing the snapshot is the upload's next step.
   private func register(
     _ draft: StoredBackgroundUpload, source: FileSystemAccessSnapshot, waiter: BackgroundUploadWaiter
   ) throws -> BackgroundUpload {
@@ -134,7 +116,6 @@ final class BackgroundUploads: @unchecked Sendable {
     return upload
   }
 
-  /// Takes a stored outcome out of the store and delivers it, or adds `waiter` to an active upload.
   private func join(_ id: String, waiter: BackgroundUploadWaiter) {
     lock.lock()
     guard let record = BackgroundUploadStore.load(id) else {
@@ -150,11 +131,9 @@ final class BackgroundUploads: @unchecked Sendable {
     }
     liveUpload(id)?.waiters.append(waiter)
     lock.unlock()
-    // An operation that is already cancelled cancels the upload here, at once.
     watchCancel(of: waiter.operation, for: id)
   }
 
-  /// Hands a stored outcome to the one promise that took it.
   private func deliver(_ record: StoredBackgroundUpload, to waiter: BackgroundUploadWaiter) {
     if record.state == .completed {
       waiter.promise.resolve(withResult: record.result)
@@ -165,17 +144,14 @@ final class BackgroundUploads: @unchecked Sendable {
 
   // MARK: Cancel
 
-  /// Forwards one promise's cancel to the upload. Runs at once for an operation already cancelled.
+  /// Runs at once for an operation already cancelled.
   private func watchCancel(of operation: HybridTransferOperation, for id: String) {
     operation.onCancel { [weak self] in
       self?.worker.async { self?.endEarly(id) }
     }
   }
 
-  /// The upload's arbiter decides: an upload whose reply arrived stays finished (ADR-0001). A
-  /// cancel that wins ends the upload here, before its task is cancelled, so it holds even when
-  /// the process dies before the system reports the cancelled task, and even for a task that was
-  /// never started. A snapshot being written or an attempt being made sees the cancel and stops.
+  /// A reply wins (ADR-0001); a winning cancel ends the upload first, in case the process dies.
   private func endEarly(_ id: String) {
     lock.lock()
     guard let upload = live[id], upload.arbiter.cancelIfActive() else {
@@ -188,8 +164,6 @@ final class BackgroundUploads: @unchecked Sendable {
 
   // MARK: The snapshot and each attempt, on the sender queue
 
-  /// Writes the snapshot of `upload` from the file the start gave, else from the stored source,
-  /// then sends it. A failure that leaves no snapshot ends the upload with its own code.
   private func writeSnapshot(of upload: BackgroundUpload) {
     guard let record = activeRecord(upload.id) else { return }
     do {
@@ -210,8 +184,7 @@ final class BackgroundUploads: @unchecked Sendable {
     }
   }
 
-  /// Stores that `written`'s snapshot is complete. False when the upload ended meanwhile; its
-  /// snapshot, which nothing will send, is deleted then.
+  /// False, deleting the snapshot, when the upload ended meanwhile.
   private func snapshotted(_ upload: BackgroundUpload, _ written: StoredBackgroundUpload) throws -> Bool {
     lock.lock()
     defer { lock.unlock() }
@@ -226,8 +199,7 @@ final class BackgroundUploads: @unchecked Sendable {
     return true
   }
 
-  /// Sends the snapshot once, from its first byte, in a new session task. The attempt's first
-  /// progress update comes before its task starts; a test hold parks between the two.
+  /// The first progress update comes before the task starts; a test hold parks between the two.
   private func send(_ upload: BackgroundUpload, record: StoredBackgroundUpload) {
     let request: URLRequest
     do {
@@ -264,7 +236,6 @@ final class BackgroundUploads: @unchecked Sendable {
       failed(upload, FileSystemError(.unknown, "The upload could not be started"))
       return
     }
-    // Nothing of this attempt is sent yet.
     progress.update(done: 0)
     do {
       try FirstStepHoldSeam.backgroundUploadChunk.takeHold()?.park()
@@ -279,7 +250,6 @@ final class BackgroundUploads: @unchecked Sendable {
     if isCurrent { task.resume() }
   }
 
-  /// The snapshot or the next attempt is no longer being prepared.
   private func endPreparing(_ upload: BackgroundUpload) {
     lock.lock()
     upload.isPreparing = false
@@ -302,10 +272,8 @@ final class BackgroundUploads: @unchecked Sendable {
     }
     upload.awaitsFirstByteAfterRestart = false
     let previous = upload.lastSent
-    // The system sent the body again within its own task, so its count started again from zero.
-    // A count below the last one shows that, and so does a call whose own starting point, its
-    // count less the bytes since the last call, is below the last count: the first call of the
-    // new attempt may already report more than the last attempt did.
+    // The system resent the body in its own task, restarting its count. The first call of the new
+    // attempt may already exceed the last count, so its own starting point is checked too.
     let sentAgain = done < previous || done - sent < previous
     let held = sentAgain ? heldCount(of: upload) : nil
     if sentAgain {
@@ -339,8 +307,7 @@ final class BackgroundUploads: @unchecked Sendable {
     let progress = upload.progress
     lock.unlock()
     if !upload.arbiter.isCancelled, let reply = task.response as? HTTPURLResponse {
-      // Any reply of this start ends the upload, also one that came with an error, as when the
-      // connection dropped inside it, and one of a transfer the library has since replaced.
+      // Any reply of this start ends the upload, even with an error or from a replaced transfer.
       replied(upload, reply: reply, sent: task.countOfBytesSent, progress: progress)
     } else if !isCurrent {
       // A failure of a transfer the library replaced, or of one it is replacing now.
@@ -365,12 +332,8 @@ final class BackgroundUploads: @unchecked Sendable {
     completed(upload, reply: reply)
   }
 
-  /// A cancel that is not the library's is the system's: a stop from outside is not an error, so
-  /// the snapshot is sent again from its first byte. A transfer the library started again that
-  /// is cancelled before it sent any byte is not started again in this launch; the record stays
-  /// active and the next launch sends it. Any other error is the system reporting a failed
-  /// connection instead of sending again by itself, judged by progress (ADR-0036): the snapshot
-  /// is sent again only when this attempt sent more bytes than every attempt before it.
+  /// An outside cancel resends, except a restart with no byte sent (the next launch sends it).
+  /// Other errors resend only when this attempt sent more than any before it (ADR-0036).
   private func afterSessionFailure(_ error: Error, of task: URLSessionTask, upload: BackgroundUpload) {
     let native = error as NSError
     guard native.domain == NSURLErrorDomain, native.code == NSURLErrorCancelled else {
@@ -413,10 +376,7 @@ final class BackgroundUploads: @unchecked Sendable {
     sender.async { self.send(upload, record: record) }
   }
 
-  /// Matches the tasks the system still holds to the records: a task of no active record is
-  /// cancelled, a claimed task that was never started is started, and an active record without a
-  /// task gets one, with a snapshot made again first when the process that started it did not
-  /// finish it. Snapshots no record names are removed.
+  /// A record without a snapshot size had its snapshot cut short by an ended process; remake it.
   func adopt(_ tasks: [URLSessionTask]) {
     lock.lock()
     BackgroundUploadStore.deleteOrphanSnapshots()
@@ -453,7 +413,7 @@ final class BackgroundUploads: @unchecked Sendable {
     work.forEach { worker.async(execute: $0) }
   }
 
-  /// Gives `task` to the upload whose start it carries. False when no active record wants it. Lock held.
+  /// Lock held.
   private func claim(_ task: URLSessionTask) -> Bool {
     guard let upload = upload(of: task) else { return false }
     if upload.task == nil { upload.task = task }
@@ -490,12 +450,8 @@ final class BackgroundUploads: @unchecked Sendable {
     for waiter in waiters { waiter.promise.reject(withError: error) }
   }
 
-  /// Ends `upload` once and returns the promises to tell; an upload that already ended, or that a
-  /// later start under the same id replaced, is left alone and tells no one. The snapshot is
-  /// deleted and the task, if it still runs, is cancelled: no attempt follows an outcome. With JS
-  /// waiting the record is deleted, and the id is free before any promise settles. With none,
-  /// `outcome` is stored when `keepsOutcome`; one that cannot be stored is dropped with its
-  /// record, since an active record left behind would be sent again after its reply.
+  /// Ends `upload` once; the id is free before any promise settles. An outcome that cannot be
+  /// stored drops its record, since an active record left behind would be resent after its reply.
   private func settle(
     _ upload: BackgroundUpload, keepsOutcome: Bool = true, outcome: (inout StoredBackgroundUpload) -> Void
   ) -> [BackgroundUploadWaiter] {
@@ -535,8 +491,7 @@ final class BackgroundUploads: @unchecked Sendable {
     "\(upload.snapshotName):\(upload.id)"
   }
 
-  /// The live upload whose start `task` carries, made from its record when this process has none
-  /// yet; nil for a task of an upload that ended or of another start under the same id. Lock held.
+  /// Nil for a task of an ended upload or another start under the same id. Lock held.
   private func upload(of task: URLSessionTask) -> BackgroundUpload? {
     guard let description = task.taskDescription, let separator = description.firstIndex(of: ":") else { return nil }
     let start = String(description[..<separator])
@@ -545,8 +500,7 @@ final class BackgroundUploads: @unchecked Sendable {
     return upload
   }
 
-  /// The live upload of `id`, made from its record when this process has none yet; nil unless
-  /// the record is active. Lock held.
+  /// Nil unless the record is active. Lock held.
   private func liveUpload(_ id: String) -> BackgroundUpload? {
     if let existing = live[id] { return existing }
     guard let record = BackgroundUploadStore.load(id), record.state == .active else { return nil }
@@ -555,15 +509,12 @@ final class BackgroundUploads: @unchecked Sendable {
     return upload
   }
 
-  /// A live upload for `record`, whose progress has the snapshot's total once it is known.
   private func makeUpload(for record: StoredBackgroundUpload) -> BackgroundUpload {
     BackgroundUpload(
       id: record.id, snapshotName: record.snapshotName, totalBytes: record.snapshotSize,
       progress: makeReporter(for: record.id, total: record.snapshotSize))
   }
 
-  /// A new progress counter for one attempt of `id`, starting from zero. Each count it gives JS
-  /// is kept as the attempt's reported count.
   private func makeReporter(for id: String, total: Int64?) -> TransferProgressReporter {
     let progress = TransferProgressReporter { [weak self] update in
       self?.noteReported(update, for: id)
@@ -579,8 +530,7 @@ final class BackgroundUploads: @unchecked Sendable {
     lock.unlock()
   }
 
-  /// The current attempt's last count when the progress throttle held it back from JS; nil when
-  /// JS has it already. Lock held.
+  /// The last count the progress throttle held back from JS, if any. Lock held.
   private func heldCount(of upload: BackgroundUpload) -> ByteProgress? {
     guard upload.lastSent > upload.reportedSent else { return nil }
     return ByteProgress(bytesDone: Double(upload.lastSent), totalBytes: upload.totalBytes.map(Double.init))
@@ -593,7 +543,6 @@ final class BackgroundUploads: @unchecked Sendable {
     return record
   }
 
-  /// Progress reaches every promise waiting in a live runtime.
   private func broadcast(_ progress: ByteProgress, for id: String) {
     lock.lock()
     let listeners = live[id]?.waiters.filter(\.isAlive).compactMap(\.onProgress) ?? []
@@ -601,8 +550,7 @@ final class BackgroundUploads: @unchecked Sendable {
     listeners.forEach { $0(progress) }
   }
 
-  /// Runs `work` on the worker queue once the session exists and its tasks were matched to the
-  /// records. The first call creates the session.
+  /// Runs `work` on the worker queue once tasks match records; the first call makes the session.
   private func whenReady(_ work: @escaping () -> Void) {
     lock.lock()
     if isReady {
@@ -617,8 +565,7 @@ final class BackgroundUploads: @unchecked Sendable {
     created?.withAllTasks { [weak self] in self?.adopt($0) }
   }
 
-  /// The app delegate got events for the uploads' session; the system waits for the handler. It
-  /// is kept before any hop: a session that already exists can finish its events at once.
+  /// The handler is kept before any hop: an existing session can finish its events at once.
   func handleEvents(for identifier: String, completionHandler: @escaping () -> Void) {
     guard identifier == BackgroundUploadSession.identifier else { return }
     lock.lock()
@@ -627,9 +574,7 @@ final class BackgroundUploads: @unchecked Sendable {
     worker.async { self.whenReady {} }
   }
 
-  /// The system delivered every queued event. Each outcome was stored inside its own callback,
-  /// but a resend runs on the sender queue, so the app delegate's handlers run once that queue
-  /// has done what the callbacks queued, and the system may suspend the app only then.
+  /// Handlers wait for the sender queue, where resends run; the system may suspend the app after.
   func didFinishEvents() {
     lock.lock()
     let handlers = eventHandlers
@@ -646,7 +591,6 @@ final class BackgroundUploads: @unchecked Sendable {
 
   // MARK: Test seams
 
-  /// Drops every promise waiting on `id` unsettled, as a JS reload does.
   func detachWaiters(of id: String) -> Promise<Void> {
     let promise = Promise<Void>()
     worker.async {
@@ -663,8 +607,7 @@ final class BackgroundUploads: @unchecked Sendable {
     return promise
   }
 
-  /// Cancels the session task of `id` the way the system does, and resolves once the delegate
-  /// has handled that cancel as it handles a stop from outside.
+  /// Resolves once the delegate has handled the cancel as an outside stop.
   func dropTransfer(of id: String) -> Promise<Void> {
     let promise = Promise<Void>()
     worker.async {
@@ -682,7 +625,6 @@ final class BackgroundUploads: @unchecked Sendable {
     return promise
   }
 
-  /// How many snapshots the library holds, complete or not.
   func snapshotCount() -> Promise<Double> {
     let promise = Promise<Double>()
     worker.async {
@@ -694,7 +636,6 @@ final class BackgroundUploads: @unchecked Sendable {
     return promise
   }
 
-  /// Cancels every upload and task, deletes every record and snapshot, and ends the test overrides.
   func reset() -> Promise<Void> {
     let promise = Promise<Void>()
     worker.async {
@@ -712,8 +653,7 @@ final class BackgroundUploads: @unchecked Sendable {
       let session = self.session
       self.lock.unlock()
       uploads.forEach { $0.arbiter.cancelIfActive() }
-      // A snapshot being written on the sender queue stops at its next chunk; once that queue has
-      // run, no snapshot is being made and none is left.
+      // A snapshot being written stops at its next chunk; once the sender queue runs, none is left.
       self.sender.async {
         self.lock.lock()
         BackgroundUploadStore.deleteAllSnapshots()

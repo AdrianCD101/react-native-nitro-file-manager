@@ -9,13 +9,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * One observation of a `file://` entry through inotify. JS calls arrive on the JS
- * thread and only read [active] or enqueue work; everything else, including
- * listener registration, runs on [FileSystemWatcherThread] in arrival order, so
- * the pending state has one owner.
- *
- * The shared path observer holds this object weakly and nothing else retains it,
- * so a watcher JS dropped without `stop()` is collected and [finalize] detaches it.
+ * JS calls only read [active] or enqueue work; the rest runs on [FileSystemWatcherThread]. Held
+ * weakly by the path observer, so a dropped watcher is collected and [finalize] detaches it.
  */
 @Keep
 @DoNotStrip
@@ -57,7 +52,7 @@ class HybridFileSystemWatcher internal constructor(
   override val isActive: Boolean
     get() = active
 
-  /** The inotify watch plus the observer thread's share; lets the VM reclaim a forgotten watcher. */
+  /** Counts the inotify watch and observer share, so the VM reclaims a forgotten watcher. */
   override val memorySize: Long
     get() = if (active) WATCHER_MEMORY_SIZE else 0L
 
@@ -80,12 +75,12 @@ class HybridFileSystemWatcher internal constructor(
     deactivate()
   }
 
-  /** Called on the observer thread; hop onto the lane so events stay ordered with everything else. */
+  /** Called on the observer thread; the hop keeps events ordered with everything else. */
   internal fun onObserverEvent(flags: Int, name: String?) {
     scope.launch { handle(flags, name) }
   }
 
-  /** Stop delivering and observing. Idempotent and callable from any thread. */
+  /** Idempotent and callable from any thread. */
   private fun deactivate() {
     if (!active) return
     active = false

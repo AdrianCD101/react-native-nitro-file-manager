@@ -21,7 +21,7 @@ type GalleryCheckResult = {
 
 const root = () => FileSystem.directory(`${FileSystem.cacheDirectory}gallery-example/`);
 
-/** Local-fixture checks work without navigating Files. Saved iOS assets are removed in Photos. */
+// Saved iOS assets are removed in Photos.
 export function GallerySection() {
   const [status, setStatus] = useState("Prepare fixtures to start.");
   const [busy, setBusy] = useState(false);
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   result: { gap: 6, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border },
 });
 
-/** Photos permission is iOS-only; source lifetime has a kept provider flow on iOS. */
+// Photos permission is iOS-only; source lifetime has a kept provider flow on iOS.
 const driversHere = Platform.OS === "ios" ? galleryTestRoutes : [];
 
 export function GalleryScreen(): React.JSX.Element {

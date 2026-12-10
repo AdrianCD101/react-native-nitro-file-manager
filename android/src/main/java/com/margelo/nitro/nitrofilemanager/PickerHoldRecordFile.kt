@@ -5,10 +5,10 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 
-/** Test seam: one small JSON record in app-private storage (not the cache), replaced whole by an
- * atomic rename after an fsync, so a process killed right after [write] returns leaves the
- * complete record for the next process. Only the hold that owns it writes or clears it, under
- * that hold's lock; reads see either the previous record or the new one. */
+/**
+ * Test seam. Replaced by rename after an fsync, so a process killed right after [write] returns
+ * leaves the complete record. Only the owning hold writes or clears it, under its lock.
+ */
 internal class PickerHoldRecordFile(private val name: String) {
   fun write(record: JSONObject) {
     val directory = directory()

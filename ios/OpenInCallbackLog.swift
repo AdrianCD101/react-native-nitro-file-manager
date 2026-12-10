@@ -1,15 +1,14 @@
 import Foundation
 
-/// Test-only, process-wide record of open-in delegate callbacks, in arrival order.
-/// Sessions append on the main thread; `HybridSharingTestHooks` reads from the JS thread.
-/// It records only while the test hooks have turned recording on, so it stays empty in apps.
+/// Test-only, in arrival order: main appends, the JS thread reads. Records only while the hooks
+/// turn recording on, so it stays empty in apps.
 final class OpenInCallbackLog: @unchecked Sendable {
   static let shared = OpenInCallbackLog()
   private let lock = NSLock()
   private var entries: [OpenInCallback] = []
   private var recording = false
 
-  /// Whether callbacks are kept. Turning it off drops those kept.
+  /// Turning it off drops those kept.
   var isRecording: Bool {
     get {
       lock.lock(); defer { lock.unlock() }

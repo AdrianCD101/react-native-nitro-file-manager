@@ -1,18 +1,9 @@
 import type { OpenInCallback } from "../../../../test-hooks/testing";
 
-/**
- * Driver-owned verdict for AS-18's iOS callback-order clause. Pure so it can be unit
- * tested: it takes the callbacks `SharingTestHooks.openInCallbacks()` recorded for one
- * `Sharing.openWith` call and the outcome that call was expected to settle with.
- *
- * A handoff must record exactly `will-begin-sending` (with an application) then
- * `did-dismiss` while sending, then `did-end-sending`, every one with the session still
- * retained. A dismissal must record exactly one `did-dismiss` with sending not begun.
- */
+// Pure, so Jest can test it. A handoff records `will-begin-sending`, `did-dismiss`, then
+// `did-end-sending`, all retained; a dismissal records one `did-dismiss` before sending.
 export type OpenInCallbackVerdict = {
-  /** `ok`, or `fail: <field>, <field>` in a stable order. */
   summary: string;
-  /** Human-readable arrival order, for the detail row and the report. */
   sequence: string;
 };
 

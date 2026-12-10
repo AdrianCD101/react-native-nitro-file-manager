@@ -4,7 +4,6 @@ import { Text, View } from "react-native";
 import { theme } from "../theme";
 import type { LogEntry } from "./usePickerRunner";
 
-/** A card of pre-formatted `tag field: value` lines; `testID` scopes the card, `lineTestID` each row. */
 export function LineCard({
   testID,
   lines,
@@ -31,7 +30,6 @@ export function LineCard({
   );
 }
 
-/** A record rendered as `<tag> <field>: <value>` rows with `<prefix>-<field>` test IDs. */
 export function RecordCard({
   prefix,
   tag,

@@ -6,9 +6,8 @@ import com.margelo.nitro.core.Promise
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 
 /**
- * The `Network` root. Captures each request's inputs on the JS thread and runs the transfer on
- * its own scope. Creating it loads nothing: OkHttp starts with the first transfer. It touches no
- * API 34 symbol itself, so it loads on every device the library supports.
+ * Creating it loads nothing: OkHttp starts with the first transfer. It touches no API 34 symbol
+ * itself, so it loads on every device the library supports.
  */
 @Keep
 @DoNotStrip

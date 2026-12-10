@@ -6,24 +6,16 @@ import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 
 /**
- * A validated, lexically normalized path-shaped URI: `file://` for the local
- * filesystem or `asset://` for the app bundle. Mirrors the iOS
- * `URL.fileSystemURL` rules: absolute path, empty or `localhost` authority, no
- * query or fragment, no control characters, well-formed percent escapes that
- * never encode NUL or `/`, decoded exactly once, and `.` / `..` resolved without
- * touching the disk so symlinks are never followed during parsing.
- *
- * [path] is the decoded absolute path; [uri] re-encodes it with the RFC 3986
- * path character set so the spelling is stable regardless of how the caller
- * escaped it. Directory URIs end in `/`.
+ * Lexically normalized like iOS `URL.fileSystemURL`, without touching disk, so symlinks are never
+ * followed. [uri] re-encodes [path] with the RFC 3986 path set; directory URIs end in `/`.
  */
 class FileUri private constructor(val path: String, val isDirectory: Boolean, val scheme: String) {
   val uri: String = "$scheme://" + encodePath(path) + if (isDirectory && path != "/") "/" else ""
 
-  /** Last path component, decoded. Empty for the filesystem root. */
+  /** Empty for the filesystem root. */
   val basename: String = path.substringAfterLast('/', missingDelimiterValue = "")
 
-  /** The containing directory, or null for the filesystem root. */
+  /** Null for the filesystem root. */
   val parent: FileUri?
     get() {
       if (path == "/") return null
@@ -31,21 +23,18 @@ class FileUri private constructor(val path: String, val isDirectory: Boolean, va
       return FileUri(if (end == 0) "/" else path.substring(0, end), isDirectory = true, scheme)
     }
 
-  /** Append one already validated single component. */
+  /** [name] must be one already validated component. */
   fun child(name: String, isDirectory: Boolean): FileUri =
     FileUri(if (path == "/") "/$name" else "$path/$name", isDirectory, scheme)
 
   override fun toString(): String = uri
 
   companion object {
-    /** Wrap an absolute local path that did not come from JS (sandbox directories). */
+    /** For local paths that did not come from JS, such as sandbox directories. */
     fun fromPath(path: String, isDirectory: Boolean): FileUri =
       FileUri(normalize(path), isDirectory, scheme = "file")
 
-    /**
-     * Validate and normalize a JS-supplied URI whose scheme is [scheme]. Throws
-     * [FileSystemException] on any defect. The resolver dispatches on the scheme first.
-     */
+    /** The resolver has already dispatched on the scheme. */
     fun parse(uri: String, isDirectory: Boolean = false, scheme: String = "file"): FileUri {
       val colon = uri.indexOf(':')
       if (colon < 0) throw invalid("Expected an absolute $scheme:// URI")
@@ -68,7 +57,6 @@ class FileUri private constructor(val path: String, val isDirectory: Boolean, va
       return FileUri(normalize(decodePath(location.substring(slash))), isDirectory, scheme.lowercase())
     }
 
-    /** The scheme of a URI in lowercase, or null when it has none. Used for backend dispatch. */
     fun schemeOf(uri: String): String? {
       val colon = uri.indexOf(':')
       return if (colon < 0) null else uri.substring(0, colon).lowercase()
@@ -115,7 +103,6 @@ class FileUri private constructor(val path: String, val isDirectory: Boolean, va
       else -> -1
     }
 
-    /** Resolve `.` and `..` lexically and collapse repeated separators. */
     private fun normalize(path: String): String {
       val components = ArrayList<String>()
       for (component in path.split('/')) {

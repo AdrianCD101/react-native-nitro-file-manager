@@ -6,7 +6,6 @@ struct DownloadReply {
   let continues: Bool
   /// The whole file's length, counting kept bytes; nil when the server did not say.
   let total: Int64?
-  /// The strong `ETag`, else `Last-Modified`; nil when the reply had neither.
   let validator: String?
 
   /// `offset` is the partial file's length when the request asked for the rest of it, else 0.

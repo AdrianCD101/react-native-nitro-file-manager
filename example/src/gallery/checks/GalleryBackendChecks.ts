@@ -8,13 +8,7 @@ function root() {
   return FileSystem.directory(`${FileSystem.cacheDirectory}ag7-gallery-backends/`);
 }
 
-/**
- * AG-7 Android driver: local, content:// and asset:// backends. Each leg keeps its source
- * available through the call and re-reads it afterward, and compares the saved copy's exact
- * bytes/MIME against the same fixture constant the source was written from — never against the
- * source after saving. Owned fixtures live under a dedicated subtree, removed by cleanup();
- * created MediaStore rows are tracked and removed by cleanup().
- */
+// AG-7, Android. Each saved copy is checked against the fixture constant, never the source.
 export class GalleryBackendChecks {
   private destinations: Array<string> = [];
 
@@ -85,11 +79,7 @@ export class GalleryBackendChecks {
     }
   }
 
-  /**
-   * Requires `gallery-asset-fixture.png` to be packaged under
-   * example/android/app/src/main/assets/ — an installed-APK asset, not a Metro-served file, so
-   * this leg needs a native rebuild/reinstall before it can run. See the AG-7 Android QA report.
-   */
+  // `gallery-asset-fixture.png` is an APK asset, not Metro-served: this leg needs a native rebuild.
   async saveAsset(): Promise<Array<string>> {
     const label = "ag7-asset";
     const assetFile = FileSystem.file(`${FileSystem.bundleDirectory}${ASSET_NAME}`);

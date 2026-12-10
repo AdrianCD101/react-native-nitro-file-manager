@@ -12,14 +12,13 @@ import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Worker-only disk operations. Session and open provider descriptors pin batches.
- * "armed" survives a crash between handoff and writing the exact expiry. Records are
- * replaced by rename, so a concurrent reader (the sweep, the inspector) sees the old
- * or the new value and never discards a write in progress, unlike `AtomicFile`. */
+/**
+ * Worker-only. "armed" survives a crash between handoff and the exact expiry; records replace by
+ * rename, so a concurrent reader never discards a write in progress, unlike `AtomicFile`.
+ */
 internal class SharingStore private constructor(val directory: File, private val sourcePins: List<String>) : Closeable {
   private val closed = AtomicBoolean(false)
 
-  /** The batch directory name, a UUID. */
   val id: String get() = directory.name
 
   fun destination(name: String, index: Int, mime: String): File {
@@ -106,8 +105,7 @@ internal class SharingStore private constructor(val directory: File, private val
       return root
     }
 
-    /** [now] is the retention clock in epoch milliseconds. Shares pass the wall
-     * clock; only `SharingTestHooks.sweep` injects another value. */
+    /** [now] is epoch milliseconds: the wall clock, except from `SharingTestHooks.sweep`. */
     fun sweep(root: File, now: Long, requireRunning: () -> Unit) {
       SharingFaultSeams.sweepWillStart()
       val entries = root.listFiles() ?: throw IOException("Could not list share cache")
@@ -143,7 +141,7 @@ internal class SharingStore private constructor(val directory: File, private val
       }
     }
 
-    /** The batch's persisted record, or null when it has none (or the batch vanished). */
+    /** Null when the batch has no record or vanished. */
     fun readRecord(batch: File): String? =
       try { File(batch, MARKER).readText(Charsets.UTF_8) } catch (_: FileNotFoundException) { null }
 
@@ -152,7 +150,6 @@ internal class SharingStore private constructor(val directory: File, private val
       try { remove(entry) } finally { SharingCachePins.endRemoval(entry.path) }
     }
 
-    /** Replaces [file] atomically through a private temporary file and a rename. */
     fun write(file: File, value: String) {
       val pending = File(file.parentFile, "${file.name}.tmp-${UUID.randomUUID()}")
       try {

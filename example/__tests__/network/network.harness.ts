@@ -25,14 +25,13 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-/** Larger than one 64 KiB chunk. */
+// Larger than one 64 KiB chunk.
 const SMALL_SIZE = 70_000;
 
 describe("Network downloads", () => {
   const root = setupCacheRoot("harness-network");
   let sequence = 0;
 
-  /** A file location under the root that does not exist yet. */
   function nextFile(extension = "bin"): File {
     sequence += 1;
 

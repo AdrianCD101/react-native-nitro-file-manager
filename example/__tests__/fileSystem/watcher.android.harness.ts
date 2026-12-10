@@ -4,10 +4,6 @@ import { FileSystem } from "react-native-nitro-file-manager";
 import { thrown } from "../harnessSupport";
 import { EVENT_WAIT, has, setupWatchRoot } from "./watcherHarnessSupport";
 
-/**
- * Android only: a directory watch reports a child's content change and pairs a move inside it
- * into one `renamed` event. `asset://` entries cannot be watched.
- */
 describe("FileSystemEntry.watch", () => {
   const { nextDirectory, watch } = setupWatchRoot();
 

@@ -1,8 +1,8 @@
 package com.margelo.nitro.nitrofilemanager.unifiedfile
 
-/** Snapshot of an entry's attributes. Times are milliseconds since the Unix epoch. */
+/** Times are milliseconds since the Unix epoch. */
 data class EntryMetadata(
-  /** Byte length for files; null for directories or unavailable size metadata. */
+  /** Null for directories or when the size is unavailable. */
   val size: Long?,
   val modificationTime: Double?,
 )

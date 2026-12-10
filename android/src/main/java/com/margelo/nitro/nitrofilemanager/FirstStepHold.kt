@@ -24,7 +24,7 @@ internal class FirstStepHold(timeoutMs: Double, private val subject: String, pri
     val reached = withTimeoutOrNull(timeoutMs) {
       state.first { it != FirstStepHoldState.ARMED && it != FirstStepHoldState.CLAIMED }
     } ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "No $subject reached the armed hold in time")
-    // A request that parked has arrived, even if it was released or timed out before this waiter woke.
+    // A request that parked has arrived, even if released or timed out before this waiter woke.
     if (reached != FirstStepHoldState.HELD && synchronized(lock) { deadline == null }) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "No $subject hold is armed or held")
     }

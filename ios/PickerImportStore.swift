@@ -1,9 +1,8 @@
 import Darwin
 import Foundation
 
-/// Request ownership is process-wide, including across React reloads. The staging
-/// index lock never encloses filesystem I/O. Active requests stay registered until
-/// their worker has finished cleanup, even after cancellation rejects JavaScript.
+/// Process-wide, across React reloads; the index lock never encloses I/O. A request stays active
+/// until its worker finishes cleanup, even after cancellation rejects JS.
 final class PickerImportStore: @unchecked Sendable {
   static let shared = PickerImportStore()
   private let lock = NSLock()
@@ -51,19 +50,13 @@ final class PickerImportStore: @unchecked Sendable {
       lock.lock()
       let inUse = active.contains(id)
       lock.unlock()
-      // IDs are never reused. A request registers BEFORE its directory exists,
-      // so an enumerated abandoned ID cannot subsequently become active.
+      // IDs are never reused and register before their folder exists, so this one stays unused.
       if !inUse { try? FileManager.default.removeItem(at: directory) }
     }
   }
 
-  /// The library owns empty published folders (ADR-0007). After a caller deletes a copy, a
-  /// later import removes its empty `<request-id>/<child-id>/` folder, then the request
-  /// folder once nothing is left in it. Only names this store publishes are considered,
-  /// and the only removal is `unlinkat(AT_REMOVEDIR)` under a descriptor opened without
-  /// following symlinks: a non-empty folder, a file, a symlink and anything outside
-  /// `published` stay. A concurrent import publishes complete folders with one rename,
-  /// and a racing sweep's removal shows up as ENOENT. Best effort, like `sweep()`.
+  /// Empty published folders are the library's (ADR-0007). Only `unlinkat(AT_REMOVEDIR)` under a
+  /// no-follow descriptor removes, so non-empty folders, files and symlinks stay; best effort.
   private func sweepEmptyImports() {
     guard let root = try? FileSystemDirectIO.openDirectory(published) else { return }
     defer { try? root.close() }

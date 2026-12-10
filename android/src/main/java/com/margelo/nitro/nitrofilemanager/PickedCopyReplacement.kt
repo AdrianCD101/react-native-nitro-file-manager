@@ -17,7 +17,7 @@ internal object PickedCopyReplacement {
       if (isDirectory) staged.removeDirectory(idempotent = false) else staged.removeFile(idempotent = false)
       // This is the same in-place exception as a bare picked document: never delete it on failure.
       cleanup.disarm()
-      // Progress already counted these bytes in the temporary copy, so the rewrite only checks for a stop.
+      // Progress already counted these bytes in the staged copy; the rewrite only checks stops.
       source.copyTo(destination, isDirectory, overwrite = true, steps.rewriteControl(cleanup::didCreate))
       return
     }

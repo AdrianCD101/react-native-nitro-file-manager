@@ -2,39 +2,26 @@ import { Platform } from "react-native";
 import { FileSystem, FileSystemError, Gallery, Picker } from "react-native-nitro-file-manager";
 import type { File, MediaKind } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as PickerDismissalChecks: the package subpath
-// does not resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { GalleryTestHooks, PickerTestHooks } from "../../../../test-hooks/testing";
 import { galleryFixtures } from "../../gallery/checks/galleryFixtures";
 import type { PickStarter } from "../usePickerRunner";
 
-/**
- * AP-24 media library import driver (ADR-0043). Each run opens the real photo picker through
- * `Picker.pickMediaFile` or `pickMediaFiles`. The blue PNG fixture gives the single-pick
- * check a known photo, and testers can still choose other photos or videos. The driver records when
- * `onImportStart` fired, and whether staging is empty, then keeps the copies until the screen
- * closes, so a tester can check that an iPhone photo stays HEIC and a Live Photo arrives as a
- * still. Records render under `media-check-<variant>-<entry>-<field>`, newest first.
- */
+// AP-24 (ADR-0043). Copies are kept until the screen closes, so a tester can check that an
+// iPhone photo stays HEIC and a Live Photo arrives as a still.
 
 export type MediaVariant = "single" | "limit3" | "videos";
 
 export type MediaRecord = {
   variant: MediaVariant;
   entry: number;
-  /** `imported N`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled. Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** The counts `onImportStart` reported, comma-separated, or `none`. */
   importStarts: string;
-  /** Milliseconds from `onImportStart` to settlement, or `n/a`. */
   importMs: string;
-  /** `basename · type · size` per copy. */
   files: string;
-  /** Every copy lives inside the library's published-import directory. */
   owned: boolean;
-  /** Staging has no entries after the request settled. */
   stagingEmpty: boolean;
 };
 

@@ -6,10 +6,8 @@ import androidx.annotation.RequiresApi
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * One execution of a background download's job: attempts from the partial file until the
- * download has an outcome, the device goes offline, or the system stops the job. A connection
- * failure is judged by progress (ADR-0032): an attempt that left the partial file longer than
- * it found it is followed by another, and one that did not ends the download `networkError`.
+ * One job execution. A connection failure retries only when the attempt left the partial file
+ * longer than it found it, else ends `networkError` (ADR-0032).
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal class BackgroundDownloadRun(
@@ -19,10 +17,8 @@ internal class BackgroundDownloadRun(
   /** Completed when this execution has stopped touching the download. */
   val finished = CompletableDeferred<Unit>()
 
-  /** The destination file's name for the notification, once a reply has named it. */
   @Volatile private var fileName: String? = null
 
-  /** Ends this execution the way the system does, leaving the record active. */
   fun stopFromOutside() = job.stop()
 
   /** Runs on a transfer thread until the execution ends. */
@@ -81,7 +77,7 @@ internal class BackgroundDownloadRun(
     }
   }
 
-  /** Decides what a failed attempt means. A cancel wins over a stop: its cleanup must still run. */
+  /** A cancel wins over a stop: its cleanup must still run. */
   private fun afterFailure(
     error: FileSystemException,
     record: StoredBackgroundDownload,

@@ -7,10 +7,7 @@ import { thrown, setupCacheRoot } from "../harnessSupport";
 const PROVIDER = "content://com.nitrofilemanagerexample.nitrofilemanager.fileprovider/";
 const FIXTURE = "harness-content-uri-roots";
 
-/**
- * The FileProvider's roots (ADR-0039), by the `FileSystem` directory each one maps and the name
- * it serves that directory under.
- */
+// The FileProvider's roots (ADR-0039): the directory each maps and the name it serves it under.
 const ROOTS = [
   { directory: "documentDirectory", root: "files", base: () => FileSystem.documentDirectory },
   { directory: "cacheDirectory", root: "cache", base: () => FileSystem.cacheDirectory },
@@ -26,10 +23,7 @@ const ROOTS = [
   },
 ] as const;
 
-/**
- * Runs `work` in a fresh `FIXTURE` directory under `base`, which must exist on this device. The
- * directory is removed first, in case an earlier run crashed, and again after `work`.
- */
+// Removes the fixture first too, in case an earlier run crashed.
 async function inFixture(
   base: string | undefined,
   work: (directory: Directory) => Promise<void>,
@@ -49,11 +43,6 @@ async function inFixture(
   }
 }
 
-/**
- * Android only: `touch` and `contentUri` reject `asset://` files, and `contentUri` keeps a
- * `content://` URI. A `file://` file in the app's files, cache, external files or external cache
- * directory maps to this library's FileProvider; one anywhere else throws `invalidArgument`.
- */
 describe("housekeeping", () => {
   const root = setupCacheRoot("harness-housekeeping-android");
 

@@ -11,19 +11,13 @@ import {
 } from "./pickerExportHarnessSupport";
 import { names } from "./pickerHarnessSupport";
 
-/** Resolves `false` after a few milliseconds, to race against a settling promise. */
 function pause(): Promise<boolean> {
   return new Promise((resolve) => {
     setTimeout(() => resolve(false), 5);
   });
 }
 
-/**
- * `Picker.exportFile` cases that only Android can reach: a source path swapped for a directory
- * after the File object exists, a compressed bundled asset whose size is unavailable, and an
- * abort during the copy into the destination (iOS writes nothing after its chooser). The shared
- * cases are in pickerExport.harness.ts.
- */
+// iOS writes nothing after its chooser, so it has no abort during the copy.
 describe("Picker export validation", () => {
   const root = setupExportRoot();
 

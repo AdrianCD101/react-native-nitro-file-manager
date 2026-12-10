@@ -30,16 +30,7 @@ async function expectOriginalsIntact(): Promise<void> {
   );
 }
 
-/**
- * Gated cancellation and cleanup: C2 (abort with the chooser dismissal held), C3 and
- * AP-9 (abort during an import), C4 (abort around commit), C7 (a second request never
- * sweeps a held request's staging) and C8 (an import failure whose cleanup is held).
- * The chooser is bypassed with a scripted selection. `holdNextPick` parks the next pick
- * at a stage, `awaitPickHold` proves it got there, and `releasePickHold` (or `reset`,
- * which the afterEach runs) lets it go. A hold that is never released fails its pick
- * with `ioError` after its timeout, so a timeout is a failure, never evidence.
- * Sources stay ASCII only.
- */
+// An unreleased hold fails its pick `ioError` on timeout, so a timeout is never evidence.
 describe("Picker holds", () => {
   let backing: Directory;
   let staging: Directory;
@@ -122,7 +113,6 @@ describe("Picker holds", () => {
     // Settled while the hold is still parked, so the rejection was prompt.
     expect(PickerTestHooks.pickHoldStatus.state).toBe("held");
 
-    // A second request is refused while the first chooser is still up, and shows no UI.
     const second = tracked(Picker.pickFile());
     const refused = await second.settled;
     expect(refused.outcome).toBe("rejected");
@@ -137,14 +127,12 @@ describe("Picker holds", () => {
     PickerTestHooks.releasePickHold();
     await gateFree();
     expect(PickerTestHooks.pickHoldStatus.state).toBe("released");
-    // The late selection is discarded: nothing copied, nothing published, still one settlement.
     await stagingEmpty(staging);
     expect(PickerTestHooks.importSinksOpened).toBe(0);
     await expectNothingPublished(published, publishedBefore);
     expect(pick.settlements).toBe(1);
     await expectOriginalsIntact();
 
-    // A fresh pick works once the chooser is really gone.
     PickerTestHooks.scriptNextSelection([sourceUri("first.txt")], false);
     const fresh = await Picker.pickFile();
 
@@ -164,7 +152,6 @@ describe("Picker holds", () => {
     const pick = tracked(Picker.pickFiles({ signal: controller.signal }));
 
     await awaitHeldAt("beforeCopy");
-    // The request owns a staging area while it is parked.
     expect((await names(staging)).length).toBe(1);
     expect(PickerTestHooks.importSinksOpened).toBe(0);
 
@@ -193,7 +180,6 @@ describe("Picker holds", () => {
     const pick = tracked(Picker.pickFiles({ signal: controller.signal }));
 
     await awaitHeldAt("beforeCommit");
-    // Both files were copied into staging before the request reached commit.
     expect(PickerTestHooks.importSinksOpened).toBe(2);
     expect((await names(staging)).length).toBe(1);
 
@@ -286,7 +272,6 @@ describe("Picker holds", () => {
     const pick = tracked(Picker.pickFiles({ signal: controller.signal }));
 
     await awaitHeldAt("beforeCleanup");
-    // Cleanup has not run: the request still owns its staging, so nothing is reported yet.
     expect((await names(staging)).length).toBe(1);
     expect(pick.settlements).toBe(0);
 

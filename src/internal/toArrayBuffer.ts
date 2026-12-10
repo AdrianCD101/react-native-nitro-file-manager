@@ -1,10 +1,6 @@
 import { FileSystemError } from "../errors/FileSystemError";
 
-/**
- * Native byte writes take an `ArrayBuffer`. A view over its whole buffer passes that
- * buffer through without a copy. Any other view, including one over a
- * `SharedArrayBuffer`, is copied, so bytes outside the view are never written.
- */
+/** A partial or `SharedArrayBuffer` view is copied, so bytes outside the view are never written. */
 export function toArrayBuffer(bytes: ArrayBuffer | ArrayBufferView): ArrayBuffer {
   if (bytes instanceof ArrayBuffer) {
     return bytes;

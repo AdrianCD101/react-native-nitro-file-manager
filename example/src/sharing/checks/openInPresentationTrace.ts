@@ -25,7 +25,7 @@ function balanced(sample: OpenInIdleSample): boolean {
   );
 }
 
-/** SH10 expectations are constants, independent of the values returned by the native hooks. */
+// SH10 expectations are constants, independent of the values returned by the native hooks.
 export function openInTraceVerdict(trace: OpenInPresentationTrace): string {
   const failed: Array<string> = [];
 
@@ -90,7 +90,7 @@ export async function openInIdleSample(): Promise<OpenInIdleSample> {
   return { ...readSample(), gateHeld };
 }
 
-/** Observe release without resetting hooks or forcing the presentation gate free. */
+// Observe release without resetting hooks or forcing the presentation gate free.
 export async function settledOpenInSample(): Promise<OpenInIdleSample> {
   const deadline = Date.now() + 5000;
   let current = await openInIdleSample();
@@ -110,11 +110,8 @@ type OpenInPresentationObserver = {
   finish: () => Promise<OpenInPresentationTrace>;
 };
 
-/**
- * Install before calling Sharing.openWith; stop as soon as its promise settles. Android pauses
- * timers under its chooser but still delivers AppState changes, so capture on both signals.
- * A post-dismissal reading cannot satisfy the pending-presentation control.
- */
+// Install before `Sharing.openWith`. Android pauses timers under its chooser but still delivers
+// AppState changes, so capture on both; a post-dismissal reading cannot satisfy the control.
 export function observeOpenInPresentation(before: OpenInIdleSample): OpenInPresentationObserver {
   let presented: OpenInTraceSample | undefined;
   let stopped = false;

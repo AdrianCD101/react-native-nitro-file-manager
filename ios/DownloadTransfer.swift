@@ -1,12 +1,8 @@
 import Foundation
 import NitroModules
 
-/// One download over its own URLSession. The session's serial delegate queue owns this object's
-/// state, and the session retains this delegate until the download settles, so dropping every JS
-/// reference does not stop it (ADR-0003). The body goes to a partial file beside the destination.
-/// Once the body is complete the operation commits and the partial file is swapped in, so an
-/// abort after that is too late. A stopped or failed download removes its partial file before it
-/// rejects, unless it is resumable: then it keeps the file and records resume data.
+/// The delegate queue owns this state; the session retains this delegate until it settles, so
+/// dropping every JS reference does not stop it (ADR-0003). It commits once the body is complete.
 final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Sendable {
   private let operation: HybridTransferOperation
   private let plan: DownloadPlan
@@ -21,12 +17,10 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   }()
   /// Known from the start when resumed, otherwise once the reply has named the file.
   private var partial: DownloadPartialFile?
-  /// The validator of the reply the partial file holds.
   private var validator: String?
   private var offset: Int64 = 0
   private var done: Int64 = 0
-  /// The partial file's length once the reply's announced body has arrived; nil when the reply
-  /// announced none. A download that ends short of it was cut.
+  /// Nil when the reply announced no length; ending short of it means the body was cut.
   private var announcedEnd: Int64?
   private var failure: Error?
   private var alreadyComplete = false
@@ -39,7 +33,7 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     super.init()
   }
 
-  /// Starts the download on its own queue and returns the promise it settles. The test holds are claimed now.
+  /// The test holds are claimed now, on the calling thread.
   static func start(
     operation: HybridTransferOperation, plan: DownloadPlan, onProgress: ((ByteProgress) -> Void)?
   ) -> Promise<any HybridFileSpec> {
@@ -80,7 +74,6 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     }
   }
 
-  /// The partial file's length when a resume can ask for the rest; 0 to start over.
   private func resumeOffset() throws -> Int64 {
     guard let partial, validator != nil else { return 0 }
     return try partial.partialLength() ?? 0
@@ -148,7 +141,6 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
 
   // MARK: Reply
 
-  /// Opens the partial file for a 2xx reply. A reply outside 2xx records its status and writes nothing.
   private func receive(_ response: URLResponse) throws -> URLSession.ResponseDisposition {
     guard let response = response as? HTTPURLResponse else {
       throw FileSystemError(.networkError, "The reply was not an HTTP reply")
@@ -213,9 +205,8 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     }
   }
 
-  /// Rejects after cleanup, with `cancelled` when a cancel won. A resumable download keeps its
-  /// partial file and records resume data; any other removes it first, unless the install had
-  /// already committed, when the partial file is kept and named in the error.
+  /// A resumable download keeps its partial file; any other removes it, unless the install had
+  /// committed: then it is kept and named in the error.
   private func fail(_ error: Error) {
     var failure = operation.rejection(for: error)
     if let partial {
@@ -239,7 +230,6 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     promise.reject(withError: failure)
   }
 
-  /// Records resume data for a partial file that is still there.
   private func keep(_ partial: DownloadPartialFile) {
     guard (try? partial.partialLength()) != nil, let url = plan.request.url?.absoluteString else { return }
     let data = DownloadResumeData(

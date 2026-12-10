@@ -21,10 +21,6 @@ type ButtonID = (typeof buttons)[number][1];
 
 const ANDROID = Platform.OS === "android";
 
-/**
- * AS-18 external source: a real Files pick of another app's file opened in Preview (iOS), or a
- * real DocumentsUI pick under internal storage opened in the sole image viewer (Android).
- */
 export function SharingOpenExternalChecksScreen(): React.JSX.Element {
   const [driver] = useState(() => new SharingOpenExternalChecks());
   const [status, setStatus] = useState("open-ext preparing");

@@ -2,10 +2,10 @@ package com.margelo.nitro.nitrofilemanager
 
 import org.json.JSONObject
 
-/** Test seam: the durable records of the last pick and the last grant release that parked at a
- * test hold. Each is written before its hold reads `held`, under that hold's lock, so a process
- * killed while parked leaves it for the relaunched process to read. Only an armed hold writes
- * one; ordinary work never touches these files. The hooks' `reset()` clears them. */
+/**
+ * Test seam. Each record is written under its hold's lock before the hold reads `held`, so a
+ * process killed while parked leaves it for the relaunch. Only an armed hold writes one.
+ */
 internal object PickerHoldRecords {
   private val pick = PickerHoldRecordFile("pick-hold")
   private val grantRelease = PickerHoldRecordFile("grant-release-hold")

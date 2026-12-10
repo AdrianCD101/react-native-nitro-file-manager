@@ -1,8 +1,6 @@
 import Foundation
 
-/// Test-only presenter that keeps a real NSFileCoordinator read waiting for
-/// access. The owner releases it through SnapshotReadHoldSeams; the production
-/// path never registers this presenter.
+/// Test-only: keeps a real NSFileCoordinator read waiting; production never registers it.
 final class PickerCoordinationPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
   let presentedItemURL: URL?
   let presentedItemOperationQueue: OperationQueue

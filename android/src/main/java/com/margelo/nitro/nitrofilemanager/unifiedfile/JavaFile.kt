@@ -24,12 +24,8 @@ import java.io.FileDescriptor
 import java.nio.ByteBuffer
 
 /**
- * The `file://` backend, built on `android.system.Os` rather than `java.io.File`
- * so it keeps the iOS descriptor semantics: `lstat` kind checks that reject leaf
- * symlinks, `O_NOFOLLOW | O_CLOEXEC` on every open, exclusive creation, and
- * truncation only after the open descriptor is confirmed to be a regular file.
- * Every libc failure maps through errno, so error codes match iOS by construction.
- * Descriptor primitives live in [JavaFileIO]; copies and moves in [JavaFileRelocation].
+ * Built on `android.system.Os`, not `java.io.File`, to keep the iOS descriptor semantics, so
+ * error codes match iOS by construction.
  */
 class JavaFile private constructor(val location: FileUri, private val importedMimeType: ImportedMimeType?) : UnifiedFile {
   constructor(location: FileUri) : this(location, null)
@@ -43,8 +39,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
   override val mimeType: String?
     get() = if (importedMimeType != null) importedMimeType.value else FileSystemMimeType.fromName(basename)
 
-  /** Location changes end the import metadata snapshot. This is still a JavaFile,
-   * preserving concrete backend capabilities and existing native casts. */
+  /** Location changes end the import metadata snapshot. */
   internal fun withoutImportedMimeType(): JavaFile = if (importedMimeType == null) this else JavaFile(location)
 
   override fun fileMetadata(): EntryMetadata? {
@@ -78,8 +73,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
   }
 
   override fun child(name: String, isDirectory: Boolean): UnifiedFile {
-    // Opened provider entries can later be copied into a local directory. Their
-    // display names must never become path traversal in that destination either.
+    // Provider display names copied in here must never become path traversal.
     FileSystemEntryName.validate(name)
     return JavaFile(location.child(name, isDirectory))
   }
@@ -142,7 +136,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
       throw FileSystemException.errno("Inspect file before removal", error)
     }
     requireRegular(value)
-    // remove(3) on a confirmed regular file; a concurrent swap to a directory is not deleted recursively.
+    // remove(3): a concurrent swap to a directory is not deleted recursively.
     io("Remove file") { Os.remove(path) }
   }
 
@@ -241,14 +235,12 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
 
   private fun readOnlyBundle() = FileSystemException(FileSystemErrorCode.PERMISSION_DENIED, "The app bundle is read-only")
 
-  // Descriptor helpers bound to this path
-
   private fun openRegular(operation: String, flags: Int, mode: Int = 0): FileDescriptor =
     JavaFileIO.openRegular(path, operation, flags, mode)
 
   private fun lstatOrNull(operation: String): StructStat? = JavaFileIO.lstatOrNull(path, operation)
 
-  /** Fill [buffer] and require EOF right after it, so a length change mid-read fails loudly. */
+  /** Requires EOF right after, so a length change mid-read fails loudly. */
   private fun readExactly(descriptor: FileDescriptor, buffer: ByteBuffer) {
     while (buffer.hasRemaining()) {
       val count = io("Read file") { Os.read(descriptor, buffer) }
@@ -259,7 +251,6 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
     if (extra != 0) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "File grew while reading")
   }
 
-  /** Create missing ancestors of the parent directory, innermost last. */
   private fun createParents() {
     val missing = ArrayDeque<String>()
     var ancestor = location.parent
@@ -286,8 +277,7 @@ class JavaFile private constructor(val location: FileUri, private val importedMi
     /** The latest instant a JS `Date` holds, in milliseconds since the epoch. */
     private const val MAX_DATE_MILLISECONDS = 8_640_000_000_000_000.0
 
-    /** Native-only provenance for the returned import; URI reconstruction and
-     * listing intentionally construct ordinary extension-inferred local backends. */
+    /** Only the import itself keeps the MIME type; rebuilt and listed backends infer theirs. */
     internal fun fromImport(location: FileUri, mimeType: String?): JavaFile = JavaFile(location, ImportedMimeType(mimeType))
   }
 }

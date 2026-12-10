@@ -7,7 +7,7 @@ export type ExpectedOpenInPayload = {
   intentType: string | undefined;
 };
 
-/** Judge the OS payload against the owned fixture, never against another native output. */
+// Judge the OS payload against the owned fixture, never against another native output.
 export function openInPayloadVerdict(
   presentation: SharePresentation | undefined,
   expected: ExpectedOpenInPayload,

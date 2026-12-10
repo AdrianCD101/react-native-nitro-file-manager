@@ -9,13 +9,10 @@ import { CONTENT, supported } from "./publishHarnessSupport";
 
 const NAME = "harness-publish-report.txt";
 
-// The longest name Android keeps: 255 bytes less MediaStore's 20-byte pending prefix and the
-// 4-byte ` (1)` it adds inside the pending name when a same-name publish is still pending.
+// 255 bytes less MediaStore's 20-byte pending prefix and the 4-byte " (1)" it may add.
 const NAME_LIMIT = 231;
 
-// Removes the folder a test published into: in Documents on iOS, in Downloads on Android. On API
-// 29 an app without storage permission may stat its copies there but not list or remove a
-// folder, and MediaStore has no call to remove one, so the empty folder stays.
+// On API 29 the app cannot list or remove the folder, and MediaStore has no call to, so it stays.
 const removePublishFolder = async (folder: string) => {
   if (Platform.OS === "android" && Platform.Version < 30) {
     return;
@@ -38,7 +35,7 @@ describe("Publish copies", () => {
     const source = root.createFile(NAME);
     await source.writeText(CONTENT);
 
-    // API 28 rejects unsupported without requesting legacy storage permission; OS proof lives in QA.
+    // API 28 rejects unsupported without requesting legacy storage; the OS proof lives in QA.
     if (!supported) {
       await expect(FileSystem.publish(source)).rejects.toMatchObject({ code: "unsupported" });
 
@@ -146,10 +143,8 @@ describe("Publish copies", () => {
     const source = root.createFile("invoice-source.txt");
     await source.writeText(CONTENT);
 
-    // MediaStore would end a text/plain row's name in .txt (ADR 0015 keeps the given name).
-    // Android inserts application/octet-stream, which MediaStore leaves alone; its scan at the
-    // reveal then sets the type from the extension. iOS infers the type from the extension. A name
-    // with no extension, or one neither platform knows, has no type on iOS.
+    // Android inserts application/octet-stream so MediaStore keeps the name (ADR 0015) and its scan
+    // sets the type from the extension. iOS infers it, so no or an unknown extension gives none.
     for (const { name, type } of [
       { name: "Invoice", type: Platform.OS === "android" ? "application/octet-stream" : undefined },
       { name: "Invoice.pdf", type: "application/pdf" },

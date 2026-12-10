@@ -1,7 +1,4 @@
-/**
- * Runs `work` with a callback that forwards updates to `onProgress` until `work` settles.
- * Native can still report after that, so the gate drops those late updates.
- */
+/** Native can still report after `work` settles, so the gate drops those late updates. */
 export async function withProgressGate<T, Progress>(
   onProgress: ((progress: Progress) => void) | undefined,
   work: (notify: ((progress: Progress) => void) | undefined) => Promise<T>,

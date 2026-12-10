@@ -21,43 +21,23 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.JavaFileIO.requireRegular
 import java.io.File
 import java.io.IOException
 
-/**
- * Copies and moves between two `file://` paths, with the iOS conflict rules. Only
- * regular files and directories are copied; other entry kinds inside a tree are
- * skipped, matching `Directory.list`. Destination resolution lives in
- * `FileSystemRelocation`; this object only sees already resolved paths.
- */
+/** Follows the iOS conflict rules; kinds other than file and directory are skipped. */
 internal object JavaFileRelocation {
-  /**
-   * Reject a destination that is the source, lies inside it, or contains it, before anything is
-   * written or removed. A destination holding the source would be replaced with the source still
-   * inside it. Both sides' parent folders are resolved through symlinks first, so an alias such as
-   * `/sdcard` cannot hide the source (ADR 0023). Leaf names compare as written, and the resolved
-   * paths serve only this comparison.
-   */
+  /** Parents resolve through symlinks so `/sdcard` cannot hide the source (ADR 0023). */
   fun checkHazards(source: String, destination: String, sourceIsDirectory: Boolean) {
-    // As given first: resolving respells parents in the volume's own letter case, which can hide
-    // a match the given paths show.
+    // As given first: resolving respells letter case, which can hide a match.
     checkPathsAsGiven(source, destination, sourceIsDirectory)
     checkPathsAsGiven(pathWithResolvedParents(source), pathWithResolvedParents(destination), sourceIsDirectory)
   }
 
-  /**
-   * The comparison behind [checkHazards], on paths as given. [copy] and [move] repeat it for
-   * callers that do not run [checkHazards] first, such as a rename: it stays in one folder, so
-   * resolving that shared parent could not change the outcome.
-   */
+  /** A rename skips [checkHazards]: resolving one shared parent cannot change the outcome. */
   private fun checkPathsAsGiven(source: String, destination: String, sourceIsDirectory: Boolean) {
     if (source == destination) RelocationHazard.SAME_ENTRY.reject()
     if (sourceIsDirectory && destination.startsWith("$source/")) RelocationHazard.DESTINATION_INSIDE_SOURCE.reject()
     if (source.startsWith("$destination/")) RelocationHazard.DESTINATION_CONTAINS_SOURCE.reject()
   }
 
-  /**
-   * [path] with its parent folders resolved through symlinks and its last component as written.
-   * A parent that does not exist yet resolves through its deepest existing folder, with the rest
-   * appended as written: [File.getCanonicalPath] makes that walk, as the share cache relies on.
-   */
+  /** [File.getCanonicalPath] resolves a missing parent through its deepest existing folder. */
   private fun pathWithResolvedParents(path: String): String {
     val entry = File(path)
     val parent = entry.parentFile ?: return path
@@ -69,17 +49,12 @@ internal object JavaFileRelocation {
     }
   }
 
-  /** Copy a file or directory tree. [overwrite] replaces a same-kind destination; kind mismatches always reject. */
   fun copy(source: String, destination: String, isDirectory: Boolean, overwrite: Boolean, control: FileCopyControl? = null) {
     checkPathsAsGiven(source, destination, isDirectory)
     if (isDirectory) copyTree(source, destination, overwrite, control) else copyFile(source, destination, overwrite, control)
   }
 
-  /**
-   * Rename within one filesystem. Across filesystems, copy through [MoveControl.copy], then
-   * remove the source, which cannot be stopped.
-   * Replacing a file by rename is atomic; replacing a directory tree is not.
-   */
+  /** Across filesystems, removing the source cannot be stopped; replacing a tree is not atomic. */
   fun move(source: String, destination: String, isDirectory: Boolean, overwrite: Boolean, control: MoveControl) {
     checkPathsAsGiven(source, destination, isDirectory)
     val value = lstatOrNull(source, "Inspect source")
@@ -95,11 +70,7 @@ internal object JavaFileRelocation {
     }
   }
 
-  /**
-   * Renaming over a file or an empty folder is one step that either happens or changes nothing.
-   * A folder that is not empty is cleared first, after the commit, as moves always have. Returns
-   * false, having changed nothing, when the rename would cross filesystems.
-   */
+  /** False, changing nothing, across filesystems. A full folder in the way clears after commit. */
   private fun renameWithinFilesystem(
     source: String,
     destination: String,
@@ -129,7 +100,7 @@ internal object JavaFileRelocation {
     return true
   }
 
-  /** One rename: null when it happened, or the error that refused it. The cross-volume test seam answers EXDEV. */
+  /** Null when it happened. The cross-volume test seam answers EXDEV. */
   private fun attemptRename(source: String, destination: String): ErrnoException? {
     if (MoveAcrossVolumesSeam.take()) return ErrnoException("rename", OsConstants.EXDEV)
     try {
@@ -140,11 +111,7 @@ internal object JavaFileRelocation {
     }
   }
 
-  /**
-   * Inspect what already occupies the destination, changing nothing. Kind mismatches always
-   * reject; a same-kind entry rejects unless [overwrite]. Returns whether an existing directory
-   * occupies it and must be replaced.
-   */
+  /** Returns whether an existing directory must be replaced. */
   private fun inspectDestination(destination: String, isDirectory: Boolean, overwrite: Boolean): Boolean {
     val value = lstatOrNull(destination, "Inspect destination") ?: return false
     if (OsConstants.S_ISDIR(value.st_mode)) {
@@ -157,12 +124,11 @@ internal object JavaFileRelocation {
     return false
   }
 
-  /** Applies [inspectDestination], then removes an existing directory tree; an existing file is left for the caller to replace. */
+  /** An existing file is left for the caller to replace. */
   private fun prepareDestination(destination: String, isDirectory: Boolean, overwrite: Boolean) {
     if (inspectDestination(destination, isDirectory, overwrite)) removeTree(destination)
   }
 
-  /** Copy the regular file at [source] to [destination], replacing an existing file only when [overwrite]. */
   private fun copyFile(source: String, destination: String, overwrite: Boolean, control: FileCopyControl? = null) {
     control?.beforeStep()
     val from = openRegular(source, "Open file", OsConstants.O_RDONLY)
@@ -180,11 +146,6 @@ internal object JavaFileRelocation {
     }
   }
 
-  /**
-   * Copy the directory at [source] and its subtree to [destination], which must
-   * not exist unless [overwrite], in which case an existing directory tree there
-   * is removed first.
-   */
   private fun copyTree(source: String, destination: String, overwrite: Boolean, control: FileCopyControl? = null) {
     val value = lstatOrNull(source, "Inspect source")
       ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "Inspect source: no such file or directory")
@@ -196,7 +157,6 @@ internal object JavaFileRelocation {
     copyChildren(source, destination, control)
   }
 
-  /** Recursively copy every regular file and directory inside [from] into the existing, empty directory [to]. */
   private fun copyChildren(from: String, to: String, control: FileCopyControl?) {
     for (name in childNames(from)) {
       control?.beforeStep()

@@ -30,9 +30,8 @@ enum GallerySave {
   }
 
   private static func save(_ source: GallerySource, kind: PHAssetResourceType) throws -> String {
-    // Blocking here is deliberate: this is our worker, never the main thread.
-    // The coordinated read and security scope enclose the ENTIRE Photos transaction,
-    // not just the change-block submission. No semaphore or callback-held coordinator.
+    // Blocking is deliberate on our worker: the coordinated read and scope enclose the whole
+    // Photos transaction, not just the change-block submission.
     return try PickerCoordinatedRead.perform(source.access) { readable in
       try FileSystemFileIO.withFile(readable) { _ in }
       var identifier: String?

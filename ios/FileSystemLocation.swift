@@ -1,12 +1,7 @@
 import Foundation
 
-/// The current URL of an entry. Getters read it on the JS thread while a move or
-/// rename replaces it from the I/O queue after success, so access is serialized.
-/// Callers that start a second operation before awaiting the first see whichever
-/// URL was current when their operation began; that ordering is the caller's job.
-///
-/// The location is its entry's holder: it keeps the entry's access lease until the
-/// entry is collected or `releaseAccess()` gives the lease up for good.
+/// Read on the JS thread and replaced from the I/O queue after a move, so access is locked. It
+/// holds the entry's access lease until the entry is collected or `releaseAccess()` runs.
 final class FileSystemLocation: @unchecked Sendable {
   private let lock = NSLock()
   private var value: FileSystemAccessSnapshot
@@ -34,9 +29,8 @@ final class FileSystemLocation: @unchecked Sendable {
     return nil
   }
 
-  /// Persistence can establish a scope for an originally host-accessible URI.
-  /// Attach it before delivering the token so an immediate forget cannot strand
-  /// the original entry. Do not overwrite a concurrently relocated location.
+  /// Attached before the token is delivered, so an immediate forget cannot strand the entry. A
+  /// concurrently relocated location is left alone.
   func retain(_ lease: FileSystemAccessLease, at url: URL) {
     lock.lock()
     if !released && value.url == url && value.lease == nil { value = FileSystemAccessSnapshot(url, lease: lease) }
@@ -59,8 +53,7 @@ final class FileSystemLocation: @unchecked Sendable {
     let attachable = !released
     lock.unlock()
     guard current.lease == nil, attachable else { return (current, imported) }
-    // A URI-created object can predate a later picker grant. Attach that live
-    // owner when the object next does work, without any provider I/O here.
+    // A URI-made object can predate a picker grant: attach it on next use, with no provider I/O.
     let captured = FileSystemAccessSnapshot(current.url)
     guard captured.lease != nil else { return (current, imported) }
     lock.lock()
@@ -74,17 +67,14 @@ final class FileSystemLocation: @unchecked Sendable {
     let previous = value
     // A move that finishes after `releaseAccess()` updates the URL but not the holder.
     value = released ? FileSystemAccessSnapshot(unleased: snapshot.url) : snapshot
-    // Clear permanently on location mutation, including a later move back to the
-    // original URI. This is per-object provenance, not a filesystem metadata store.
+    // Per-object provenance: cleared for good, even if a later move returns to the original URI.
     importedType = nil
     lock.unlock()
     withExtendedLifetime(previous) {}
   }
 
-  /// Give this holder's lease up now (the entry's `dispose()`). Idempotent. The URL
-  /// stays readable and no later work re-attaches a lease, so the entry is no longer a
-  /// holder. Work that already captured a snapshot keeps that snapshot's lease until it
-  /// finishes. The lease's balanced stop follows when its last owner lets go.
+  /// The entry's `dispose()`; idempotent. No later work re-attaches a lease; work that captured a
+  /// snapshot keeps its lease until it finishes.
   func releaseAccess() {
     lock.lock()
     let previous = value

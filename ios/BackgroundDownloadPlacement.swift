@@ -1,17 +1,11 @@
 import Darwin
 import Foundation
 
-/// Puts the file the system finished in place by `download`'s rules: moved beside the
-/// destination under a partial name, then swapped in by one rename (ADR-0018). The system
-/// deletes its own file when the delegate call returns, so this runs inside that call.
+/// Moved beside the destination under a partial name, then swapped in by one rename (ADR-0018).
+/// The system deletes its file when the delegate call returns, so this runs inside that call.
 enum BackgroundDownloadPlacement {
-  /// Moves `temporary` to the destination of `record` and returns where it is.
-  /// - Parameters:
-  ///   - temporary: The file the system hands over in `didFinishDownloadingTo`.
-  ///   - arbiter: Commits at the point of no return; a cancel that won before it throws here.
-  /// - Throws: `cancelled` after a cancel, or the destination's problem. A failure before the
-  ///   commit keeps nothing. A failure after it never deletes the complete file: it stays
-  ///   beside the destination and the error names it.
+  /// A failure before the arbiter commits keeps nothing; after it, the complete file stays beside
+  /// the destination and the error names it.
   static func place(
     _ temporary: URL, for record: StoredBackgroundDownload, reply: HTTPURLResponse,
     arbiter: HybridTransferOperation
@@ -27,8 +21,7 @@ enum BackgroundDownloadPlacement {
     return try partial.destination()
   }
 
-  /// The destination's folder and name: exact for a File, named by the reply for a Directory,
-  /// whose name is checked here because no request could check it before.
+  /// A Directory's name comes from the reply, so it is checked here, not before the request.
   private static func partialFile(
     for record: StoredBackgroundDownload, reply: HTTPURLResponse
   ) throws -> DownloadPartialFile {
@@ -46,7 +39,6 @@ enum BackgroundDownloadPlacement {
     return partial
   }
 
-  /// One rename when the system's file is on the destination's volume, else a copy.
   private static func move(_ temporary: URL, into partial: DownloadPartialFile) throws {
     let staged = try partial.folder.url.fileSystemChild(partial.partialName, isDirectory: false)
     try partial.folder.withAccess { _ in
@@ -56,7 +48,6 @@ enum BackgroundDownloadPlacement {
     }
   }
 
-  /// Before the commit the staged file is removed. After it, it is kept and named in the error.
   private static func afterFailedInstall(_ error: Error, of partial: DownloadPartialFile) -> FileSystemError {
     let failure = FileSystemError.convert(error)
     guard partial.committed else {

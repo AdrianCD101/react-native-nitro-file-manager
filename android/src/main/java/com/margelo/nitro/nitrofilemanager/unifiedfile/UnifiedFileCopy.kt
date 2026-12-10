@@ -3,21 +3,13 @@ package com.margelo.nitro.nitrofilemanager.unifiedfile
 import com.margelo.nitro.nitrofilemanager.FileSystemErrorCode
 import com.margelo.nitro.nitrofilemanager.FileSystemException
 
-/**
- * Copies between two different backends through the [UnifiedFile] interface
- * for metadata and source reads. Cancellable copies to a local file keep one
- * output descriptor in [JavaFileCopySink]; provider destinations keep one output
- * stream in [UnifiedFile.writeFrom] with the same chunk callbacks.
- * `file://` to `file://` copies use their own descriptor path; every pair that
- * crosses a backend boundary (`asset://` or `content://` on either side) comes here.
- */
+/** Every copy that crosses a backend boundary; `file://` to `file://` has its own path. */
 internal object UnifiedFileCopy {
-  /** Same contract as [UnifiedFile.copyTo]; the destination is already resolved. */
   fun copy(source: UnifiedFile, destination: UnifiedFile, isDirectory: Boolean, overwrite: Boolean, control: FileCopyControl? = null) {
     if (isDirectory) copyTree(source, destination, overwrite, control) else copyFile(source, destination, overwrite, control)
   }
 
-  /** `fileMetadata` rejects a directory source with `isADirectory`; `createFile` applies the destination rules. */
+  /** `fileMetadata` and `createFile` apply the kind and destination rules. */
   private fun copyFile(source: UnifiedFile, destination: UnifiedFile, overwrite: Boolean, control: FileCopyControl? = null) {
     control?.beforeStep()
     source.fileMetadata(control?.readControl)
@@ -31,7 +23,7 @@ internal object UnifiedFileCopy {
     destination.writeFrom(source, control)
   }
 
-  /** `directoryMetadata` on either side rejects a file with `notADirectory`; an existing tree is replaced only when [overwrite]. */
+  /** `directoryMetadata` on either side rejects a file with `notADirectory`. */
   private fun copyTree(source: UnifiedFile, destination: UnifiedFile, overwrite: Boolean, control: FileCopyControl? = null) {
     control?.beforeStep()
     source.directoryMetadata()

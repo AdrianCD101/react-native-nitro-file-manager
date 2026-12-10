@@ -2,9 +2,8 @@ import type { FileHandle } from "../FileHandle";
 import { mockSync } from "./mockMethod";
 
 /**
- * Create an independent Jest mock of {@linkcode FileHandle}.
- * Every access mode, including `truncate`, can be configured; opening effects are not simulated.
- * Offset, size, seek, truncate, and byte operations require configuration; close is a no-op without lifecycle simulation.
+ * Independent Jest mock of {@linkcode FileHandle}. Offset, size, seek, truncate and byte methods
+ * need configuration; `close` is a no-op, and no open, close or offset state is simulated.
  */
 export function createMockFileHandle(
   overrides: Partial<Pick<FileHandle, "isOpen" | "mode">> = {},
@@ -18,7 +17,6 @@ export function createMockFileHandle(
     readBytes: mockSync<FileHandle["readBytes"]>("FileHandle.readBytes"),
     writeBytes: mockSync<FileHandle["writeBytes"]>("FileHandle.writeBytes"),
     truncate: mockSync<FileHandle["truncate"]>("FileHandle.truncate"),
-    // No close state, offset advancement, or native handle semantics are simulated.
     close: jest.fn<void, []>(() => {}),
   };
 }

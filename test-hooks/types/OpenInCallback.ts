@@ -1,11 +1,8 @@
 import type { OpenInCallbackKind } from "./OpenInCallbackKind";
 
-/**
- * Test-only record of one open-in delegate callback, in arrival order, read through
- * `SharingTestHooks.openInCallbacks()`. iOS only; Android records nothing.
- */
+/** iOS only: one open-in delegate callback, in arrival order. Android records nothing. */
 export interface OpenInCallback {
-  /** The open-in request the callback belongs to. One `Sharing.openWith` call has one token. */
+  /** The `Sharing.openWith` call it belongs to; one token per call. */
   token: string;
   callback: OpenInCallbackKind;
   /** The application bundle id UIKit reported with `will-begin-sending`, when it gave one. */
@@ -14,7 +11,7 @@ export interface OpenInCallback {
   sending: boolean;
   /**
    * Whether the session still owned its controller and source access when the callback
-   * arrived. `did-end-sending` with `retained: true` proves retention outlived the menu.
+   * arrived; `did-end-sending` with `true` proves retention outlived the menu.
    */
   retained: boolean;
 }

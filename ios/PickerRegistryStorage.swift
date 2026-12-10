@@ -1,9 +1,8 @@
 import Darwin
 import Foundation
 
-/// Queue-confined, app-private durable store. A complete generation contains
-/// separate registration and grant maps, making invalidation + release intent one
-/// atomic mutation. An interrupted temporary write never replaces the prior state.
+/// Queue-confined. Registrations and grants share one generation, so invalidation and release
+/// intent commit atomically.
 final class PickerRegistryStorage {
   private let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("NitroFileManager/Picker-v2", isDirectory: true)
@@ -23,8 +22,7 @@ final class PickerRegistryStorage {
     }
   }
 
-  /// The registry has one writer queue. Outside save(), matching temporary files
-  /// are interrupted/failed generations, never another active mutation or a source.
+  /// One writer queue, so outside `save()` a matching temp file is an interrupted generation.
   func removeAbandonedWrites() {
     guard let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
     for file in files {
@@ -48,8 +46,7 @@ final class PickerRegistryStorage {
     var interrupted = false
     defer {
       if !closed { Darwin.close(descriptor) }
-      // An orphan here contains no committed registrations and no unique grant
-      // obligations. The old generation remains authoritative until rename.
+      // An orphan holds nothing committed; the old generation stays authoritative until rename.
       if !interrupted { try? FileManager.default.removeItem(at: temporary) }
     }
     try data.withUnsafeBytes { bytes in
@@ -65,14 +62,11 @@ final class PickerRegistryStorage {
     closed = true
     guard Darwin.close(descriptor) == 0 else { throw FileSystemError.posix("Close picker registry") }
     if PickerTestSeams.shared.registryWriteInterrupted() {
-      // Test seam: stand in for a crash before the rename. The finished temporary
-      // generation stays on disk, as it would after process death, and is never read.
+      // Test seam: a crash before the rename; the temp generation stays on disk, never read.
       interrupted = true
       throw FileSystemError(.ioError, "Injected picker registry write interruption (PickerTestHooks)")
     }
-    // This is the last fallible action. Once rename succeeds the whole generation
-    // is committed, including through process death. Never report a failed persist
-    // after making its registration visible because of a post-commit operation.
+    // Last fallible step: once renamed, the generation is committed, even through process death.
     guard Darwin.rename(temporary.path, file.path) == 0 else { throw FileSystemError.posix("Commit picker registry") }
   }
 }

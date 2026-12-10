@@ -14,13 +14,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { rejection } from "../harnessSupport";
 import { BACKING, directories, discard, names, sourceUri } from "./pickerHarnessSupport";
 
-/**
- * AP-16: a second pick while the first chooser is up rejects `busy` and
- * leaves the first chooser alone, and a fresh pick works afterwards. This is the
- * library's gate logic only: `reservePresentation` takes the real shared gate with no
- * OS UI. That a real system chooser holds the gate is proven by AS-13 on Android and
- * the AP-16 iOS flow, not here.
- */
+// Gate logic only: `reservePresentation` takes the real shared gate with no OS UI.
 describe("AP-16: competing pick against a held presentation gate", () => {
   let backing: Directory;
   let staging: Directory;
@@ -79,7 +73,6 @@ describe("AP-16: competing pick against a held presentation gate", () => {
     for (const [label, competitor] of competitors) {
       const error = await competitor();
       expect(`${label}: ${error.code}`).toBe(`${label}: busy`);
-      // The first chooser is unchanged: still held, and nothing was presented.
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
       expect(PickerTestHooks.presentationsStarted).toBe(0);
     }
@@ -90,8 +83,7 @@ describe("AP-16: competing pick against a held presentation gate", () => {
   });
 
   it("seam property: a scripted selection stands in for the chooser and does not consult the gate", async () => {
-    // The scripted branch runs before the gate on both platforms, so only unscripted calls
-    // prove the gate logic. Pin the property so nobody reads a scripted pick as gate evidence.
+    // The scripted branch runs before the gate, so a scripted pick is never gate evidence.
     await reserve();
     PickerTestHooks.scriptNextSelection([sourceUri("gate.txt")], false);
     const picked = await Picker.pickFile();

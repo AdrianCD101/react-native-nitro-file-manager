@@ -7,8 +7,6 @@ import { setupCacheRoot } from "../harnessSupport";
 import { batchIds } from "./sharingHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-// These cases never need to interact with the system sheet. Actual recipient,
-// progress/cancellation-race, cache lifetime and iPad checks are manual.
 async function code(result: Promise<unknown>): Promise<string> {
   expect(result).toBeInstanceOf(Promise);
 

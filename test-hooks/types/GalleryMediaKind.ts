@@ -1,5 +1,2 @@
-/**
- * Test-only. What the media library says an asset is: `image`, `video`, or `other`
- * for anything else (audio, unknown).
- */
+/** What the media library says an asset is; `other` covers audio and unknown. */
 export type GalleryMediaKind = "image" | "video" | "other";

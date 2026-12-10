@@ -139,7 +139,7 @@ describe("Hash cancellation", () => {
 
 const ANDROID_TREE = "content://com.nitrofilemanagerexample.documents/tree/root%2Fhash-picked";
 
-/** iOS fixture outside app containers, as in pickerFinalRelease.harness.ts. */
+// The iOS fixture lies outside the app containers, as in pickerFinalRelease.harness.ts.
 function folderUri(): string {
   if (Platform.OS === "android") {
     return `${FileSystem.cacheDirectory}harness-saf/hash-picked/`;
@@ -156,7 +156,6 @@ function folderUri(): string {
   return `${match[1]}/tmp/nfm-hash-picked/`;
 }
 
-/** Owns the pick, saved registration, live holder and deterministic release barrier. */
 async function withPickedFile(work: (file: File) => Promise<void>): Promise<void> {
   const backing = FileSystem.directory(folderUri());
   const android = Platform.OS === "android";

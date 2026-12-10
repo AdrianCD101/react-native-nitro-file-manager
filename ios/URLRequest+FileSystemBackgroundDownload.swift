@@ -1,9 +1,7 @@
 import Foundation
 
 extension URLRequest {
-  /// A background download's GET request. `allowMetered` false keeps it off cellular and other
-  /// expensive networks, so the system waits for an unmetered one.
-  /// - Throws: `invalidArgument` for a URL that is not absolute `http` or `https`.
+  /// `allowMetered` false keeps it off cellular and expensive networks until an unmetered one.
   static func fileSystemBackgroundDownload(
     _ url: String, headers: [String: String], allowMetered: Bool
   ) throws -> URLRequest {

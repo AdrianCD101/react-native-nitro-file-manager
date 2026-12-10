@@ -1,9 +1,8 @@
 import Darwin
 import Foundation
 
-/// Open/stat a granted entry itself. A single-file/folder security scope does not
-/// necessarily permit opening its parent for enumeration. Namespace mutations
-/// still use parent descriptors and require the provider's corresponding rights.
+/// A one-entry security scope may not allow opening its parent, so the entry is opened itself;
+/// namespace mutations still use parent descriptors.
 enum FileSystemDirectIO {
   static func metadata(_ url: URL) throws -> stat {
     guard url.path != "/" else { throw FileSystemError(.isADirectory, "The filesystem root is not supported") }

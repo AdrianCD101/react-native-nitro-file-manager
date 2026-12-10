@@ -41,8 +41,7 @@ final class HybridSharingOperation: HybridSharingOperationSpec, @unchecked Senda
     return true
   }
 
-  /// Throws `cancelled` unless the operation is still preparing. An ended runtime
-  /// is abandoned first, closing the gap before its teardown task reaches us.
+  /// An ended runtime is abandoned first, closing the gap before its teardown task arrives.
   func requireRunning() throws {
     if runtime?.isActive != true { abandon() }
     lock.lock()
@@ -119,8 +118,7 @@ final class HybridSharingOperation: HybridSharingOperationSpec, @unchecked Senda
     var failure = FileSystemError.convert(error)
     do { try cleanup() } catch {
       failure = failure.appendingCleanupFailure(error, label: "share cleanup")
-      // After cancellation there is no pending Promise; the recoverable directory
-      // is retried by the next sweep, which surfaces a persistent cleanup failure.
+      // No promise is pending after a cancel; the next sweep retries and surfaces the failure.
     }
     let token = token
     DispatchQueue.main.async { FileSystemPresentationGate.release(token) }

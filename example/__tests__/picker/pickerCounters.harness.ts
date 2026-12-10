@@ -12,16 +12,7 @@ import {
   sourceUri,
 } from "./pickerHarnessSupport";
 
-/**
- * Native-side tracing for AP-17 / C1 (a pre-aborted or invalid call starts no native
- * request and presents nothing), AP-18 / M1 (an invalid or unrepresentable filter
- * fails before presentation) and the S6 rollback trace (a rejected persist commits
- * no registration). The counters are read straight from the native hooks, so a
- * missing chooser on screen is not the evidence. Each rejection group has a
- * positive control: a scripted selection stands in for the chooser and must move
- * both counters, otherwise an always-zero getter would pass every assertion.
- * The iOS-only unrepresentable-filter case is in picker.ios.harness.ts.
- */
+// Each rejection group has a positive control, so an always-zero getter cannot pass.
 describe("Picker native request and presentation counters", () => {
   const root = FileSystem.directory(`${FileSystem.cacheDirectory}harness-counters/`);
   let backing: Directory;

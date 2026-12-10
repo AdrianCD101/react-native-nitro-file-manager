@@ -35,7 +35,6 @@ function exportRows(record: ExportRecord): Array<[string, string]> {
   ];
 }
 
-/** AP-21 / E1: export a copy to a real destination and read it back. */
 export function ExportScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, isRunning, isPicking } = runner;

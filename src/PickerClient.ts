@@ -43,7 +43,7 @@ export class PickerClient {
 
   /**
    * Let the user choose one file.
-   * @param options MIME filter, starting directory, and copy-or-open mode; see {@linkcode PickFileOptions}.
+   * @param options See {@linkcode PickFileOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a malformed MIME type or a foreign
    * `initialDirectory`; `busy` while another chooser, share or open-with session holds the
    * presentation gate; `notForeground` while the app is not the foreground app (retry once
@@ -84,11 +84,11 @@ export class PickerClient {
   }
 
   /**
-   * Let the user choose one photo or video from the media library through the system photo picker,
-   * and import a copy the caller owns. No permission is needed on either platform. The file keeps
-   * its original format, such as HEIC or HEVC; a Live Photo arrives as its still image, and
-   * location metadata stays as the OS hands it over (Android removes it by default).
-   * @param options Kinds, import start listener, and cancellation; see {@linkcode PickMediaOptions}.
+   * Let the user choose one photo or video through the system photo picker, and import a copy the
+   * caller owns. No permission is needed. The file keeps its original format, such as HEIC or
+   * HEVC; a Live Photo arrives as its still image, and location metadata stays as the OS hands it
+   * over (Android removes it by default).
+   * @param options See {@linkcode PickMediaOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a kind other than `'image'` or
    * `'video'`; `busy` and `notForeground` as {@linkcode PickerClient.pickFile}; `ioError` when
    * the item cannot be loaded, such as an iCloud photo while offline; `cancelled` on abort.
@@ -108,11 +108,10 @@ export class PickerClient {
   }
 
   /**
-   * Let the user choose photos and videos from the media library through the system photo picker,
-   * and import copies the caller owns, all or none: one item that cannot be loaded fails the whole
-   * pick. The order of the result is unspecified. Dismissal resolves `[]`.
-   * @param options Kinds, limit, import start listener, and cancellation; see
-   * {@linkcode PickMediaFilesOptions}.
+   * Let the user choose photos and videos through the system photo picker, and import copies the
+   * caller owns, all or none: one item that cannot be loaded fails the whole pick. The order is
+   * unspecified. Dismissal resolves `[]`.
+   * @param options See {@linkcode PickMediaFilesOptions}.
    * @throws {FileSystemError} As {@linkcode PickerClient.pickMediaFile}, and `invalidArgument`
    * for a `limit` that is not a whole number of 1 or more.
    */
@@ -152,11 +151,10 @@ export class PickerClient {
   }
 
   /**
-   * Let the user choose where a copy of `file` is written, through the system
-   * "save to" chooser. Always a copy: the source stays where it is. The result is
-   * the destination opened in place, so later writes reach the chosen location and
-   * `Picker.persist` can keep access across launches. Dismissal resolves `undefined`.
-   * @param options Proposed filename, starting directory, and cancellation; see {@linkcode ExportFileOptions}.
+   * Let the user choose where a copy of `file` is written, through the system "save to" chooser;
+   * the source stays where it is. The result is the destination opened in place, so later writes
+   * reach it and `Picker.persist` can keep access across launches. Dismissal resolves `undefined`.
+   * @param options See {@linkcode ExportFileOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a foreign or directory entry, an
    * unusable `suggestedName` or a foreign `initialDirectory`; `busy` and `notForeground` as
    * {@linkcode PickerClient.pickFile}; `notFound` when the source does not exist; `cancelled`
@@ -190,11 +188,9 @@ export class PickerClient {
   }
 
   /**
-   * Discover every committed registration, including tokens lost before the app
-   * saved them. Each `persist` call remains a separate record. Order is unspecified.
-   * Reads stored metadata without opening sources or verifying current access;
-   * unavailable sources remain listed so they can be retried or forgotten.
-   * Basenames are snapshots from `persist`, not current provider metadata.
+   * List every committed registration, one per `persist` call and in no set order, including
+   * tokens lost before the app saved them. Reads stored metadata only: access is not verified,
+   * unavailable sources stay listed to retry or forget, and basenames are `persist` snapshots.
    * @throws {FileSystemError} A storage error if the registry cannot be read.
    */
   listRegistrations(): Promise<Array<PickerRegistration>> {
@@ -219,9 +215,9 @@ export class PickerClient {
   }
 
   /**
-   * Durably invalidate one saved registration. Repeated calls with the same valid
-   * token succeed. Other registrations and existing entries/handles keep access;
-   * native grant release waits for their lifetimes to end. The source is not deleted.
+   * Durably invalidate one saved registration; repeat calls with a valid token succeed. Other
+   * registrations, and entries and handles still alive, keep access until they end. The source is
+   * not deleted.
    * @throws {FileSystemError} `invalidArgument` for malformed/incompatible tokens,
    * or a storage error if the registration cannot be durably forgotten.
    */
@@ -363,7 +359,7 @@ function toExportRequest(options: ExportFileOptions | undefined): ExportFileRequ
   };
 }
 
-/** Native validates again; rejecting here keeps an unusable name from reaching the chooser at all. */
+/** Native validates too; this keeps an unusable name from ever reaching the chooser. */
 function requireEntryName(name: string): void {
   if (!isEntryName(name)) {
     throw new FileSystemError(
@@ -373,13 +369,14 @@ function requireEntryName(name: string): void {
   }
 }
 
-/** Kept off the class so the public type has no private members and the Jest mock can be a plain object. */
+// Not a private field, so a plain-object Jest mock still matches the public type.
 const NATIVE_PICKER = Symbol("nativePicker");
 
 type Attached = { readonly [NATIVE_PICKER]?: PickerSpec };
 
 function nativeOf(picker: PickerClient): PickerSpec {
-  // SAFETY: only the constructor defines the symbol, always with a PickerSpec; foreign objects and copies read undefined.
+  // SAFETY: only the constructor defines the symbol, always with a PickerSpec; foreign objects and
+  // copies read undefined.
   const native = readSlot(picker as Attached, NATIVE_PICKER);
 
   if (native === undefined) {

@@ -15,10 +15,6 @@ import type { ShareBatchRecord } from "react-native-nitro-file-manager/src/testi
 import { code, codeOfSync, setupCacheRoot } from "../harnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-// AS-6 / SH7 and AS-9 / SH12 invariants that need no share sheet: the preparation hold,
-// share-cache inspection and the retention sweep with an injected clock. The kill and
-// relaunch legs live in the SharingRecoveryChecks QA driver. Test sources stay ASCII only.
-
 const HOUR = 60 * 60 * 1000;
 
 const LIFETIME = 24 * HOUR;
@@ -36,7 +32,6 @@ async function removed(id: string): Promise<boolean> {
   return (await batch(id)) === undefined;
 }
 
-/** Starts a share and counts its settlements, so a second settlement would show. */
 function tracked(file: File, signal: AbortSignal) {
   const counter = { settlements: 0 };
 
@@ -156,8 +151,7 @@ describe("SharingTestHooks hold", () => {
     expect(SharingTestHooks.holdStatus.state).toBe("armed");
     expect(SharingTestHooks.holdStatus.stage).toBe("after-presentation");
 
-    // The stage lies past the copy: an injected copy failure settles the share while the
-    // hold stays armed and unreached.
+    // The stage lies past the copy, so a copy failure settles the share with the hold unreached.
     SharingTestHooks.failNextShareCopy(0);
     const share = tracked(file, new AbortController().signal);
     expect(await share.settled).toBe("ioError");
@@ -382,9 +376,7 @@ describe("SharingTestHooks share-cache inspection and clocked sweep", () => {
     expect(share.counter.settlements).toBe(1);
   });
 
-  // AS-10 follow-up (September 24, 2026): a driver polling listBatches() while the worker
-  // wrote a batch's expiry could leave that batch `armed` with no expiry. A record write
-  // must survive a concurrent inspection of the same marker.
+  // Regression: polling listBatches() during a sweep could leave a batch `armed` with no expiry.
   it("keeps every record written by a sweep while the cache is inspected concurrently", async () => {
     const sweepAt = Date.now() + 25 * HOUR;
     const armed: Array<string> = [];

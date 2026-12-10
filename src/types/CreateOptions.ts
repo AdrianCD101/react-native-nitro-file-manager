@@ -1,8 +1,4 @@
-/**
- * The native creation request behind `File.create` and `Directory.create`. Not exported: callers
- * pass `FileCreateOptions` or `DirectoryCreateOptions`, which each hold only the flags their kind
- * honours.
- */
+/** The native form of `FileCreateOptions` and `DirectoryCreateOptions`. */
 export interface CreateOptions {
   /**
    * Create missing parent directories rather than failing when a parent is absent.
@@ -11,17 +7,15 @@ export interface CreateOptions {
   intermediates?: boolean;
 
   /**
-   * Succeed without changing an existing directory or its contents.
-   * Applies only to directory creation; files still use `overwrite` for conflicts.
-   * An entry of the opposite kind still causes an error.
+   * Directory creation only: succeed without changing an existing directory. A file there still
+   * fails.
    * @default false
    */
   idempotent?: boolean;
 
   /**
-   * Allow replacing an existing file when creating a file; otherwise fail if it exists.
-   * Ignored for directory creation; use `idempotent` to allow an existing directory.
-   * Creation cannot replace an entry of the opposite kind.
+   * File creation only: replace an existing file rather than failing. A directory there still
+   * fails.
    * @default false
    */
   overwrite?: boolean;

@@ -3,7 +3,7 @@ package com.margelo.nitro.nitrofilemanager
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 
-/** The file name a `Content-Disposition` header gives: `filename*` (RFC 5987) wins over `filename`. */
+/** `filename*` (RFC 5987) wins over `filename`. */
 internal object ContentDisposition {
   fun fileName(header: String?): String? {
     val parameters = parameters(header ?: return null)
@@ -12,7 +12,7 @@ internal object ContentDisposition {
     return parameters["filename"]?.takeIf { it.isNotEmpty() }
   }
 
-  /** Parameters after the disposition type, by lowercase name; the first of a repeated name wins. */
+  /** By lowercase name; the first of a repeated name wins. */
   private fun parameters(header: String): Map<String, String> {
     val result = HashMap<String, String>()
     var cursor = header.indexOf(';')
@@ -36,7 +36,7 @@ internal object ContentDisposition {
     return header.substring(cursor, end).trim() to end
   }
 
-  /** The quoted string whose text starts at [start], unescaped, and the index of its closing quote. */
+  /** Unescaped text from [start], and the index of its closing quote. */
   private fun quoted(header: String, start: Int): Pair<String, Int> {
     val text = StringBuilder()
     var cursor = start

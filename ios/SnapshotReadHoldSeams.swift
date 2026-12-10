@@ -12,13 +12,12 @@ final class SnapshotReadHoldSeams: @unchecked Sendable {
   private var retainedAccess = false
   private var presenter: PickerCoordinationPresenter?
 
-  /// Cheap, synchronized observation of the current hold.
   var current: PickHoldState {
     condition.lock(); defer { condition.unlock() }
     return state
   }
 
-  /// Arm one read; a new generation cannot recapture a previously released worker.
+  /// A new generation cannot recapture a previously released worker.
   func arm(_ url: URL, timeout: TimeInterval) throws {
     let presenter = PickerCoordinationPresenter(url: url) { [weak self] in
       self?.passCoordinatedAccess(url)
@@ -58,9 +57,7 @@ final class SnapshotReadHoldSeams: @unchecked Sendable {
     }
   }
 
-  /// Called by the controlled presenter when a real NSFileCoordinator read is
-  /// waiting for access. This is separate from `pass`, which parks ordinary
-  /// whole-file reads after their access snapshot is retained.
+  /// A real NSFileCoordinator read waiting for access; `pass` parks ordinary whole-file reads.
   private func passCoordinatedAccess(_ url: URL) {
     condition.lock()
     guard state == .armed, target == url.absoluteString else {
@@ -98,7 +95,6 @@ final class SnapshotReadHoldSeams: @unchecked Sendable {
     return retainedAccess
   }
 
-  /// Continue a parked read, or disarm a read that never reached the hold.
   func release() {
     condition.lock()
     let presenter = self.presenter
@@ -110,7 +106,7 @@ final class SnapshotReadHoldSeams: @unchecked Sendable {
     if let presenter { NSFileCoordinator.removeFilePresenter(presenter) }
   }
 
-  /// Reset also releases any worker and invalidates observers of the old generation.
+  /// Also releases any worker and invalidates observers of the old generation.
   func reset() {
     condition.lock()
     let presenter = self.presenter

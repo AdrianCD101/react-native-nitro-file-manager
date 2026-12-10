@@ -10,7 +10,6 @@ enum ContentDisposition {
     return plain
   }
 
-  /// Parameters after the disposition type, by lowercase name; the first of a repeated name wins.
   private static func parameters(_ header: [Character]) -> [String: String] {
     var result: [String: String] = [:]
     var cursor = header.firstIndex(of: ";")

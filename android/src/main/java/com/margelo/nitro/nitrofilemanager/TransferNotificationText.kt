@@ -2,19 +2,13 @@ package com.margelo.nitro.nitrofilemanager
 
 import android.os.PersistableBundle
 
-/**
- * The title and description of a background transfer's notification, carried in its job's extras: the caller's
- * own title and description when given, else the file's name as the title.
- */
+/** Carried in the job's extras: the caller's title and description, else the file's name. */
 internal data class TransferNotificationText(
-  /** The caller's title; it wins over every file name. */
   val title: String?,
-  /** The caller's line under the title. */
   val description: String?,
-  /** The file's name when the job was scheduled, when known by then. */
+  /** As known when the job was scheduled. */
   val fileName: String?,
 ) {
-  /** The title to show: the caller's, else [latestFileName] once the transfer knows it, else [fileName]. */
   fun titleFor(latestFileName: String?): String? = title ?: latestFileName ?: fileName
 
   fun putInto(extras: PersistableBundle) {
@@ -27,7 +21,7 @@ internal data class TransferNotificationText(
     private const val EXTRA_TITLE = "notificationTitle"
     private const val EXTRA_DESCRIPTION = "notificationDescription"
 
-    /** The file name's key from before the caller's words, so a job an older version scheduled still reads it. */
+    /** The pre-caller-title key, so a job an older version scheduled still reads it. */
     private const val EXTRA_FILE_NAME = "title"
 
     fun from(extras: PersistableBundle) = TransferNotificationText(

@@ -5,14 +5,8 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * One JSON file per background upload whose outcome has not reached JS, and the snapshot of its
- * request body, both in the app's no-backup folder: neither is a cache the system may clear
- * while the upload runs, the request headers a record holds stay out of Auto Backup, and a
- * restore never brings back a record without its snapshot. A record is replaced by one rename,
- * so a reader never sees half of it, and a snapshot is written beside its final name and renamed
- * when complete. Each snapshot is named by its record, so one that no readable record names is
- * an orphan. Callers hold [BackgroundUploads]' lock for records; nothing here runs on the JS or
- * main thread.
+ * No-backup storage: never cleared mid-upload, headers stay out of Auto Backup, and no restore
+ * brings a record back without its snapshot. Callers hold [BackgroundUploads]' lock for records.
  */
 internal object BackgroundUploadStore {
   private const val FOLDER = "nitro-file-manager/background-uploads"
@@ -47,25 +41,24 @@ internal object BackgroundUploadStore {
     file(id).delete()
   }
 
-  /** Every readable record, ordered by id. */
   fun all(): List<StoredBackgroundUpload> {
     val files = folder().listFiles { file -> file.name.endsWith(SUFFIX) } ?: return emptyList()
     return files.mapNotNull(::read).sortedBy { it.id }
   }
 
-  /** The complete snapshot of [record]'s request body. */
   fun snapshotFile(record: StoredBackgroundUpload) = File(snapshotFolder(), record.snapshotName + SNAPSHOT_SUFFIX)
 
-  /** Where the snapshot of [record] is written until it is complete; its folder exists. */
   fun stagingFile(record: StoredBackgroundUpload) = File(requireFolder(snapshotFolder()), record.snapshotName + STAGING_SUFFIX)
 
-  /** Removes [record]'s snapshot, complete or not. */
   fun deleteSnapshot(record: StoredBackgroundUpload) {
     File(snapshotFolder(), record.snapshotName + SNAPSHOT_SUFFIX).delete()
     File(snapshotFolder(), record.snapshotName + STAGING_SUFFIX).delete()
   }
 
-  /** Removes every snapshot, complete or not, that no readable record names: what a process left that ended between deleting a record and its snapshot, or the snapshot of an unreadable record. */
+  /**
+   * Orphans come from a process that died between deleting a record and its snapshot, or from an
+   * unreadable record.
+   */
   fun deleteOrphanSnapshots() {
     val named = all().map { it.snapshotName }.toSet()
     snapshotFolder().listFiles()?.forEach { file ->
@@ -73,10 +66,8 @@ internal object BackgroundUploadStore {
     }
   }
 
-  /** How many snapshots exist, complete or not. */
   fun snapshotCount(): Int = snapshotFolder().listFiles()?.size ?: 0
 
-  /** Removes every snapshot, complete or not. */
   fun deleteAllSnapshots() {
     snapshotFolder().listFiles()?.forEach { it.delete() }
   }
@@ -88,7 +79,7 @@ internal object BackgroundUploadStore {
     return folder
   }
 
-  /** A record that cannot be read is skipped: nothing can attach to it, and a start may reuse its id. */
+  /** Skipped when unreadable: nothing can attach to it, and a start may reuse its id. */
   private fun read(file: File): StoredBackgroundUpload? {
     if (!file.isFile) return null
     try {

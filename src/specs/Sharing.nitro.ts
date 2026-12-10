@@ -12,7 +12,9 @@ export interface Sharing extends HybridObject<{ ios: "swift"; android: "kotlin" 
   open(file: EntryReference): Promise<ShareResult>;
   /** Create a single-use operation; no I/O or presentation. */
   createOperation(): SharingOperation;
-  /** Prepare owned attachments and present; the result reports handoff or dismissal, not delivery. */
+  /**
+   * Prepare owned attachments and present; the result reports handoff or dismissal, not delivery.
+   */
   share(
     operation: SharingOperation,
     request: ShareRequest,

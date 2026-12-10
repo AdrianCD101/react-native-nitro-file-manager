@@ -41,7 +41,7 @@ function check(condition: boolean, message: string): asserts condition {
   }
 }
 
-/** Example-only driver. The surrounding PickerSection serializes every action. */
+// The screen serializes every action.
 export class PickerCopyChecks {
   private root: Directory | undefined;
   private ready = false;

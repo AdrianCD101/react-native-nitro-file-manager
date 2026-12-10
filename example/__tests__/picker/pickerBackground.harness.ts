@@ -12,24 +12,12 @@ import {
   setupBacking,
 } from "./pickerHarnessSupport";
 
-/**
- * ADR-0002: a pick or an export started while the app is not the foreground app rejects
- * `notForeground` at once, shows nothing, and is not shown later when the app returns.
- *
- * `SharingTestHooks.simulateBackground()` is the app's simulated background: every presenter
- * check, the picker's included, fails as it does with no foreground scene (iOS) or no resumed
- * host Activity (Android). A real Home press needs a device flow.
- *
- * Every unscripted call arms `declineNextPickerPresentation` first, so a call that gets past the
- * foreground check fails `ioError` where the chooser would be shown instead of showing it. An
- * abort cannot close a chooser Android has started, so no case may reach a real one.
- */
+// ADR-0002. simulateBackground() fails every presenter check, the picker's included. Each call
+// first arms declineNextPickerPresentation: an abort cannot close a chooser Android started.
 const NO_FOREGROUND_MESSAGE = "The app must be in the foreground; wait for AppState 'active'";
 
-/** What a pick or an export resolves with. */
 type PickerOutcome = File | Array<File> | Directory | undefined;
 
-/** Rejects a call that reaches the chooser with `ioError` instead of showing it. */
 async function declined(start: () => Promise<PickerOutcome>): Promise<FileSystemError> {
   PickerTestHooks.declineNextPickerPresentation();
 

@@ -1,8 +1,7 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// Loads one photo picker item into the import's staging. Apple deletes the loaded file when its
-/// handler returns, so the copy happens inside the handler (ADR-0043).
+/// Apple deletes the loaded file when its handler returns, so the copy runs inside it (ADR-0043).
 enum PickedMediaItem {
   /// Runs on the request's worker and blocks it until the item is staged.
   static func load(_ provider: NSItemProvider, as type: UTType, operation: HybridPickerOperation,
@@ -26,8 +25,7 @@ enum PickedMediaItem {
     return try load.wait()
   }
 
-  /// The item's own name with the loaded file's extension, such as `IMG_0042.HEIC`. A name the
-  /// file system cannot take falls back to `media` with that extension.
+  /// A name the file system cannot take falls back to `media` with the same extension.
   private static func fileName(of provider: NSItemProvider, loadedAt url: URL, type: UTType) -> String {
     let base = provider.suggestedName ?? url.deletingPathExtension().lastPathComponent
     let pathExtension = url.pathExtension.isEmpty ? (type.preferredFilenameExtension ?? "") : url.pathExtension

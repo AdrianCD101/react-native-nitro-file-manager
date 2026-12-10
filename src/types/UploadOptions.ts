@@ -26,8 +26,7 @@ export interface UploadOptions {
   mimeType?: string;
   /**
    * Stops the upload soon; it rejects `cancelled`. An upload whose reply has arrived resolves
-   * anyway. An aborted signal starts nothing. For a deadline, pass `AbortSignal.timeout(ms)`
-   * where the runtime provides it.
+   * anyway. An aborted signal starts nothing.
    */
   signal?: AbortSignal;
   /**

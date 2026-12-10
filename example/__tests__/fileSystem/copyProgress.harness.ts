@@ -15,10 +15,10 @@ import type { ObservedProgress } from "./byteProgressHarnessSupport";
 
 const MIB = 1024 * 1024;
 
-/** Many 64 KiB chunks, and not a whole number of them, so the last chunk is short. */
+// Many 64 KiB chunks, and not a whole number of them, so the last chunk is short.
 const SIZE = 8 * MIB + 123;
 
-/** The tree below holds one large file, a 5-byte file and an empty one. */
+// The tree below holds one large file, a 5-byte file and an empty one.
 const TREE_SIZE = SIZE + 5;
 
 describe("Copy progress", () => {
@@ -50,7 +50,6 @@ describe("Copy progress", () => {
     targets.create();
   });
 
-  /** A resolved copy: throttled updates with the expected total, a final update, then silence. */
   async function expectCompleted(observed: ObservedProgress, size: number): Promise<void> {
     expect(await observed.result).toBe("fulfilled");
     expectThrottledUpdates(observed, size, size);
@@ -58,14 +57,12 @@ describe("Copy progress", () => {
     await expectNothingAfterSettle(observed, large);
   }
 
-  /** A copy that rejected before its commit: no final update, nothing left, then silence. */
   async function expectStopped(
     observed: ObservedProgress,
     target: FileSystemEntry,
     size: number,
   ): Promise<void> {
-    // The first chunk always reports (the throttle starts open) before the worker parks, and JS
-    // receives it ahead of the rejection.
+    // The throttle starts open: the first chunk reports before the park, ahead of the rejection.
     expect(observed.events.length).toBeGreaterThan(0);
     expectThrottledUpdates(observed, size, size);
     expect(observed.events.filter((event) => event.bytesDone >= size)).toEqual([]);
@@ -89,8 +86,7 @@ describe("Copy progress", () => {
     const direct = FileSystem.file(`${targets.uri}direct.bin`);
     const fromListed = FileSystem.file(`${targets.uri}listed.bin`);
 
-    // Source, destination, and where the copy lands: the plain copy, then copyTo, copyFrom and
-    // copyBetween on the listings.
+    // [source, destination, landing]: plain copy, then the listings' copyTo, copyFrom, copyBetween.
     const routes: Array<[FileSystemEntry, FileSystemEntry, File]> = [
       [large, direct, direct],
       [listedLarge, fromListed, fromListed],

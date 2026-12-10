@@ -13,7 +13,6 @@ const NEW = "new tree";
 
 const KEEP = "keep";
 
-/** What a metadata getter reads. */
 type Reading = boolean | number | string | undefined;
 
 async function names(folder: Directory): Promise<Array<string>> {
@@ -26,7 +25,6 @@ async function clear(folder: Directory): Promise<void> {
   }
 }
 
-/** A folder created through `parent`, holding one file. */
 async function folderWith(
   parent: Directory,
   name: string,
@@ -39,13 +37,7 @@ async function folderWith(
   return folder;
 }
 
-/**
- * One wrong provider answer about an existing picked-folder entry must not delete it. The Harness
- * provider fails one metadata query, or leaves one child out of one listing, for the document a
- * fault names (`HarnessCopyFaults`). Each fault is armed as the last step before the call, and
- * every check afterwards reads the backing folder through `file://`, which the provider never
- * sees, so nothing else can use the fault first.
- */
+// Faults (HarnessCopyFaults) are armed last and checks read file://, so nothing uses one first.
 describe("One wrong provider answer in an Android picked folder", () => {
   const backing = setupCacheRoot("harness-saf");
   const local = setupCacheRoot("harness-provider-faults");
@@ -65,10 +57,7 @@ describe("One wrong provider answer in an Android picked folder", () => {
     await clear(faults);
   });
 
-  /**
-   * After `skip` normal answers, the next metadata query for `documentId` throws, throws a
-   * `SecurityException` (`deny`) or returns no cursor.
-   */
+  // After skip normal answers, the next query for documentId fails; deny throws SecurityException.
   async function failMetadata(
     failure: "throw" | "deny" | "nocursor",
     documentId: string,
@@ -77,19 +66,18 @@ describe("One wrong provider answer in an Android picked folder", () => {
     await faults.createFile("next-metadata").writeText(`${failure} ${skip} ${documentId}`);
   }
 
-  /** A folder made through `file://` that the provider lists as still loading. */
+  // The provider lists loading- folders as still loading.
   function loadingFolder(): Directory {
     backing.createDirectory("loading-folder");
 
     return FileSystem.directory(`${TREE}/document/root%2Floading-folder`);
   }
 
-  /** The next child listing that holds `documentId` leaves it out. */
   async function omitFromListing(documentId: string): Promise<void> {
     await faults.createFile("next-listing").writeText(documentId);
   }
 
-  /** The fault was used, and S and D are as the call found them. */
+  // The fault was used, and S and D are as the call found them.
   async function expectUntouched(source: string, destination: string): Promise<void> {
     expect(await names(faults)).toEqual([]);
     expect(await names(backingDirectory(destination))).toEqual(["keep.txt"]);
@@ -98,12 +86,8 @@ describe("One wrong provider answer in an Android picked folder", () => {
     expect(await backingFile(`${source}/new.txt`).text()).toBe(NEW);
   }
 
-  /**
-   * A Directory destination that reads as missing becomes the exact destination for a folder
-   * source. With `overwrite`, that used to replace D itself, deleting everything in it. A D that
-   * turns out to exist now rejects with the code the call gives without `overwrite`. A metadata
-   * query that throws is not a missing D: it rejects `ioError` before anything changes (ADR 0035).
-   */
+  // With overwrite, a D read as missing used to be replaced, deleting its contents. A throwing
+  // query is not a missing D: it rejects ioError before anything changes (ADR 0035).
   describe("a Directory destination taken as missing", () => {
     for (const [failure, answer, expected] of [
       ["throw", "throws", "ioError"],
@@ -121,8 +105,7 @@ describe("One wrong provider answer in an Android picked folder", () => {
 
     it("copy with overwrite rejects alreadyExists when the parent listing omits a D not yet found, once", async () => {
       const source = await folderWith(tree, "source", "new.txt", NEW);
-      // The object that creates D holds its document and never lists the parent. Removing D drops
-      // that document, so this object finds D again by listing the parent once D is back.
+      // Removing D drops the object's held document, so it finds D again by listing the parent.
       const destination = tree.createDirectory("destination");
       await destination.remove();
       await folderWith(backing, "destination", "keep.txt", KEEP);
@@ -193,12 +176,8 @@ describe("One wrong provider answer in an Android picked folder", () => {
     });
   });
 
-  /**
-   * `remove` used to ask once whether the document exists and again for its kind, so a second
-   * query that failed passed the kind check and deleted a document of the other kind. An object
-   * cannot be built on a document of the other kind, so each test changes the document's kind
-   * through `file://` after building it.
-   */
+  // remove used to pass the kind check when its second query failed. An object cannot be built
+  // on the other kind, so each test changes the kind through file:// after building it.
   describe("remove of a document of the other kind", () => {
     it("File remove on a folder rejects isADirectory and keeps it when the second metadata query returns no cursor", async () => {
       const file = tree.createFile("entry");
@@ -220,14 +199,8 @@ describe("One wrong provider answer in an Android picked folder", () => {
     });
   });
 
-  /**
-   * An entry reads as missing only when the provider answers as it does for a document that is
-   * gone: no cursor, no row, or `IllegalArgumentException`. Any other failed answer rejects, and a
-   * folder the provider is still loading rejects `ioError` (ADR 0035). The `throw` fault throws
-   * `IllegalStateException`, so it rejects `ioError`. A folder whose name starts with `loading-`
-   * lists with `EXTRA_LOADING` and is made through `file://`, so only the call under test lists it.
-   * Each metadata fault must be used: a skip count that misses its query fails the test.
-   */
+  // Only no cursor, no row or IllegalArgumentException read as missing; other failures reject,
+  // and the throw fault (IllegalStateException) and loading folders reject ioError (ADR 0035).
   describe("a failed provider answer is not a missing entry", () => {
     const KINDS = ["directory", "file"] as const;
 

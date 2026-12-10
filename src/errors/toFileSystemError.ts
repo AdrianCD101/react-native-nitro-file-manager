@@ -2,12 +2,8 @@ import { FILE_SYSTEM_ERROR_CODES } from "../types/FileSystemErrorCode";
 import type { FileSystemErrorCode } from "../types/FileSystemErrorCode";
 import { FileSystemError } from "./FileSystemError";
 
-/**
- * Native code reports failures as `"<code>: <detail>"`. The runtime may prefix
- * that text, so the code is matched as a word anywhere in the message. On Android
- * Nitro appends the JVM stack trace on the following lines, so the detail is the
- * first line only; the full native text stays on `cause`.
- */
+// The runtime may prefix native `"<code>: <detail>"` text, and Android's Nitro appends the JVM
+// stack trace on later lines: match the code anywhere and keep the first line as the detail.
 const CODE_PREFIX = new RegExp(`\\b(${FILE_SYSTEM_ERROR_CODES.join("|")}): `);
 
 /**

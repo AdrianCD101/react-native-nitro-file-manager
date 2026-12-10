@@ -2,7 +2,6 @@ package com.margelo.nitro.nitrofilemanager
 
 import android.os.Environment
 
-/** Returns an available public directory URI when shared storage is mounted. */
 @Suppress("DEPRECATION")
 internal fun publicDirectoryUri(type: String): String? {
   val state = Environment.getExternalStorageState()

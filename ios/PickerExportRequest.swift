@@ -41,8 +41,7 @@ enum PickerExportRequest {
     return name
   }
 
-  /// Runs on the worker. The source's access and any staged copy stay alive until
-  /// the chooser has returned, because UIKit reads the offered file asynchronously.
+  /// Worker only. Access and staging outlive the chooser, since UIKit reads the offered file late.
   private static func prepare(_ source: FileSystemAccessSnapshot, named name: String?, configuration: PickerConfiguration,
     operation: HybridPickerOperation, promise: Promise<(any HybridFileSpec)?>, worker: DispatchQueue) {
     do {
@@ -61,10 +60,8 @@ enum PickerExportRequest {
       DispatchQueue.main.async {
         DocumentPickerSession.present(operation: operation, configuration: offered) { selected in
           worker.async {
-            // UIKit has finished with the offered file once the chooser reports back.
-            // Discard the staged copy before settling, so a caller that inspects
-            // staging right after the promise resolves never sees it (AP-21 iOS,
-            // September 27, 2026: the copy outlived the resolution by a few ms).
+            // UIKit is done with the offered file; discard the staged copy before settling, so a
+            // caller never sees it after the promise resolves (AP-21).
             retained?.discard()
             complete(selected, operation: operation, promise: promise)
             withExtendedLifetime(source) {}

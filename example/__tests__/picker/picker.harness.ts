@@ -6,15 +6,10 @@ import type { Directory, File } from "react-native-nitro-file-manager";
 import { rejection } from "../harnessSupport";
 import { foreignDirectory } from "./pickerHarnessSupport";
 
-/**
- * No chooser interaction: native validation and saved access to sandbox entries
- * only. Checks the JS layer decides are Jest tests (unit/wrappers.test.ts). These tests do not prove provider-grant ownership or
- * release. Real picker/provider scenarios are Argent e2e tests under .argent/e2e/.
- */
+// No chooser: JS-only checks live in Jest (unit/wrappers.test.ts), real pickers in .argent/e2e/.
 describe("Picker validation", () => {
   it("rejects a File as initialDirectory without presenting", async () => {
     const file = FileSystem.file(`${FileSystem.cacheDirectory}not-a-directory.txt`);
-    // Exercise a JavaScript caller passing the wrong kind of library-created entry.
     // SAFETY: deliberately mistyped; the picker must reject the File put in initialDirectory.
     const options = JSON.parse("{}") as { initialDirectory: Directory };
     Object.assign(options, { initialDirectory: file });
@@ -32,8 +27,7 @@ describe("Picker saved access in the sandbox", () => {
 
   // Track even an unexpected success in a rejection test, so afterAll can forget it.
   function persist(entry: File | Directory): Promise<string> {
-    // Keep the call outside an async helper so a synchronous throw still fails
-    // the rejection tests instead of being converted by the test itself.
+    // Not async, so a synchronous throw still fails the rejection tests.
     return Picker.persist(entry).then((token) => {
       registrations.add(token);
 
@@ -54,8 +48,7 @@ describe("Picker saved access in the sandbox", () => {
 
   afterAll(async () => {
     try {
-      // Attempt every cleanup even if another forget fails. Already-forgotten IDs
-      // are deliberately included to exercise the idempotent public cleanup API.
+      // Settle every forget; already-forgotten tokens are included to exercise idempotent cleanup.
       const results = await Promise.allSettled(
         Array.from(registrations, async (token) => {
           await Picker.forget(token);

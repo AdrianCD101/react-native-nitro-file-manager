@@ -24,20 +24,11 @@ import {
 } from "./pickerHarnessSupport";
 import { gateFree, tracked } from "./pickerHoldSupport";
 
-/**
- * iOS-only picker subjects with one test each. They share one test file; each
- * keeps its own describe and setup, and resets the picker test hooks it relies on.
- */
-
 const HOLD_TIMEOUT = 10_000;
 
 const PROMPT = 3000;
 
-/**
- * C3 on iOS without an iCloud account: a test presenter blocks the real
- * NSFileCoordinator claim for a local sandbox file. Cancelling must cancel the
- * coordinator, let the worker unwind and clean its request-owned staging.
- */
+// Without an iCloud account, a test presenter blocks the real NSFileCoordinator claim.
 describe("Picker coordination cancellation (iOS)", () => {
   let backing: Directory;
   let staging: Directory;
@@ -106,8 +97,7 @@ describe("Picker coordination cancellation (iOS)", () => {
       PickerTestHooks.releaseSnapshotReadHold();
     }
 
-    // The cancelled request left no gate or staging behind, so a later pick can
-    // use the same source and publish normally.
+    // The cancelled request left no gate or staging, so a later pick of the same source works.
     await gateFree();
     PickerTestHooks.scriptNextSelection([sourceUri("first.txt")], false);
     const fresh = await Picker.pickFile();
@@ -122,15 +112,13 @@ describe("Picker coordination cancellation (iOS)", () => {
   });
 });
 
-// AP-4: same-app sandbox selections exercise copy isolation, not Files UI
-// or source-app inspection. Empty private-folder sweeping has its own suite.
+// AP-4: same-app sandbox picks exercise copy isolation, not the Files UI.
 const ORIGINAL_BYTES = [0x00, 0x41, 0x50, 0x34, 0x0a, 0x7f, 0x80, 0xff];
 
 const UNRELATED_BYTES = [0xff, 0x10, 0x00, 0x55, 0x4e, 0x52, 0x45, 0x4c, 0x0a];
 
 const EDITED_BYTES = [0x45, 0x44, 0x49, 0x54, 0x00];
 
-/** Check live identity and read the recorded location through a fresh object. */
 async function expectIntact(
   file: File,
   uri: string,
@@ -163,8 +151,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
     it(`${label}: edits and deletion leave the original and an unrelated import intact`, async () => {
       PickerTestHooks.reset();
 
-      // Create a fresh, exclusively owned root; never remove the shared backing
-      // directory or take ownership of imports left by another suite/driver.
+      // An owned root: never remove the shared backing directory or imports another suite left.
       const root = FileSystem.directory(
         `${FileSystem.cacheDirectory}harness-ap4-copy-isolation-${Date.now()}-${Math.random().toString(36).slice(2)}/`,
       );
@@ -188,8 +175,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
         expect(unrelatedSourceUri).toBe(`${root.uri}unrelated.bin`);
         expect(unrelatedSourceParent).toBe(root.uri);
 
-        // A completed, independent request must survive the later import and
-        // every mutation of that later request's result.
+        // A completed, independent request must survive the later import and its mutations.
         PickerTestHooks.scriptNextSelection([unrelatedSourceUri], false);
         const unrelated = await Picker.pickFile({ mode: "copy" });
 
@@ -227,8 +213,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
         expect(copyParent).not.toBe(unrelatedParent);
         await expectIntact(copy, copyUri, copyParent, "original.bin", ORIGINAL_BYTES);
 
-        // Replacement is shorter and binary, proving exact truncation rather
-        // than merely finding an appended marker in a shared file.
+        // A shorter binary replacement proves exact truncation, not an appended marker.
         await copy.writeBytes(new Uint8Array(EDITED_BYTES).buffer);
         await expectIntact(copy, copyUri, copyParent, "original.bin", EDITED_BYTES);
         await expectIntact(original, originalUri, originalParent, "original.bin", ORIGINAL_BYTES);
@@ -253,8 +238,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
         expect(copy.exists).toBe(false);
         expect(FileSystem.file(copyUri).exists).toBe(false);
 
-        // Verify real wrapper errors, not just a missing metadata flag. Both
-        // the retained result and a new object at its old location must fail.
+        // Both the kept result and a new object at its old location must throw real errors.
         for (const read of [
           () => copy.bytes(),
           () => copy.text(),
@@ -284,8 +268,7 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
         expect(await names(root)).toEqual(["original.bin", "unrelated.bin"]);
       } finally {
         try {
-          // discard removes only the request folder derived from each result
-          // tracked immediately on return, including the already-deleted copy.
+          // discard removes only each result's own request folder, the deleted copy's too.
           await Promise.all(outputs.map((output) => discard(output)));
         } finally {
           try {
@@ -299,12 +282,8 @@ describe("AP-4: iOS copy edit/remove isolation", () => {
   }
 });
 
-/**
- * AP-18 / M1 on iOS: a well-formed MIME filter with no platform type rejects before any native
- * request or presentation instead of broadening the chooser. Android has no such filter, because
- * it accepts any well-formed MIME in EXTRA_MIME_TYPES (gap-doc ambiguity 4). The suite keeps the
- * name of the shared counter suite in pickerCounters.harness.ts.
- */
+// A MIME with no iOS type rejects rather than broadening the chooser; Android accepts any
+// well-formed MIME in EXTRA_MIME_TYPES. The name matches pickerCounters.harness.ts's suite.
 describe("Picker native request and presentation counters", () => {
   beforeEach(() => {
     PickerTestHooks.reset();
@@ -322,9 +301,7 @@ describe("Picker native request and presentation counters", () => {
   });
 });
 
-// AP-3 / P4 on iOS: one scripted multi-selection of same-name
-// sources in different folders. The claim is the library's copy logic, not the Files UI.
-// Bytes are arrays so the source stays ASCII with no raw NUL.
+// AP-3 on iOS: same-name sources in different folders; bytes are arrays to keep the source ASCII.
 const FIRST_BYTES = [0x46, 0x49, 0x52, 0x53, 0x54, 0x00, 0x0a, 0xff];
 
 const SECOND_BYTES = [0x53, 0x45, 0x43, 0x4f, 0x4e, 0x44, 0x00, 0x80, 0x7f, 0x0a];
@@ -423,10 +400,7 @@ describe("AP-3: iOS same-name multi-selection isolation", () => {
   });
 });
 
-/**
- * On iOS, a security scope started before PickerTestHooks.reset() and stopped after it
- * belongs to an earlier test, so it must not move this test's counters.
- */
+// A security scope started before reset() and stopped after it must not move these counters.
 describe("Picker grant counter epochs (iOS)", () => {
   const OLD = "counter-epoch-old";
   const CURRENT = "counter-epoch-current";

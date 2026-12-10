@@ -16,7 +16,6 @@ struct SharingSource: @unchecked Sendable {
     name = Self.isPresentableName(candidate) ? candidate : "shared-file-\(index + 1)"
   }
 
-  /// A name the receiving app can store as a single, non-empty path component.
   private static func isPresentableName(_ candidate: String) -> Bool {
     guard !candidate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
     guard candidate != ".", candidate != ".." else { return false }

@@ -26,18 +26,7 @@ import {
 import { awaitShareHeld, batchIds, newBatches } from "./sharingHarnessSupport";
 import { expectBalancedLifetime, setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * N1 (Android): a share started straight at the in-repo `HarnessShareReceiver`, with no
- * chooser, and the receiver's own record of what arrived. Covers AS-1 (saved bytes match, after
- * the originals are deleted), AS-2 (duplicate names arrive distinct, in request order), AS-5
- * (receiver-side bytes and MIME per source kind), AS-12 (delayed read after settlement), SH11
- * (a descriptor held by the recipient pins the batch through a sweep), and a share refused
- * before its hold and back-to-back shares.
- *
- * The receiver shares the app uid, so this proves the library's provider, staging and hand-off
- * path, not a foreign URI grant (ambiguity 6; SH12 stays deferred). Run with
- * `harness:android`. Source ASCII only, no raw NUL.
- */
+// The receiver shares the app uid, so this proves no foreign URI grant (SH12 is deferred).
 const HOLD_TIMEOUT = 30_000;
 
 const BACK_TO_BACK_ROUNDS = 40;
@@ -149,7 +138,6 @@ describe("N1: share to the in-repo receiver", () => {
     const first = await source("as1-first.txt", "AS-1 first original\n");
     const second = await source("as1-second.txt", "AS-1 second original, a little longer\n");
     const hashes = [await first.hash("sha256"), await second.hash("sha256")];
-    // Park after staging, delete the originals, then let the share reach the receiver.
     SharingTestHooks.holdNextShare("before-presentation", HOLD_TIMEOUT);
     const pending = shareToReceiver([first, second]);
 
@@ -326,7 +314,6 @@ describe("N1: share to the in-repo receiver", () => {
         expected.map((item) => item.sha),
       );
       expect(received.streams[4].size).toBe(0);
-      // The N6 record agrees with what the recipient saw.
       expect(presentation?.items.map((item) => item.mimeType)).toEqual(
         received.streams.map((stream) => stream.mime),
       );
@@ -351,7 +338,6 @@ describe("N1: share to the in-repo receiver", () => {
     const early = await awaitReceived("arrived");
     expect(early.phase).toBe("arrived");
     expect(early.streams[0].sha256).toBeUndefined();
-    // The share's batch is retained for the delayed read.
     const batches = await SharingTestHooks.listBatches();
     expect(batches.filter((batch) => batch.state === "presented")).toHaveLength(1);
 
@@ -372,8 +358,7 @@ describe("N1: share to the in-repo receiver", () => {
     const received = await awaitReceived("done");
     expect(received.error).toBeUndefined();
     expect(received.holding).toBe(true);
-    // The receiver Activity is gone and the session has closed its own lease, so only the
-    // provider's pin on the held descriptor can protect the batch now.
+    // Only the provider's pin on the held descriptor protects the batch now.
     await expectBalancedLifetime(10_000);
 
     const [held] = (await SharingTestHooks.listBatches()).filter(

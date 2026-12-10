@@ -8,8 +8,7 @@
  *   stops being reachable after the app restarts unless it is persisted with
  *   `Picker.persist`.
  *
- * Both platforms honor the same ownership semantics. Cache copies can be evicted
- * by the OS; move important imports into durable app storage.
+ * Cache copies can be evicted by the OS; move important imports into durable app storage.
  * @see {@linkcode PickFileOptions.mode}
  */
 export type PickMode = "copy" | "open";

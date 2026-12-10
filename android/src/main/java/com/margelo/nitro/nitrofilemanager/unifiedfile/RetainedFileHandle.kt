@@ -4,7 +4,7 @@ import com.margelo.nitro.core.ArrayBuffer
 import com.margelo.nitro.nitrofilemanager.PickerAccessLease
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Descriptor and access are one resource. Closing relinquishes its backend lease. */
+/** Descriptor and access are one resource: closing also releases the lease. */
 internal class RetainedFileHandle(private val delegate: FileHandleBackend, private val lease: PickerAccessLease) : FileHandleBackend {
   private val closed = AtomicBoolean(false)
   override fun offset(): Long = delegate.offset()

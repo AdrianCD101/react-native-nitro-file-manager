@@ -14,13 +14,16 @@ import type { RequestOperation } from "./RequestOperation.nitro";
  * through the `DirectoryListing` returned by `Directory.list`.
  * An entry object can refer to a location that does not yet exist.
  * Metadata access and creation are synchronous; operations that scale with
- * contents return promises. Failures throw or reject native errors.
+ * contents return promises.
  */
 export interface FileSystemEntry extends HybridObject<{ ios: "swift"; android: "kotlin" }> {
-  /** Current URI, updated after a successful move or rename. File/asset directories end in `/`; SAF keeps its document URI. */
+  /**
+   * Current URI, updated after a successful move or rename. File/asset directories end in `/`;
+   * SAF keeps its document URI.
+   */
   readonly uri: string;
 
-  /** File or directory name without a trailing `/`; provider-backed entries use their display name. */
+  /** Name without a trailing `/`; provider-backed entries use their display name. */
   readonly basename: string;
 
   /** Whether an entry currently exists at this URI. */
@@ -29,19 +32,34 @@ export interface FileSystemEntry extends HybridObject<{ ios: "swift"; android: "
   /** Whether this object represents a directory, even before it is created. */
   readonly isDirectory: boolean;
 
-  /** Last modification time in milliseconds since the Unix epoch, or undefined when missing or unavailable. */
+  /**
+   * Last modification time in milliseconds since the Unix epoch, or undefined when missing or
+   * unavailable.
+   */
   readonly modificationTime: number | undefined;
 
-  /** Containing directory URI, or undefined at a root or when the backend cannot expose a parent. File/asset directories end in `/`; SAF keeps its document URI. */
+  /**
+   * Containing directory URI, or undefined at a root or when the backend cannot expose a parent.
+   * File/asset directories end in `/`; SAF keeps its document URI.
+   */
   readonly parentUri: string | undefined;
 
-  /** Create an empty file or directory synchronously, using {@linkcode CreateOptions} for parents and conflicts. */
+  /**
+   * Create an empty file or directory synchronously, using {@linkcode CreateOptions} for parents
+   * and conflicts.
+   */
   create(options?: CreateOptions): void;
 
-  /** Read a metadata snapshot synchronously without traversing directory contents. Missing entries report `exists: false`. */
+  /**
+   * Read a metadata snapshot synchronously without traversing directory contents. Missing entries
+   * report `exists: false`.
+   */
   info(): EntryInfo;
 
-  /** Delete this entry, recursively removing directory contents. Missing entries reject unless `idempotent` is true. */
+  /**
+   * Delete this entry, recursively removing directory contents. Missing entries reject unless
+   * `idempotent` is true.
+   */
   remove(options?: DeleteOptions): Promise<void>;
 
   /**
@@ -71,7 +89,10 @@ export interface FileSystemEntry extends HybridObject<{ ios: "swift"; android: "
     onProgress?: (progress: ByteProgress) => void,
   ): Promise<void>;
 
-  /** Rename within the current parent and update this object's URI. Accepts a single name, not a path; conflicts reject. */
+  /**
+   * Rename within the current parent and update this object's URI. Accepts a single name, not a
+   * path; conflicts reject.
+   */
   rename(newName: string): Promise<void>;
 
   /**

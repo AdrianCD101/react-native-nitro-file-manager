@@ -1,11 +1,6 @@
-// After the kill, confirm that Android left the AN-1 transfer job waiting: for 60 s the fixture
-// server sees no request after the one the kill cut, and then the job is still registered, ready
-// and not running. Only then does opening the app test whether a job Android holds
-// runs once the app is opened. A job the system started again by itself makes the run
-// inconclusive, not failed; the AN-1 kill test covers that path, and in the background-upload runs it was about half the
-// runs. A job that is gone would be scheduled again by the library at launch (ADR-0032's
-// fallback), which is not the case under test either. A script gets no device id, so the serial
-// comes from ANDROID_SERIAL.
+// After the kill, Android must leave the AN-1 job waiting: no request for 60 s, then registered,
+// ready and not running. A self-restart is inconclusive (the AN-1 kill test covers it); a gone
+// job is rescheduled at launch (ADR-0032). A script gets no device id: ANDROID_SERIAL names it.
 import { execFileSync } from 'node:child_process'
 
 import { served } from './network-fixture-lib.mjs'
@@ -14,7 +9,7 @@ const serial = process.env.ANDROID_SERIAL ?? 'emulator-5554'
 
 const PACKAGE = 'com.nitrofilemanagerexample'
 
-/** The library's JobScheduler namespace for background downloads (BackgroundDownloadJobs.kt). */
+/** Must match BackgroundDownloadJobs.kt. */
 const NAMESPACE = 'nitro-file-manager.background-downloads'
 
 const WAIT_MS = 60_000
@@ -31,10 +26,9 @@ const sleep = (ms) => new Promise((resolve) => {
   setTimeout(resolve, ms)
 })
 
-/** A run that did not reach the case under test. Nothing is wrong with the library; run again. */
 const inconclusive = (reason) => new Error(`INCONCLUSIVE, not a failure: ${reason} Run the test again.`)
 
-/** The indented block of each job of the namespace in the dump's list of registered jobs. */
+/** One indented dump block per registered job of the namespace. */
 function registeredJobs(dump) {
   const lines = dump.split('\n')
   const jobs = []
@@ -65,7 +59,6 @@ function registeredJobs(dump) {
   return jobs
 }
 
-/** The lines of the dump's `Active jobs:` section. */
 function activeJobs(dump) {
   const lines = dump.split('\n')
   const start = lines.findIndex((line) => line.startsWith('Active jobs:'))
@@ -79,7 +72,6 @@ function activeJobs(dump) {
   return lines.slice(start + 1, end < 0 ? undefined : end)
 }
 
-/** The value of the first line of `block` that starts with `label`, trimmed. */
 const field = (block, label) =>
   block.map((line) => line.trim()).find((line) => line.startsWith(label))?.slice(label.length).trim()
 

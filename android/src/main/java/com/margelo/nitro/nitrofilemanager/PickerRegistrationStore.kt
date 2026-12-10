@@ -4,8 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 import java.io.File
 
-/** Used only by PickerAccessRegistry's serial IO owner. State changes after durable write.
- * noBackupFilesDir prevents restoring URI registrations without their device-local OS grants. */
+/** Serial IO owner only. No backup: a restore would lack the device-local grants. */
 internal class PickerRegistrationStore(context: Context) {
   private val directory = File(context.noBackupFilesDir, "nfm-picker-v2")
   private val file: PickerDurableFile
@@ -34,8 +33,7 @@ internal class PickerRegistrationStore(context: Context) {
     try {
       file.write(bytes)
     } catch (error: Throwable) {
-      // If the final directory sync failed after rename, reflect what is actually
-      // readable while still rejecting the mutation; never retain fictitious state.
+      // If the sync after rename failed, mirror what is readable while still rejecting the change.
       try { state = read() } catch (readError: Throwable) { error.addSuppressed(readError) }
       throw error
     }
@@ -43,9 +41,7 @@ internal class PickerRegistrationStore(context: Context) {
     uncertainWrite = false
   }
 
-  /** A readable rename is not necessarily durable when its final fsync failed.
-   * Re-establish durability before treating a prior missing ID as forgotten or
-   * performing any native grant acquisition/release based on that snapshot. */
+  /** A readable rename is not durable when its final fsync failed. */
   fun ensureDurable() {
     if (!uncertainWrite) return
     state = read()

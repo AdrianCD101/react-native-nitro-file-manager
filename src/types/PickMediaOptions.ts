@@ -14,8 +14,7 @@ export interface PickMediaOptions {
   /**
    * Called once, with the number of files, when the picker closes with a selection and before the
    * first file is copied. The picker closes before files load, and an item stored only in iCloud
-   * downloads first, so this is the moment to show that an import is running. Never called when
-   * the picker is dismissed.
+   * downloads first. Never called when the picker is dismissed.
    */
   onImportStart?: (count: number) => void;
 

@@ -23,8 +23,7 @@ internal class SharingSource(val backend: UnifiedFile, index: Int) {
     mime = type?.takeIf { MimeTypeToken.isMimeType(it) }
       ?: "application/octet-stream"
     if (backend is AssetFile) {
-      // Only probe the kind; bundled sources keep unknown byte totals and the copy
-      // is the sole payload read.
+      // Only probe the kind: bundled sources have unknown sizes, and the copy is the only read.
       if (backend.existingKind() != EntryKind.FILE) throw FileSystemException(FileSystemErrorCode.IS_A_DIRECTORY, "Expected a file")
       size = null
     } else {

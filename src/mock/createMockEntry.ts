@@ -7,7 +7,7 @@ export type EntryMetadata = Pick<
   "basename" | "exists" | "modificationTime" | "parentUri"
 >;
 
-/** The members both kinds share. `create` is each kind's own, as its options differ. */
+/** `create` is left to each kind, as its options differ. */
 type MockEntry = Omit<jest.Mocked<FileSystemEntry>, "create"> & { size?: number; type?: string };
 
 export function createMockEntry(

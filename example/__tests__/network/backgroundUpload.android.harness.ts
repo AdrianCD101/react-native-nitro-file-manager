@@ -21,13 +21,13 @@ import { BASE, CLOSED, OTHER_ORIGIN, recordId } from "./networkHarnessSupport";
 
 const SIZE = 2 * 1024 * 1024;
 
-/** Where the fixture server closes every connection, before the end of the body. */
+// Where the fixture server closes every connection, before the end of the body.
 const DROP_AFTER = 65_536;
 
-/** A body that fits in the sockets' buffers whole. */
+// A body that fits in the sockets' buffers whole.
 const SMALL_SIZE = 4096;
 
-/** Where the fixture server closes every connection to the small body. */
+// Where the fixture server closes every connection to the small body.
 const SMALL_DROP_AFTER = 1024;
 
 const sleep = (ms: number) =>
@@ -107,9 +107,8 @@ describe("Network background uploads (Android)", () => {
     const id = backgroundId("same-byte");
     const record = recordId("same-byte");
 
-    // A body small enough that each attempt hands all of it to the socket before the server,
-    // which reads past the drop point first, can close. The first attempt counts the whole body
-    // as sent, so no later attempt can count more, and the second ends the upload.
+    // The small body fits in the socket buffers, so each attempt counts it all as sent before the
+    // server closes; no later attempt can count more, so the second ends the upload.
     const error = await rejection(
       Network.backgroundUpload(
         await source(SMALL_SIZE),
@@ -133,8 +132,7 @@ describe("Network background uploads (Android)", () => {
   // Sources other than file://, which upload accepts too (ADR-0036)
 
   it("sends a snapshot of a content:// document", async () => {
-    // The content backend suites create and remove this folder themselves and reject an
-    // existing one, so leave it exactly as found.
+    // The content backend suites reject an existing folder, so leave it exactly as found.
     const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
     const created = !backing.exists;
 
@@ -240,8 +238,7 @@ describe("Network background uploads (Android)", () => {
       NetworkTestHooks.simulateBackgroundApp(false);
     }
 
-    // Back in the foreground, the next use of Network schedules it, and the start promise that
-    // was waiting all along resolves.
+    // Back in the foreground, the next use of Network schedules it and the waiting start resolves.
     expect((await Network.attachBackgroundUpload(id)).status).toBe(200);
     expect((await pending).status).toBe(200);
     const requests = await uploadRequests(record);
@@ -272,7 +269,7 @@ describe("Network background uploads (Android)", () => {
     expect((await rejection(Network.attachBackgroundUpload(id))).code).toBe("notFound");
   });
 
-  // The notification's words are read back from the system: grant POST_NOTIFICATIONS before the run.
+  // The notification is read back from the system: grant POST_NOTIFICATIONS before the run.
 
   it("shows the caller's title and description instead of the file name", async () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);

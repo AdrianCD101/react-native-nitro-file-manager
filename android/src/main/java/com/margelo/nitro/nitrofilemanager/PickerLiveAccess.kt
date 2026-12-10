@@ -3,12 +3,10 @@ package com.margelo.nitro.nitrofilemanager
 import android.content.Intent
 import android.net.Uri
 
-/** Process holders are distinct from registrations and survive registry recovery.
- * The lock protects counters against synchronous URI construction and JVM cleanup.
- * It is never held over disk/provider IO. No entry or backend is stored here.
- * Retaining never fails: a holder created while its grant is being released simply
- * has no grant, and its first provider call reports permissionDenied like any
- * host-side revocation. URI strings are not leases. */
+/**
+ * The lock is never held over IO. Retaining never fails: a holder created while its grant is
+ * released has none, and its first provider call reports permissionDenied.
+ */
 internal object PickerLiveAccess {
   private val lock = Any()
   private val roots = mutableMapOf<String, PickerLiveRoot>()

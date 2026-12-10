@@ -1,9 +1,8 @@
 import Foundation
 
 extension HTTPURLResponse {
-  /// The file name for a Directory download: `Content-Disposition`, then the last segment of the
-  /// final URL's path, then `download`. A slash becomes `_` and NUL is dropped so the name stays
-  /// one path component; its Unicode form is kept.
+  /// `Content-Disposition`, then the final URL's last segment, then `download`. A slash becomes `_`
+  /// and NUL is dropped, so it stays one component in its Unicode form.
   var fileSystemDownloadName: String {
     var name = ContentDisposition.fileName(value(forHTTPHeaderField: "Content-Disposition")) ?? ""
     if name.isEmpty, let last = url?.lastPathComponent, last != "/" { name = last }

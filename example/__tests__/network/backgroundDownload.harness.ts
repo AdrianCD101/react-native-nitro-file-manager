@@ -25,27 +25,26 @@ import {
   recorded,
 } from "./networkHarnessSupport";
 
-/** Several 64 KiB chunks, so a download is still running when a test looks at it. */
+// Several 64 KiB chunks, so a download is still running when a test looks at it.
 const SIZE = 2 * 1024 * 1024;
 
-/** Larger than one 64 KiB chunk. */
+// Larger than one 64 KiB chunk.
 const SMALL_SIZE = 70_000;
 
-/** The fixture server waits this long per 64 KiB chunk. */
+// The fixture server waits this long per 64 KiB chunk.
 const SLOW = "slow=20";
 
 describe("Network background downloads", () => {
   const root = setupCacheRoot("harness-background");
   let sequence = 0;
 
-  /** A folder of its own for one test, so leftovers are easy to see. */
+  // One folder per test, so leftovers are easy to see.
   function nextDirectory(): Directory {
     sequence += 1;
 
     return root.createDirectory(`dir-${sequence}`);
   }
 
-  /** A file location in a fresh folder that does not exist yet. */
   function nextFile(folder: Directory = nextDirectory()): File {
     return FileSystem.file(`${folder.uri}file.bin`);
   }

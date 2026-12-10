@@ -84,7 +84,6 @@ class HybridFileSystemFactory : HybridFileSystemFactorySpec() {
 
   override fun createDirectory(uri: String): HybridDirectorySpec = HybridDirectory(uri)
 
-  /** Resolve an existing entry to a typed object; `notFound` when nothing is there. */
   override fun entry(uri: String): HybridFileSystemEntrySpec = FileSystemDispatcher.sync {
     val probe = UnifiedFileResolver.resolve(uri)
     when (probe.existingKind()) {
@@ -93,7 +92,6 @@ class HybridFileSystemFactory : HybridFileSystemFactorySpec() {
     }
   }
 
-  /** Returns the entry at [uri], or null only when it or an ancestor is missing; other failures throw. */
   override fun findEntry(uri: String): HybridFileSystemEntrySpec? {
     try {
       return entry(uri)

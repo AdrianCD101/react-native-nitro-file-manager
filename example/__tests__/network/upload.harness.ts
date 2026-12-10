@@ -17,7 +17,7 @@ import {
   stopTransfer,
 } from "./networkHarnessSupport";
 
-/** The largest reply body `upload` keeps. */
+// The largest reply body `upload` keeps.
 const REPLY_LIMIT = 16 * 1024 * 1024;
 
 const sleep = (ms: number) =>
@@ -43,7 +43,6 @@ describe("Network uploads", () => {
   const root = setupCacheRoot("harness-upload");
   let sequence = 0;
 
-  /** A file under the root filled with `length` pattern bytes. */
   async function source(length: number, extension = "bin"): Promise<File> {
     sequence += 1;
     const file = FileSystem.file(`${root.uri}${sequence}.${extension}`);

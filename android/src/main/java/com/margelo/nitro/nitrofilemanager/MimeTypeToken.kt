@@ -1,6 +1,5 @@
 package com.margelo.nitro.nitrofilemanager
 
-/** Shared ASCII MIME token validation for picker filters and provider metadata. */
 internal object MimeTypeToken {
   private val token = Regex("[A-Za-z0-9!#$&^_.+-]+")
 

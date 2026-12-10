@@ -27,26 +27,24 @@ import { RequestHeadersSchema, UploadSummarySchema } from "./fixtureServerSchema
 import type { UploadSummary } from "./fixtureServerSchemas";
 import { abortedSignal, BASE, expectFixture, recordId } from "./networkHarnessSupport";
 
-/** Several chunks, so an upload is still running when a test looks at it. */
+// Several chunks, so an upload is still running when a test looks at it.
 const SIZE = 2 * 1024 * 1024;
 
-/** The fixture server waits this long after each chunk of the body it reads. */
+// The fixture server waits this long after each chunk of the body it reads.
 const SLOW = "slow=20";
 
-/** Where the fixture server closes a connection mid-body, with the reads slowed down. */
+// Where the fixture server closes a connection mid-body, with the reads slowed down.
 const DROP_AFTER = 512 * 1024;
 
-/** The fixture server's URL for an upload recorded under `record`, with more query when given. */
 function uploadUrl(record: string, query = ""): string {
   return `${BASE}/upload?record=${record}${query === "" ? "" : `&${query}`}`;
 }
 
-/** A slow upload URL recorded under `record`, so a test can act while its body arrives. */
+// Slow, so a test can act while the body arrives.
 function slowUploadUrl(record: string): string {
   return uploadUrl(record, SLOW);
 }
 
-/** Wait until the server has received part of the first request's body under `record`. */
 async function bodyArriving(record: string): Promise<void> {
   await eventually(
     () => uploadRequests(record),
@@ -54,7 +52,6 @@ async function bodyArriving(record: string): Promise<void> {
   );
 }
 
-/** What the server received from `upload` and from `backgroundUpload` for the same options. */
 async function sentBoth(
   file: File,
   options: Omit<UploadOptions, "signal" | "onProgress">,
@@ -75,7 +72,6 @@ describe("Network background uploads", () => {
   const root = setupCacheRoot("harness-background-upload");
   let sequence = 0;
 
-  /** A file under the root filled with `length` pattern bytes. */
   async function source(length: number, extension = "bin"): Promise<File> {
     sequence += 1;
     const file = FileSystem.file(`${root.uri}${sequence}.${extension}`);

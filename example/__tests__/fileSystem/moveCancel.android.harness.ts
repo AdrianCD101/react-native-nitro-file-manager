@@ -13,10 +13,10 @@ import {
 
 const TREE = "content://com.nitrofilemanagerexample.documents/tree/root";
 
-/** Several 64 KiB chunks through the provider, and not a whole number of them. */
+// Several 64 KiB chunks through the provider, and not a whole number of them.
 const CONTENTS = "picked move contents".repeat(20_000);
 
-/** Stop at the first chunk of the copy that a move across backends makes, waiting for cleanup. */
+// A move across backends copies, so the hold parks at the copy's first chunk.
 async function stopMove(
   source: FileSystemEntry,
   destination: FileSystemEntry,

@@ -4,16 +4,13 @@ import type { File } from "react-native-nitro-file-manager";
 
 import { rejection, setupCacheRoot } from "../harnessSupport";
 
-/**
- * Shared stream suite for both runners. `harness.setup.js` installs
- * `web-streams-polyfill` before any suite runs, as an app would.
- */
+// harness.setup.js installs web-streams-polyfill before any suite runs, as an app would.
 
 const CHUNK = 64 * 1024;
 
 const FIVE_MB = 5 * 1024 * 1024;
 
-/** Deliberately not a multiple of the read chunk so writes straddle read boundaries. */
+// Deliberately not a multiple of the read chunk so writes straddle read boundaries.
 const WRITE_CHUNK = 100 * 1024 + 1;
 
 function pattern(length: number, seed: number): Uint8Array<ArrayBuffer> {
@@ -50,12 +47,10 @@ describe("streams", () => {
   const root = setupCacheRoot("harness-streams");
   let sequence = 0;
 
-  /** An existing empty child; `Directory.createFile` creates it on disk. */
   function nextFile(): File {
     return root.createFile(`${++sequence}.bin`);
   }
 
-  /** A location under the root that does not exist yet. */
   function nextMissingFile(): File {
     return FileSystem.file(`${root.uri}${++sequence}-missing.bin`);
   }

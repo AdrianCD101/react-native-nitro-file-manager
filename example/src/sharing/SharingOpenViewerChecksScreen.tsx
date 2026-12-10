@@ -34,13 +34,7 @@ const iosButtons = [
   ["open-viewer-check-cleanup", "Clean up"],
 ] as const;
 
-/**
- * AS-18 / AS-19 driver. The owned open-viewer fixtures are prepared when the screen mounts and
- * the ready rows render for the flow to await. The PDF and PNG fixtures each have exactly one
- * installed handler on the controlled target, so they auto-launch without a chooser (AS-18).
- * The HTML fixture has two installed handlers, so it shows a chooser a flow can dismiss and
- * reopen (AS-19). Clean up stays a button because its row is contract evidence.
- */
+// Clean up stays a button because its row is contract evidence.
 export function SharingOpenViewerChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<OpenViewerRecord>>([]);
   const [fixture, setFixture] = useState<Array<string>>(["open-viewer fixtures: preparing"]);

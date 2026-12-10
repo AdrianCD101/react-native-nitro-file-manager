@@ -9,7 +9,6 @@ import com.margelo.nitro.nitrofilemanager.FileSystemException
 import com.margelo.nitro.nitrofilemanager.unifiedfile.JavaFileIO.io
 import java.io.FileDescriptor
 
-/** A `FileHandle` over a `file://` descriptor: `lseek`, `fstat`, `read`, `write`, and `ftruncate` through `android.system.Os`. */
 internal class DescriptorHandle(private val descriptor: FileDescriptor) : FileHandleBackend {
   override fun offset(): Long = io("Read file offset") { Os.lseek(descriptor, 0, OsConstants.SEEK_CUR) }
 
@@ -43,7 +42,7 @@ internal class DescriptorHandle(private val descriptor: FileDescriptor) : FileHa
     }
   }
 
-  /** `ftruncate` extends as well as shrinks, unlike `FileChannel.truncate`, and leaves the position alone. */
+  /** Unlike `FileChannel.truncate`, `ftruncate` extends too, and leaves the position alone. */
   override fun truncate(size: Long) {
     io("Truncate file") { resize(size) }
     if (offset() > size) seek(size)
@@ -53,11 +52,7 @@ internal class DescriptorHandle(private val descriptor: FileDescriptor) : FileHa
     io("Close file") { Os.close(descriptor) }
   }
 
-  /**
-   * The size and the access mode are checked before this call, so `EINVAL` means this
-   * descriptor cannot be resized, such as one a provider opened read-only, not that a
-   * path is invalid. Every other errno, `EINTR` included, is left to [io].
-   */
+  /** Size and mode are checked first, so `EINVAL` means this descriptor cannot be resized. */
   private fun resize(size: Long) {
     try {
       Os.ftruncate(descriptor, size)

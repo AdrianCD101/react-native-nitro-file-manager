@@ -7,7 +7,6 @@ import { theme } from "../theme";
 import { PublishChecks, publishFixture } from "./checks/PublishChecks";
 import type { PublishVerdict } from "./checks/PublishChecks";
 
-/** State of one action. */
 type ActionState<T> =
   | { status: "idle" | "running" }
   | { status: "passed"; value: T }
@@ -22,7 +21,7 @@ const verdictWords: Record<ActionStatus, string> = {
   failed: "FAIL",
 };
 
-/** The Android flow waits for "Baseline: ready". */
+// The Android flow waits for "Baseline: ready".
 const baselineWords: Record<ActionStatus, string> = {
   idle: "preparing",
   running: "preparing",
@@ -30,7 +29,6 @@ const baselineWords: Record<ActionStatus, string> = {
   failed: "FAIL",
 };
 
-/** Publish QA driver: one verdict per action, plus a summary. Unmount removes the fixture. */
 export function PublishScreen(): React.JSX.Element {
   const [checks] = useState(() => new PublishChecks());
   const [prepare, setPrepare] = useState<ActionState<void>>({ status: "idle" });
@@ -104,7 +102,6 @@ export function PublishScreen(): React.JSX.Element {
   );
 }
 
-/** Runs one action and records its result. */
 async function run<T>(
   work: () => Promise<T>,
   update: (state: ActionState<T>) => void,
@@ -118,7 +115,6 @@ async function run<T>(
   }
 }
 
-/** FAIL if any action failed, PASS if all passed, else pending. */
 function summaryAll(statuses: Array<ActionStatus>): string {
   if (statuses.includes("failed")) {
     return "FAIL";
@@ -127,7 +123,6 @@ function summaryAll(statuses: Array<ActionStatus>): string {
   return statuses.every((status) => status === "passed") ? "PASS" : "pending";
 }
 
-/** One verdict line, with its error below. */
 function Verdict<T>({
   testID,
   label,

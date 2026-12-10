@@ -34,7 +34,8 @@ export class Directory extends FileSystemEntry {
   /**
    * Create an empty directory synchronously. An existing directory fails with `alreadyExists`
    * unless `idempotent` keeps it and its contents; a file at the location always fails.
-   * @param options Missing parents and an existing directory; see {@linkcode DirectoryCreateOptions}.
+   * @param options Missing parents and an existing directory; see
+   * {@linkcode DirectoryCreateOptions}.
    * @throws {FileSystemError} `notFound` when a parent is missing, `alreadyExists` on conflict,
    * `notADirectory` for a file at the location, `permissionDenied` for read-only locations.
    */
@@ -43,17 +44,13 @@ export class Directory extends FileSystemEntry {
   }
 
   /**
-   * Sum file-content bytes in this directory and all its descendants. Empty trees
-   * return zero; directory metadata and entries skipped by {@linkcode Directory.list}
-   * (such as symlinks) are excluded. Each file entry is counted separately, even
-   * when multiple entries refer to the same data. This is not allocated disk space.
-   *
-   * Runs asynchronously on both platforms. Providers without file lengths require
-   * streaming reads to count bytes. The result is not an atomic snapshot: await
-   * your mutations first; external changes can affect the total while traversing.
-   * No partial total is returned after a failure.
-   * @param options See {@linkcode CancelOptions}. Cancellation stops soon, at the next entry,
-   * or the next chunk of a file whose size has to be counted.
+   * Sum the file-content bytes of this directory's whole tree; zero for an empty tree. Directory
+   * metadata and entries {@linkcode Directory.list} skips, such as symlinks, are excluded, and
+   * every file entry counts even when entries share data. Not allocated disk space. Providers
+   * without file lengths are read to count bytes. Not an atomic snapshot: await your mutations
+   * first; external changes can affect the total. No partial total is returned after a failure.
+   * @param options See {@linkcode CancelOptions}. Cancellation stops at the next entry, or the next
+   * chunk of a file whose size has to be counted.
    * @returns Total bytes, as a safe integer.
    * @throws {FileSystemError} `cancelled` when aborted before the total is complete,
    * `notFound` for a missing entry, `notADirectory` if this location holds a file,
@@ -68,12 +65,10 @@ export class Directory extends FileSystemEntry {
   }
 
   /**
-   * List the immediate children as {@linkcode File} and {@linkcode Directory}
-   * objects, without recursion or guaranteed ordering. Narrow each entry with
-   * `isDirectory` or `instanceof`.
-   * Children share native listing storage. Keeping one child alive retains that
-   * listing's storage and access holders; metadata is still read live.
-   * @param options See {@linkcode CancelOptions}. Cancellation stops soon, at the next entry.
+   * List the immediate children as {@linkcode File} and {@linkcode Directory} objects, without
+   * recursion or guaranteed order; narrow with `isDirectory` or `instanceof`. One live child
+   * keeps its whole listing's native storage and access alive; metadata is still read live.
+   * @param options See {@linkcode CancelOptions}. Cancellation stops at the next entry.
    * @throws {FileSystemError} `cancelled` when aborted before the listing is complete,
    * `notFound` when the directory is missing, `notADirectory` when a file is at this URI.
    */
@@ -90,16 +85,13 @@ export class Directory extends FileSystemEntry {
   }
 
   /**
-   * Snapshot the metadata of this directory's immediate children in one native
-   * call. Uses the same entry selection and unspecified order as {@linkcode Directory.list}.
-   * Every row reports `exists: true`; directory size and MIME type are absent.
-   * Unknown file metadata remains absent rather than becoming zero or a generic type.
-   *
-   * Runs asynchronously and scales with the number of children. Compressed Android
-   * assets may require reading bytes to determine their size. Results do not update
-   * automatically and are not atomic against external changes; await your mutations first.
-   * Keep a picked/restored directory alive while using its children's URIs.
-   * @param options See {@linkcode CancelOptions}. Cancellation stops soon, at the next entry.
+   * Snapshot the metadata of the immediate children in one native call, with the entries and
+   * unspecified order of {@linkcode Directory.list}. Every row reports `exists: true`; directory
+   * size and MIME type are absent, and unknown file metadata stays absent rather than zero or a
+   * generic type. Compressed Android assets may be read to size them. Not live and not atomic:
+   * await your mutations first. Keep a picked or restored directory alive while using its
+   * children's URIs.
+   * @param options See {@linkcode CancelOptions}. Cancellation stops at the next entry.
    * @throws {FileSystemError} `cancelled` when aborted before the snapshot is complete,
    * `notFound` for a missing directory, `notADirectory` for a file at this location,
    * or `permissionDenied` for denied access.
@@ -133,8 +125,7 @@ export class Directory extends FileSystemEntry {
   }
 }
 
-/** The registry stores the base spec; a Directory always wraps a native directory. Kept off the class so the public type has no private members. */
 function nativeOf(directory: Directory): DirectorySpec {
-  // SAFETY: the constructor only accepts a DirectorySpec, so the registry entry for a Directory is one.
+  // SAFETY: the constructor only accepts a DirectorySpec, so a Directory's registry entry is one.
   return nativeEntryOf(directory) as DirectorySpec;
 }

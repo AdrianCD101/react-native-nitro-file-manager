@@ -29,7 +29,7 @@ const buttons: Array<[ButtonId, string]> = [
   ["share-source-check-presentation-run", "Recheck presentation"],
 ];
 
-/** Clauses of AS-5 this driver cannot reach, rendered so they are never silently dropped. */
+// Clauses of AS-5 this driver cannot reach, rendered so they are never silently dropped.
 const unreachable = IOS
   ? [
       "Provider pipes and unknown-length streams: no pipe provider on iOS (contract ambiguity 8).",
@@ -144,14 +144,6 @@ function RecordRows({
   );
 }
 
-/**
- * AS-5 source-variant driver (Android and iOS reachable subsets). The owned
- * `cache/share-sources/` fixtures and the picked folder (`cache/harness-saf/as5/` on Android,
- * `Documents/as5/` on iOS) are prepared when the screen mounts and removed when it unmounts.
- * Pick both originals (Harness › as5 in DocumentsUI, or as5 in the iOS Files picker), then share
- * every source; the share button awaits the whole request (dismiss the sheet to settle), then
- * reads each prepared copy back.
- */
 export function SharingSourceChecksScreen(): React.JSX.Element {
   const [picks, setPicks] = useState<Array<PickRecord>>(sourceChecks.getPicks());
   const [shares, setShares] = useState<Array<ShareRecord>>(sourceChecks.getShares());

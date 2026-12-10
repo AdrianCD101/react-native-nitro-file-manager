@@ -1,16 +1,12 @@
 import { FileSystemError } from "../errors/FileSystemError";
 import type { BackgroundTransferAndroidOptions } from "../types/BackgroundTransferAndroidOptions";
 
-/** The native request fields for a background transfer's Android notification title and description. */
 type NotificationFields = {
   androidNotificationTitle?: string;
   androidNotificationDescription?: string;
 };
 
-/**
- * Validates `android.notification` on both platforms (ADR-0029) before any native work, and
- * returns its title and description as the native request fields. Absent values stay absent.
- */
+/** Validated on both platforms (ADR-0029) before any native work. */
 export function notificationFieldsOf(
   android: BackgroundTransferAndroidOptions | undefined,
 ): NotificationFields {

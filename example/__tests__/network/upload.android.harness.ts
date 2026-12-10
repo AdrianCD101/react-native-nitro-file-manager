@@ -7,7 +7,7 @@ import { UploadSummarySchema } from "./fixtureServerSchemas";
 import type { UploadSummary } from "./fixtureServerSchemas";
 import { BASE } from "./networkHarnessSupport";
 
-/** Larger than one 64 KiB chunk. */
+// Larger than one 64 KiB chunk.
 const SIZE = 70_000;
 
 function summaryOf(result: UploadResult): UploadSummary {
@@ -16,8 +16,7 @@ function summaryOf(result: UploadResult): UploadSummary {
 
 describe("Uploads from Android content and asset sources", () => {
   it("uploads a content:// document", async () => {
-    // The content backend suites create and remove this folder themselves and reject an
-    // existing one, so leave it exactly as found.
+    // The content backend suites reject an existing folder, so leave it exactly as found.
     const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
     const created = !backing.exists;
 

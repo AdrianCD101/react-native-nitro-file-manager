@@ -3,7 +3,7 @@ package com.margelo.nitro.nitrofilemanager
 import android.content.ContentResolver
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 
-/** A media library pick: always an import, all or none, like a copy-mode document pick (ADR-0043). */
+/** Always an import, all or none, like a copy-mode document pick (ADR-0043). */
 internal object PickerMediaWorkflow {
   suspend fun files(
     operation: HybridPickerOperation,

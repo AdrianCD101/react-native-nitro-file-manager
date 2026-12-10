@@ -3,7 +3,6 @@ package com.margelo.nitro.nitrofilemanager
 import android.content.Intent
 import android.provider.DocumentsContract
 
-/** Builds the Storage Access Framework intents behind the `Picker` root. */
 internal object PickerIntents {
   fun openDocument(types: List<String>, initialDirectory: PickerInitialLocation, multiple: Boolean): Intent {
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -17,7 +16,7 @@ internal object PickerIntents {
     return intent
   }
 
-  /** The "save to" chooser. The system creates the document; the workflow streams into it afterwards. */
+  /** The system creates the document before the workflow streams into it. */
   fun createDocument(mimeType: String, displayName: String, initialDirectory: PickerInitialLocation): Intent {
     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
       addCategory(Intent.CATEGORY_OPENABLE)

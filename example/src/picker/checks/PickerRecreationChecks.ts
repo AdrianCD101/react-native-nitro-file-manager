@@ -5,43 +5,21 @@ import type { File } from "react-native-nitro-file-manager";
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { wait } from "../../driverSupport";
 
-/**
- * AP-20 / A1 Android host recreation driver: the real system chooser (DocumentsUI) is up while
- * the flow recreates the host Activity (a host-side `font_scale` change, outside
- * `MainActivity`'s `configChanges`). The JS runtime survives and React remounts at Home, so
- * every record lives in this module and counts the screen unmounts that happened while it was
- * pending. Picks always go through the real chooser (no scripted selection).
- *
- * - **select**: `Picker.pickFile` (open mode) is fired unawaited; the flow recreates the host,
- *   then selects `ap20-report.txt` in DocumentsUI. Expected: one `picked` settlement whose bytes
- *   are the fixture's, one chooser presentation, gate free.
- * - **dismiss**: the same, but the flow leaves DocumentsUI with Back. Expected: one `dismissed`.
- * - **abort**: arms the `dismissal` hold, then the flow selects the file. The chooser has
- *   answered and the request is parked; the driver aborts it there. Expected: a `cancelled`
- *   rejection while the worker stays parked, the late result discarded, and after the release a
- *   free gate. Run before a second **select**, this is "repeat after an abort during dismissal".
- * - **later**: a plain pick after everything else, with no recreation. It must present and
- *   settle on its own record (no stuck gate, no stale result).
- *
- * Expected values are computed here from the fixture constants, never read from the library.
- */
+// AP-20 host recreation, Android: DocumentsUI is up while a `font_scale` change recreates the
+// host. The JS runtime survives, so records live in this module and count screen unmounts.
 
 export type RecreationScenario = "select" | "dismiss" | "abort" | "later";
 
 export type PickRecord = {
   scenario: RecreationScenario;
   entry: number;
-  /** `picking…` until settled, then `picked`, `dismissed`, `cancelled` or `rejected: <code>`. */
   result: string;
   settlements: number;
-  /** The picked file's size and sha256 equal the fixture's (`n/a` when nothing was picked). */
   bytes: string;
   unmountsWhilePending: number;
   fontScaleAtStart: string;
   fontScaleAtSettlement: string;
-  /** Chooser presentations this request caused (`presentationsStarted` delta). */
   presentations: number;
-  /** Abort scenario: the hold was reached, the abort rejected, and the release freed the gate. */
   abortNotes: string;
   gateHeldAfter: boolean;
 };
@@ -64,7 +42,7 @@ const EXPECTED_RESULT: Record<RecreationScenario, string> = {
   later: "picked",
 };
 
-/** A hold that outlives the flow's chooser navigation; running out is a failure, not evidence. */
+// A hold that outlives the flow's chooser navigation; running out is a failure, not evidence.
 const HOLD_TIMEOUT_MS = 3 * 60 * 1000;
 
 const fontScale = () => String(PixelRatio.getFontScale());
@@ -89,7 +67,6 @@ async function gateHeld(): Promise<boolean> {
   }
 }
 
-/** The gate reading once released; `true` when it is still held after the bound. */
 async function gateReleased(): Promise<boolean> {
   const deadline = Date.now() + 3000;
 
@@ -129,7 +106,6 @@ const emptyRecord = (scenario: RecreationScenario, entry: number): PickRecord =>
   gateHeldAfter: true,
 });
 
-/** `ok` when every field equals its expected value, else `fail: <fields>` in a stable order. */
 export function summaryOf(record: PickRecord): string {
   if (record.settlements === 0) {
     return "pending";
@@ -156,7 +132,7 @@ export function summaryOf(record: PickRecord): string {
   return failed.length === 0 ? "ok" : `fail: ${failed.join(", ")}`;
 }
 
-/** Example-only driver. Settlement is applied out of band; state outlives the screen. */
+// Settlement is applied out of band; state outlives the screen.
 export class PickerRecreationChecks {
   private entries = new Map<RecreationScenario, number>();
   private records: Array<PickRecord> = [];
@@ -189,7 +165,7 @@ export class PickerRecreationChecks {
     return `ap20 screen mounts: ${this.mounts}`;
   }
 
-  /** Requests pending now were pending when the host root was torn down. */
+  // Requests pending now were pending when the host root was torn down.
   screenUnmounted(): void {
     for (const key of this.pending) {
       // SAFETY: start() builds every pending key as `${scenario}:${entry}`.
@@ -201,7 +177,7 @@ export class PickerRecreationChecks {
     }
   }
 
-  /** A record still pending (settled, but its host teardown or release not yet seen) is pending. */
+  // Settled records stay pending until the host teardown or release is seen.
   summaryFor(record: PickRecord): string {
     return this.pending.has(`${record.scenario}:${record.entry}`) ? "pending" : summaryOf(record);
   }
@@ -264,7 +240,6 @@ export class PickerRecreationChecks {
     return entry;
   }
 
-  /** Idempotent: (re)writes the owned fixture under the Harness provider root. */
   async prepare(): Promise<Array<string>> {
     const directory = sourceDirectory();
 
@@ -279,7 +254,6 @@ export class PickerRecreationChecks {
     return [`ap20 fixture ready: ${String(ok)}`, `ap20 fixture size: ${String(SIZE)}`];
   }
 
-  /** Fires the request without awaiting it. */
   private start(scenario: RecreationScenario): void {
     const entry = this.nextEntry(scenario);
     const key = `${scenario}:${entry}`;
@@ -295,8 +269,7 @@ export class PickerRecreationChecks {
         settlements,
         presentations: PickerTestHooks.presentationsStarted - presentationsBefore,
       });
-      // A stopped host is relaunched only when the chooser returns, so the root can be torn down
-      // just after the result was delivered. Keep the record open until that has been seen.
+      // A stopped host relaunches only when the chooser returns, so wait to see the teardown.
       await this.untilRecreated(scenario, entry);
       this.upsert(scenario, entry, { fontScaleAtSettlement: fontScale() });
 
@@ -333,7 +306,6 @@ export class PickerRecreationChecks {
     );
   }
 
-  /** For a recreated scenario, waits (bounded) for the host root teardown and the new font scale. */
   private async untilRecreated(scenario: RecreationScenario, entry: number) {
     if (!RECREATED.has(scenario)) {
       return;
@@ -356,7 +328,6 @@ export class PickerRecreationChecks {
     }
   }
 
-  /** The chooser answered and the request is parked at `dismissal`: abort it there, then release. */
   private async abortWhenHeld(
     scenario: RecreationScenario,
     entry: number,
@@ -412,7 +383,6 @@ export class PickerRecreationChecks {
     return AppState.currentState ?? "unknown";
   }
 
-  /** Remove the owned fixture, unless a request is still pending on it. */
   async cleanup(): Promise<Array<string>> {
     if (this.pending.size > 0) {
       return ["ap20 cleanup: skipped, a request is pending"];

@@ -7,24 +7,20 @@ import type { InferOutput } from "valibot";
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
-/**
- * The AN-2 fixture: one file in the app's documents, sent to the local fixture server
- * (example/harness-server.mjs), which reads the body slowly enough that the upload is still
- * running when the process ends. The scripts of the Argent tests read the same record id from
- * the server.
- */
+// Sent to example/harness-server.mjs, which reads it slowly so it outlives the process; the
+// Argent tests' scripts read the same record id.
 export const backgroundUploadFixture = {
   id: "an2-upload",
   record: "an2",
   name: "an2-upload.bin",
   size: 8 * 1024 * 1024,
-  /** Milliseconds the server waits after each chunk it reads: about a minute for the whole body. */
+  // Milliseconds the server waits after each chunk: about a minute for the whole body.
   slowMs: 200,
 } as const;
 
 const ANDROID = Platform.OS === "android";
 
-/** The fixture server of each platform's runner, as the Harness suites reach it. */
+// Each runner's fixture server, as the Harness suites reach it.
 const BASE = ANDROID ? "http://10.0.2.2:8766" : "http://localhost:8765";
 
 const URL = `${BASE}/upload?status=201&slow=${backgroundUploadFixture.slowMs}&record=${backgroundUploadFixture.record}`;
@@ -37,13 +33,12 @@ const START_TIMEOUT_MS = 30_000;
 
 const ledgerSchema = object({
   version: literal(1),
-  /** The native process that started the upload; a later process proves the first one ended. */
+  // A later process proves the first one ended.
   process: string(),
 });
 
 type Ledger = InferOutput<typeof ledgerSchema>;
 
-/** What a starting upload's callbacks have reported so far. */
 type StartSignals = { snapshotComplete: boolean; failure: string | undefined };
 
 const requestsSchema = array(object({ bytes: number(), finished: boolean() }));
@@ -78,21 +73,18 @@ async function readLedger(): Promise<Ledger | undefined> {
   return parse(ledgerSchema, JSON.parse(await file.text()));
 }
 
-/** What the fixture server saw of this run's upload, one entry per request. */
 async function receivedRequests(): Promise<Array<{ bytes: number; finished: boolean }>> {
   const response = await fetch(REQUESTS);
 
   return parse(requestsSchema, await response.json());
 }
 
-/** The record the library holds for the fixture's id, by state, or `none`. */
 async function recordState(): Promise<string> {
   const records = await Network.pendingBackgroundUploads();
 
   return records.find((record) => record.id === backgroundUploadFixture.id)?.state ?? "none";
 }
 
-/** Ends whatever the library still holds under the fixture's id: an active upload is cancelled, a stored outcome taken. */
 async function forgetRecord(): Promise<void> {
   const controller = new AbortController();
   controller.abort();
@@ -100,11 +92,11 @@ async function forgetRecord(): Promise<void> {
   try {
     await Network.attachBackgroundUpload(backgroundUploadFixture.id, { signal: controller.signal });
   } catch {
-    // Nothing was held, or the upload was cancelled or had failed: all leave no record.
+    // Nothing held, cancelled or failed: none leaves a record.
   }
 }
 
-/** The fixture's bytes: a pattern, so a body that arrives out of order shows in its digest. */
+// A pattern, so a body that arrives out of order shows in its digest.
 function fixtureBytes(): Uint8Array {
   const bytes = new Uint8Array(backgroundUploadFixture.size);
 
@@ -115,19 +107,12 @@ function fixtureBytes(): Uint8Array {
   return bytes;
 }
 
-/**
- * AN-2 QA driver: a background upload started here is still running when the process ends;
- * the system finishes it, and the next launch attaches by id and gets the reply's status and
- * headers. A ledger in the fixture folder survives the kill, so the relaunched driver knows a
- * run is in progress and which process started it.
- */
+// AN-2. A ledger in the fixture folder survives the kill and names the process that started it.
 export class BackgroundUploadChecks {
   details: Array<string> = [];
   private started: Promise<BackgroundUploadResult> | undefined;
-  /** The record's state when the screen mounted, before this launch attached to anything. */
   private stateOnMount = "none";
 
-  /** Creates the fixture folder and reads the ledger a killed run left. */
   async prepare(): Promise<string> {
     const root = folder();
 
@@ -141,7 +126,6 @@ export class BackgroundUploadChecks {
     return ledger === undefined ? "an2 ready: fresh" : "an2 ready: started";
   }
 
-  /** Starts a new run from nothing: no record, no ledger, no requests on the server, a fresh source file. */
   async reset(): Promise<string> {
     await this.removeRun();
     await fetch(REQUESTS, { method: "DELETE" });
@@ -153,10 +137,6 @@ export class BackgroundUploadChecks {
     return "an2 baseline: ok";
   }
 
-  /**
-   * Starts the upload and returns once its snapshot is complete and the server is receiving its
-   * body. It is not awaited to its end.
-   */
   async start(onProgress: (bytesDone: number) => void): Promise<string> {
     requireCheck((await readLedger()) === undefined, "Start a new run first.");
     requireCheck(Network.supportsBackgroundUploads, "This device has no background uploads.");
@@ -202,13 +182,8 @@ export class BackgroundUploadChecks {
     return "an2 start: ok";
   }
 
-  /**
-   * After the kill: a new process attaches by id and gets the reply. The system carried the
-   * upload on, which each platform shows its own way. On iOS the transfer never left the
-   * system's hands, so the server saw one request, received to its end. On Android the system
-   * ran the job again in a process with no app screen, which sent the snapshot again from its
-   * first byte, so the record was already completed when this screen mounted.
-   */
+  // iOS: the system kept the transfer, so the server saw one request to its end. Android: the job
+  // ran again with no screen and resent the snapshot, so the record completed before this mounted.
   async attachAfterKill(): Promise<string> {
     const ledger = await readLedger();
     requireCheck(ledger !== undefined, "No upload was started in an earlier process.");
@@ -254,7 +229,6 @@ export class BackgroundUploadChecks {
     return "an2 after kill: ok";
   }
 
-  /** Removes everything the run left, for an immediate repeat. */
   async cleanup(): Promise<string> {
     await this.removeRun();
     this.details = [];
@@ -262,7 +236,7 @@ export class BackgroundUploadChecks {
     return "an2 cleanup: ok";
   }
 
-  /** Unmount cleanup. A run that waits for its kill keeps its ledger, record and source file. */
+  // A run that waits for its kill keeps its ledger, record and source file.
   async cleanupUnlessStarted(): Promise<void> {
     if ((await readLedger()) === undefined) {
       await this.removeRun();

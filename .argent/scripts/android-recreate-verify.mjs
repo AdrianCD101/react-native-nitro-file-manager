@@ -1,4 +1,4 @@
-// After the chooser returned: fail unless the host window (the Activity instance) was replaced.
+// Run after the chooser returned.
 import { verifyReplaced } from './android-recreate-lib.mjs'
 
 await verifyReplaced()

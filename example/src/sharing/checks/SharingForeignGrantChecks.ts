@@ -22,12 +22,8 @@ import type { InferOutput } from "valibot";
 import { PickerTestHooks, SharingTestHooks } from "../../../../test-hooks/testing";
 import type { ShareBatchRecord } from "../../../../test-hooks/testing";
 
-/**
- * SH12 Android driver. The chooser target is a separately installed APK with a different
- * Android UID. The foreign app stores only the provider URI when it receives the share and reads it
- * after this host process is killed with `adb shell am kill`; this driver records the host identity
- * before and after that real process replacement.
- */
+// SH12, Android. The chooser target is a separate APK with its own UID; it reads the provider
+// URI after this host process is killed.
 
 const SOURCE_NAME = "foreign-grant.txt";
 
@@ -653,7 +649,7 @@ export class SharingForeignGrantChecks {
     this.emit();
   }
 
-  /** Remove only the batch named by this driver's durable ledger; never sweep a peer's batch. */
+  // Remove only the batch named by this driver's durable ledger; never sweep a peer's batch.
   private async removeOwnedBatch(record: ForeignGrantRecord): Promise<number> {
     const ids =
       record.recoveryBatchIds.length > 0

@@ -4,7 +4,6 @@ import { FileSystem } from "react-native-nitro-file-manager";
 
 import { thrown, setupCacheRoot } from "../harnessSupport";
 
-/** `touch` and `noBackupDirectory`. Android sets modification times in whole seconds. */
 const isAndroid = Platform.OS === "android";
 
 describe("housekeeping", () => {

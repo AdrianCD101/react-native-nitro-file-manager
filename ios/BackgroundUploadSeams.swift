@@ -1,7 +1,6 @@
 import Foundation
 
-/// Test-only overrides for background uploads, set through `NetworkTestHooks`. The simulated
-/// background app is shared with downloads, in `BackgroundDownloadSeams`.
+/// Test-only. The simulated background app is shared with downloads, in `BackgroundDownloadSeams`.
 enum BackgroundUploadSeams {
   private static let lock = NSLock()
   private static var reportsUnsupported = false
@@ -20,7 +19,6 @@ enum BackgroundUploadSeams {
     }
   }
 
-  /// Ends the upload override and the shared simulated background app.
   static func reset() {
     unsupported = false
     BackgroundDownloadSeams.backgroundSimulated = false

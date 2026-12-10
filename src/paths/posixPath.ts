@@ -22,12 +22,6 @@
 
 import type { PathInfo } from "../types/PathInfo";
 
-/**
- * POSIX path string algorithms with Node.js semantics, operating on decoded
- * paths without a scheme. `Paths` layers URI handling on top.
- */
-
-/** Resolve `.` and `..` segments and collapse repeated slashes. */
 function normalizeString(path: string, allowAboveRoot: boolean): string {
   let result = "";
   let lastSegmentLength = 0;

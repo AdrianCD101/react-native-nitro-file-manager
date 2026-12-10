@@ -1,12 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// One JSON file per background download whose outcome has not reached JS, in the app's
-/// Application Support folder and out of backups: a restored record would name a transfer the
-/// new device never had. Records are readable once the device was first unlocked, so a launch
-/// for a finished transfer can read them while the device is locked. A record is replaced
-/// atomically. Callers hold `BackgroundDownloads`' lock; nothing here runs on the JS or main
-/// thread.
+/// Application Support, out of backups: a restored record would name a transfer the new device
+/// never had. Readable after first unlock for locked relaunches. Callers hold the downloads' lock.
 enum BackgroundDownloadStore {
   private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("nitro-file-manager/background-downloads", isDirectory: true)
@@ -38,7 +34,6 @@ enum BackgroundDownloadStore {
     try? FileManager.default.removeItem(at: file(for: id))
   }
 
-  /// Removes every record, readable or not.
   static func deleteAll() {
     files().forEach { try? FileManager.default.removeItem(at: $0) }
   }
@@ -46,7 +41,6 @@ enum BackgroundDownloadStore {
   /// Whether any record exists, without reading one.
   static var isEmpty: Bool { files().isEmpty }
 
-  /// Every readable record, ordered by id.
   static func all() -> [StoredBackgroundDownload] {
     files().compactMap(read).sorted { $0.id < $1.id }
   }

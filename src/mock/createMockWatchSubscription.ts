@@ -7,9 +7,8 @@ import type { WatchSubscription } from "../WatchSubscription";
  */
 export interface MockWatchSubscription extends jest.Mocked<WatchSubscription> {
   /**
-   * Deliver an event to the listener as the native watcher would. A `deleted` or
-   * `renamed` event whose target is the watched entry ends the subscription
-   * afterwards, so `isActive` turns false. Nothing is delivered once inactive.
+   * Deliver an event to the listener as the native watcher would. A `deleted` or `renamed` event
+   * for the watched entry then ends the subscription; nothing is delivered once inactive.
    */
   emit(event: WatchEvent): void;
 }

@@ -3,10 +3,8 @@ package com.margelo.nitro.nitrofilemanager
 import java.io.File
 
 /**
- * One [WatchedPathObserver] per watched path. Watchers attach on creation and
- * detach when they stop or are collected; the observer stops when its last
- * watcher leaves. The lock covers only the table and the observer's watcher
- * list; events are delivered outside it.
+ * One [WatchedPathObserver] per path, stopped when its last watcher leaves. The lock covers only
+ * the table and watcher lists; events are delivered outside it.
  */
 internal object FileSystemWatcherRegistry {
   private val lock = Any()
@@ -37,7 +35,7 @@ internal object FileSystemWatcherRegistry {
     if (stop) observer.stopWatching()
   }
 
-  /** A snapshot of the observer's live watchers, purging collected ones. Empty once the observer was dropped. */
+  /** Purges collected watchers. Empty once the observer was dropped. */
   fun liveWatchers(observer: WatchedPathObserver): List<HybridFileSystemWatcher> = synchronized(lock) {
     observer.liveWatchers()
   }

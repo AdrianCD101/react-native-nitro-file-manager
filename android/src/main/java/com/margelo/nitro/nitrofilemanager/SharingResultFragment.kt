@@ -11,12 +11,10 @@ import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.Keep
 
-/** Headless platform Fragment, like [PickerResultFragment]: no manifest entry, new dependency,
- * or FragmentActivity requirement, so it attaches to any React Activity host. The AndroidX
- * Activity Result API needs a ComponentActivity, which a library cannot assume.
- * Retained routing identity survives Activity recreation. Recipient results may
- * arrive much later, so request IDs are never reused and focus/lifecycle, not a
- * transferred activity result, determines when this host can present again. */
+/**
+ * Headless platform Fragment: AndroidX's Activity Result API needs a ComponentActivity. Results
+ * can come much later, so request IDs are never reused and focus decides when to present again.
+ */
 @Keep
 @Suppress("OVERRIDE_DEPRECATION")
 class SharingResultFragment : Fragment(), ViewTreeObserver.OnWindowFocusChangeListener {
@@ -65,9 +63,10 @@ class SharingResultFragment : Fragment(), ViewTreeObserver.OnWindowFocusChangeLi
     if (hasFocus) releaseIfReturned()
   }
 
-  /** The chooser finishes with `RESULT_CANCELED` whether the user picked a target or
-   * swiped it away, so the result code says nothing about the outcome. Handoff is the
-   * selection broadcast; anything else settles as a dismissal once focus returns. */
+  /**
+   * The chooser finishes `RESULT_CANCELED` whether or not the user picked a target; handoff is the
+   * selection broadcast, and anything else settles as a dismissal once focus returns.
+   */
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
     if (token == null || code != requestCode) return

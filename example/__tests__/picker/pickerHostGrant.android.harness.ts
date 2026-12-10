@@ -5,15 +5,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { rejection, setupCacheRoot } from "../harnessSupport";
 import { AUTHORITY, pickGranted } from "./pickerHarnessSupport";
 
-/**
- * L3, host-owned grant: a persistable grant the host app took itself is never taken,
- * released or revoked by the library. `takeHostGrant` stands in for an app that persisted
- * the tree before the library saw it; `hasPersistedGrant` reads the system's persisted URI
- * permissions, so the assertion is on the OS state and not on a library counter. The
- * library-owned control proves the getter moves. Balanced release of a library-owned grant
- * needs every live holder gone, which JS garbage collection cannot promise, so it is not
- * asserted here. Sources stay ASCII only.
- */
+// `hasPersistedGrant` reads the OS state; the library-owned control proves the getter moves.
 const TREE_URI = `content://${AUTHORITY}/tree/root`;
 
 describe("Picker host-owned grants (Android)", () => {
@@ -90,7 +82,6 @@ describe("Picker host-owned grants (Android)", () => {
     expect((await rejection(Picker.restore(first))).code).toBe("notFound");
     expect((await rejection(Picker.restore(second))).code).toBe("notFound");
 
-    // Every registration is gone; the host's grant is neither released nor revoked.
     expect(PickerTestHooks.grantsReleased).toBe(0);
     expect(PickerTestHooks.hasPersistedGrant(TREE_URI)).toBe(true);
     expect(await file.text()).toBe("granted\n");

@@ -5,18 +5,14 @@ import type { WatchEvent, WatchEventType } from "react-native-nitro-file-manager
 import { thrown } from "../harnessSupport";
 import { EVENT_WAIT, has, setupWatchRoot } from "./watcherHarnessSupport";
 
-/**
- * Shared watcher suite (Phase 6). Event timing belongs to the OS, so the suite
- * collects events and waits for predicates instead of asserting exact sequences.
- * Child content changes and paired renames are reported on Android only.
- */
+// Event timing belongs to the OS, so tests wait for predicates, not exact sequences.
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
 
-/** Long enough for a debounced event to have arrived if one was going to. */
+// Long enough for a debounced event to have arrived if one was going to.
 const QUIET_MS = 700;
 
 const count = (events: Array<WatchEvent>, type: WatchEventType, uri: string) =>

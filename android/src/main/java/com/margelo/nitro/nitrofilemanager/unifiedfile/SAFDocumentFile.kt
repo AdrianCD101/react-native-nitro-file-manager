@@ -19,27 +19,14 @@ import java.nio.ByteBuffer
 import java.nio.channels.Channels
 
 /**
- * The Storage Access Framework backend: a document inside a tree the user granted
- * through the system picker, addressed by a `content://<authority>/tree/...` URI.
- * Unlike a generic provider document, a tree document has a kind, children, a
- * parent, and can be created, renamed, and deleted through `DocumentsContract`.
- *
- * SAF names documents by provider-specific ID, not by name, so a child that does
- * not exist yet has no URI of its own. Such a child is *deferred*: it knows its
-   * [parent] and [deferredName], finds its document by listing the parent when it already
- * exists, and adopts the URI the provider returns from `createDocument` or
- * `renameDocument`. Until then [uri] is a provisional spelling built from the
- * parent's document ID, which matches path-shaped providers exactly and is
- * replaced by the real URI as soon as the provider answers.
+ * SAF names documents by ID, not by name, so a child that does not exist yet is deferred: it
+ * finds its document by listing [parent], and [uri] is provisional until the provider answers.
  */
 class SAFDocumentFile private constructor(
-  /** The granted tree, `content://<authority>/tree/<treeId>`; every document URI is built against it. */
   private val tree: Uri,
-  /** The folder holding this document, when its ID or the way it was reached shows one. */
   internal val parent: SAFDocumentFile?,
-  /** The display name of a deferred child; null when this object was created from a real document URI. */
+  /** Null when this object was created from a real document URI. */
   private val deferredName: String?,
-  /** The directory-ness a deferred child was asked for; null when the provider decides. */
   private val deferredIsDirectory: Boolean?,
   @Volatile private var resolvedDocument: Uri?,
   /** A listed display name is descriptive only; it must never be used to re-resolve an ID. */
@@ -47,20 +34,11 @@ class SAFDocumentFile private constructor(
 ) : UnifiedFile {
   private val queries = SAFDocumentQuery(tree)
 
-  /**
-   * The kind the parent listing showed when it found this deferred child, so a check can learn
-   * it without asking the provider again. Null until a listing finds the child, and again once
-   * this object creates or deletes its document.
-   */
+  /** Saves a kind query; null until a listing finds the child and after a create or delete. */
   @Volatile internal var listedKind: EntryKind? = null
     private set
 
-  /**
-   * Wrap a JS-supplied tree or tree-document URI. When the document ID is
-   * path-shaped (`root/a/b`, or `primary:a/b` as the system provider spells it),
-   * the parent chain is derived from it so a document that does not exist yet can
-   * still be created and `parentUri` is known; an opaque ID has no derivable parent.
-   */
+  /** A path-shaped ID (`root/a/b`, `primary:a/b`) yields a parent chain; an opaque ID has none. */
   constructor(uri: Uri) : this(treeOf(uri), SAFDocumentLineage.of(treeOf(uri), documentUriOf(uri)))
 
   private constructor(tree: Uri, lineage: SAFDocumentLineage) : this(
@@ -172,7 +150,6 @@ class SAFDocumentFile private constructor(
     createDocument(Document.MIME_TYPE_DIR, intermediates)
   }
 
-  /** Ask the provider to create this deferred child under its parent, creating the parent chain when [intermediates]. */
   private fun createDocument(mimeType: String, intermediates: Boolean) {
     val parent = this.parent
       ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "Create document: the granted tree root is missing")
@@ -193,11 +170,7 @@ class SAFDocumentFile private constructor(
     listedKind = null
   }
 
-  /**
-   * Providers may alter the name to avoid a clash, and the caller asked for [name] exactly. Unless
-   * the provider confirms it, the new document is deleted and the create rejects. A failed delete
-   * is added to the message with the document it left (ADR 0035).
-   */
+  /** Providers may alter the name to avoid a clash, so an unconfirmed one is deleted (ADR 0035). */
   private fun confirmCreatedName(created: Uri, name: String) {
     val failure = createdNameFailure(created, name) ?: return
     try {
@@ -209,11 +182,6 @@ class SAFDocumentFile private constructor(
     throw failure
   }
 
-  /**
-   * Why the provider's answer does not confirm [name] for [created], or null when it does. Another
-   * name is `alreadyExists`. No answer is the failed query's code, or `ioError` when the provider
-   * gives no name.
-   */
   private fun createdNameFailure(created: Uri, name: String): FileSystemException? {
     val actual = try {
       queries.displayName(created)
@@ -227,7 +195,7 @@ class SAFDocumentFile private constructor(
     }
   }
 
-  /** Existence and kind come from one answer: a second query that failed would pass the kind check. */
+  /** One answer gives existence and kind: a second, failed query would pass the kind check. */
   override fun removeFile(idempotent: Boolean) {
     val document = documentOrNull()
     val row = document?.let { queryRow(it) }
@@ -239,7 +207,7 @@ class SAFDocumentFile private constructor(
     deleteDocument(document)
   }
 
-  /** Providers delete a directory's subtree with it. Existence and kind come from one answer, as in [removeFile]. */
+  /** Providers delete the subtree with it. Existence and kind come from one answer. */
   override fun removeDirectory(idempotent: Boolean) {
     val document = documentOrNull()
     val row = document?.let { queryRow(it) }
@@ -367,7 +335,6 @@ class SAFDocumentFile private constructor(
     return queries.flags(old) and Document.FLAG_SUPPORTS_DELETE != 0
   }
 
-  /** Install a completed sibling, adopting the provider's new document identity. */
   internal fun installCopy(staged: SAFDocumentFile, isDirectory: Boolean, onDeleted: () -> Unit) {
     val name = basename
     val document = staged.documentOrNull()
@@ -397,10 +364,7 @@ class SAFDocumentFile private constructor(
     UnifiedFileCopy.copy(this, destination, isDirectory, overwrite, control)
   }
 
-  /**
-   * A destination beside this document in the same tree is a provider rename;
-   * anything else is copy then delete, which is not atomic.
-   */
+  /** Same folder and tree is a provider rename; anything else is a non-atomic copy then delete. */
   override fun moveTo(destination: UnifiedFile, isDirectory: Boolean, overwrite: Boolean, control: MoveControl) {
     val target = destination as? SAFDocumentFile
     val name = target?.deferredName
@@ -412,7 +376,7 @@ class SAFDocumentFile private constructor(
     if (isDirectory) removeDirectory(idempotent = false) else removeFile(idempotent = false)
   }
 
-  /** A provider rename to [name] in this document's folder. It commits before its first change. */
+  /** Commits before its first change. */
   private fun renameBeside(target: SAFDocumentFile, name: String, isDirectory: Boolean, overwrite: Boolean, control: MoveControl) {
     val document = documentOrNull()?.takeIf { queryRow(it) != null }
       ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "Move document: no document at this URI")
@@ -436,7 +400,7 @@ class SAFDocumentFile private constructor(
     }
     val renamed = ContentProviderErrors.map("Rename document") { DocumentsContract.renameDocument(resolver, document, name) }
       ?: throw FileSystemException(FileSystemErrorCode.PERMISSION_DENIED, "Rename document: the provider refused")
-    // Neither object adopts a document under another name: this one keeps its URI, as after any rejected rename.
+    // Neither adopts a document under another name: this one keeps its URI, as after any refusal.
     val otherName = otherNameAfterRename(renamed, name)
     if (otherName != null) {
       throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Rename document: the provider named it '$otherName' instead of '$name'")
@@ -444,10 +408,7 @@ class SAFDocumentFile private constructor(
     target.resolvedDocument = renamed
   }
 
-  /**
-   * The name the provider gave a document it renamed to [name], when that is another name. A check
-   * that gets no answer finds none: the rename happened and cannot be undone (ADR 0035).
-   */
+  /** No answer means no other name: the rename happened and cannot be undone (ADR 0035). */
   private fun otherNameAfterRename(renamed: Uri, name: String): String? =
     queryString(renamed, Document.COLUMN_DISPLAY_NAME)?.takeIf { it != name }
 
@@ -460,7 +421,7 @@ class SAFDocumentFile private constructor(
 
   // Document resolution
 
-  /** The real document URI, finding a deferred child in its parent's listing; null when it does not exist yet. */
+  /** Null when the document does not exist yet. */
   internal fun documentOrNull(): Uri? {
     resolvedDocument?.let { return it }
     val parent = this.parent ?: return null
@@ -471,7 +432,6 @@ class SAFDocumentFile private constructor(
     return found.uri.also { resolvedDocument = it }
   }
 
-  /** Spelling for a child that does not exist yet: the parent's document ID extended by the name. */
   private fun provisionalUri(): Uri {
     val parent = this.parent ?: return tree
     val parentId = DocumentsContract.getDocumentId(parent.documentOrNull() ?: parent.provisionalUri())
@@ -494,7 +454,7 @@ class SAFDocumentFile private constructor(
 
   private fun queryString(document: Uri, column: String): String? = queries.string(document, column)
 
-  /** A size read only to report progress: a failed query gives an unknown total, not a rejection. */
+  /** Progress only: a failed query gives an unknown total, not a rejection. */
   private fun progressSize(document: Uri): Long? {
     try {
       return queryRow(document)?.size
@@ -524,11 +484,7 @@ class SAFDocumentFile private constructor(
       ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document for writing: the provider returned no stream")
   }
 
-  /**
-   * Open [document] in [mode] with the shared refusal mapping. A write mode refused with
-   * `FileNotFoundException` while the document still has a row is `permissionDenied`
-   * ([ContentProviderErrors.mapWriteOpen]), as Google Drive refuses `wa`.
-   */
+  /** A write mode refused while the document still has a row is `permissionDenied` (Drive: wa). */
   private inline fun <T> openMode(operation: String, document: Uri, mode: String, call: () -> T): T {
     if (mode == "r") return ContentProviderErrors.map(operation, call)
     return ContentProviderErrors.mapWriteOpen(operation, mode, { queryRow(document) != null }, call)
@@ -540,11 +496,7 @@ class SAFDocumentFile private constructor(
     fun treeOf(uri: Uri): Uri =
       DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))
 
-    /**
-     * A tree root URI (`tree/<id>`) names its root document; a tree-document URI
-     * (`tree/<id>/document/<docId>`) names the document directly. Decided from the
-     * path alone so no context is needed.
-     */
+    /** `tree/<id>` names its root document. Decided from the path alone, so it needs no context. */
     fun documentUriOf(uri: Uri): Uri {
       val segments = uri.pathSegments
       if (segments.size >= 4 && segments[2] == "document") return uri

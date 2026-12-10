@@ -28,7 +28,6 @@ enum SharingCopyIO {
     guard Darwin.close(output) == 0 else { throw FileSystemError.posix("Close share attachment") }
   }
 
-  /// One `read(2)` that retries only on `EINTR`. Returns 0 at end of file.
   private static func readChunk(_ input: Int32, into buffer: UnsafeMutableRawBufferPointer,
     operation: HybridSharingOperation) throws -> Int {
     while true {
@@ -41,7 +40,6 @@ enum SharingCopyIO {
     }
   }
 
-  /// Writes the first `count` bytes of `buffer`, retrying short writes and `EINTR`.
   private static func writeFully(_ output: Int32, from buffer: UnsafeMutableRawBufferPointer, count: Int,
     operation: HybridSharingOperation, didWrite: (Int) -> Void) throws {
     var offset = 0

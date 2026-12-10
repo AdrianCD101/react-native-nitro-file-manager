@@ -2,67 +2,34 @@ import { Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as PickerImportChecks: the package subpath
-// does not resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { AP2_FIXTURE } from "./PickerImportChecks";
 
-/**
- * AP-21 / E1 export driver. Wraps the same `Picker.exportFile()` call the manual
- * buttons use, once with the destination name left to the source's basename and
- * once with a `suggestedName`, and records what a recorded flow can assert on.
- * The user picks the real destination in the system "save to" chooser; nothing
- * here scripts the destination the way `PickerTestHooks.scriptNextSelection`
- * scripts an import selection.
- *
- * Fixture: the driver seeds one owned `ap21/report.txt` (reusing `AP2_FIXTURE`'s
- * text, size, and independently computed SHA-256 from `PickerImportChecks`). On
- * Android the file lives under `cache/harness-saf/ap21/` so the example's Harness
- * documents provider exposes it in DocumentsUI as Harness › ap21 › report.txt. On
- * iOS it lives under `Documents/ap21/` so Files shows it under On My iPhone ›
- * NitroFileManagerExample › ap21.
- *
- * Every check is per request and renders under `export-check-<variant>-<entry>-<field>`
- * with a `<variant>/<entry>` text prefix, newest first, like the AP-2 driver. After
- * verification the driver appends to the destination and re-reads it back, then
- * removes the destination it received so repeated runs leave the real chooser
- * destination as they found it.
- */
+// AP-21 export. The person picks the destination in the real chooser (nothing scripts it), and
+// the driver removes what it received so repeat runs leave that destination as they found it.
 
 export type ExportVariant = "default" | "renamed";
 
 export type ExportRecord = {
   variant: ExportVariant;
   entry: number;
-  /** `exported`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** `none` or the FileSystemError code / message. */
   errorCode: string;
-  /** Returned destination's URI, or `none`. */
   uri: string;
-  /** `true` when no file with the proposed name existed in the destination before the export (iOS: the owned `ap21-dest` folder; Android: public Downloads). */
   destinationFree: string;
-  /** `content`, `file`, or `none`, parsed from the returned URI. */
   uriScheme: string;
-  /** Returned destination's basename. */
   basename: string;
-  /** Returned destination's reported size. */
   size: string;
-  /** Returned destination's reported MIME type. */
   type: string;
-  /** SHA-256 of the destination equals the independently computed fixture hash. */
   hashMatch: boolean;
-  /** `text()` of the destination equals the fixture text. */
   textMatch: boolean;
-  /** Source fixture still exists with the same hash (a copy, not a move). */
+  // A copy, not a move.
   sourceIntact: boolean;
-  /** Staging directory has no entries after the request settled. */
   stagingEmpty: boolean;
-  /** Appending to the destination and reading it back reflects the appended text. */
   appendReadback: boolean;
-  /** The destination was removed afterwards and no longer exists. */
   destinationRemoved: boolean;
 };
 
@@ -75,15 +42,8 @@ function sourceDirectory(): Directory {
   return FileSystem.directory(`${parent}ap21/`);
 }
 
-/**
- * iOS only: the owned destination folder the Files save dialog opens in
- * (`initialDirectory`), so the flow needs no Files navigation. Prepare recreates it
- * empty, and each leg checks the proposed name is free there before exporting, so a
- * leftover can never make Files rename the export. Android has no equivalent: the
- * chooser ignores a directory the user has not picked, so the flow navigates to
- * Downloads and the name-free check reads the public Downloads directory instead
- * (`androidDestinationFile`).
- */
+// iOS only: Files opens here. Android's chooser ignores a directory the user has not picked.
+// A leftover would make Files rename the export, so each leg checks the name is free first.
 function destinationDirectory(): Directory | undefined {
   if (Platform.OS !== "ios") {
     return undefined;
@@ -97,7 +57,6 @@ const PROPOSED_NAMES: Record<ExportVariant, string> = {
   renamed: "nitro-export.txt",
 };
 
-/** Android: the public Downloads document the save-to chooser would create for `variant`. */
 function androidDestinationFile(variant: ExportVariant): File | undefined {
   const downloads = FileSystem.downloadDirectory;
 
@@ -140,18 +99,18 @@ function schemeOf(uri: string): string {
 
 const APPENDED_TEXT = "appended by export check\n";
 
-/** Example-only driver. The surrounding PickerSection serializes every action. */
+// The screen serializes every action.
 export class PickerExportChecks {
   private entries = new Map<ExportVariant, number>();
   private records: Array<ExportRecord> = [];
-  /** Destinations this driver received, including ones that failed verification. */
+  // Includes destinations that failed verification.
   private owned = new Map<string, File>();
 
   getRecords(): Array<ExportRecord> {
     return this.records;
   }
 
-  /** iOS: the owned `ap21-dest` folder. Android: the public Downloads directory. */
+  // iOS: the owned `ap21-dest` folder. Android: the public Downloads directory.
   private destinationFreeFor(variant: ExportVariant): string {
     const owned = destinationDirectory();
 
@@ -164,12 +123,7 @@ export class PickerExportChecks {
     return String(downloads !== undefined && !downloads.exists);
   }
 
-  /**
-   * Whether each leg's proposed name is free in its destination right now. The screen renders
-   * these next to the buttons and refreshes them after every leg. Expected `true`, computed
-   * here, never read back from the library's export result. Android cannot remove a stale
-   * Downloads document by path (scoped storage), so a leftover reads `false` and the flow fails.
-   */
+  // Android cannot remove a stale Downloads document by path (scoped storage): a leftover fails.
   destinationFree(): Record<ExportVariant, string> {
     return {
       default: this.destinationFreeFor("default"),
@@ -177,7 +131,6 @@ export class PickerExportChecks {
     };
   }
 
-  /** Idempotent: (re)writes the owned fixture and verifies it independently. */
   async prepare(): Promise<Array<string>> {
     const directory = sourceDirectory();
     const parent = FileSystem.directory(directory.parentUri ?? directory.uri);
@@ -339,7 +292,6 @@ export class PickerExportChecks {
     return record;
   }
 
-  /** Remove the owned fixture folder and any destination still tracked from this session. */
   async cleanup(): Promise<Array<string>> {
     const lines: Array<string> = [];
 

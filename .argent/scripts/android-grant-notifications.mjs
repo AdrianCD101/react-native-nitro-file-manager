@@ -1,5 +1,5 @@
-// Grant the example app the notification permission before it launches, so the AN-1 and AN-2 drivers'
-// own request shows no system prompt. Granting does not end the app's process.
+// Granted before launch so the AN-1 and AN-2 drivers' own request shows no system prompt.
+// Granting does not end the app's process.
 import { execFileSync } from 'node:child_process'
 
 const serial = process.env.ANDROID_SERIAL ?? 'emulator-5554'

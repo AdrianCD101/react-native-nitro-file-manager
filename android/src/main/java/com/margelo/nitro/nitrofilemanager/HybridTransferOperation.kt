@@ -4,9 +4,8 @@ import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 
 /**
- * The hidden operation of one transfer. Cancel and commit make one terminal choice (ADR-0001);
- * a cancel that wins also stops the running HTTP call. A rejection reaches JS as a message only,
- * so the HTTP status and resume data it carries are recorded here for the JS wrapper to read.
+ * Cancel and commit make one terminal choice (ADR-0001). A rejection reaches JS as a message
+ * only, so its HTTP status and resume data are recorded here for the JS wrapper.
  */
 @Keep
 @DoNotStrip
@@ -24,23 +23,19 @@ class HybridTransferOperation : HybridTransferOperationSpec() {
     cancelIfActive()
   }
 
-  /** Cancels unless the transfer already ended. True when this cancel won. */
+  /** True when this cancel won. */
   internal fun cancelIfActive(): Boolean {
     if (!cancellation.cancel()) return false
     stop?.invoke()
     return true
   }
 
-  /**
-   * Stops the running call, and every call that starts before [allowCalls], without cancelling
-   * the transfer: a stop from outside, such as the system ending a background download's job.
-   */
+  /** Stops calls until [allowCalls] without cancelling, as when the system ends a job. */
   internal fun interruptCalls() {
     interrupted = true
     stop?.invoke()
   }
 
-  /** Ends [interruptCalls], for the next run of the same transfer. */
   internal fun allowCalls() { interrupted = false }
 
   internal fun begin() = cancellation.begin()
@@ -48,13 +43,13 @@ class HybridTransferOperation : HybridTransferOperationSpec() {
   internal fun commit() = cancellation.commit()
   internal fun commitCompleted() = cancellation.commitCompleted()
 
-  /** Stops the running call when a cancel wins; runs [action] at once when one already has. */
+  /** Runs [action] at once when a cancel already won or calls are interrupted. */
   internal fun onCancel(action: () -> Unit) {
     stop = action
     if (isCancelled() || interrupted) action()
   }
 
-  /** The error a transfer rejects with: `cancelled` when a cancel won, otherwise [error] itself. */
+  /** `cancelled` when a cancel won. */
   internal fun rejection(error: Throwable): FileSystemException = try {
     cancellation.requireActive()
     FileSystemException.convert(error)

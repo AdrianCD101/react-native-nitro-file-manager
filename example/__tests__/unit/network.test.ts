@@ -13,10 +13,7 @@ import type { TransferOperation } from "../../../src/specs/TransferOperation.nit
 import type { BackgroundTransferNotificationOptions } from "../../../src/types/BackgroundTransferNotificationOptions";
 import type { ByteProgress } from "../../../src/types/ByteProgress";
 
-/**
- * The Network wrapper over a hand-built native stand-in. Native methods reject with a
- * native-formatted message, as the HybridObjects do, unless a test configures them.
- */
+// Unconfigured native methods reject with a native-formatted message, as the HybridObjects do.
 
 type HybridMembers = Pick<
   FileSystemEntrySpec,

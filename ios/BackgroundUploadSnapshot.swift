@@ -1,13 +1,9 @@
 import Foundation
 
-/// Writes the snapshot of a background upload: the whole request body `upload` would send for
-/// the same options, the file's bytes or the finished multipart form, built as `upload` builds
-/// it. The source is read only here; once the snapshot is complete it may change or go away.
+/// The whole body `upload` would send; the source is read only here and may change after.
 enum BackgroundUploadSnapshot {
-  /// Writes `record`'s snapshot from `source` and returns the record with its size and content
-  /// type. A failure leaves no snapshot. `beforeRead` runs before each chunk, so a cancel lands soon.
-  /// - Throws: `notFound` for a missing source, the source's read failure, or `ioError` with a
-  ///   fixed message when the snapshot cannot be written: no path of the library's storage reaches JS.
+  /// A failure leaves no snapshot. A write failure throws a fixed `ioError`, so no path of the
+  /// library's storage reaches JS.
   static func write(
     _ record: StoredBackgroundUpload, from source: FileSystemAccessSnapshot, beforeRead: () throws -> Void
   ) throws -> StoredBackgroundUpload {
@@ -50,12 +46,10 @@ enum BackgroundUploadSnapshot {
     }
   }
 
-  /// The error of a snapshot file that cannot be created or written.
   private static var writeFailure: FileSystemError {
     FileSystemError(.ioError, "Cannot write the upload's snapshot")
   }
 
-  /// Copies the file's bytes into `output`.
   private static func copy(_ file: URL, to output: URL, beforeRead: () throws -> Void) throws {
     guard FileManager.default.createFile(
       atPath: output.path, contents: nil,

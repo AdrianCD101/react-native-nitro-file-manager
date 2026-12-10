@@ -5,20 +5,17 @@ import android.provider.DocumentsContract.Document
 import java.io.File
 
 /**
- * Example-only provider faults, armed through files in cacheDir/harness-copy-faults. Each
- * `next-*` file is one fault, deleted when it fires:
+ * Provider faults armed through files in cacheDir/harness-copy-faults; each `next-*` file fires
+ * once and is deleted:
  *
  * - `next-rename`: `fail` or `suffix` for the next rename.
  * - `next-metadata`: `<failure> <skip> <documentId>`. After `skip` normal answers, the next
- *   metadata query for that document throws `IllegalStateException` (`throw`) or
- *   `SecurityException` (`deny`), or returns no cursor (`nocursor`).
- * - `next-listing`: a document ID. The next child listing that holds it leaves it out, as a
- *   cloud folder that is still loading does.
- * - `next-is-child`: a folder's document ID. The next `isChildDocument` call about that folder
- *   throws `IllegalStateException`.
+ *   query for that document throws (`throw`, `deny`) or returns no cursor (`nocursor`).
+ * - `next-listing`: a document ID the next child listing leaves out, as a loading cloud folder.
+ * - `next-is-child`: a folder ID; the next `isChildDocument` call about it throws.
  *
- * The metadata and listing faults are synchronized: provider calls can arrive on several threads,
- * and each call must read and consume a fault file whole.
+ * The metadata, listing and is-child faults are synchronized: provider calls arrive on several
+ * threads, and each must consume a fault whole.
  */
 internal object HarnessCopyFaults {
   fun flags(context: Context?, file: File, flags: Int): Int {
@@ -43,11 +40,7 @@ internal object HarnessCopyFaults {
     }
   }
 
-  /**
-   * Whether the metadata query for [documentId] gets a cursor. An armed `next-metadata` fault
-   * naming it counts down its normal answers, then fires once: `throw` and `deny` throw here and
-   * `nocursor` returns false.
-   */
+  /** False means no cursor. */
   @Synchronized
   fun metadata(context: Context?, documentId: String): Boolean {
     val next = control(context, "next-metadata")
@@ -70,7 +63,6 @@ internal object HarnessCopyFaults {
     }
   }
 
-  /** Whether a child listing leaves out [documentId]: once, when an armed `next-listing` fault names it. */
   @Synchronized
   fun omitsFromListing(context: Context?, documentId: String): Boolean {
     val next = control(context, "next-listing")
@@ -80,9 +72,8 @@ internal object HarnessCopyFaults {
   }
 
   /**
-   * Throws `IllegalStateException` once, when an armed `next-is-child` fault names
-   * [parentDocumentId]. The fault names a folder instead of firing on the next call, because the
-   * framework's own tree checks ask about the tree root on every request.
+   * Keyed by folder rather than the next call: the framework's own tree checks ask about the tree
+   * root on every request.
    */
   @Synchronized
   fun requireChildCheck(context: Context?, parentDocumentId: String) {

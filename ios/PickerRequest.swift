@@ -2,8 +2,7 @@ import Foundation
 import NitroModules
 
 enum PickerRequest {
-  /// Manual Promise bridges UIKit callbacks and prompt native cancellation. The
-  /// operation is the only terminal arbiter; this code never races JS Promises.
+  /// The manual Promise bridges UIKit callbacks; the operation is the only terminal arbiter.
   static func start<T>(operation spec: any HybridPickerOperationSpec, owner: PickerRuntimeLifetime,
     configure: () throws -> PickerConfiguration,
     onImportStart: ((Double) -> Void)? = nil,
@@ -36,9 +35,8 @@ enum PickerRequest {
     return promise
   }
 
-  /// Runs on the request's worker after the chooser returns. A failure is decided
-  /// before cleanup, so a cancellation during slow cleanup cannot replace it, and
-  /// reported after it, so the caller never sees the failed request's staging (ADR 0021).
+  /// Worker only. A failure is decided before cleanup, so a slow cleanup's cancel cannot replace
+  /// it, and reported after, so the caller never sees the failed staging (ADR 0021).
   private static func complete<T>(_ selected: Result<[URL], FileSystemError>, configuration: PickerConfiguration,
     operation: HybridPickerOperation, promise: Promise<T>,
     onImportStart: ((Double) -> Void)?, result: ([PickerPreparedEntry]) -> T) {

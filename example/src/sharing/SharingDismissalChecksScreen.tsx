@@ -14,11 +14,6 @@ const buttons: Array<[ButtonId, string, DismissalKind]> = [
   ["dismissal-check-followup-run", "Share follow-up · AS-3", "follow-up"],
 ];
 
-/**
- * AS-3 dismissal driver. The owned `cache/dismissal/` fixture is prepared on mount and removed on
- * unmount. Each button fires one share without awaiting it; the request's rows update in place
- * once it settles, and the buttons stay disabled until every request is final.
- */
 export function SharingDismissalChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<DismissalRecord>>(dismissalChecks.getRecords());
   const [fixture, setFixture] = useState("dismissal fixture: preparing");

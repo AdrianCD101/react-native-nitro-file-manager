@@ -1,10 +1,5 @@
-/**
- * The AS-7 / SH9 progress summary: types and a pure check over recorded `onProgress` events.
- * No imports, so Jest can test it without the native module. The QA driver
- * (SharingProgressChecks) and the shareProgress Harness suite use it.
- */
+// No imports, so Jest can test it without the native module.
 
-/** One `onProgress` event plus its arrival time in ms since `Sharing.share` was called. */
 export type ProgressEvent = {
   bytesDone: number;
   totalBytes: number | undefined;
@@ -13,40 +8,29 @@ export type ProgressEvent = {
   at: number;
 };
 
-/** What a scenario's fixtures should produce, computed from the fixture definitions. */
 export type ProgressExpectation = {
   files: number;
   bytes: number;
-  /** `undefined` when some source has no size estimate. */
+  // `undefined` when some source has no size estimate.
   totalBytes: number | undefined;
 };
 
 export type ProgressSummary = {
   events: number;
-  /** Arrival of the last event, in ms since the call. */
   lastEventMs: number;
-  /**
-   * Native emits are at least 100 ms apart except the single final one, so at most
-   * `floor(lastEventMs / 100) + 2` events can arrive. JS delivery can only delay arrivals,
-   * which keeps the bound valid however the callbacks are scheduled.
-   */
+  // Native emits are at least 100 ms apart except the final one, so at most
+  // `floor(lastEventMs / 100) + 2` events can arrive.
   throttled: boolean;
   bytesMonotonic: boolean;
   filesMonotonic: boolean;
   totalFilesConstant: boolean;
-  /** The constant `totalFiles`, or `varied`. */
   totalFiles: string;
-  /** The constant `totalBytes` (`undefined` when unknown), or `varied`. */
   totalBytes: string;
-  /** `totalBytes` is constant and equals the expected sum (or stays undefined when unknown). */
   totalBytesExpected: boolean;
-  /** Some event reports every file and every byte as prepared. */
   completeReported: boolean;
-  /** Arrival of the first complete event, in ms since the call. */
   completeAt: number | undefined;
-  /** No event after the first complete one changes any value. */
   unchangedAfterComplete: boolean;
-  /** Distinct consecutive `filesDone` values, for example `0>1>2>3`. Observation only. */
+  // Observation only.
   filesSequence: string;
 };
 
@@ -59,7 +43,6 @@ const sameProgress = (a: ProgressEvent, b: ProgressEvent) =>
 const totalBytesText = (value: number | undefined) =>
   value === undefined ? "undefined" : String(value);
 
-/** Pure invariant check over recorded events. Tested by Jest in unit/progressSummary.test.ts. */
 export function summarizeProgress(
   events: ReadonlyArray<ProgressEvent>,
   expected: ProgressExpectation,

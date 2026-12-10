@@ -29,7 +29,7 @@ const TREE = "content://com.nitrofilemanagerexample.documents/tree/root";
 
 const SIZE = 2 * 1024 * 1024;
 
-/** Where the fixture server closes a connection mid-body. */
+// Where the fixture server closes a connection mid-body.
 const DROP_AFTER = 600_000;
 
 const sleep = (ms: number) =>
@@ -37,7 +37,6 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-/** How many record files `folder` holds; none while it does not exist. */
 async function recordFilesIn(folder: Directory): Promise<number> {
   if (!folder.exists) {
     return 0;
@@ -164,8 +163,7 @@ describe("Network background downloads (Android)", () => {
     await expectFixture(destination, SIZE);
     expect(await namesIn(folder)).toEqual(["file.bin"]);
     const requests = await recorded(record);
-    // Each attempt received new bytes and was followed by another from the partial file. How
-    // many bytes reach the app before the server closes varies, so the counts are bounds.
+    // Each attempt resumed from the partial file; bytes per attempt vary, so counts are bounds.
     expect(requests.length).toBeGreaterThanOrEqual(Math.ceil(SIZE / DROP_AFTER));
     expect(requests[0]?.headers.range).toBeUndefined();
 
@@ -277,8 +275,7 @@ describe("Network background downloads (Android)", () => {
     expect((await partialsIn(folder))[0]?.size).toBe(kept);
     expect((await recordOf(id))?.state).toBe("active");
     expect((await recorded(record)).length).toBe(1);
-    // Back in the foreground, the next use of Network schedules it, and the start promise
-    // that was waiting all along resolves.
+    // Back in the foreground, the next use of Network schedules it and the waiting start resolves.
     NetworkTestHooks.simulateBackgroundApp(false);
     const attached = await Network.attachBackgroundDownload(id);
     expect(attached.uri).toBe(destination.uri);
@@ -293,8 +290,7 @@ describe("Network background downloads (Android)", () => {
     expect(await recordOf(id)).toBeUndefined();
   });
 
-  // The notification's words. They are read back from the system, so the app must be allowed to
-  // post notifications: grant POST_NOTIFICATIONS before the run.
+  // The notification is read back from the system: grant POST_NOTIFICATIONS before the run.
 
   it("shows the caller's title and description, and keeps the title once the reply names the file", async () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);

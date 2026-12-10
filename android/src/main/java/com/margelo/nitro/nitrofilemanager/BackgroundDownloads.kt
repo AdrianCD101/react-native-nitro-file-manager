@@ -13,15 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 /**
- * Background downloads (ADR-0032): one stored record per download until its outcome reaches JS,
- * a user-initiated data transfer job that runs it, and the promises waiting on it in this
- * process. The lock guards the records and the live downloads; promises settle and callbacks run
- * outside it. Nothing here runs on the JS thread except the cheap start of each request.
- *
- * A record is written before its job is scheduled, and deleted, with any partial file, before
- * the promises it settles are told. A download ends once: an execution of a download that ended,
- * as by a cancel that raced its start, touches neither the record nor the partial file of a later
- * start under the same id.
+ * Background downloads (ADR-0032). The lock guards records and live downloads; promises settle
+ * outside it. A stale execution never touches a later start's record or partial file.
  */
 internal object BackgroundDownloads {
   private const val HOOK_TIMEOUT_MS = 30_000L
@@ -29,12 +22,12 @@ internal object BackgroundDownloads {
   private val lock = Any()
   private val live = HashMap<String, BackgroundDownload>()
 
-  /** Record work and settlements. Process lifetime: a React reload must not cancel them. */
+  /** Process lifetime: a React reload must not cancel record work or settlements. */
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   // Requests
 
-  /** The app uses `Network`: forget promises of an ended runtime, and give lost jobs back to active records. */
+  /** The app uses `Network`: drop promises of an ended runtime and reschedule lost jobs. */
   fun wake() {
     if (!BackgroundDownloadSupport.hasJobs) return
     scope.launch {
@@ -47,7 +40,7 @@ internal object BackgroundDownloads {
     }
   }
 
-  /** Stores [draft]'s record, then schedules its job. The holds are claimed now, on the calling thread. */
+  /** Claims the holds now, on the calling thread. */
   fun start(
     draft: StoredBackgroundDownload,
     operation: HybridTransferOperation,
@@ -70,7 +63,6 @@ internal object BackgroundDownloads {
     return promise
   }
 
-  /** One record per download whose outcome has not reached JS; none on a device without support. */
   fun pending(): Promise<Array<BackgroundDownloadRecord>> = Promise.async(scope) {
     try {
       if (BackgroundDownloadSupport.isSupported) records() else emptyArray<BackgroundDownloadRecord>()
@@ -79,7 +71,6 @@ internal object BackgroundDownloads {
     }
   }
 
-  /** Settles with a stored outcome at once, or waits on an active download. */
   fun attach(
     id: String,
     operation: HybridTransferOperation,
@@ -109,7 +100,7 @@ internal object BackgroundDownloads {
     return synchronized(lock) { BackgroundDownloadStore.all() }.map { it.toRecord() }.toTypedArray()
   }
 
-  /** Destination problems that need no reply reject before a record exists, as `download` rejects them. */
+  /** Rejects before a record exists, as `download` does. */
   private fun requireFreeDestination(draft: StoredBackgroundDownload) {
     val destination = draft.destination()
     if (draft.destinationIsDirectory) {
@@ -121,7 +112,6 @@ internal object BackgroundDownloads {
     DownloadConflicts.check(destination, draft.overwrite)
   }
 
-  /** Claims the id, stores the record, then schedules the job. A refused job leaves no record. */
   private fun register(
     draft: StoredBackgroundDownload,
     waiter: BackgroundDownloadWaiter,
@@ -149,7 +139,7 @@ internal object BackgroundDownloads {
     return@synchronized record
   }
 
-  /** Takes a stored outcome out of the store and returns it, or adds [waiter] to an active download and returns null. */
+  /** Null when [waiter] joined an active download. */
   private fun join(id: String, waiter: BackgroundDownloadWaiter): StoredBackgroundDownload? = synchronized(lock) {
     val record = (if (BackgroundDownloadSupport.isSupported) BackgroundDownloadStore.load(id) else null)
       ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background download has the id '$id'")
@@ -162,7 +152,6 @@ internal object BackgroundDownloads {
     return@synchronized null
   }
 
-  /** Hands a stored outcome to the one promise that took it. */
   private fun deliver(record: StoredBackgroundDownload, waiter: BackgroundDownloadWaiter) {
     val uri = record.resultUri
     if (record.state == BackgroundDownloadState.COMPLETED && uri != null) {
@@ -175,20 +164,15 @@ internal object BackgroundDownloads {
 
   // Cancel
 
-  /** Forwards one promise's cancel to the download. Runs at once for an operation already cancelled. */
   private fun watchCancel(id: String, operation: HybridTransferOperation) {
     operation.onCancel { scope.launch { endEarly(id, byNotification = false) } }
   }
 
-  /** The user pressed Cancel on the notification. */
   fun cancelFromNotification(id: String) {
     scope.launch { endEarly(id, byNotification = true) }
   }
 
-  /**
-   * The download's arbiter decides: a download that already finished stays finished (ADR-0001).
-   * A running job sees the cancel, cleans up and settles; an idle download is ended here.
-   */
+  /** A finished download stays finished (ADR-0001); a running job settles its own cancel. */
   private fun endEarly(id: String, byNotification: Boolean) {
     val idle = synchronized(lock) {
       val download = live[id] ?: return
@@ -207,7 +191,7 @@ internal object BackgroundDownloads {
 
   // The job's side
 
-  /** Starts the execution of [job], after an earlier execution of the same download has ended. */
+  /** Starts only after an earlier execution of the same download has ended. */
   @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
   fun runJob(job: BackgroundDownloadJob) {
     NetworkHttpClient.scope.launch {
@@ -237,11 +221,10 @@ internal object BackgroundDownloads {
     synchronized(lock) { if (download.run === run) download.run = null }
   }
 
-  /** The record of [download] while it is still active. */
   fun activeRecord(download: BackgroundDownload): StoredBackgroundDownload? =
     synchronized(lock) { recordOf(download) }?.takeIf { it.state == BackgroundDownloadState.ACTIVE }
 
-  /** Stores where the body goes and which reply it comes from, so a later process can continue it. */
+  /** Stored so a later process can continue the download. */
   fun checkpoint(download: BackgroundDownload, placed: DownloadResumeData) {
     val encoded = placed.encoded()
     synchronized(lock) {
@@ -252,20 +235,16 @@ internal object BackgroundDownloads {
     }
   }
 
-  /** The partial file's length, or 0 while there is none: the mark an attempt's progress is judged against. */
+  /** The mark an attempt's progress is judged against. */
   fun partialLength(download: BackgroundDownload): Long {
     val data = synchronized(lock) { recordOf(download) }?.resumeData() ?: return 0
     return partialFile(data).fileMetadata()?.size ?: 0
   }
 
-  /**
-   * The record of [download] while it is the live download of its id; null once it has ended, also
-   * when a later start took the id. Lock held.
-   */
+  /** Null once [download] ended or a later start took its id. Lock held. */
   private fun recordOf(download: BackgroundDownload): StoredBackgroundDownload? =
     if (live[download.id] === download) BackgroundDownloadStore.load(download.id) else null
 
-  /** Progress reaches every promise waiting in a live runtime. */
   fun broadcast(download: BackgroundDownload, progress: ByteProgress) {
     val listeners = synchronized(lock) { download.waiters.filter { it.isAlive }.mapNotNull { it.onProgress } }
     listeners.forEach { it(progress) }
@@ -279,8 +258,8 @@ internal object BackgroundDownloads {
   }
 
   /**
-   * A failure keeps no partial data, with one exception from `download`: a file that was complete
-   * when its install failed past the point of no return is never deleted, and the error names it.
+   * A file that was complete when its install failed past the point of no return is kept, as
+   * `download` keeps it.
    */
   fun failed(download: BackgroundDownload, error: FileSystemException, keepsCompletedFile: Boolean) {
     val status = download.arbiter.httpStatus?.toInt()
@@ -300,13 +279,9 @@ internal object BackgroundDownloads {
     }
   }
 
-  /**
-   * A caller's cancel removes the record whoever waits. The notification's Cancel is kept as the
-   * outcome when no JS waits, so a later attach rejects `cancelled`.
-   */
+  /** A notification Cancel with no JS waiting is stored, so a later attach rejects `cancelled`. */
   fun cancelled(download: BackgroundDownload) {
-    // Read under the lock. The job can see a cancel as soon as endEarly makes it, and endEarly
-    // records whose cancel it was inside the same locked section.
+    // Read under the lock: endEarly records whose cancel it was inside the same locked section.
     val byNotification = synchronized(lock) { download.cancelledByNotification }
     val cancelled = FileSystemException(FileSystemErrorCode.CANCELLED, "Transfer was cancelled")
     val failure = discardingPartial(download, cancelled)
@@ -322,10 +297,8 @@ internal object BackgroundDownloads {
   }
 
   /**
-   * Ends [download] once and returns the promises to tell; a download that already ended, or that
-   * a later start under the same id replaced, is left alone and tells no one. With JS waiting the
-   * record is deleted, and the id is free before any promise settles. With none, [outcome] is
-   * stored when [keepsOutcome].
+   * Ends [download] once; a replaced or ended download tells no one. The id is free before any
+   * promise settles.
    */
   private fun settle(
     download: BackgroundDownload,
@@ -349,11 +322,7 @@ internal object BackgroundDownloads {
     return waiting.orEmpty()
   }
 
-  /**
-   * Stores an ended download's outcome. One that cannot be stored, as on a full disk, is dropped
-   * with its record: an active record left behind would be downloaded again, and the download
-   * itself did not fail.
-   */
+  /** An unstorable outcome drops its record: an active record left behind would run again. */
   private fun storeOutcome(record: StoredBackgroundDownload) {
     try {
       BackgroundDownloadStore.save(record)
@@ -363,10 +332,7 @@ internal object BackgroundDownloads {
     }
   }
 
-  /**
-   * Deletes the partial file of [download] while it is the live download of its id, and returns
-   * [error], with a cleanup failure appended to it. A later start's partial file is never touched.
-   */
+  /** A later start's partial file is never touched. */
   private fun discardingPartial(download: BackgroundDownload, error: FileSystemException): FileSystemException {
     val record = synchronized(lock) { recordOf(download) } ?: return error
     try {
@@ -388,9 +354,8 @@ internal object BackgroundDownloads {
   // Jobs
 
   /**
-   * An active record with no job gets one again when the foreground app uses `Network`: the
-   * system schedules these jobs only for a visible app, and loses them at a reboot or a stop
-   * from the Task Manager. Checked and scheduled under the lock, so a start never races it.
+   * The system schedules these jobs only for a visible app, and loses them at a reboot or a Task
+   * Manager stop. Runs under the lock, so a start never races it.
    */
   private fun scheduleLostJobs() {
     if (!BackgroundDownloadSupport.isSupported || !AppForeground.isForeground) return
@@ -405,7 +370,6 @@ internal object BackgroundDownloads {
   private fun scheduleJob(record: StoredBackgroundDownload): Boolean =
     BackgroundDownloadSupport.hasJobs && BackgroundDownloadJobs.schedule(record)
 
-  /** Why the system refused a job that [scheduleJob] could not schedule. */
   private fun refusedJob(): FileSystemException =
     if (BackgroundDownloadSupport.hasJobs) {
       BackgroundDownloadJobs.refusal()
@@ -422,12 +386,10 @@ internal object BackgroundDownloads {
 
   // Test seams
 
-  /** Drops every promise waiting on [id] unsettled, as a JS reload does. */
   fun detachWaiters(id: String) {
     synchronized(lock) { requireLive(id).waiters.clear() }
   }
 
-  /** Ends the job of [id] the way a stop from outside does, and returns once its execution has stopped. */
   suspend fun dropTransfer(id: String) {
     val download = synchronized(lock) { requireLive(id) }
     val run = synchronized(lock) { download.run }
@@ -436,11 +398,9 @@ internal object BackgroundDownloads {
     run?.finished?.await()
   }
 
-  /** The notification id of the running download [id], so the test hooks can read what it shows. */
   @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
   fun runningNotificationId(id: String): Int = BackgroundDownloadNotification.id(requireRunning(id).jobId)
 
-  /** Sends the notification's Cancel broadcast for [id], and returns once the download has ended. */
   suspend fun pressCancel(id: String) {
     val download = requireRunning(id)
     if (BackgroundDownloadSupport.hasJobs) {
@@ -450,7 +410,6 @@ internal object BackgroundDownloads {
     withTimeout(HOOK_TIMEOUT_MS) { download.ended.await() }
   }
 
-  /** Cancels everything, deletes every record and partial file, and ends the test overrides. */
   suspend fun reset() {
     BackgroundDownloadSeams.reset()
     FirstStepHoldSeam.backgroundChunk.release()
@@ -471,7 +430,6 @@ internal object BackgroundDownloads {
     }
   }
 
-  /** The download [id] while an attempt of it runs; `notFound` otherwise. */
   private fun requireRunning(id: String): BackgroundDownload = synchronized(lock) { live[id]?.takeIf { it.run != null } }
     ?: throw FileSystemException(FileSystemErrorCode.NOT_FOUND, "No background download with the id '$id' is running")
 

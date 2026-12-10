@@ -6,11 +6,8 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.JavaFile
 import java.io.File
 
 /**
- * The FileProvider behind `File.contentUri()` and `Sharing.openWith()`. A subclass rather than
- * the androidx class itself so the manifest entry never collides with an app's or another
- * library's provider; its authority is `<applicationId>.nitrofilemanager.fileprovider`.
- * Its paths map the app's files, cache, external files and external cache directories,
- * the external ones on the primary volume only (ADR-0039).
+ * A subclass, so the manifest entry never collides with an app's or another library's provider.
+ * Paths cover the app's files and caches; external ones on the primary volume only (ADR-0039).
  */
 class NitroFileManagerFileProvider : FileProvider() {
   companion object {

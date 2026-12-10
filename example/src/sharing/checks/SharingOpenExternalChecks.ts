@@ -2,36 +2,19 @@ import { AppState, Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks, SharingTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 import { externalProvider as provider, hashOf } from "../../picker/checks/externalProvider";
 import { openInCallbackVerdict } from "./openInCallbackVerdict";
 import { OPEN_VIEWER_FIXTURES } from "./SharingOpenViewerChecks";
 
-/**
- * AS-18 external source on iOS: a real Files pick
- * of a file in another app's storage, opened with `Sharing.openWith` in Preview, with the picked
- * access retained through the handoff and after it.
- *
- * Preview's folder is picked once through Files (the AG-7 walk). Through that scoped access the
- * driver writes one owned subfolder, `nfm-as18-ext/`, holding the shared 120-byte blue PNG, so
- * the file pick opens on a folder with exactly one cell. Preview keeps its own copy of what it
- * receives (`nfm-as18-external*.png` in its Documents and Inbox); cleanup removes those
- * received copies and the subfolder, touching nothing else of Preview's.
- *
- * Android runs the same steps against the seeded
- * `Download/nfm-ext-provider/` of the system ExternalStorageProvider (`externalProvider.ts`):
- * a DocumentsUI tree pick, the owned subfolder written through that grant, a DocumentsUI file
- * pick pinned there, then `Sharing.openWith` to the sole installed image viewer. Android has no
- * open-in delegate, so the callback verdict is iOS-only; the gate is polled after return
- * because Android releases it only when the host regains focus.
- */
+// AS-18 external source, opened in Preview with the picked access held across the handoff.
+// Android has no open-in delegate, so the callback verdict is iOS only.
 
 const ANDROID = Platform.OS === "android";
 
-/** How long Android may take to release the gate after the recipient returns. */
+// Android releases the gate only once the host regains focus.
 const RELEASE_TIMEOUT_MS = 5000;
 
 const SUBFOLDER = "nfm-as18-ext";
@@ -47,7 +30,6 @@ export type Check = { label: string; value: string; ok?: boolean };
 
 export type OpenExternalRecord = { name: string; checks: Array<Check>; summary: string };
 
-/** Any value a check row can display; rendered with `String()`. */
 type Displayable = string | number | boolean | bigint | symbol | null | undefined;
 
 function check(label: string, value: Displayable, ok?: boolean): Check {
@@ -66,15 +48,11 @@ function describeError(cause: unknown): string {
   return messageOf(cause);
 }
 
-/** Window focus follows `AppState` `active` by a frame or two on the Pixel_10. */
+// Window focus follows `AppState` `active` by a frame or two on the Pixel_10.
 const FOCUS_SETTLE_MS = 750;
 
-/**
- * Android: a DocumentsUI result reaches JS before the host Activity is resumed and focused, and
- * `Sharing.openWith` refuses a host that is not in the foreground (`notForeground`; seen on the first
- * recording take, September 29, 2026). A person would tap again after the chooser closes;
- * the driver waits for `AppState` to be `active`, then a settle margin for window focus.
- */
+// Android: a DocumentsUI result reaches JS before the host is resumed and focused, and
+// `Sharing.openWith` rejects `notForeground` until then.
 async function hostInForeground(): Promise<void> {
   if (AppState.currentState !== "active") {
     await new Promise<void>((resolve) => {
@@ -108,7 +86,6 @@ async function presentationStillHeld(): Promise<boolean> {
   return false;
 }
 
-/** Remove Preview's received copies of the owned PNG from one of its folders. */
 async function removeReceived(directory: Directory): Promise<number> {
   if (!directory.exists) {
     return 0;
@@ -160,12 +137,10 @@ export class SharingOpenExternalChecks {
     return provider.childDirectory(this.folder, SUBFOLDER);
   }
 
-  /** This app's own folder, where the directory pick starts before walking to Preview. */
   private startDirectory(): Directory {
     return FileSystem.directory(`${FileSystem.documentDirectory}as18-ext-start/`);
   }
 
-  /** Idempotent: seeds the start folder. Runs on mount. */
   async prepare(): Promise<string> {
     const start = this.startDirectory();
 
@@ -182,7 +157,6 @@ export class SharingOpenExternalChecks {
     return `open-ext ready: ${String(start.exists && marker.exists)}`;
   }
 
-  /** Walk Files to On My iPhone › Preview and tap Open; seed the owned subfolder there. */
   async pickFolder(): Promise<string> {
     const name = "folder";
 
@@ -219,10 +193,7 @@ export class SharingOpenExternalChecks {
     }
   }
 
-  /**
-   * Pick the owned PNG in open mode (Files opens in the subfolder), then open it in Preview.
-   * The picked `File` is held by this driver across the whole handoff.
-   */
+  // The picked `File` is held across the whole handoff.
   async pickAndOpen(): Promise<string> {
     const name = "open";
 
@@ -286,11 +257,7 @@ export class SharingOpenExternalChecks {
     }
   }
 
-  /**
-   * After Preview returns: the callback order with access retained through `did-end-sending`,
-   * the Open In session and its source lease released, the gate free, and the picked scoped
-   * `File` still readable (the handoff's lease did not end the pick's own access).
-   */
+  // The handoff's lease must not end the pick's own access.
   async checkAfterReturn(): Promise<string> {
     const name = "after-return";
 
@@ -333,7 +300,7 @@ export class SharingOpenExternalChecks {
     }
   }
 
-  /** Remove the owned subfolder and Preview's received copies; Preview's own files stay. */
+  // Preview keeps a copy of what it receives; only those copies and the subfolder go.
   async cleanup(): Promise<string> {
     const name = "cleanup";
 

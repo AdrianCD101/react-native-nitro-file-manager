@@ -1,7 +1,6 @@
 import UIKit
 
-/// UIKit's selection delegate can run before dismissal ends. The UI slot is
-/// released only by an actual disappearance/dismissal completion, never selection.
+/// Selection can arrive before dismissal ends, so only a real disappearance frees the UI slot.
 final class PickerViewController: UIDocumentPickerViewController {
   var didDismiss: (() -> Void)?
 

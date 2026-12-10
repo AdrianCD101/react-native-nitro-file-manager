@@ -1,9 +1,7 @@
 import Foundation
 
-/// One photo picker item's load, shared by the waiting import worker, Apple's load handler and
-/// cancellation. A load abandoned before its handler runs copies nothing, so an abort never
-/// waits for a stalled iCloud download; a copy that has already started is waited for, so the
-/// import's cleanup never races it (ADR-0021).
+/// A load abandoned before its handler runs copies nothing, so an abort never waits on iCloud; a
+/// started copy is waited for, so cleanup never races it (ADR-0021).
 final class MediaItemLoad: @unchecked Sendable {
   private enum State {
     case loading
@@ -17,7 +15,7 @@ final class MediaItemLoad: @unchecked Sendable {
   private var state = State.loading
   private var outcome: Result<PickerPreparedEntry, Error>?
 
-  /// Apple's load handler: runs `copy` unless the load was abandoned first.
+  /// Called from Apple's load handler.
   func finish(_ copy: () throws -> PickerPreparedEntry) {
     lock.lock()
     guard state == .loading else {
@@ -34,7 +32,7 @@ final class MediaItemLoad: @unchecked Sendable {
     done.signal()
   }
 
-  /// Cancellation: stops waiting for a load whose handler has not started. Returns whether it did.
+  /// Returns false once the handler has started.
   @discardableResult
   func abandon() -> Bool {
     lock.lock()
@@ -48,7 +46,7 @@ final class MediaItemLoad: @unchecked Sendable {
     return true
   }
 
-  /// Blocks the import worker until the item is copied, fails, or is abandoned.
+  /// Import worker only.
   func wait() throws -> PickerPreparedEntry {
     done.wait()
     lock.lock()

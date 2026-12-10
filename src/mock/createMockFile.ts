@@ -3,7 +3,7 @@ import type { EntryMetadata } from "./createMockEntry";
 import { createMockEntry } from "./createMockEntry";
 import { mockAsync, mockCancellableAsync, mockSync } from "./mockMethod";
 
-/** Create an independent Jest mock of {@linkcode File}; configure I/O, including the stream methods, before use. */
+/** Independent Jest mock of {@linkcode File}; configure I/O, streams included, before use. */
 export function createMockFile(
   uri: string,
   overrides: Partial<EntryMetadata & Pick<File, "size" | "type">> = {},

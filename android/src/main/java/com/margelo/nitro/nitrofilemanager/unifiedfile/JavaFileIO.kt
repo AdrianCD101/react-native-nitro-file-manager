@@ -12,10 +12,7 @@ import java.io.FileDescriptor
 import java.io.InterruptedIOException
 import java.nio.ByteBuffer
 
-/**
- * Path- and descriptor-level primitives shared by the `file://` backend and its
- * relocation I/O. Every libc failure maps through errno; `EINTR` is retried.
- */
+/** Every libc failure maps through errno; `EINTR` is retried. */
 internal object JavaFileIO {
   /** `0o666`: the usual file mode before umask. Kotlin has no octal literals. */
   const val MODE_FILE = 0x1B6
@@ -23,10 +20,9 @@ internal object JavaFileIO {
   /** `0o777`: the usual directory mode before umask. */
   const val MODE_DIRECTORY = 0x1FF
 
-  /** Read size for streaming, matching the iOS implementation. */
+  /** Matches the iOS implementation. */
   const val CHUNK_SIZE = 64 * 1024
 
-  /** Retry on `EINTR`; map every other libc failure and an interrupted read or write. */
   inline fun <T> io(operation: String, call: () -> T): T {
     while (true) {
       try {
@@ -40,7 +36,7 @@ internal object JavaFileIO {
     }
   }
 
-  /** Run [operation], then close. A failure inside still closes but wins over any close error. */
+  /** A failure inside still closes but wins over any close error. */
   inline fun <T> closing(descriptor: FileDescriptor, operation: () -> T): T {
     val result = try {
       operation()
@@ -55,18 +51,13 @@ internal object JavaFileIO {
 
   fun fstat(descriptor: FileDescriptor): StructStat = io("Inspect open file") { Os.fstat(descriptor) }
 
-  /** `lstat` the entry at [path], or null when nothing exists there. */
   fun lstatOrNull(path: String, operation: String): StructStat? = try {
     Os.lstat(path)
   } catch (error: ErrnoException) {
     if (error.errno == OsConstants.ENOENT) null else throw FileSystemException.errno(operation, error)
   }
 
-  /**
-   * Open the entry at [path] as a regular file. The kind is checked with `lstat`
-   * first so a directory or symlink fails with its own code, then again on the
-   * open descriptor so the check holds for what was actually opened.
-   */
+  /** `lstat` first gives a directory or symlink its own code; `fstat` checks what was opened. */
   fun openRegular(path: String, operation: String, flags: Int, mode: Int = 0): FileDescriptor {
     lstatOrNull(path, "Check file type")?.let { requireRegular(it) }
     val descriptor = io(operation) {
@@ -82,11 +73,8 @@ internal object JavaFileIO {
   }
 
   /**
-   * Names inside the directory at [directory], excluding `.` and `..`. The
-   * directory is opened with `O_NOFOLLOW` and checked with `fstat` first so a
-   * missing entry, a symlink, or a file fails with its own code (`OsConstants`
-   * has no public `O_DIRECTORY`); `java.io.File.list` only returns null and
-   * `android.system.Os` has no `opendir`.
+   * `fstat` first gives a symlink or file its own code: `OsConstants` has no public `O_DIRECTORY`,
+   * `File.list` only returns null, and `Os` has no `opendir`.
    */
   fun childNames(directory: String): Array<String> {
     val descriptor = io("Open directory") {
@@ -97,7 +85,7 @@ internal object JavaFileIO {
       ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Read directory: cannot enumerate entries")
   }
 
-  /** Share no-follow classification and vanished-child handling between both listing paths; [control] runs around every name. */
+  /** Shared by both listing paths; vanished children and other kinds are skipped. */
   fun <T> mapChildren(directory: String, control: FileReadControl?, transform: (String, StructStat) -> T): List<T> {
     val names = childNames(directory)
     val result = ArrayList<T>(names.size)
@@ -112,7 +100,7 @@ internal object JavaFileIO {
     return result
   }
 
-  /** Remove [directory] and its whole subtree. Children that vanish mid-walk are ignored. */
+  /** Children that vanish mid-walk are ignored. */
   fun removeTree(directory: String, afterFirstChildRemoved: (() -> Unit)? = null) {
     var onFirstRemoval = afterFirstChildRemoved
     for (name in childNames(directory)) {
@@ -139,7 +127,6 @@ internal object JavaFileIO {
     io("Remove directory") { Os.remove(directory) }
   }
 
-  /** Stream bytes between two open descriptors in [CHUNK_SIZE] chunks. */
   fun copyContents(from: FileDescriptor, to: FileDescriptor, control: FileCopyControl? = null) {
     val buffer = ByteBuffer.allocateDirect(CHUNK_SIZE)
     while (true) {
@@ -177,7 +164,7 @@ internal object JavaFileIO {
     }
   }
 
-  /** Modification time in milliseconds, with nanosecond precision where the platform has it. */
+  /** Milliseconds, with nanosecond precision from API 27. */
   fun modificationTime(value: StructStat): Double =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
       value.st_mtim.tv_sec * 1000.0 + value.st_mtim.tv_nsec / 1_000_000.0

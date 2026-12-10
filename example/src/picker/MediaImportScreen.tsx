@@ -28,7 +28,6 @@ function mediaRows(record: MediaRecord): Array<[string, string]> {
   ];
 }
 
-/** AP-24: media library picks through the system photo picker (ADR-0043). */
 export function MediaImportScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, isRunning, isPicking, cancelPick, report } = runner;

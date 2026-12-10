@@ -23,15 +23,14 @@ internal class PickerGrantManager(private val store: PickerRegistrationStore, pr
     val beforePermission = livePermission(root)
     val before = beforePermission?.pickerFlags() ?: 0
     val saved = store.state.grants[key] ?: PickerGrantRecord()
-    // A host refresh/reacquisition changes persistedTime. Conservatively relinquish
-    // our claim to those bits instead of later revoking a newly host-owned grant.
+    // A host refresh changes persistedTime: drop our claim rather than revoke a host-owned grant.
     val record = if (saved.pendingFlags == 0 && saved.persistedTime != beforePermission?.persistedTime) {
       saved.copy(ownedFlags = 0, persistedTime = beforePermission?.persistedTime)
     } else saved
     val missing = grantedFlags and before.inv()
     if (missing != 0) {
-      // Only bits missing before our take are ours. Persist the obligation FIRST so
-      // process death after take but before registration cannot strand an untracked grant.
+      // Only bits missing before our take are ours. Persist the obligation first, so process death
+      // after the take cannot strand an untracked grant.
       val planned = record.copy(pendingFlags = record.pendingFlags or missing)
       store.commit(store.state.copy(grants = store.state.grants + (key to planned)))
       takePersistable(root, grantedFlags)
@@ -60,8 +59,7 @@ internal class PickerGrantManager(private val store: PickerRegistrationStore, pr
 
   fun verify(key: String, entry: Uri) {
     val root = Uri.parse(key)
-    // Membership was verified when the registration was committed. Probe the entry
-    // separately afterward so deletion is not misreported as revoked permission.
+    // Membership was verified when the registration was committed.
     if (liveFlags(root) and READ != 0) return
     // Providers such as ExternalStorageProvider revoke a document's grants when it is
     // deleted, so a missing grant alone cannot tell deletion from revocation.
@@ -69,9 +67,10 @@ internal class PickerGrantManager(private val store: PickerRegistrationStore, pr
     throw denied()
   }
 
-  /** True only when the provider positively reports the entry absent: directly, when it
-   * still answers this app, or through another live tree grant of the same provider whose
-   * root still exists. A refusal proves nothing, so revoked access stays permissionDenied. */
+  /**
+   * True only when the provider positively reports the entry absent, directly or through another
+   * live tree grant. A refusal proves nothing, so revoked access stays permissionDenied.
+   */
   private fun isDeleted(grant: Uri, entry: Uri): Boolean {
     val id = PickerGrantIdentity.documentId(entry) ?: return false
     presence(entry)?.let { return !it }
@@ -84,12 +83,10 @@ internal class PickerGrantManager(private val store: PickerRegistrationStore, pr
     return false
   }
 
-  /** Whether the provider reports the document present, or null when it refuses. As in
-   * SAFDocumentQuery.row, no cursor (DocumentsProvider's answer to FileNotFoundException) or
-   * no row is absent, and so is IllegalArgumentException: ExternalStorageProvider's
-   * descendant check throws it for a missing document. Its own rule differs from row's for the
-   * rest: a refusal (SecurityException, UnsupportedOperationException) is null rather than
-   * permissionDenied, and any other exception propagates. */
+  /**
+   * Null when the provider refuses. No cursor, no row and IllegalArgumentException (thrown by
+   * ExternalStorageProvider's descendant check for a missing document) all mean absent.
+   */
   private fun presence(document: Uri): Boolean? = try {
     resolver.query(document, ID_COLUMN, null, null, null)?.use { it.moveToFirst() } ?: false
   } catch (_: SecurityException) {
@@ -132,10 +129,9 @@ internal class PickerGrantManager(private val store: PickerRegistrationStore, pr
     if (store.state.entries.values.any { it.grant == key }) return
     val grant = Uri.parse(key)
     val record = store.state.grants[key] ?: return
-    ScopedHoldSeams.passGrantRelease(key) // Test seam: an unreferenced obligation, nothing released yet.
-    // Holders appearing after the generation check have no grant and fail at their
-    // first provider call; the check only avoids releasing under a KNOWN live holder.
-    // A changed generation defers the release to the next recovery pass.
+    ScopedHoldSeams.passGrantRelease(key)
+    // Only avoids releasing under a known live holder; a later holder fails at its first provider
+    // call. A changed generation defers the release to the next recovery pass.
     repeat(RELEASE_ATTEMPTS) {
       val (generation, holders) = PickerLiveAccess.snapshot()
       if (holders.any { PickerGrantIdentity.coversAccess(grant, Uri.parse(it)) }) return

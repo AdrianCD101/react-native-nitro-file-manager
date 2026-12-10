@@ -3,7 +3,6 @@ package com.margelo.nitro.nitrofilemanager
 import android.content.Intent
 import android.net.Uri
 
-/** URI-permission operations used by picker harness controls. */
 internal object PickerTestUriPermissions {
   fun grantSelf(uris: Iterable<Uri>, flags: Int) {
     val context = ApplicationContext.application()

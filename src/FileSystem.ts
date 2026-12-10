@@ -16,8 +16,7 @@ export const FileSystem = FileSystemClient.fromNative(native);
 
 setRequestOperationFactory(() => native.createRequestOperation());
 
-// Watch events name their targets by URI; the entry classes build the objects
-// through this resolver rather than importing the root.
+// Entry classes build watch targets through this rather than importing the root.
 setEntryResolver((uri, isDirectory) =>
   isDirectory ? FileSystem.directory(uri) : FileSystem.file(uri),
 );

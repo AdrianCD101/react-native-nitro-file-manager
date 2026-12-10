@@ -7,15 +7,18 @@ import type { RequestOperation } from "./RequestOperation.nitro";
 /** A directory extending {@linkcode FileSystemEntry} with child creation and enumeration. */
 export interface Directory extends FileSystemEntry {
   /**
-   * Sum file-content bytes recursively, excluding directory metadata and entries
-   * skipped by list(). Empty trees return zero. Counts each file entry separately;
-   * this is not allocated disk space or an atomic snapshot. Missing entries and
-   * access failures reject; totals beyond Number.MAX_SAFE_INTEGER reject with ioError.
-   * The operation can stop the walk at its next entry, or next chunk of a file of unknown size.
+   * Sum file-content bytes recursively, excluding directory metadata and entries skipped by
+   * list(). Counts each file entry separately; this is not allocated disk space or an atomic
+   * snapshot. Missing entries and access failures reject; totals beyond
+   * Number.MAX_SAFE_INTEGER reject with ioError. The operation can stop the walk at its next
+   * entry, or next chunk of a file of unknown size.
    */
   getSize(operation: RequestOperation): Promise<number>;
 
-  /** List immediate children as file or directory objects, without recursive traversal or guaranteed ordering. The operation can stop it at its next entry. */
+  /**
+   * List immediate children as file or directory objects, unordered and not recursive. The
+   * operation can stop it at its next entry.
+   */
   list(operation: RequestOperation): Promise<DirectoryListing>;
 
   /**
@@ -34,6 +37,9 @@ export interface Directory extends FileSystemEntry {
    */
   createFile(name: string, mimeType?: string): File;
 
-  /** Create a child directory synchronously and return it. Accepts one path component; an existing child causes an error. */
+  /**
+   * Create a child directory synchronously and return it. Accepts one path component; an
+   * existing child causes an error.
+   */
   createDirectory(name: string): Directory;
 }

@@ -27,9 +27,8 @@ final class HybridDirectory: HybridDirectorySpec {
   var modificationTime: Double? { try? info().modificationTime }
   var memorySize: Int { snapshot.lease == nil ? 0 : 1024 }
 
-  /// Internal (the public wrapper hides it; tests reach it with `nativeEntryOf`): stop
-  /// being a holder now instead of at collection. Idempotent. Nitro then clears the JS
-  /// object's native state, so later calls through it are a programming error.
+  /// Internal (tests reach it via `nativeEntryOf`): stop being a holder now. Idempotent; later
+  /// calls through the JS object are a programming error.
   func dispose() { location.releaseAccess() }
 
   func info() throws -> EntryInfo {
@@ -44,8 +43,6 @@ final class HybridDirectory: HybridDirectorySpec {
     try snapshot.withAccess { try FileSystemTouch.touch($0, milliseconds: time) }
   }
 
-  /// Creates this directory, preserving an existing one when `options.idempotent` is true.
-  /// - Throws: An error if a file occupies the location or directory creation fails.
   func create(options: CreateOptions?) throws {
     try snapshot.withAccess { url in
       if options?.idempotent == true, try FileSystemDirectoryIO.metadata(url) != nil { return }

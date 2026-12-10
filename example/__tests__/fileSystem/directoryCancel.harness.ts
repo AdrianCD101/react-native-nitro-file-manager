@@ -27,7 +27,7 @@ describe("Directory request cancellation", () => {
     await folder.createDirectory("nested").createFile("b.txt").writeText("hello");
   });
 
-  /** "abc" plus "hello" is 8 bytes; the folder's immediate children are a.txt and nested. */
+  // "abc" plus "hello" is 8 bytes.
   function whole(call: DirectoryCall): number | Array<string> {
     return call === "getSize" ? 8 : [`${folder.uri}a.txt`, `${folder.uri}nested/`];
   }

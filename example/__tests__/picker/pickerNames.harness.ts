@@ -4,13 +4,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { BACKING, discard, sourceUri, setupBacking } from "./pickerHarnessSupport";
 
-/**
- * AP-19 (M6): unsafe and unusual provider names stay inside owned imports.
- * Both platforms keep Unicode and space names. Hostile names are Android only and
- * live in pickerNames.android.harness.ts: iOS delivers URLs, so `../` and absolute
- * names cannot occur, and the library refuses to seed control-character names.
- * Source is ASCII: non-ASCII characters are written as escapes.
- */
+// Hostile names are Android only: iOS delivers URLs, so `../` and absolute names cannot occur.
 const UNICODE = "naive-r\u00e9sum\u00e9-\u65e5\u672c.txt";
 
 const SPACES = "with  several   spaces.txt";
@@ -42,8 +36,4 @@ describe("Picker imported filenames (AP-19)", () => {
       }
     });
   }
-
-  // iOS control-character names: the library refuses to create such an entry, so the example
-  // app seeds one natively. pickerControlCharName.ios.harness.ts proves iOS refuses the import
-  // with invalidPath.
 });

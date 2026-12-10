@@ -9,19 +9,13 @@ import okio.sink
 import java.io.IOException
 
 /**
- * Writes the snapshot of a background upload: the whole request body `upload` would send for
- * the same options, the file's bytes or the finished multipart form, built as `upload` builds
- * it. The source is read only here; once the snapshot is complete it may change or go away.
+ * The whole body `upload` would send, built as `upload` builds it. The source is read only here;
+ * once the snapshot is complete it may change or go away.
  */
 internal object BackgroundUploadSnapshot {
   private const val OCTET_STREAM = "application/octet-stream"
 
-  /**
-   * Writes [record]'s snapshot from [source] and returns the record with its size, content type
-   * and file name. A failure leaves no snapshot. [beforeRead] runs before each chunk.
-   * @throws FileSystemException `notFound` for a missing source, the source's read failure, or
-   * `ioError` with a fixed message when the snapshot cannot be written.
-   */
+  /** A failure leaves no snapshot. [beforeRead] runs before each chunk. */
   fun write(record: StoredBackgroundUpload, source: UnifiedFile, beforeRead: () -> Unit): StoredBackgroundUpload {
     beforeRead()
     val metadata = source.fileMetadata()

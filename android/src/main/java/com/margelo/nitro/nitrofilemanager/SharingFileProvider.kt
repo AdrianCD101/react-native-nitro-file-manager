@@ -62,8 +62,8 @@ class SharingFileProvider : FileProvider() {
   }
 
   /**
-   * The attachment's mode. One that is gone, as after the 24-hour cleanup or a cache clear, is
-   * `FileNotFoundException`: the one failure a provider may hand another app over Binder.
+   * A gone attachment, as after the 24-hour cleanup, is `FileNotFoundException`: the one failure
+   * a provider may hand another app over Binder.
    */
   private fun fileMode(file: File): Int {
     try {

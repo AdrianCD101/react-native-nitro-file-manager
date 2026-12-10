@@ -6,10 +6,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
 
-/**
- * Receives the notification's Cancel action. The job service registers it while it exists, and
- * the notification exists only while a job runs, so a press always finds it.
- */
+/** Registered while the job service exists, and only a running job shows the notification. */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal class BackgroundDownloadCancelReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {

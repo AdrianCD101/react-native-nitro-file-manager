@@ -7,14 +7,12 @@ import { Screen } from "../navigation/Screen";
 import { theme } from "../theme";
 import { BackgroundUploadChecks, backgroundUploadFixture } from "./checks/BackgroundUploadChecks";
 
-/** State of one action. */
 type ActionState =
   | { status: "idle" | "running" | "passed" }
   | { status: "failed"; message: string };
 
 const idle: ActionState = { status: "idle" };
 
-/** AN-2 QA driver: one verdict per action, plus a summary. A run in progress survives unmount and a kill. */
 export function BackgroundUploadScreen(): React.JSX.Element {
   const [checks] = useState(() => new BackgroundUploadChecks());
   const [ready, setReady] = useState("an2 preparing");
@@ -142,7 +140,6 @@ export function BackgroundUploadScreen(): React.JSX.Element {
   );
 }
 
-/** FAIL if any action failed, PASS once the attach after the kill passed, else pending. */
 function summary(states: Array<ActionState>, afterKill: ActionState): string {
   if (states.some((state) => state.status === "failed")) {
     return "FAIL";
@@ -158,7 +155,6 @@ const words: Record<ActionState["status"], string> = {
   failed: "FAIL",
 };
 
-/** One verdict line, with its error below. */
 function Verdict({
   testID,
   label,

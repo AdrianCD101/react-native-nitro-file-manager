@@ -9,9 +9,8 @@ import java.io.InterruptedIOException
 import java.nio.charset.CharacterCodingException
 
 /**
- * The single exception type that crosses into JS. Nitro rejects and throws with
- * fbjni's stack-trace description, whose first line is [toString], so the text JS
- * sees starts with `"<code>: <message>"` exactly as the iOS implementation emits it.
+ * The one exception that crosses into JS. Nitro rejects with fbjni's description, whose first
+ * line is [toString], so JS sees `"<code>: <message>"` exactly as iOS emits it.
  */
 class FileSystemException(
   val code: FileSystemErrorCode,
@@ -36,12 +35,7 @@ class FileSystemException(
       return FileSystemException(code, "$operation: ${Os.strerror(error.errno)}", error)
     }
 
-    /**
-     * Convert any failure into a [FileSystemException]. The backends raise errno
-     * failures; the `java.io` and charset types cover stream-based backends and
-     * decoding. `java.nio.file` exceptions are deliberately absent: those classes
-     * only load on API 26+, and no backend throws them.
-     */
+    /** No `java.nio.file` exceptions: they load only on API 26+, and no backend throws them. */
     fun convert(error: Throwable): FileSystemException = when (error) {
       is FileSystemException -> error
       is ErrnoException -> errno("Operation failed", error)

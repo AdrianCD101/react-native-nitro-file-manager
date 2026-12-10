@@ -2,8 +2,7 @@ import Darwin
 import Foundation
 
 extension EntryInfo {
-  /// Build a snapshot from an already captured location, stat record, and MIME provenance.
-  /// The name follows `basename` on the entry objects: the decoded last component, empty at `/`.
+  /// `basename` is the decoded last component, empty at `/`, as on the entry objects.
   init(url: URL, metadata: stat?, isDirectory: Bool, type: String?) {
     self.init(
       uri: url.absoluteString,

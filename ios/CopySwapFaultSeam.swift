@@ -15,14 +15,12 @@ final class CopySwapFaultSeam: @unchecked Sendable {
     lock.unlock()
   }
 
-  /// Clears an unclaimed fault without affecting a swap already in progress.
   func reset() {
     lock.lock()
     armed = false
     lock.unlock()
   }
 
-  /// Attempts the real swap unless the worker claims the one-shot fault.
   func swap(in parent: FileSystemDescriptor, staged: String, destination: String) -> Int32 {
     lock.lock()
     let forceUnsupported = armed

@@ -17,11 +17,7 @@ const buttons = [
   ["open-check-cleanup", "Clean up AS-20"],
 ] as const;
 
-/**
- * AS-20 driver. The owned as20 fixtures are prepared when the screen mounts and the ready rows
- * render for the flow to await. Clean up stays a button because its rows are contract evidence
- * (the flow asserts `as20 cleanup done: true`).
- */
+// Clean up stays a button because its rows are contract evidence.
 export function SharingOpenChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<OpenCheckRecord>>([]);
   const [fixture, setFixture] = useState<Array<string>>(["as20 fixtures: preparing"]);

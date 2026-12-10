@@ -6,10 +6,7 @@ import { expectBalancedLifetime, setupBalancedLifetimeCheck } from "./sharingLif
 
 const FIXTURE = "harness-open-provider-roots";
 
-/**
- * Android only: `Sharing.openWith` hands a `file://` file over through the FileProvider, which maps the
- * app's files, cache, external files and external cache directories (ADR-0039). A file in
- * `noBackupDirectory` has no URI there. */
+// A file in `noBackupDirectory` has no FileProvider URI (ADR-0039).
 describe("Open with a file outside the FileProvider roots", () => {
   setupBalancedLifetimeCheck();
 

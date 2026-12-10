@@ -13,7 +13,6 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { code, setupCacheRoot } from "../harnessSupport";
 import { tracked } from "./pickerHoldSupport";
 
-/** Controlled seam checks; real iOS scoped access is qualified by the external-provider flow. */
 describe("Picker snapshot read hold", () => {
   // Registered before the folder, so the reset runs before the folder is removed.
   afterAll(() => {

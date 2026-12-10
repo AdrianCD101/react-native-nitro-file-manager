@@ -1,7 +1,7 @@
 import Foundation
 
 extension URL {
-  /// Validate and normalize a local `file://` URI. Directory results end in `/`.
+  /// Directory results end in `/`.
   static func makeFileSystemURL(_ uri: String, isDirectory: Bool = false) throws -> URL {
     guard let colon = uri.firstIndex(of: ":") else {
       throw FileSystemError(.invalidPath, "Expected an absolute file:// URI")
@@ -65,7 +65,7 @@ extension URL {
     return url
   }
 
-  /// Append one validated path component, preserving the parent's code points.
+  /// Preserves the parent's code points.
   func fileSystemChild(_ name: String, isDirectory: Bool) throws -> URL {
     var result = URLComponents()
     result.scheme = "file"

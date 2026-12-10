@@ -16,10 +16,6 @@ import {
 } from "./shareProgressHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-// AS-7 / SH9 without a share sheet: an abort mid-copy and the final-report batches. The summary
-// function itself is tested by Jest (unit/progressSummary.test.ts).
-// "Final before host covered" needs a real sheet, so the SharingProgressChecks QA driver keeps it.
-
 const MIB = 1024 * 1024;
 
 /** Large enough that preparation is still copying when the first event's abort lands. */

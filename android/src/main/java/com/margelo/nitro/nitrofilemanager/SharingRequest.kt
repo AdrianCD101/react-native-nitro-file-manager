@@ -27,7 +27,6 @@ internal object SharingRequest {
     return promise
   }
 
-  /** Worker pipeline: reserve presentation, stage copies, present, persist retention. */
   private suspend fun run(operation: HybridSharingOperation, backends: List<UnifiedFile>,
     text: String?, subject: String?, onProgress: ((ShareProgress) -> Unit)?) {
     var store: SharingStore? = null
@@ -71,7 +70,6 @@ internal object SharingRequest {
     }
   }
 
-  /** Copies every source into the batch in input order and returns the provider URIs. */
   private fun copyAttachments(sources: List<SharingSource>, batch: SharingStore,
     operation: HybridSharingOperation, progress: SharingProgressReporter): List<Uri> =
     sources.mapIndexed { index, source ->

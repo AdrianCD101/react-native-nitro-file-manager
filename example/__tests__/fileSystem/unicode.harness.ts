@@ -5,18 +5,7 @@ import { FileSystem, Paths } from "react-native-nitro-file-manager";
 import { rejection } from "../harnessSupport";
 import { NAMES, setupUnicodeRoot } from "./unicodeHarnessSupport";
 
-/**
- * Shared Unicode path suite for both runners (Phase 4 hardening).
- *
- * Names are written as escapes so the source stays ASCII. Every URI this library
- * produces percent-encodes UTF-8 with the RFC 3986 path set, so `Paths.join`
- * must predict the `uri` of a created entry exactly and `basename` must decode
- * back to the original code points, including combining marks in the spelling
- * they were given.
- *
- * Name length limit: 255 UTF-8 bytes on ext4, 255 UTF-16 code units on APFS. Both report
- * `ENAMETOOLONG` as `invalidPath` when the entry object is created.
- */
+// URIs percent-encode UTF-8 (RFC 3986 path set), so Paths.join predicts a created entry's uri.
 const isAndroid = Platform.OS === "android";
 
 const RESERVED = [
@@ -36,7 +25,7 @@ const FOLDER_WORK = "\u0420\u0430\u0431\u043e\u0442\u0430 \ud83d\udcbc";
 
 const EARTH = "\ud83c\udf0d";
 
-/** Japanese greeting, an emoji, accented Latin, and Arabic. */
+// Japanese greeting, an emoji, accented Latin, and Arabic.
 const CONTENT = `\u3053\u3093\u306b\u3061\u306f ${EARTH} \u00e9\u00e8\u00ea \u0645\u0631\u062d\u0628\u0627`;
 
 describe("Unicode paths", () => {
@@ -234,7 +223,7 @@ describe("Unicode paths", () => {
 
   it("enforces the platform name length limit as invalidPath", async () => {
     const directory = nextDirectory();
-    // Platform split (see header): ext4 counts UTF-8 bytes, APFS counts UTF-16 code units.
+    // ext4 counts UTF-8 bytes, APFS counts UTF-16 code units.
     const fits = isAndroid ? `${EARTH.repeat(63)}abc` : `${EARTH.repeat(127)}a`;
     const tooLong = isAndroid ? `${EARTH.repeat(63)}abcd` : EARTH.repeat(128);
     expect(isAndroid ? new TextEncoder().encode(fits).byteLength : fits.length).toBe(255);

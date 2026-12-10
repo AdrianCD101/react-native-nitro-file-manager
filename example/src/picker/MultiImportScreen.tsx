@@ -15,7 +15,6 @@ const entryLabels = [
   ["Import AP-3 pair (run 2)", 2],
 ] as const satisfies ReadonlyArray<readonly [string, 1 | 2]>;
 
-/** `multi/<entry> <field>: <value>` rows, oldest first, matching the AP-2/AP-21 tag convention. */
 function multiRecordLines(record: MultiRecord): Array<string> {
   const tag = `multi/${record.entry}`;
 
@@ -36,7 +35,6 @@ function multiRecordLines(record: MultiRecord): Array<string> {
   ];
 }
 
-/** AP-3 / P1 multi, P4: multi-import and duplicate-name isolation. */
 export function MultiImportScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, isRunning, isPicking } = runner;

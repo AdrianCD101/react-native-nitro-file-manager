@@ -8,10 +8,7 @@ import { declinedAtPresentation, parkedBeforePresentation } from "./shareProgres
 import type { Batch } from "./shareProgressHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * Bundled asset `Hello from the app bundle.` (26 bytes). `SharingSource.kt` never probes an
- * asset's size, so a batch holding it has no byte total.
- */
+// `SharingSource.kt` never probes an asset's size, so a batch holding it has no byte total.
 const UNKNOWN_ASSET = { uri: "asset:///harness/hello.txt", name: "hello.txt", size: 26 } as const;
 
 const ZERO_NAME = "progress-zero.txt";

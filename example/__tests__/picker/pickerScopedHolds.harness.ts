@@ -7,21 +7,8 @@ import { code } from "../harnessSupport";
 import { BACKING, IS_ANDROID, directoryUri, names } from "./pickerHarnessSupport";
 import { HOLD_TIMEOUT, tracked } from "./pickerHoldSupport";
 
-/**
- * L2 controlled holds for a scoped directory list and a scoped relocation.
- *
- * A scripted persistable pick reaches the example's own `HarnessDocumentsProvider` on
- * Android, so the held work captures real provider access and the grant can be inspected.
- * iOS scripts sandbox `file://` URLs through the same lease code as a real pick: the pick
- * starts one balanced security scope, which the hold reports as retained access although
- * the sandbox does not need it. Real external iOS scope is qualified by the external-provider
- * flows. Entries created through `FileSystem` hold no lease on either platform
- * and are the controls.
- *
- * A parked hold occupies one of the four filesystem I/O slots, so while one is parked a
- * test calls only synchronous entry members and picker registry methods. Sources stay
- * ASCII only.
- */
+// A parked hold occupies one of four I/O slots, so tests then call only sync or registry methods.
+// On iOS the sandbox pick still starts one balanced security scope, reported as retained access.
 
 /** A listed child of a scoped directory: a descendant that shares its access. */
 async function listedFile(directory: Directory, name: string): Promise<File> {
@@ -44,10 +31,7 @@ async function listedDirectory(directory: Directory, name: string): Promise<Dire
   return entry;
 }
 
-/**
- * The pick's one grant (an Android persistable grant, an iOS security-scope start) is
- * still held: live holders remain. Android also reads the system's persisted grant.
- */
+/** One grant: an Android persistable grant or an iOS security-scope start. */
 function expectGrantHeld(uri: string): void {
   expect(PickerTestHooks.grantsAcquired).toBe(1);
   expect(PickerTestHooks.grantsReleased).toBe(0);
@@ -57,7 +41,6 @@ function expectGrantHeld(uri: string): void {
   }
 }
 
-/** A sandbox directory under the backing folder, outside any picked scope. */
 function sandbox(name: string): Directory {
   const directory = FileSystem.directory(`${BACKING}${name}/`);
   directory.create();
@@ -164,7 +147,6 @@ describe("Picker scoped list and relocation holds", () => {
       const entries = settled.value;
       expect(entries.map((entry) => entry.basename).sort()).toEqual(["alpha.txt", "nested"]);
 
-      // Every returned descendant still reads and writes after the registration is gone.
       const alpha = entries.find((entry) => entry.basename === "alpha.txt");
       const nested = entries.find((entry) => entry.basename === "nested");
 
@@ -186,7 +168,7 @@ describe("Picker scoped list and relocation holds", () => {
       expect(await created.text()).toBe("after\n");
       expect(await names(nested)).toEqual(["after-forget.txt", "inner.txt"]);
 
-      // The hold is one-shot, and the original holder still lists.
+      // The hold is one-shot.
       expect(await names(picked)).toEqual(["alpha.txt", "nested"]);
       expect(PickerTestHooks.directoryListHoldState).toBe("released");
       expectGrantHeld(picked.uri);
@@ -231,7 +213,6 @@ describe("Picker scoped list and relocation holds", () => {
       await PickerTestHooks.awaitDirectoryListHold(5000);
       expect(await listing).toBe("ioError");
       expect(PickerTestHooks.directoryListHoldState).toBe("timed-out");
-      // The next list is not parked.
       expect(await names(directory)).toEqual(["entry.txt"]);
     });
   });
@@ -258,7 +239,6 @@ describe("Picker scoped list and relocation holds", () => {
         });
         expect(PickerTestHooks.relocationHoldState).toBe("held");
         expect(move.settlements).toBe(0);
-        // Nothing has moved yet.
         expect(source.uri).toBe(sourceUri);
         expect(source.exists).toBe(true);
 
@@ -276,13 +256,11 @@ describe("Picker scoped list and relocation holds", () => {
       expect(move.settlements).toBe(1);
       expect(PickerTestHooks.relocationHoldState).toBe("released");
 
-      // The moved File follows its new location and still reads and writes.
       expect(source.uri).not.toBe(sourceUri);
       expect(source.basename).toBe("moved.txt");
       expect(await source.text()).toBe("moved bytes\n");
       await source.writeText("appended\n", { append: true });
       expect(await source.text()).toBe("moved bytes\nappended\n");
-      // The destination holder and the original holder see the result.
       expect(await names(target)).toEqual(["moved.txt"]);
       expect(await (await listedFile(target, "moved.txt")).text()).toBe("moved bytes\nappended\n");
       expect(await names(picked)).toEqual(["target"]);
@@ -302,7 +280,6 @@ describe("Picker scoped list and relocation holds", () => {
       const copy = tracked(source.copy(destination));
 
       try {
-        // Source and destination access are reported separately.
         expect(await PickerTestHooks.awaitRelocationHold(5000)).toEqual({
           sourceAccess: true,
           destinationAccess: false,
@@ -324,7 +301,6 @@ describe("Picker scoped list and relocation holds", () => {
       expect(PickerTestHooks.relocationHoldState).toBe("released");
       expect(await names(destination)).toEqual(["copied.txt"]);
       expect(await (await listedFile(destination, "copied.txt")).text()).toBe("copied bytes\n");
-      // The scoped source is untouched and still writable after forget.
       expect(await source.text()).toBe("copied bytes\n");
       await source.writeText("source only\n", { append: true });
       expect(await source.text()).toBe("copied bytes\nsource only\n");
@@ -428,11 +404,9 @@ describe("Picker scoped list and relocation holds", () => {
       await PickerTestHooks.awaitRelocationHold(5000);
       expect(await move).toBe("ioError");
       expect(PickerTestHooks.relocationHoldState).toBe("timed-out");
-      // The failed move left the source in place and the destination empty.
       expect(source.uri).toBe(sourceUri);
       expect(await source.text()).toBe("source\n");
       expect(await names(destination)).toEqual([]);
-      // The next relocation is not parked.
       await source.move(destination);
       expect(await names(destination)).toEqual(["source.txt"]);
     });

@@ -23,10 +23,9 @@ import {
 
 const SIZE = 2 * 1024 * 1024;
 
-/** Where the fixture server closes a connection mid-body. */
+// Where the fixture server closes a connection mid-body.
 const DROP_AFTER = 300_000;
 
-/** Stop a resumable download after its first chunk; return its error and the partial file. */
 async function stopResumable(
   url: string,
   destination: File | Directory,
@@ -179,7 +178,7 @@ describe("Network resumable downloads", () => {
     expect(error.code).toBe("networkError");
     expect(error.resumeData).toEqual(expect.any(String));
     const [partial] = await partialsIn(folder);
-    // Read before resuming: the resume installs the partial file, after which its size reads undefined.
+    // Read before resuming: once the resume installs the partial file, its size reads undefined.
     const kept = partial?.size ?? 0;
     expect(kept).toBeGreaterThan(0);
     expect(kept).toBeLessThanOrEqual(DROP_AFTER);

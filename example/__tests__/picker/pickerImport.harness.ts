@@ -16,18 +16,11 @@ import { rejection } from "../harnessSupport";
 import { expectNothingPublished } from "./pickerHarnessSupport";
 import { awaitHeldAt, HOLD_TIMEOUT } from "./pickerHoldSupport";
 
-/**
- * Import copy failure and cleanup (manual case C5, and the recoverable half of
- * C6) through the picker test hooks. The chooser is bypassed with a scripted
- * selection of sandbox sources: `file://` on iOS, documents of the example's own
- * `HarnessDocumentsProvider` on Android. Disk-full is injected at the second
- * destination write, so one item has already finished staging when the batch fails.
- */
+// Disk-full hits the second write, so one item has finished staging when the batch fails.
 const AUTHORITY = "com.nitrofilemanagerexample.documents";
 
 const BACKING = `${FileSystem.cacheDirectory}harness-saf/`;
 
-/** How the scripted selection spells a seeded file, per platform. */
 function sourceUri(name: string): string {
   if (Platform.OS === "android") {
     return `content://${AUTHORITY}/tree/root/document/${encodeURIComponent(`root/${name}`)}`;
@@ -48,8 +41,7 @@ async function removePublishedBatch(
   published: Directory,
   files: ReadonlyArray<{ uri: string }>,
 ): Promise<void> {
-  // Remove the whole request folder, not only the copies: an empty folder left here
-  // would be swept by C5's failed import (ADR-0007) and change its published baseline.
+  // The whole folder: C5's failed import would sweep an empty one (ADR-0007).
   const request = files[0]?.uri.slice(published.uri.length).split("/")[0];
 
   if (request) {
@@ -106,7 +98,6 @@ describe("Picker import failure", () => {
     expect(error.code).toBe("ioError");
     expect(error.message.toLowerCase()).toContain("space");
 
-    // Both sinks opened: the first item finished staging before the second failed.
     expect(PickerTestHooks.importSinksOpened).toBe(2);
     // Cleanup finished before the error was reported (ADR 0021).
     expect(await names(staging)).toEqual([]);

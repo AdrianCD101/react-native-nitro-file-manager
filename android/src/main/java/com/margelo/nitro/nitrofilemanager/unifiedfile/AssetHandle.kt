@@ -8,17 +8,14 @@ import java.io.InputStream
 import java.nio.channels.Channels
 
 /**
- * A read-only `FileHandle` over an `AssetManager` stream. Assets live inside the
- * APK, so a raw descriptor would expose the whole archive; instead the position
- * is tracked here and backward seeks use the stream's mark and reset, which
- * `AssetInputStream` implements natively. `available()` on a fresh asset stream
- * is its full length.
+ * A raw descriptor would expose the whole APK, so backward seeks use mark and reset, which
+ * `AssetInputStream` implements natively. `available()` on a fresh asset stream is its length.
  */
 internal class AssetHandle(private val stream: InputStream) : FileHandleBackend {
   private val channel = Channels.newChannel(stream)
   private val length: Long = io("Read asset size") { stream.available().toLong() }
 
-  /** Logical position; may sit past EOF after a seek, in which case reads are empty. */
+  /** May sit past EOF after a seek; reads there are empty. */
   private var position: Long = 0
 
   init {

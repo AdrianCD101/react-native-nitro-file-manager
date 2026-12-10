@@ -1,5 +1,4 @@
-/// Presence means import metadata is authoritative. A nil MIME means explicitly
-/// unknown, rather than permission to infer a different type from the filename.
+/// Authoritative when present; a nil MIME means unknown, not leave to infer one from the name.
 struct FileSystemImportedType: Sendable {
   let mimeType: String?
 }

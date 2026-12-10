@@ -114,11 +114,7 @@ const describeDirectory = async (picked: Directory): Promise<Array<string>> => {
   ];
 };
 
-/**
- * Manual checklist for Phase 7: the system chooser cannot be driven by the harness, so each
- * button exercises one pick path and reports what came back. Numbered AP drivers with their own
- * fixtures live on their own screens.
- */
+// The harness cannot drive the system chooser, so each button runs one pick path by hand.
 export function PickersScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, report, isRunning, isPicking, cancelPick } = runner;
@@ -134,7 +130,7 @@ export function PickersScreen(): React.JSX.Element {
     return copyChecks.current;
   };
 
-  /** Keep the app's token in durable storage, separate from the library's registration. */
+  // Keep the app's token in durable storage, separate from the library's registration.
   const tokenFile = FileSystem.file(`${FileSystem.documentDirectory}picker-token.txt`);
 
   const readToken = async (): Promise<string | undefined> => {
@@ -491,8 +487,7 @@ export function PickersScreen(): React.JSX.Element {
       {dismissalRecords.length > 0 && (
         <View style={theme.directoryList}>
           {dismissalRecords.map((record) => (
-            // Every line is prefixed with `<kind>/<entry>` so its full rendered text is globally
-            // unique across every entry ever run this session; a flat `text` selector matches it.
+            // `<kind>/<entry>` prefixes make each line unique for a flat `text` selector.
             <RecordCard
               key={`${record.kind}-${record.entry}`}
               prefix={`dismiss-check-${record.kind}-${record.entry}`}

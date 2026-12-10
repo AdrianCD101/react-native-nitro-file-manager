@@ -22,9 +22,7 @@ final class PickerImportTransaction {
     PickerImportStore.shared.end(id)
   }
 
-  /// Removes unpublished staging now. Idempotent. The transaction never leaves its
-  /// worker queue. On cleanup failure its staging directory is the durable retry
-  /// record; the caller keeps the original error.
+  /// Idempotent. On cleanup failure the staging directory is the durable retry record.
   func discard() {
     guard !published, !discarded else { return }
     discarded = true

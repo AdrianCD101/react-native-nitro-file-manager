@@ -7,10 +7,8 @@ import { galleryFixtures } from "../../src/gallery/checks/galleryFixtures";
 import { setupCacheRoot } from "../harnessSupport";
 
 describe("Gallery PhotoKit readback", () => {
-  // The test seam needs read/write Photos authorization the harness cannot grant itself; the
-  // QA flows run this suite with access granted as test setup, and without it the suite skips.
-  // Deletion shows a system alert, so the assets the save tests create stay in Photos
-  // (identified as 32x32 blue).
+  // The harness cannot grant Photos read/write access itself, so without it the suite skips.
+  // Deleting assets shows a system alert, so saved ones stay in Photos (32x32 blue).
   if (GalleryTestHooks.readAuthorization !== "authorized") {
     it.todo("needs read/write Photos authorization, granted before the run");
 
@@ -72,14 +70,12 @@ describe("Gallery PhotoKit readback", () => {
 
 type FixtureKind = keyof typeof galleryFixtures;
 
-/** Every fixture is a 32x32 render; the video lasts one second. */
 const FIXTURE_PIXELS = 32;
 
 const FIXTURE_VIDEO_SECONDS = 1;
 
 const DURATION_TOLERANCE = 0.25;
 
-/** AG-8 source: image/png by extension, bytes no image decoder accepts. */
 const CORRUPT_PNG_NAME = "ag8-corrupt.png";
 
 const CORRUPT_PNG_TEXT = "AG-8: image/png MIME with bytes that are not a PNG.";
@@ -90,7 +86,6 @@ interface Settlement {
   settlements: number;
 }
 
-/** Awaits the save and counts every settlement callback it delivers. */
 async function settle(request: Promise<string>): Promise<Settlement> {
   let settlements = 0;
   let outcome = "";
@@ -111,11 +106,7 @@ async function settle(request: Promise<string>): Promise<Settlement> {
   return { identifier, outcome, settlements };
 }
 
-/**
- * What PhotoKit must report for a copy of the named fixture. The seam hands back metadata and
- * decodability, not bytes, so on iOS "bytes match" means the fixture's 32x32 render decodes
- * with the right kind and, for the video, its one-second duration.
- */
+// The seam returns metadata, not bytes, so a match is a decodable 32x32 render of the right kind.
 async function expectCopyOfFixture(identifier: string, kind: FixtureKind): Promise<void> {
   const inspection = await GalleryTestHooks.inspectAsset(identifier);
 
@@ -136,7 +127,6 @@ async function expectCopyOfFixture(identifier: string, kind: FixtureKind): Promi
   }
 }
 
-/** Writes the named fixture into the directory and checks the bytes landed as the constant says. */
 async function writeFixture(directory: Directory, kind: FixtureKind): Promise<File> {
   const fixture = galleryFixtures[kind];
   const file = directory.createFile(fixture.name);
@@ -147,14 +137,9 @@ async function writeFixture(directory: Directory, kind: FixtureKind): Promise<Fi
   return file;
 }
 
-/**
- * The iOS save clauses the retired AG-8, AG-3, AG-7 and AG-1 flows proved through the QA
- * drivers. Every verdict on a saved copy is read back from Photos through the seam, by
- * the identifier `Gallery.save` returned. Source stays ASCII only.
- */
+// Every verdict on a saved copy is read back from Photos by the identifier Gallery.save returned.
 describe("Gallery iOS saves: AG-8, AG-3, AG-7 and AG-1", () => {
-  // Skips without the Photos read/write grant, made before the run with argent
-  // settings-permissions (photos and photos-add).
+  // Skips without the grant, made before the run with settings-permissions photos and photos-add.
   if (GalleryTestHooks.readAuthorization !== "authorized") {
     it.todo("needs read/write Photos authorization, granted before the run");
 
@@ -168,12 +153,9 @@ describe("Gallery iOS saves: AG-8, AG-3, AG-7 and AG-1", () => {
     `${FileSystem.documentDirectory}harness-gallery-ios-saves/`,
   );
 
-  // Identifiers this suite stored in Photos. Deleting them shows a system alert the harness
-  // cannot answer, so they stay in Photos (32x32 blue) as the readback suite's do; the list
-  // proves every new identifier distinct from the earlier ones, repeat saves included.
+  // The list proves every new identifier distinct from the earlier ones, repeat saves included.
   const saved: Array<string> = [];
 
-  /** Checks the save fulfilled exactly once with a new, nonempty identifier and records it. */
   function track(settlement: Settlement): string {
     expect(settlement.outcome).toBe("fulfilled");
     expect(settlement.settlements).toBe(1);
@@ -213,9 +195,7 @@ describe("Gallery iOS saves: AG-8, AG-3, AG-7 and AG-1", () => {
     expect(result.settlements).toBe(1);
     expect(result.identifier).toBe("");
     expect(await corrupt.text()).toBe(CORRUPT_PNG_TEXT);
-    // A rejection returns no identifier and the seam looks assets up by identifier only, so
-    // "no asset was saved" cannot be read back here; the retired flow checked Photos' count by
-    // hand. Only the rejection and the intact source are asserted.
+    // With no identifier the seam cannot look an asset up, so "nothing saved" is not asserted.
   });
 
   it("AG-8 recovery: right after the rejection a valid image saves with an identifier Photos finds, and the original is intact", async () => {
@@ -233,10 +213,8 @@ describe("Gallery iOS saves: AG-8, AG-3, AG-7 and AG-1", () => {
   });
 
   it("AG-3 recovery: with the add-only grant already present a save resolves once with an identifier and the original intact", async () => {
-    // The grant is this suite's precondition: the guard reads the read/write status, and the
-    // same settings-permissions call grants add-only. The harness cannot observe whether a
-    // system prompt appeared; a prompt would stall this save instead of being visible here,
-    // which is weaker than the retired flow's check that no "Would Like" alert was on screen.
+    // The precondition's settings-permissions call also grants add-only. A system prompt cannot be
+    // seen here; it would stall this save instead.
     expect(GalleryTestHooks.readAuthorization).toBe("authorized");
 
     const directory = root.createDirectory("ag3");

@@ -2,31 +2,12 @@ import { AppState, PixelRatio } from "react-native";
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareResult } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
-/**
- * SH13 / AS-22 Android host recreation driver.
- *
- * The flow recreates the host Activity while the chooser is presented (a host-side
- * `settings put system font_scale`, a local script step that also asserts the Activity's window
- * changed). Font scale is outside `MainActivity`'s `configChanges`, so the Activity is destroyed
- * and created again. The JS runtime survives and React remounts at Home, so every record lives
- * in this module (it outlives the screen) and counts the screen unmounts that happened while it
- * was pending: a record that read `1` was pending when the host root was torn down.
- *
- * - **share**: `Sharing.share`, fired unawaited; the flow recreates the host with the sheet up,
- *   then dismisses the sheet with Back. Expected: one `dismissed` settlement.
- * - **open**: `Sharing.openWith` of the fixture (two VIEW handlers, so the chooser always shows);
- *   the flow recreates the host, then picks HTML Viewer. Expected: one `handed-off` settlement
- *   and a viewer that reads the original.
- * - **followup**: a plain `Sharing.share` after the recreation. It must present and settle once
- *   on its own record: no lost source access, no stuck gate.
- *
- * Expected values are computed here from the contract, never read back from the library output.
- */
+// SH13/AS-22 host recreation, Android. Font scale is outside `MainActivity`'s `configChanges`,
+// so the host is recreated; the JS runtime survives, so records live in this module.
 
 export type RecreationScenario = "share" | "open" | "followup";
 
@@ -37,9 +18,7 @@ export type RecreationRecord = {
   activity: string;
   settlements: number;
   lateProgressEvents: number;
-  /** Screen unmounts (host root torn down) while this request was pending. */
   unmountsWhilePending: number;
-  /** `PixelRatio.getFontScale()` when the request started and when it settled. */
   fontScaleAtStart: string;
   fontScaleAtSettlement: string;
   presentationHeldAfter: boolean;
@@ -58,7 +37,7 @@ export const RECREATION_FIXTURE = {
   size: HTML_TEXT.length,
 } as const;
 
-/** Scenarios the flow recreates the host under; the follow-up must see none. */
+// Scenarios the flow recreates the host under; the follow-up must see none.
 const RECREATED: ReadonlySet<RecreationScenario> = new Set(["share", "open"]);
 
 const EXPECTED_RESULT: Record<RecreationScenario, string> = {
@@ -91,7 +70,7 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/** A handoff settles before the host regains focus, so poll the gate with a bound. */
+// A handoff settles before the host regains focus, so poll the gate with a bound.
 async function presentationReleased(): Promise<boolean> {
   const deadline = Date.now() + 3000;
 
@@ -122,7 +101,6 @@ const emptyRecord = (scenario: RecreationScenario, entry: number): RecreationRec
   sourceIntact: false,
 });
 
-/** `ok` when every field equals its expected value, else `fail: <fields>` in a stable order. */
 export function summaryOf(record: RecreationRecord): string {
   if (record.settlements === 0) {
     return "pending";
@@ -146,7 +124,7 @@ export function summaryOf(record: RecreationRecord): string {
   return failed.length === 0 ? "ok" : `fail: ${failed.join(", ")}`;
 }
 
-/** Example-only driver. Settlement is applied out of band; state outlives the screen. */
+// Settlement is applied out of band; state outlives the screen.
 export class SharingRecreationChecks {
   private entries = new Map<RecreationScenario, number>();
   private records: Array<RecreationRecord> = [];
@@ -177,7 +155,6 @@ export class SharingRecreationChecks {
     return this.pending.size > 0;
   }
 
-  /** The screen mounted; counts every mount of the driver screen in this runtime. */
   screenMounted(): number {
     this.mounts += 1;
     this.emit();
@@ -189,7 +166,7 @@ export class SharingRecreationChecks {
     return `recreate screen mounts: ${this.mounts}`;
   }
 
-  /** The screen unmounted. Requests pending now were pending when the host root went away. */
+  // Requests pending now were pending when the host root went away.
   screenUnmounted(): void {
     for (const key of this.pending) {
       // SAFETY: start() builds every pending key as `${scenario}:${entry}`.
@@ -217,7 +194,7 @@ export class SharingRecreationChecks {
     return this.records.every((record) => summaryOf(record) === "ok") ? "ok" : "fail";
   }
 
-  /** `recreate latest: <scenario>/<n> <summary>` for the newest record, so a flow gates in the header. */
+  // One line, so a flow gates in the header.
   latestLine(): string {
     const newest = this.records[0];
 
@@ -261,7 +238,6 @@ export class SharingRecreationChecks {
     return entry;
   }
 
-  /** Idempotent: (re)writes the owned fixture and records its hash. */
   async prepare(): Promise<Array<string>> {
     const directory = fixtureDirectory();
 
@@ -290,7 +266,6 @@ export class SharingRecreationChecks {
     }
   }
 
-  /** Fires the request without awaiting it. */
   private start(scenario: RecreationScenario, kind: "share" | "open"): void {
     const entry = this.nextEntry(scenario);
     const key = `${scenario}:${entry}`;
@@ -351,7 +326,6 @@ export class SharingRecreationChecks {
     this.start("followup", "share");
   }
 
-  /** Read the gate again, once the host is back in front. */
   async recheckPresentation(): Promise<GateRecheck> {
     const held = await presentationReleased();
     const recheck = { entry: this.rechecks.length + 1, held };
@@ -365,7 +339,6 @@ export class SharingRecreationChecks {
     return AppState.currentState ?? "unknown";
   }
 
-  /** Remove the owned fixture, unless a request is still pending on it. */
   async cleanup(): Promise<Array<string>> {
     if (this.pending.size > 0) {
       return ["recreate cleanup: skipped, a request is pending"];

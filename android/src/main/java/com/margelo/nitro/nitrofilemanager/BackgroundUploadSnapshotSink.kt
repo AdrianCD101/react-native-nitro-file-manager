@@ -5,11 +5,7 @@ import okio.ForwardingSink
 import okio.Sink
 import java.io.IOException
 
-/**
- * The file a background upload's snapshot is written to. A write that fails is `ioError` with a
- * fixed message, so no path of the library's own storage reaches JS; a failure to read the
- * source keeps its own code.
- */
+/** A failed write is `ioError` with a fixed message, so no library storage path reaches JS. */
 internal class BackgroundUploadSnapshotSink(delegate: Sink) : ForwardingSink(delegate) {
   override fun write(source: Buffer, byteCount: Long) = writing { super.write(source, byteCount) }
 
@@ -26,7 +22,6 @@ internal class BackgroundUploadSnapshotSink(delegate: Sink) : ForwardingSink(del
   }
 
   companion object {
-    /** The error of a snapshot file that cannot be opened or written. */
     fun failure(cause: Throwable) = FileSystemException(FileSystemErrorCode.IO_ERROR, "Cannot write the upload's snapshot", cause)
   }
 }

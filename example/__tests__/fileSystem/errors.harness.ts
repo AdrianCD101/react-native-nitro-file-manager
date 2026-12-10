@@ -25,11 +25,7 @@ async function expectCode<T>(code: FileSystemErrorCode, operation: () => T | Pro
   expect(error.message).toMatch(new RegExp(`^${code}: .+`));
 }
 
-/**
- * One trigger per error code reachable through the public API on both platforms.
- * Every failure is a `FileSystemError` whose message is `"<code>: <message>"` and
- * whose `code` is the same category.
- */
+// One trigger per error code reachable on both platforms; messages read "<code>: <message>".
 describe("errors", () => {
   const base = setupCacheRoot("harness-errors");
   let root: Directory;
@@ -98,8 +94,7 @@ describe("errors", () => {
   it("invalidArgument: a destination not created by this library", async () => {
     const source = file("a.txt");
     await source.writeText("a");
-    // SAFETY: deliberately forge the File prototype without a native registration.
-    // Used only as a copy destination expected to reject; no members are read or called on it.
+    // SAFETY: a forged File used only as a destination that must reject; nothing is read from it.
     const foreign = Object.create(File.prototype) as File;
     await expectCode("invalidArgument", () => source.copy(foreign));
   });

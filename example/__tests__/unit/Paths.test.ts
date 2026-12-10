@@ -8,11 +8,7 @@ import { FileSystemError } from "../../../src/errors/FileSystemError";
 import { createMockDirectory, createMockFile } from "../../../src/mock";
 import { Paths } from "../../../src/paths/Paths";
 
-/**
- * Plain paths follow Node's `path.posix`, so those cases are checked against
- * Node itself. URI cases pin the behaviour this library adds: decoding once,
- * re-encoding with the native character set, and directory URIs ending in `/`.
- */
+// Plain paths follow Node's `path.posix`, so those cases are checked against Node itself.
 
 const PLAIN_PATHS = [
   "",
@@ -108,8 +104,7 @@ describe("Paths input validation", () => {
 });
 
 describe("Paths on content URIs", () => {
-  // A document URI's path is a provider's encoded document ID, not a path: its name is the
-  // provider's display name, and a child's URI is the provider's to make.
+  // A document URI's path is the provider's encoded document ID, not a path.
   const document =
     "content://com.android.externalstorage.documents/tree/primary%3ADocs/document/primary%3ADocs%2Freport.pdf";
 

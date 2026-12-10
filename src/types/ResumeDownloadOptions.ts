@@ -18,7 +18,10 @@ export interface ResumeDownloadOptions {
   url?: string;
   /** Request headers. @default the original request's headers */
   headers?: Record<string, string>;
-  /** As {@linkcode DownloadOptions.signal}. An abort keeps the partial file and its resume data again. */
+  /**
+   * As {@linkcode DownloadOptions.signal}. An abort keeps the partial file and its resume data
+   * again.
+   */
   signal?: AbortSignal;
   /**
    * As {@linkcode DownloadOptions.onProgress}. `bytesDone` counts the bytes already in the

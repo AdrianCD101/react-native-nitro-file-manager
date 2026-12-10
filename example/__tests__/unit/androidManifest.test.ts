@@ -3,11 +3,7 @@ import { join } from "node:path";
 
 import { expect } from "@jest/globals";
 
-/**
- * What the library's Android manifest merges into every app (ADR-0032). A user-initiated data
- * transfer job needs no foreground service, so nothing here makes an app file a Play Console
- * declaration or show a prompt.
- */
+// A user-initiated data transfer job needs no foreground service or Play declaration (ADR-0032).
 const manifest = readFileSync(
   join(__dirname, "../../../android/src/main/AndroidManifest.xml"),
   "utf8",
@@ -19,7 +15,6 @@ const providerPaths = readFileSync(
   "utf8",
 );
 
-/** The opening tag of the service with this name, attributes included. */
 function serviceTag(name: string): string {
   return (
     [...manifest.matchAll(/<service\s[^>]*>/g)].find((match) =>
@@ -34,7 +29,6 @@ function permissions(): Array<string> {
   );
 }
 
-/** Every element inside `<paths>`, comments left out, with its `name` and `path`. */
 function providerRoots(): Array<{ tag: string; name?: string; path?: string }> {
   const body = /<paths[^>]*>([\s\S]*)<\/paths>/.exec(
     providerPaths.replaceAll(/<!--[\s\S]*?-->/g, ""),

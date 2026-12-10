@@ -2,7 +2,10 @@
 import type { SharingClient } from "../SharingClient";
 import type { ShareOutcome } from "./ShareOutcome";
 
-/** Outcome reported when {@linkcode SharingClient.share} or {@linkcode SharingClient.openWith} resolves. */
+/**
+ * Outcome reported when {@linkcode SharingClient.share} or {@linkcode SharingClient.openWith}
+ * resolves.
+ */
 export interface ShareResult {
   /** Handoff or dismissal; see {@linkcode ShareOutcome}. Never delivery. */
   outcome: ShareOutcome;

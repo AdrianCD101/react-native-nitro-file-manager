@@ -1,6 +1,6 @@
 package com.margelo.nitro.nitrofilemanager
 
-/** Active imports survive React reloads. Only abandoned staging, never published copies, is swept. */
+/** Imports survive React reloads; only abandoned staging is swept, never published copies. */
 internal object PickerStaging {
   private val active = mutableSetOf<String>()
   private val lock = Any()

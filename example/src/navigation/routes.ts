@@ -1,12 +1,7 @@
-/**
- * Route names double as the `nav-<route>` / `screen-<route>` test IDs that Argent e2e tests
- * target.
- */
+// Route names double as the `nav-<route>` / `screen-<route>` test IDs Argent e2e tests target.
 
-/** Top-level module screens, linked from Home. */
 export const moduleRoutes = ["Listing", "Pickers", "Sharing", "Gallery", "Network"] as const;
 
-/** Picker QA driver screens, linked from the Pickers screen. */
 export const pickerTestRoutes = [
   "PickerImport",
   "PickerMultiImport",
@@ -20,21 +15,16 @@ export const pickerTestRoutes = [
   "PickerMediaImport",
 ] as const;
 
-/** Gallery QA driver screens, linked from the Gallery screen. */
 export const galleryTestRoutes = ["GalleryPermission", "GallerySource"] as const;
 
-/** Network QA driver screens, linked from the Network screen. */
 export const networkTestRoutes = [
   "NetworkBackgroundDownload",
   "NetworkBackgroundUpload",
   "NetworkNotificationDenied",
 ] as const;
 
-/**
- * Sharing QA driver screens, linked from the Sharing screen. SharingRecoveryChecks is first so
- * its link is on screen without scrolling: the AS-9 flows open it after every kill, and
- * `scroll-to` sometimes flings on the Android emulator (September 24, 2026).
- */
+// SharingRecoveryChecks comes first so its link needs no scroll: AS-9 flows open it after every
+// kill, and `scroll-to` sometimes flings on the Android emulator.
 export const sharingTestRoutes = [
   "SharingRecoveryChecks",
   "SharingForeignGrantChecks",
@@ -76,12 +66,11 @@ export type SharingTestRoute = (typeof sharingTestRoutes)[number];
 
 export type RouteName = (typeof routes)[number];
 
-/** Every screen takes no params. */
 export type RootStackParamList = Record<RouteName, undefined>;
 
 export const scheme = "nitrofm";
 
-/** Deep-link path per route; `nitrofm://<path>` opens that screen directly. */
+// `nitrofm://<path>` opens that screen directly.
 export const routePaths: Record<RouteName, string> = {
   Home: "home",
   Listing: "listing",
@@ -123,7 +112,7 @@ export const routePaths: Record<RouteName, string> = {
   NetworkNotificationDenied: "network/notification-denied",
 };
 
-/** Human labels for navigation links: what the screen is about first, the QA case code last. */
+// What the screen is about first, the QA case code last.
 export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   Listing: "Listing metadata",
   Publish: "Publish in Files · FS-P1",
@@ -164,7 +153,6 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   NetworkNotificationDenied: "Background download with notifications denied · AN-3",
 };
 
-/** One sentence per screen, shown under its link and under its title. */
 export const routeDescriptions: Record<RouteName, string> = {
   Home: "Storage, directories and the module screens.",
   Publish:

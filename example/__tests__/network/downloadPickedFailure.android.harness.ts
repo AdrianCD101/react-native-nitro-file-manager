@@ -29,8 +29,7 @@ describe("Picked download installation failures", () => {
     }
   });
 
-  // The old document is deleted before the completed download is renamed into its place, so a
-  // failed rename must leave the download in the folder and name it in the error.
+  // The old document is deleted before the rename, so a failed rename must keep the download.
   for (const action of ["fail", "suffix"]) {
     it(`retains the complete download and names it in the error when installation ${action}s`, async () => {
       const target = tree.createFile("target.bin");

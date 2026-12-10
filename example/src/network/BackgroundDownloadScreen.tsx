@@ -10,14 +10,12 @@ import {
   backgroundDownloadFixture,
 } from "./checks/BackgroundDownloadChecks";
 
-/** State of one action. */
 type ActionState =
   | { status: "idle" | "running" | "passed" }
   | { status: "failed"; message: string };
 
 const idle: ActionState = { status: "idle" };
 
-/** AN-1 QA driver: one verdict per action, plus a summary. A run in progress survives unmount and a kill. */
 export function BackgroundDownloadScreen(): React.JSX.Element {
   const [checks] = useState(() => new BackgroundDownloadChecks());
   const [ready, setReady] = useState("an1 preparing");
@@ -155,7 +153,6 @@ export function BackgroundDownloadScreen(): React.JSX.Element {
   );
 }
 
-/** FAIL if any action failed, PASS once an attach in the new process passed, else pending. */
 function summary(states: Array<ActionState>, attaches: Array<ActionState>): string {
   if (states.some((state) => state.status === "failed")) {
     return "FAIL";
@@ -171,7 +168,6 @@ const words: Record<ActionState["status"], string> = {
   failed: "FAIL",
 };
 
-/** One verdict line, with its error below. */
 function Verdict({
   testID,
   label,

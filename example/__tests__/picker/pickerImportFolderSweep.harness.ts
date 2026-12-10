@@ -16,16 +16,7 @@ import { rejection } from "../harnessSupport";
 import { directories, discard, names, sourceUri } from "./pickerHarnessSupport";
 import { HOLD_TIMEOUT, awaitHeldAt, gateFree, stagingEmpty, tracked } from "./pickerHoldSupport";
 
-/**
- * AP-4 (ADR-0007): the library owns empty private import folders. After a
- * caller deletes a copy, the next import removes that copy's empty
- * `<request-id>/<selection>/` folder, then the request folder once nothing is left
- * in it. Non-empty folders, caller entries, unrelated imports and the new import stay.
- * Selections are scripted (N2): Android documents of the example's
- * `HarnessDocumentsProvider`, iOS `file://` sources in the same backing directory.
- * Callers never need the folder layout; this suite reads it only through the published
- * imports directory test hook. Source ASCII only: all bytes are built from arrays.
- */
+// ADR-0007: the library owns empty private import folders; callers never need their layout.
 const SOURCES = [
   "unrelated.bin",
   "deleted.bin",
@@ -42,7 +33,6 @@ const NOTE_BYTES = [0x4e, 0x4f, 0x54, 0x45, 0x00, 0xff, 0x0a];
 
 const IMPOSTOR_BYTES = [0x49, 0x4d, 0x50, 0x00, 0x80, 0x0a];
 
-/** Binary bytes distinct for every source name, including 0x00 and 0xff. */
 function bytesOf(name: string): Array<number> {
   return [0x00, 0xff, 0x0a, ...Array.from(name, (character) => character.charCodeAt(0))];
 }
@@ -59,7 +49,6 @@ function unique(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** Where one copy lives in the published imports directory. */
 interface Placement {
   requestName: string;
   selectionName: string;
@@ -196,7 +185,6 @@ describe("The next import removes empty private import folders", () => {
       held: placementOf(held),
     };
 
-    // One multi-selection request, one folder per selected file.
     expect(at.deleted.request.uri).toBe(at.kept.request.uri);
     expect(at.deleted.selection.uri).not.toBe(at.kept.selection.uri);
     expect((await names(at.deleted.request)).sort()).toEqual(
@@ -237,7 +225,6 @@ describe("The next import removes empty private import folders", () => {
     const next = await importOne("next.bin");
     const atNext = placementOf(next);
 
-    // Swept: the deleted copy's empty folder, and the whole request whose only copy went.
     expect(at.deleted.selection.exists).toBe(false);
     expect(at.gone.selection.exists).toBe(false);
     expect(at.gone.request.exists).toBe(false);
@@ -247,8 +234,6 @@ describe("The next import removes empty private import folders", () => {
     expect(rewrite.code).toBe("notFound");
     expect(at.gone.request.exists).toBe(false);
 
-    // Kept: the sibling, the folder with the caller's file, the unrelated import,
-    // the new import and the look-alike outside the root.
     const expectKept = async (): Promise<void> => {
       expect(await names(at.kept.request)).toEqual([at.kept.selectionName]);
       expect(await names(at.kept.selection)).toEqual(["kept.bin"]);
@@ -270,8 +255,7 @@ describe("The next import removes empty private import folders", () => {
 
     await expectKept();
 
-    // Idempotent: a further sweep finds nothing more to remove. The imports root
-    // changes only by the new request.
+    // Idempotent: a further sweep removes nothing; only the new request changes the root.
     const before = await names(published);
     expect(before).not.toContain(at.gone.requestName);
     expect(before).toContain(at.deleted.requestName);
@@ -326,7 +310,6 @@ describe("The next import removes empty private import folders", () => {
 
     try {
       await awaitHeldAt("beforeCommit");
-      // The parked request has copied into its own staging and published nothing.
       const parkedStaging = await names(staging);
       expect(parkedStaging.length).toBe(1);
 

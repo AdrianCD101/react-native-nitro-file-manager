@@ -6,13 +6,10 @@ import android.system.OsConstants
 import android.util.Log
 import java.io.File
 
-/** The library owns empty published folders (ADR-0007). After a caller deletes a copy, a later
- * import removes its empty `<request-id>/<index>/` folder, then the request folder once
- * nothing is left in it. Only names this library publishes are considered, and the only
- * removal is an rmdir of an empty real directory: a non-empty folder, a file, a symlink
- * and anything outside the published root stay. Each level is pinned by an open
- * descriptor, so a substituted path cannot redirect the removal. A concurrent import
- * publishes complete folders with one rename, and a racing sweep shows up as ENOENT. */
+/**
+ * Removes empty published folders (ADR-0007) by rmdir only, each level pinned by an open
+ * descriptor so a substituted path cannot redirect it; a racing sweep shows up as ENOENT.
+ */
 internal object PickerImportFolderSweep {
   private val requestName = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
   private val indexName = Regex("0|[1-9][0-9]*")
@@ -64,9 +61,10 @@ internal object PickerImportFolderSweep {
     removeIfEmpty(File(root, request))
   }
 
-  /** remove(3) on "name/" can only rmdir: unlink of a trailing-slash path fails with
-   * ENOTDIR for a file or symlink instead of removing it, and rmdir refuses a non-empty
-   * directory. android.system.Os has no rmdir of its own. */
+  /**
+   * android.system.Os has no rmdir, and remove(3) on "name/" can only rmdir: a file or symlink
+   * fails ENOTDIR instead of being unlinked.
+   */
   private fun removeIfEmpty(directory: File) {
     try { Os.remove(directory.path + "/") } catch (error: ErrnoException) {
       if (error.errno !in keeps) throw error

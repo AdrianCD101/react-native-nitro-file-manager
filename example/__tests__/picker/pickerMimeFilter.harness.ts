@@ -17,20 +17,9 @@ import {
   expectNothingPublished,
 } from "./pickerHarnessSupport";
 
-/**
- * M4, M5 and M7 (MIME filters and the imported-type snapshot) through a scripted
- * selection, so the chooser (which hides mismatches) is bypassed. The library
- * trusts the provider's metadata and never sniffs bytes. Android drives the
- * example's `HarnessDocumentsProvider` (`unknown-metadata`, `mime-png-`,
- * `mime-generic-`); iOS drives `file://` sources whose type comes from the
- * extension, so the equivalents are extensionless, `.bin` and `.txt` files.
- * The Android-only snapshot cases for provider metadata are in
- * pickerMimeFilter.android.harness.ts, and the iOS-only unrepresentable filter is in
- * picker.ios.harness.ts.
- */
+// Scripted, as the chooser hides mismatches; the library trusts metadata and never sniffs bytes.
 const TEXT = "not an image\n";
 
-/** Sources whose metadata is absent, unknown, generic or mismatching for an image filter. */
 const REJECTED: Array<{ label: string; name: string }> = IS_ANDROID
   ? [
       { label: "absent metadata", name: "unknown-metadata" },
@@ -45,7 +34,6 @@ const REJECTED: Array<{ label: string; name: string }> = IS_ANDROID
       { label: "mismatching text/plain", name: "plain.txt" },
     ];
 
-/** A source that satisfies image/png on this platform. */
 const VALID = "valid.png";
 
 describe("Picker MIME filter (M4, M5)", () => {
@@ -73,10 +61,6 @@ describe("Picker MIME filter (M4, M5)", () => {
     await backing.remove({ idempotent: true });
   });
 
-  /**
-   * Nothing new is published and no staging is left. Every import first sweeps empty
-   * folders, so an earlier suite's leftover in `before` may be gone; only additions count.
-   */
   async function expectNoImport(before: Array<string>) {
     expect(await names(staging)).toEqual([]);
     await expectNothingPublished(published, before);
@@ -129,8 +113,7 @@ describe("Picker MIME filter (M4, M5)", () => {
     }
   });
 
-  // Android spells XML text/xml and Apple spells it application/xml. iOS accepts any spelling
-  // Apple maps to the same specific type, so one filter list works on both platforms.
+  // Android spells XML text/xml and Apple application/xml; iOS accepts either spelling.
   for (const filter of [["text/xml"], ["application/xml", "text/xml"]]) {
     it(`M4: an XML spelling the platform maps to XML imports an .xml file under ${filter.join(",")}`, async () => {
       const name = "feed.xml";
@@ -203,8 +186,7 @@ describe("Picker MIME filter (M4, M5)", () => {
   });
 
   it("M5: text bytes with image/png metadata are accepted (no sniffing)", async () => {
-    // Android: the provider reports image/png for any `mime-png-` name.
-    // iOS: the type comes from the `.png` extension.
+    // Android's provider reports image/png for `mime-png-` names; iOS types by extension.
     const name = IS_ANDROID ? "mime-png-text-bytes.txt" : "text-bytes.png";
     await backing.createFile(name).writeText(TEXT);
     PickerTestHooks.scriptNextSelection([sourceUri(name)], false);

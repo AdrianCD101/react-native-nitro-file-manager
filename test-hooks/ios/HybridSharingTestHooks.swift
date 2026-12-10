@@ -1,7 +1,6 @@
 import Foundation
 import NitroModules
 
-/// Test-only root for the share preparation hold and share-cache inspection.
 final class HybridSharingTestHooks: HybridSharingTestHooksSpec {
   private static let queue = DispatchQueue(label: "nitro.sharing.test-hooks", qos: .userInitiated, attributes: .concurrent)
 

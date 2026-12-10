@@ -7,7 +7,7 @@ export interface HashOptions {
   /**
    * Updates about every 100 ms, plus one final update when the hash succeeds, where
    * `bytesDone` equals `totalBytes` when the total is known. No update arrives after the
-   * promise settles, whether it resolved, was cancelled or failed.
+   * promise settles.
    */
   onProgress?: (progress: ByteProgress) => void;
 }

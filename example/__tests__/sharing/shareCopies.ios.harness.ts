@@ -16,19 +16,7 @@ import { BACKING, sourceUri } from "../picker/pickerHarnessSupport";
 import { batchIds, settle } from "./sharingHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * AS-1 and AS-5 on iOS without a share sheet (ADR-0025). Android proves both end to end with
- * the in-repo receiver (shareReceiver.android); iOS has no receiver, so these cases read the
- * staged copies the library hands the sheet straight from the share cache.
- *
- * - AS-1: `failNextActivityCompletion()` takes the accepted presentation path with no sheet,
- *   and the `after-presentation` hold parks the share there, after the complete report and
- *   before settlement. The originals are deleted while it is parked.
- * - AS-5: a `before-presentation` hold exposes the staged copies of every source kind, and
- *   `declineNextSharePresentation()` ends the share with no sheet once they are read.
- *
- * Expected names, bytes and types come from the fixture constants below. Source ASCII only.
- */
+// iOS has no in-repo receiver, so these read the staged copies from the share cache (ADR-0025).
 const DAY = 24 * 60 * 60 * 1000;
 
 const HOLD_TIMEOUT = 30_000;
@@ -43,7 +31,6 @@ const AS5_OWNED_NOTES = "AS-5 owned notes.\n";
 
 const LARGE_SIZE = 16 * 1024 * 1024;
 
-/** The batch directory the held share owns, as a `file://` URI ending in `/`. */
 async function heldBatchUri(id: string): Promise<string> {
   const record = (await SharingTestHooks.listBatches()).find((entry) => entry.id === id);
 
@@ -54,7 +41,6 @@ async function heldBatchUri(id: string): Promise<string> {
   return record.uri;
 }
 
-/** The staged copy of attachment `index`, at `<batch>/<index>/<name>`. */
 function stagedCopy(batchUri: string, index: number, name: string): File {
   return FileSystem.file(`${batchUri}${index}/${name}`);
 }

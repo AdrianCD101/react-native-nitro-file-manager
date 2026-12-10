@@ -23,23 +23,8 @@ const ANDROID = Platform.OS === "android";
 
 const COMMON = provider.common;
 
-/**
- * External-provider QA driver (`qa-pickers-external-provider-android`; iOS by hand). One screen
- * covers the external legs of AP-2, AP-5, AP-7, AP-11, AP-13, AP-14, AP-15, iOS L3 acquisition
- * and AL-3. On Android the provider folder is the seeded `Download/nfm-ext-provider/` of the
- * system `ExternalStorageProvider` (see `externalProvider.ts`); the steps are the same:
- *
- * 1. The Preview folder is picked once through the real Files chooser (a directory pick,
- *    walked from this app's own start folder). Every later pick passes a Directory from that
- *    pick as `initialDirectory`, so Files opens in place with no further navigation.
- * 2. The driver creates one owned subfolder, `nfm-ext-qa/`, inside Preview's folder through that
- *    scoped access (AP-7's owned child) and removes it at cleanup. Preview's own files are only
- *    read. A failed run's subfolder is removed by the next run's folder pick.
- * 3. Tokens survive the flow's `launch:` kill in a Documents ledger.
- *
- * Every check is computed here from the constants below; each record renders one
- * `ext-<record>-summary` row (`ok` or `fail: <field>, …`) above its detail rows.
- */
+// External legs of AP-2/5/7/11/13/14/15, iOS L3 and AL-3. Later picks pass the picked folder
+// as `initialDirectory`, so Files opens in place; tokens survive the kill in a Documents ledger.
 
 const SUBFOLDER = "nfm-ext-qa";
 
@@ -76,7 +61,7 @@ const RUNTIME = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 export type Check = {
   label: string;
   value: string;
-  /** `undefined` marks a record-only row that the verdict does not judge. */
+  // `undefined` marks a record-only row that the verdict does not judge.
   ok?: boolean;
 };
 
@@ -116,7 +101,6 @@ async function readLedger(): Promise<Ledger | undefined> {
   return parse(ledgerSchema, JSON.parse(await file.text()));
 }
 
-/** This app's own folder, where the first (directory) pick starts before walking to Preview. */
 function startDirectory(): Directory {
   return FileSystem.directory(`${FileSystem.documentDirectory}ext-qa-start/`);
 }
@@ -127,7 +111,6 @@ function summarize(checks: Array<Check>): string {
   return failed.length === 0 ? "ok" : `fail: ${failed.join(", ")}`;
 }
 
-/** Any value a check row can display; rendered with `String()`. */
 type Displayable = string | number | boolean | bigint | symbol | null | undefined;
 
 function check(label: string, value: Displayable, ok?: boolean): Check {
@@ -142,7 +125,6 @@ async function expectNotFound(token: string): Promise<boolean> {
   return (await restoreOutcome(token)) === "notFound";
 }
 
-/** `restored`, or the rejection's error code. */
 async function restoreOutcome(token: string): Promise<string> {
   try {
     await Picker.restore(token);
@@ -191,13 +173,10 @@ function describeError(cause: unknown): string {
 export class PickerExternalProviderDriver {
   records: Array<ExternalRecord> = [];
 
-  /** Preview's folder from this runtime's pick or restore. */
   private folder: Directory | undefined;
 
-  /** The Preview folder's token, persisted at the folder pick and ledgered at the open pick. */
   private pendingDirectoryToken: string | undefined;
 
-  /** Objects `restoreAfterKill` returned in this runtime; the AP-15 holders. */
   private restoredFile: File | Directory | undefined;
 
   private restoredFolder: File | Directory | undefined;
@@ -228,7 +207,6 @@ export class PickerExternalProviderDriver {
     return `${this.push(name, [check("error", `${describeError(cause)}: ${message}`, false)])} (${message})`;
   }
 
-  /** Idempotent: seeds the start folder and reports the ledger phase. Runs on mount. */
   async prepare(): Promise<string> {
     const start = startDirectory();
 
@@ -247,7 +225,6 @@ export class PickerExternalProviderDriver {
     return ledger === undefined ? "ext ready: fresh" : `ext ready: ${ledger.phase}`;
   }
 
-  /** Start a new run: forget any ledgered tokens and clear this runtime's records. */
   async reset(): Promise<string> {
     const ledger = await readLedger().catch(() => undefined);
     const tokens = ledger === undefined ? [] : [ledger.directoryToken, ...ledger.fileTokens];
@@ -278,10 +255,6 @@ export class PickerExternalProviderDriver {
     ]);
   }
 
-  /**
-   * AP-7 directory in place, AL-3 listing, iOS L3 acquisition. Walk Files from the start folder
-   * to On My iPhone › Preview and tap Open.
-   */
   async pickFolder(pick: PickStarter): Promise<string> {
     const name = "folder";
 
@@ -377,7 +350,6 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** AP-2 external: copy import of Preview's own common.png, mode omitted or explicit. */
   async pickCopy(pick: PickStarter, explicit: boolean): Promise<string> {
     const name = explicit ? "copy-explicit" : "copy-omitted";
 
@@ -438,7 +410,6 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** AP-5 multi: open both owned originals in place, append a marker, read back independently. */
   async pickOpenMulti(pick: PickStarter): Promise<string> {
     const name = "open-multi";
 
@@ -484,11 +455,6 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /**
-   * AP-5 single open plus AP-7's "effects visible in the source folder" (Files lists the owned
-   * original, which only exists through the directory pick). Persist the file twice (AP-11,
-   * AP-13) and ledger all three tokens for the kill.
-   */
   async pickOpenAndPersist(pick: PickStarter): Promise<string> {
     const name = "open";
 
@@ -563,7 +529,6 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** AP-11, AP-13 after a real kill; iOS L3 re-acquisition from the saved bookmark. */
   async restoreAfterKill(): Promise<string> {
     const name = "after-kill";
 
@@ -645,13 +610,7 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /**
-   * AP-15 external holders outlive forget; AP-14 external deletion reports notFound and keeps
-   * its registration. Uses the objects `restoreAfterKill` returned in this runtime.
-   *
-   * On Android the AP-14 half is a separate action (`deleteSource`, button `ext-delete`), so a
-   * failure there stays out of the AP-15 record; iOS keeps both halves in this one record.
-   */
+  // Android runs the AP-14 half as `deleteSource`, so its failure stays out of this record.
   async forgetWithHolders(): Promise<string> {
     const name = "holders";
 
@@ -666,7 +625,7 @@ export class PickerExternalProviderDriver {
 
       const releasedBefore = PickerTestHooks.grantsReleased;
       // The restored objects themselves are the holders (AP-15 "restored objects").
-      // SAFETY: the restore step stores the picked directory in restoredFolder, so it is a Directory here.
+      // SAFETY: the restore step stores a picked Directory in restoredFolder.
       const folder = restoredFolder as Directory;
       // SAFETY: same restoredFolder invariant as above.
       const sub = provider.childDirectory(restoredFolder as Directory, SUBFOLDER);
@@ -712,7 +671,7 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** Android AP-14 half of `forgetWithHolders`, after it: delete the external source, then restore B. */
+  // Android only, after `forgetWithHolders`.
   async deleteSource(): Promise<string> {
     const name = "deletion";
 
@@ -737,7 +696,6 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** L2: forget the owned external file's token while its scoped native read is parked. */
   async forgetDuringRead(): Promise<string> {
     const name = "mid-read";
     let token: string | undefined;
@@ -848,7 +806,6 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** AP-14: delete the external source through the live holder, then restore B; forget B. */
   private async deletionChecks(sub: Directory, ledger: Ledger): Promise<Array<Check>> {
     const b = ledger.fileTokens[1];
     await provider.childFile(sub, ORIGINAL).remove();
@@ -880,7 +837,6 @@ export class PickerExternalProviderDriver {
     ];
   }
 
-  /** Remove the owned subfolder from Preview's folder and the ledger; forget leftover tokens. */
   async cleanup(): Promise<string> {
     const name = "cleanup";
 
@@ -926,7 +882,7 @@ export class PickerExternalProviderDriver {
     }
   }
 
-  /** Unmount tidy-up (a person navigating back); a `launch:` kill never runs it. */
+  // A `launch:` kill never runs this.
   async unmount(): Promise<void> {
     if (this.folder !== undefined) {
       await this.cleanup();

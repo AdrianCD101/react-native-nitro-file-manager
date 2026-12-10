@@ -5,7 +5,6 @@ import { GalleryScreen } from "./GalleryScreen";
 import { GalleryPermissionScreen } from "./screens/GalleryPermissionScreen";
 import { GallerySourceScreen } from "./screens/GallerySourceScreen";
 
-/** The manual Gallery screen and the permission/source drivers used by kept iOS flows. */
 export function galleryScreens(): React.JSX.Element {
   return (
     <Stack.Group>

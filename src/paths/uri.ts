@@ -1,10 +1,4 @@
-/**
- * Splits a URI such as `file:///cache/a.txt` into its `scheme://authority`
- * prefix and its path, decodes an encoded path for name results, and encodes
- * plain names with the same RFC 3986 path set as the native code, so a URI
- * built here is spelled exactly like the `uri` of an entry.
- */
-
+/** A URI split into its `scheme://authority` prefix and its encoded path. */
 export interface SplitUri {
   /** `scheme://authority`, without a trailing slash. */
   prefix: string;

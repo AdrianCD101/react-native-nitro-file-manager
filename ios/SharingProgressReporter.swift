@@ -20,8 +20,8 @@ final class SharingProgressReporter {
   func wrote(_ value: Int) { bytes += Double(value); emit(final: false) }
   func completedFile() { files += 1; emit(final: false) }
 
-  /// `final` skips the throttle and, as `ByteProgressReporter.finish()` does, makes a known total
-  /// the bytes actually copied, so a source that changed size still ends with the two equal.
+  /// `final` skips the throttle and sets a known total to the bytes copied, so a source that
+  /// changed size still ends with the two equal.
   func emit(final: Bool) {
     let now = ProcessInfo.processInfo.systemUptime
     guard final || now - last >= 0.1 else { return }

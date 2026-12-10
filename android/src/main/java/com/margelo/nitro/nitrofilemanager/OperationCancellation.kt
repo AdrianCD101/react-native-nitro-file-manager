@@ -3,11 +3,7 @@ package com.margelo.nitro.nitrofilemanager
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/**
- * Cancel and commit make one terminal choice; begin rejects reuse on both platforms. The one
- * exception is [commitCompleted]: a rename that already happened wins over a cancel that arrived
- * while it ran, so the result still matches what was done.
- */
+/** Cancel and commit make one terminal choice, except [commitCompleted]; begin rejects reuse. */
 internal class OperationCancellation(private val subject: String) {
   private val started = AtomicBoolean(false)
   private val terminal = AtomicReference(OperationState.ACTIVE)
@@ -23,10 +19,7 @@ internal class OperationCancellation(private val subject: String) {
     if (terminal.get() == OperationState.CANCELLED) throw FileSystemException(FileSystemErrorCode.CANCELLED, "$subject was cancelled")
   }
 
-  /**
-   * Commits work that has already finished and could not be stopped once it started, such as a
-   * rename. A cancel that arrived while that work ran is too late, so this commit wins over it.
-   */
+  /** For finished work such as a rename: a cancel that arrived while it ran is too late. */
   fun commitCompleted() { terminal.set(OperationState.COMMITTED) }
 
   fun commit() {

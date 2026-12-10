@@ -5,8 +5,6 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { names } from "./pickerHarnessSupport";
 
-/** Helpers for the suites that drive `PickerTestHooks` holds and faults. */
-
 /** Generous: a hold that is never released fails its pick after this long. */
 export const HOLD_TIMEOUT = 30_000;
 
@@ -15,11 +13,9 @@ export interface Settlement<T> {
   settled: Promise<
     { outcome: "fulfilled"; value: T } | { outcome: "rejected"; error: FileSystemError }
   >;
-  /** How many times the pick settled; a second settlement would show as 2. */
   readonly settlements: number;
 }
 
-/** Starts nothing itself: wraps a pick promise so a test can hold it and inspect it later. */
 export function tracked<T>(pick: Promise<T>): Settlement<T> {
   const counter = { settlements: 0 };
 
@@ -48,7 +44,6 @@ export function tracked<T>(pick: Promise<T>): Settlement<T> {
   };
 }
 
-/** Waits for a pick to park at `stage` and returns once the hold reads `held`. */
 export async function awaitHeldAt(stage: string): Promise<void> {
   const held = await PickerTestHooks.awaitPickHold(10_000);
   expect(held.state).toBe("held");
@@ -56,12 +51,10 @@ export async function awaitHeldAt(stage: string): Promise<void> {
   expect(PickerTestHooks.pickHoldStatus.state).toBe("held");
 }
 
-/** Waits until the shared presentation gate is free. */
 export async function gateFree(): Promise<void> {
   await waitUntil(async () => !(await PickerTestHooks.hasPresentation()), 5000);
 }
 
-/** Waits until the import staging directory has no entries. */
 export async function stagingEmpty(staging: Directory): Promise<void> {
   await waitUntil(async () => (await names(staging)).length === 0, 5000);
 }

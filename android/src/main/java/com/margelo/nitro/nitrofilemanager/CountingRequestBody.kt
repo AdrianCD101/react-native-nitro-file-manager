@@ -7,7 +7,7 @@ import okio.BufferedSink
 import okio.ForwardingSink
 import okio.buffer
 
-/** Reports the running count of bytes written, multipart framing included, to [onSent]. */
+/** The count includes multipart framing. */
 internal class CountingRequestBody(
   private val delegate: RequestBody,
   private val onSent: (sent: Long) -> Unit,

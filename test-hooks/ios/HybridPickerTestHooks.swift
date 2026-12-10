@@ -1,7 +1,6 @@
 import Foundation
 import NitroModules
 
-/// Test-only root for picker seams, counters and controlled shared-gate reservations.
 final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
   private let presentationToken = UUID()
   private static let holdQueue = DispatchQueue(label: "nitro.picker.test-hooks", qos: .userInitiated, attributes: .concurrent)
@@ -42,7 +41,7 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
   var nativeRequestsStarted: Double { Double(PickerTestSeams.shared.requestsStarted) }
   var presentationsStarted: Double { Double(PickerTestSeams.shared.presentationsStarted) }
   var latePickerCallbacks: Double { Double(PickerTestSeams.shared.latePickerCallbackCount) }
-  /// Android chooser intent hints have no equivalent on iOS.
+  // Android chooser intent hints have no iOS equivalent.
   var lastInitialDirectoryUri: String? { nil }
   var importStagingDirectory: String { PickerImportStore.shared.staging.absoluteString }
   var importPublishedDirectory: String { PickerImportStore.shared.published.absoluteString }
@@ -88,7 +87,6 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
     throw FileSystemError(.unsupportedScheme, "iOS Gallery.save has no MediaStore reveal step to fail")
   }
 
-  /// Nothing can be armed on iOS, so there is never a pending arm.
   var galleryRevealFailureArmed: Bool { false }
 
   func listRegistrations() throws -> Promise<[String]> { PickerAccessRegistry.shared.tokens() }
@@ -182,13 +180,11 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
     NativeProcessIdentity(id: Self.processId, pid: Double(ProcessInfo.processInfo.processIdentifier))
   }
 
-  /// The durable kill-window records and the grant-release hold are Android only.
-  /// iOS C6 recovery is proven without them, and iOS registrations hold no persisted URI grants.
+  /// Android only: iOS proves C6 recovery without these records, and holds no persisted grants.
   func readPickHoldRecord() throws -> Promise<PickHoldRecord?> {
     Promise.rejected(withError: FileSystemError(.unsupportedScheme, "iOS keeps no durable pick-hold record"))
   }
 
-  /// Nothing can be armed on iOS, so the hold is always idle.
   var grantReleaseHoldState: PickHoldState { .idle }
 
   func holdNextGrantRelease(uri: String, timeoutMs: Double) throws {
@@ -199,7 +195,7 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
     Promise.rejected(withError: FileSystemError(.unsupportedScheme, "iOS has no persisted URI grant release to hold"))
   }
 
-  /// Nothing can be armed on iOS, so there is nothing to release.
+  // Nothing can be armed on iOS.
   func releaseGrantReleaseHold() throws {}
 
   func readGrantReleaseHoldRecord() throws -> Promise<GrantReleaseHoldRecord?> {

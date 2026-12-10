@@ -15,27 +15,11 @@ import { codeOfSync, setupCacheRoot } from "../harnessSupport";
 import { batchIds } from "./sharingHarnessSupport";
 import { expectBalancedLifetime, setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * AS-14 / SH13, background half: a held
- * preparation is released natively when the app goes to the background, and a share whose
- * preparation finishes with no foreground host fails. It is never presented over Home and
- * never queued for the return.
- *
- * `simulateBackground()` runs the same native background observer a real Home press does
- * (iOS `didEnterBackgroundNotification`, Android the last started Activity stopping), and
- * makes every sharing presenter check fail as it does with no foreground host. The real Home
- * press and return need a device flow. A Harness case cannot dismiss a real
- * sheet, so the fresh share after the return stops at `declineNextSharePresentation`.
- *
- * Every released worker here was aborted first or meets a simulated background, so no case
- * can show a real sheet. Source stays ASCII only.
- */
+// `simulateBackground()` runs the native observer a real Home press does. Every released worker
+// is aborted first or meets a simulated background, so no case can show a real sheet.
 const HOLD_TIMEOUT = 30_000;
 
-/**
- * A presenter check with no foreground host rejects the same way on both platforms
- * (ADR-0002): `notForeground`, with a message that names the cause and the remedy.
- */
+// Both platforms reject a presenter check with no foreground host the same way (ADR-0002).
 const NO_FOREGROUND_CODE = "notForeground";
 
 const NO_FOREGROUND_MESSAGE = "The app must be in the foreground; wait for AppState 'active'";
@@ -45,7 +29,6 @@ interface Settlement {
   message: string;
 }
 
-/** Starts a share and counts its settlements, so a second settlement would show. */
 function tracked(file: File, signal: AbortSignal) {
   const counter = { settlements: 0 };
 
@@ -228,19 +211,16 @@ describe("AS-14 / SH13: a held preparation released by the app moving to the bac
       SharingTestHooks.releaseHoldOnBackground();
       expect(SharingTestHooks.holdStatus.state).toBe("held");
 
-      // The app goes to the background: its native observer releases the preparation.
       await SharingTestHooks.simulateBackground();
       expect(SharingTestHooks.holdStatus.state).toBe("released");
       expect(SharingTestHooks.holdStatus.batchId).toBe(id);
       expect(SharingTestHooks.releaseOnBackgroundArmed).toBe(false);
 
-      // With no foreground host the share fails at its presenter check, once.
       const settlement = await share.settled;
       expect(settlement.code).toBe(NO_FOREGROUND_CODE);
       expect(settlement.message).toContain(NO_FOREGROUND_MESSAGE);
       expect(share.counter.settlements).toBe(1);
 
-      // No sheet over Home: the presentation was never attempted or recorded.
       expect(SharingTestHooks.sharePresentationAttempts).toBe(0);
       expect(SharingTestHooks.lastSharePresentation).toBeUndefined();
       await waitUntil(() => removed(id), 5000);
@@ -249,14 +229,13 @@ describe("AS-14 / SH13: a held preparation released by the app moving to the bac
       SharingTestHooks.releaseHold();
     }
 
-    // The return presents nothing; the share stays settled once and the gate is free.
     await SharingTestHooks.simulateForeground();
     await expectBalancedLifetime();
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
     expect(SharingTestHooks.sharePresentationAttempts).toBe(0);
     expect(share.counter.settlements).toBe(1);
 
-    // A fresh share reaches presentation normally.
+    // Declined, as a Harness case cannot dismiss a real sheet.
     SharingTestHooks.declineNextSharePresentation();
     expect(await settledCode(Sharing.share(file))).toBe("ioError");
     expect(SharingTestHooks.sharePresentationAttempts).toBe(1);

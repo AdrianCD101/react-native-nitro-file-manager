@@ -96,7 +96,7 @@ async function verifyFiles(uris: Array<string>): Promise<Array<string>> {
   return lines;
 }
 
-/** iOS USB-only test driver; the UI's existing run/pick helpers serialize and cancel it. */
+// iOS USB-only driver; the UI's run/pick helpers serialize and cancel it.
 export const retentionChecks = {
   async importCopy(pick: Pick): Promise<Array<string>> {
     const uris = await readLedger();

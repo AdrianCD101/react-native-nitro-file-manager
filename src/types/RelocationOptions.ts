@@ -21,7 +21,7 @@ export interface RelocationOptions {
    * Updates about every 100 ms, plus one final update when the copy succeeds, where
    * `bytesDone` equals `totalBytes` when the total is known. A folder copy first walks the
    * source tree for its total, so its first update already carries it. No update arrives after
-   * the promise settles, whether it resolved, was cancelled or failed.
+   * the promise settles.
    * A move reports only while it copies to another volume or backend, and sends its final update
    * after removing the source. A move that is one rename never calls it.
    */

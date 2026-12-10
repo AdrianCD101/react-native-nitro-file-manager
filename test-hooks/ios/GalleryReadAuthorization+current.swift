@@ -1,7 +1,6 @@
 import Photos
 
 extension GalleryReadAuthorization {
-  /// The app's read/write Photos authorization, which the test hooks need and `Gallery.save` never asks for.
   static func current() -> GalleryReadAuthorization {
     switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
     case .authorized: return .authorized

@@ -1,9 +1,7 @@
 import Foundation
 
-/// Test-only, process-wide one-shot faults for share preparation, cleanup and the
-/// retention sweep, plus cleanup and share-presentation counters. Faults are inert until armed.
-/// Workers consume arms, main counts presentation attempts, and JS arms and reads.
-/// The lock guards only these values and is never held over I/O or presentation.
+/// Test-only one-shot faults and counters, inert until armed. Workers consume arms, main counts
+/// presentations, JS arms and reads; the lock is never held over I/O or presentation.
 final class SharingFaultSeams: @unchecked Sendable {
   static let shared = SharingFaultSeams()
   private let lock = NSLock()
@@ -34,7 +32,7 @@ final class SharingFaultSeams: @unchecked Sendable {
   var sharePresentationAttempts: Int { locked { presentationAttempts } }
   var openInPresentationAttempts: Int { locked { openAttempts } }
   var lastPresentation: SharePresentation? { locked { recorded } }
-  /// Whether presentations are kept for `lastPresentation`. Turning it off drops the one kept.
+  /// Turning it off drops the kept presentation.
   var recordsPresentations: Bool {
     get { locked { recording } }
     set {
@@ -51,8 +49,7 @@ final class SharingFaultSeams: @unchecked Sendable {
   var openInSessionsLive: Int { locked { openSessions } }
   var openInAccessLeases: Int { locked { openLeases } }
 
-  /// Main-only, immediately before asking the system to present a share sheet. Counts the
-  /// attempt and records what the library hands the system.
+  /// Main only, right before asking the system to present a share sheet.
   func shareWillPresent(_ presentation: SharePresentation) {
     locked {
       presentationAttempts += 1
@@ -90,8 +87,7 @@ final class SharingFaultSeams: @unchecked Sendable {
 
   func armActivityCompletionFailure() { locked { activityFailureArmed = true } }
 
-  /// Main-only, right after `shareWillPresent`. True once per arm: present nothing, then
-  /// deliver an erroring activity completion on the accepted path.
+  /// Main only, after `shareWillPresent`; once per arm: present nothing, then fail the completion.
   func consumeActivityCompletionFailure() -> Bool {
     locked {
       defer { activityFailureArmed = false }
@@ -99,8 +95,7 @@ final class SharingFaultSeams: @unchecked Sendable {
     }
   }
 
-  /// The error the injected activity completion reports. Its domain is neither POSIX nor
-  /// Cocoa, like an error a third-party activity or extension reports.
+  /// Neither POSIX nor Cocoa domain, like a third-party activity or extension error.
   static func injectedActivityError() -> NSError {
     NSError(domain: "NitroFileManager.SharingTestHooks", code: 1,
       userInfo: [NSLocalizedDescriptionKey: "Injected activity completion failure (SharingTestHooks)"])
@@ -137,7 +132,7 @@ final class SharingFaultSeams: @unchecked Sendable {
     if fire { throw FileSystemError.posix("Injected share copy failure (SharingTestHooks) at attachment \(index)", errno: ENOSPC) }
   }
 
-  /// Worker-only. Runs one batch cleanup, counting it and its failure, injected or real.
+  /// Worker only. Counts each cleanup and its failure, injected or real.
   func cleanup(_ work: () throws -> Void) throws {
     let inject = locked { () -> Bool in
       attempts += 1

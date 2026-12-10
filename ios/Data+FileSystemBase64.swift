@@ -1,9 +1,7 @@
 import Foundation
 
 extension Data {
-  /// Decode standard-alphabet base64. ASCII whitespace is ignored and padding is
-  /// optional; the URL-safe alphabet, stray characters, content after padding,
-  /// and impossible lengths are rejected with `invalidArgument`.
+  /// Whitespace is ignored and padding optional; URL-safe alphabet and stray input are rejected.
   init(fileSystemBase64 string: String) throws {
     var compact = String()
     compact.reserveCapacity(string.utf8.count)

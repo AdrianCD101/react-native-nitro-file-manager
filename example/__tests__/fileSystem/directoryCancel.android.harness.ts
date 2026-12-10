@@ -11,10 +11,10 @@ import {
 } from "./directoryCancelHarnessSupport";
 import type { DirectoryCall } from "./directoryCancelHarnessSupport";
 
-/** The provider reports no size for `unknown-size` names, so getSize counts these bytes in chunks. */
+// The provider reports no size for unknown-size names, so getSize counts these bytes in chunks.
 const UNSIZED = "u".repeat(100_000);
 
-/** 100,000 unsized bytes plus "hello"; the folder's immediate children. */
+// 100,000 unsized bytes plus "hello"; the folder's immediate children.
 function whole(call: DirectoryCall): number | Array<string> {
   return call === "getSize"
     ? 100_005

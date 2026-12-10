@@ -6,13 +6,8 @@ function root() {
   return FileSystem.directory(`${FileSystem.cacheDirectory}ag3-gallery-permission/`);
 }
 
-/**
- * AG-3 iOS driver: authorization and recovery. Each `save*` call attempts the real
- * `Gallery.save` on the owned valid-image fixture; the actual Photos add-only authorization
- * state (not-determined/granted/denied) is driven from outside this driver via
- * `settings-permissions` or by answering the real system prompt, never simulated here. Owned
- * fixtures live under a dedicated subtree, removed by cleanup().
- */
+// AG-3, iOS. Photos authorization is set from outside, by `settings-permissions` or the real
+// prompt, never simulated here.
 export class GalleryPermissionChecks {
   async prepare(): Promise<Array<string>> {
     await this.cleanup();

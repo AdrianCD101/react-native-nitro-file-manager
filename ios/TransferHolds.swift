@@ -1,18 +1,16 @@
-/// The test holds one transfer claimed as it started. Both are released when it settles, so a
-/// transfer that fails before a hold leaves nothing armed for the next one. Used only on the
-/// transfer's delegate queue.
+/// Both holds are released when the transfer settles, so a failure before one leaves nothing
+/// armed for the next transfer. Delegate queue only.
 final class TransferHolds {
   private var chunk: FirstStepHold?
   private let settle: FirstStepHold?
 
-  /// Claims the holds armed on the two seams: by default those of the next download or upload.
   /// A nil seam claims nothing, for a download this process did not start.
   init(chunk: FirstStepHoldSeam? = .transferChunk, settle: FirstStepHoldSeam? = .transferSettle) {
     self.chunk = chunk?.takeHold()
     self.settle = settle?.takeHold()
   }
 
-  /// Parks once, after the first chunk and its progress update. A timeout fails the transfer `ioError`.
+  /// Parks once, after the first chunk's progress update; a timeout fails it `ioError`.
   func afterChunk() throws {
     let current = chunk
     chunk = nil

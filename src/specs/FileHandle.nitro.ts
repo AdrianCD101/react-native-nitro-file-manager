@@ -17,7 +17,10 @@ export interface FileHandle extends HybridObject<{ ios: "swift"; android: "kotli
   /** Return the current byte offset synchronously. Throws if closed. */
   getOffset(): number;
 
-  /** Seek synchronously to a finite, nonnegative safe integer byte offset. Throws if closed or the offset is invalid. */
+  /**
+   * Seek synchronously to a finite, nonnegative safe integer byte offset. Throws if closed or the
+   * offset is invalid.
+   */
   seek(offset: number): void;
 
   /** Return the current file length in bytes synchronously. Throws if closed. */
@@ -30,16 +33,22 @@ export interface FileHandle extends HybridObject<{ ios: "swift"; android: "kotli
    */
   readBytes(length: number): ArrayBuffer;
 
-  /** Write bytes at the current offset and advance it by the bytes written. Throws if closed or not opened for writing. */
+  /**
+   * Write bytes at the current offset and advance it by the bytes written. Throws if closed or
+   * not opened for writing.
+   */
   writeBytes(bytes: ArrayBuffer): void;
 
   /**
-   * Set the file length to `size` bytes synchronously. Bytes past `size` are dropped; growing adds zeros.
-   * The offset stays unless it is past `size`, when it moves to `size`.
+   * Set the file length to `size` bytes synchronously. Bytes past `size` are dropped; growing
+   * adds zeros. The offset stays unless it is past `size`, when it moves to `size`.
    * Size must be a finite, nonnegative safe integer. Throws if closed or not opened for writing.
    */
   truncate(size: number): void;
 
-  /** Release the native file resource synchronously. Repeated calls are safe; subsequent byte operations throw. */
+  /**
+   * Release the native file resource synchronously. Repeated calls are safe; subsequent byte
+   * operations throw.
+   */
   close(): void;
 }

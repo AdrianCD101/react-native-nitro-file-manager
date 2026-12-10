@@ -3,19 +3,8 @@ import type { Directory, File } from "react-native-nitro-file-manager";
 
 import type { PickStarter } from "../usePickerRunner";
 
-/**
- * AP-23 driver: copy a folder picked in place (ADR 0023). On iOS a picked folder's parent
- * lies outside its grant, so the relocation hazard check cannot open that parent and resolves
- * the folder through the folder itself. Only a physical iPhone enforces that; the Simulator
- * does not.
- *
- * The user picks an empty folder outside the app, such as one made in Files under On My iPhone or
- * iCloud Drive. The driver writes its fixture into it through the grant, copies the picked folder
- * into the owned `ap23/` cache folder, checks the copy against the fixture constants, checks that
- * copying the folder into itself still rejects `invalidArgument`, then removes what it wrote.
- * The owned cache folder is prepared on mount and removed on unmount, with anything still
- * written into the picked folder.
- */
+// AP-23 (ADR 0023): a picked folder's parent lies outside its grant, so the hazard check resolves
+// the folder itself. Only a physical iPhone enforces that; the Simulator does not.
 export const AP23_FIXTURE = {
   file: "ap23-a.txt",
   text: "alpha",
@@ -26,17 +15,11 @@ export const AP23_FIXTURE = {
 
 export type InPlaceCopyRecord = {
   entry: number;
-  /** `copied`, `dismissed` or `not empty`. */
   result: string;
-  /** The picked folder's name, or `none`. */
   folder: string;
-  /** `fulfilled`, or the error code of copying the picked folder into the app. */
   copy: string;
-  /** The copy holds exactly the fixture's file and folder, with the fixture's texts. */
   copyMatches: boolean;
-  /** The error code of copying the picked folder into itself; `invalidArgument` is expected. */
   selfCopy: string;
-  /** What the driver wrote into the picked folder is gone again. */
   fixtureRemoved: boolean;
   verdict: "PASS" | "FAIL";
 };

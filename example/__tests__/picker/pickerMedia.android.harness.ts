@@ -4,12 +4,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { discard, pngBytes } from "./pickerHarnessSupport";
 
-/**
- * The system photo picker hands over plain `content://` URIs, not Storage Access Framework
- * documents, so a media pick reads them through the non-document branch of the picker's source
- * metadata and open. The example's `HarnessContentProvider` serves such URIs from
- * `cacheDir/harness-content/` (ADR-0043).
- */
+// The photo picker hands over plain `content://` URIs, not SAF documents (ADR-0043).
 const CONTENT_ROOT = `${FileSystem.cacheDirectory}harness-content/`;
 
 const CONTENT_AUTHORITY = "content://com.nitrofilemanagerexample.harness/";

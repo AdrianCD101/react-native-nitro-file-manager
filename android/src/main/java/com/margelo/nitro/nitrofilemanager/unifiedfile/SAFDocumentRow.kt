@@ -5,7 +5,6 @@ import android.provider.DocumentsContract.Document
 import com.margelo.nitro.nitrofilemanager.EntryInfo
 import com.margelo.nitro.nitrofilemanager.FileSystemMimeType
 
-/** A provider cursor row, including identity and the metadata already supplied with it. */
 internal data class SAFDocumentRow(
   val uri: Uri,
   val name: String,
@@ -17,10 +16,7 @@ internal data class SAFDocumentRow(
 
   val kind: EntryKind get() = if (isDirectory) EntryKind.DIRECTORY else EntryKind.FILE
 
-  /**
-   * File MIME follows the same provider-first, name-fallback rule as a live SAF file. [fallbackName]
-   * is also the snapshot's name: the row's display name unless the entry already knows its own.
-   */
+  /** [fallbackName] is also the snapshot's name, so an entry that knows its own name keeps it. */
   fun toEntryInfo(fallbackName: String = name): EntryInfo = EntryInfo(
     uri = uri.toString(),
     basename = fallbackName,

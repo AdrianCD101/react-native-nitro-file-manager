@@ -3,11 +3,7 @@ import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-ma
 import type { ShareProgress } from "react-native-nitro-file-manager";
 import { PickerTestHooks, SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 
-// SH3 provider pipe with unknown size (Android). HarnessContentProvider reports no
-// OpenableColumns.SIZE for `pipe-` names and serves their bytes through a pipe, like a mail
-// or cloud provider. The share is parked before presentation so no sheet appears, and the
-// prepared copy is read from the staging directory. iOS has no pipe provider (ambiguity 8).
-// Test sources stay ASCII only.
+// HarnessContentProvider serves `pipe-` names through a pipe with no size, like a cloud provider.
 
 const PIPE_TEXT = "SH3 pipe source: bytes arrive through a pipe with no size\n";
 
@@ -93,8 +89,7 @@ describe("Sharing a pipe-backed content source of unknown length (Android provid
       expect(await copy.text()).toBe(PIPE_TEXT);
       expect(await copy.hash("sha256")).toBe(sourceHash);
 
-      // The final progress report is emitted after this hold stage, so it is read by the
-      // SharingProgressChecks unknown-pipe driver. Any early event must already say unknown.
+      // The final report comes after this hold stage; any earlier event must already say unknown.
       for (const event of events) {
         expect(event.totalBytes).toBeUndefined();
         expect(event.totalFiles).toBe(1);

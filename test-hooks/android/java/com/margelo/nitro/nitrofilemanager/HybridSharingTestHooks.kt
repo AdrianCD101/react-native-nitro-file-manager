@@ -6,7 +6,6 @@ import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.NitroModules
 import com.margelo.nitro.core.Promise
 
-/** Test-only root for the share preparation hold and share-cache inspection. */
 @Keep
 @DoNotStrip
 class HybridSharingTestHooks : HybridSharingTestHooksSpec() {
@@ -78,7 +77,6 @@ class HybridSharingTestHooks : HybridSharingTestHooksSpec() {
 
   override fun reset() = resetSeams()
 
-  /** Android opens through an intent chooser; there is no open-in delegate to observe. */
   override fun openInCallbacks(): Array<OpenInCallback> = emptyArray()
 
   override fun clearOpenInCallbacks() = Unit

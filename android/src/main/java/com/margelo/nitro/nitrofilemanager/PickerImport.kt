@@ -97,9 +97,8 @@ internal object PickerImport {
   }
 
   /**
-   * Open the source with the operation's `CancellationSignal` ([PickerSourceOpen]). A cloud
-   * provider can block here for the whole download; abort cancels the signal, the provider
-   * abandons the open, and the request unwinds to its cleanup instead of waiting.
+   * A cloud provider can block here for the whole download; abort cancels the signal, so the
+   * request unwinds to its cleanup instead of waiting.
    */
   private fun open(source: PickerSource, resolver: ContentResolver, operation: HybridPickerOperation): InputStream {
     val descriptor = try {

@@ -14,36 +14,19 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * A Storage Access Framework provider for the SAF harness suite. It serves
- * `cacheDir/harness-saf/` as one tree whose document IDs are `root` for the
- * directory itself and `root/<relative path>` below it, so tests can seed and
- * inspect the tree through `file://` and drive it through
- * `content://com.nitrofilemanagerexample.documents/tree/root`.
- * The root also exposes two read-only AP-3 aliases when their backing files
- * exist: `root/ap3-first/report.txt` and `root/ap3-second/report.txt`.
+ * Serves `cacheDir/harness-saf/` as one tree with IDs `root` and `root/<relative path>`, plus the
+ * read-only AP-3 aliases `root/ap3-first/report.txt` and `root/ap3-second/report.txt`. Name
+ * prefixes imitate real providers:
  *
- * Names starting with `readonly-` refuse writes, renames, deletion and (for directories) child creation with
- * `SecurityException`, which is how real providers refuse. Names starting with
- * `mime-png-` report `image/png` whatever their bytes or extension (metadata that
- * disagrees with content, for M5 and M7). Names starting with `mime-wildcard-` report the wildcard type (star slash star) whatever their
- * extension (wildcard metadata, M4). Names starting with `mime-generic-` report
- * `application/octet-stream` whatever their extension (generic metadata on a `.png` name, M4 and M7). Names listed in `UNSAFE_DISPLAY_NAMES`
- * report a hostile `DISPLAY_NAME` (`../`, an absolute path, a control character)
- * while the backing file keeps its safe name (M6). Deleting a document through
- * the provider revokes its URI grants, as the system `ExternalStorageProvider` does;
- * deleting a backing file through `file://` does not. Names starting with
- * `unsupportedmode-` refuse `wa` and `rw` with `FileNotFoundException("Unsupported mode: <mode>")`
- * before looking at the document, as Google Drive's provider does (T-63). Names starting
- * with `slowopen-` block a read open like a cloud download that honours its
- * `CancellationSignal` ([HarnessSlowOpen], T-64). A folder whose name starts with `loading-`
- * lists its children with `EXTRA_LOADING` set, as a provider still fetching them does, and one
- * whose name starts with `nocursor-` lists no cursor at all. Faults armed through
- * [HarnessCopyFaults] fail a rename, one metadata query or one `isChildDocument` call, or leave
- * one child out of one listing.
+ * - `readonly-`: writes, renames, deletes and child creation throw `SecurityException`.
+ * - `mime-png-`, `mime-wildcard-`, `mime-generic-`: that type whatever the name (M4, M5, M7).
+ * - `unsupportedmode-`: `wa` and `rw` throw `FileNotFoundException`, as Google Drive does (T-63).
+ * - `slowopen-`: a read open blocks like a cloud download ([HarnessSlowOpen], T-64).
+ * - `loading-` folders list with `EXTRA_LOADING`; `nocursor-` folders list no cursor.
  *
- * A second tree, `content://com.nitrofilemanagerexample.documents/tree/opaque`, serves
- * `cacheDir/harness-saf-opaque/` with document IDs that reveal no parent ([HarnessOpaqueIds]).
- * It is not listed as a root, so the system picker never offers it.
+ * `UNSAFE_DISPLAY_NAMES` report a hostile `DISPLAY_NAME` (M6). A provider delete revokes the
+ * document's URI grants, as `ExternalStorageProvider` does. [HarnessCopyFaults] arms one-shot
+ * faults. The `opaque` tree ([HarnessOpaqueIds]) is not a root, so the picker never offers it.
  */
 class HarnessDocumentsProvider : DocumentsProvider() {
   override fun onCreate(): Boolean = true
@@ -89,7 +72,6 @@ class HarnessDocumentsProvider : DocumentsProvider() {
     return cursor
   }
 
-  /** The read-only aliases [parentDocumentId] lists besides its own children, when their files exist. */
   private fun addAliasRows(cursor: MatrixCursor, parentDocumentId: String) {
     val aliases = when (parentDocumentId) {
       ROOT_ID -> AP3_ALIASES
@@ -149,8 +131,7 @@ class HarnessDocumentsProvider : DocumentsProvider() {
     }
     if (!file.exists()) throw FileNotFoundException("No document for $documentId")
     if (!file.deleteRecursively()) throw IllegalStateException("Could not delete $documentId")
-    // As ExternalStorageProvider does: a deleted document keeps no URI grants, so a
-    // persisted grant on it (bare document or tree spelling) disappears with it.
+    // As ExternalStorageProvider does: a deleted document's persisted grants go with it.
     revokeDocumentPermission(documentId)
   }
 
@@ -204,7 +185,6 @@ class HarnessDocumentsProvider : DocumentsProvider() {
     return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase()) ?: "application/octet-stream"
   }
 
-  /** The backing file for a document ID in either tree; anything that escapes its root is not a document. */
   private fun fileFor(documentId: String): File {
     val context = context ?: throw IllegalStateException("Provider is not attached to a context")
     val opaque = HarnessOpaqueIds.relativePath(documentId)
@@ -219,7 +199,6 @@ class HarnessDocumentsProvider : DocumentsProvider() {
     return File(root, AP3_ALIASES[relative] ?: LISTING_ALIASES[relative] ?: relative)
   }
 
-  /** [relative] when each of its segments names a child, so it cannot escape its root. */
   private fun validRelative(relative: String, documentId: String): String {
     if (relative.isEmpty() || relative.split('/').any { it.isEmpty() || it == "." || it == ".." }) {
       throw FileNotFoundException("Invalid document $documentId")
@@ -227,7 +206,6 @@ class HarnessDocumentsProvider : DocumentsProvider() {
     return relative
   }
 
-  /** The ID of [name] inside the folder [parentDocumentId], in that folder's tree. */
   private fun childId(parentDocumentId: String, name: String): String {
     if (HarnessOpaqueIds.relativePath(parentDocumentId) != null) return HarnessOpaqueIds.child(parentDocumentId, name)
     return "$parentDocumentId/$name"

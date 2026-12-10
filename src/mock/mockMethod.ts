@@ -1,9 +1,6 @@
 import { requireNotAborted } from "../internal/requestOperation";
 
-/**
- * Any method type. Every function is assignable to a `void`-returning signature, so this
- * constraint accepts sync and async methods alike while `ReturnType<T>` still yields the real type.
- */
+// Every function is assignable to a void-returning signature, so this takes sync and async.
 type AnyMethod = (...args: Array<never>) => void;
 
 export function mockSync<T extends AnyMethod>(name: string) {
@@ -32,10 +29,6 @@ function configurationError(name: string): Error {
   );
 }
 
-/**
- * Unconfigured request mock with the same pre-abort semantics as the real wrapper.
- * @param message The real method's `cancelled` detail, when it has its own.
- */
 export function mockCancellableAsync<T extends AnyMethod>(
   name: string,
   signalOf: (...args: Parameters<T>) => AbortSignal | undefined,

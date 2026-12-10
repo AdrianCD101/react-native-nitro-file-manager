@@ -6,11 +6,7 @@ import okhttp3.Response
 internal object DownloadName {
   private const val FALLBACK = "download"
 
-  /**
-   * `Content-Disposition`, then the last segment of the final URL's path, then `download`. A
-   * slash becomes `_` and NUL is dropped so the name stays one path component; its Unicode form
-   * is kept.
-   */
+  /** A slash becomes `_` and NUL is dropped, keeping one path component; Unicode form is kept. */
   fun of(response: Response): String {
     val fromHeader = ContentDisposition.fileName(response.header("Content-Disposition"))
     val fromUrl = response.request.url.pathSegments.lastOrNull { it.isNotEmpty() }

@@ -5,27 +5,20 @@ internal class FirstStepHoldSeam private constructor(private val subject: String
   companion object {
     val request = FirstStepHoldSeam("request")
     val publish = FirstStepHoldSeam("publish")
-    /** Parks a download or upload after its first chunk. */
     val transferChunk = FirstStepHoldSeam("transfer")
-    /** Parks a download or upload once it has finished, before it settles. */
     val transferSettle = FirstStepHoldSeam("transfer")
-    /** Parks a background download after its first chunk. Its own seam: a foreground transfer never claims it. */
+    /** Its own seam, so a foreground transfer never claims it. */
     val backgroundChunk = FirstStepHoldSeam("background download")
-    /** Parks a background download once its file is in place, before its outcome is stored or delivered. */
+    /** Once the file is in place, before the outcome is stored or delivered. */
     val backgroundSettle = FirstStepHoldSeam("background download")
-    /**
-     * Parks a background upload attempt after its first progress update, before it sends. Its
-     * own seam, claimed by the attempt that reaches it rather than by the start, so an attempt
-     * the library starts again can take one.
-     */
+    /** Claimed by the attempt, not the start, so a restarted attempt can take one. */
     val backgroundUploadChunk = FirstStepHoldSeam("background upload")
-    /** Parks a background upload once its reply arrived, before its outcome is stored or delivered. */
+    /** Once the reply arrived, before the outcome is stored or delivered. */
     val backgroundUploadSettle = FirstStepHoldSeam("background upload")
     private val moveStages = MoveHoldStage.entries.associateWith { stage ->
       FirstStepHoldSeam("move at ${stage.name}")
     }
 
-    /** Selects the independent test barrier for a move stage. */
     fun move(stage: MoveHoldStage): FirstStepHoldSeam = moveStages.getValue(stage)
   }
   private val lock = Any()
@@ -49,7 +42,6 @@ internal class FirstStepHoldSeam private constructor(private val subject: String
     releaseAndCheckParked()
   }
 
-  /** Drops the current barrier and reports whether it was parked before release. */
   fun releaseAndCheckParked(): Boolean {
     val current = synchronized(lock) {
       val current = hold

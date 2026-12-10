@@ -21,13 +21,12 @@ const Sha256Schema = pipe(
 
 const ByteCountSchema = pipe(number(), integer(), minValue(0));
 
-/** Reply of the fixture server's `/fixture/<size>?digest=1` route. */
+// Reply of /fixture/<size>?digest=1.
 export const DigestResponseSchema = object({ sha256: Sha256Schema });
 
-/** Serialized Node request headers, shared by `/echo-headers`, records and upload summaries. */
+// Node request headers, shared by /echo-headers, records and upload summaries.
 export const RequestHeadersSchema = record(string(), union([string(), array(string())]));
 
-/** One request the fixture server recorded under `?record=<id>`, with the status it answered. */
 const RecordedRequestSchema = object({
   method: string(),
   path: string(),
@@ -35,16 +34,12 @@ const RecordedRequestSchema = object({
   status: number(),
 });
 
-/** Reply of `/requests/<id>`. */
+// Reply of /requests/<id>.
 export const RecordedRequestsSchema = array(RecordedRequestSchema);
 
-/** A validated request record; inferred from {@linkcode RecordedRequestsSchema}. */
 export type RecordedRequest = InferOutput<typeof RecordedRequestSchema>;
 
-/**
- * One request to `/upload` the fixture server recorded under `?record=<id>` as it started: the
- * body bytes that arrived, whether the whole body arrived, and whether the server dropped it.
- */
+// One /upload request as recorded: body bytes that arrived, and whether all did or it dropped.
 const RecordedUploadSchema = object({
   method: string(),
   headers: RequestHeadersSchema,
@@ -53,10 +48,9 @@ const RecordedUploadSchema = object({
   dropped: boolean(),
 });
 
-/** Reply of `/requests/<id>` for an id that only `/upload` recorded under. */
+// Reply of /requests/<id> for an id that only /upload recorded under.
 export const RecordedUploadsSchema = array(RecordedUploadSchema);
 
-/** A validated upload request record; inferred from {@linkcode RecordedUploadsSchema}. */
 export type RecordedUpload = InferOutput<typeof RecordedUploadSchema>;
 
 const UploadPartSchema = object({
@@ -68,7 +62,7 @@ const UploadPartSchema = object({
   value: nullable(string()),
 });
 
-/** Reply of `/upload` and of a found `/uploads/<id>`. */
+// Reply of /upload and of a found /uploads/<id>.
 export const UploadSummarySchema = object({
   method: string(),
   headers: RequestHeadersSchema,
@@ -78,5 +72,4 @@ export const UploadSummarySchema = object({
   parts: nullable(array(UploadPartSchema)),
 });
 
-/** A validated upload summary; inferred from {@linkcode UploadSummarySchema}. */
 export type UploadSummary = InferOutput<typeof UploadSummarySchema>;

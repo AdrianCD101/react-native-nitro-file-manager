@@ -7,23 +7,20 @@ import type { InferOutput } from "valibot";
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
-/**
- * The AN-1 fixture: one slow body from the local fixture server (example/harness-server.mjs),
- * long enough that the download is still running when the process ends. The scripts of the
- * Argent tests read the same record id from the server.
- */
+// Served slowly by example/harness-server.mjs, so it outlives the process; the Argent tests'
+// scripts read the same record id.
 export const backgroundDownloadFixture = {
   id: "an1-download",
   record: "an1",
   name: "an1-download.bin",
   size: 16 * 1024 * 1024,
-  /** Milliseconds per 64 KiB: about a minute for the whole body. */
+  // Milliseconds per 64 KiB: about a minute for the whole body.
   slowMs: 250,
 } as const;
 
 const ANDROID = Platform.OS === "android";
 
-/** The fixture server of each platform's runner, as the Harness suites reach it. */
+// Each runner's fixture server, as the Harness suites reach it.
 const BASE = ANDROID ? "http://10.0.2.2:8766" : "http://localhost:8765";
 
 const URL = `${BASE}/fixture/${backgroundDownloadFixture.size}?slow=${backgroundDownloadFixture.slowMs}&record=${backgroundDownloadFixture.record}`;
@@ -32,18 +29,16 @@ const REQUESTS = `${BASE}/requests/${backgroundDownloadFixture.record}`;
 
 const START_TIMEOUT_MS = 30_000;
 
-/** How long the fixture server may take to mark a request finished after its last chunk. */
 const SERVED_TIMEOUT_MS = 5000;
 
 const ledgerSchema = object({
   version: literal(1),
-  /** The native process that started the download; a later process proves the first one ended. */
+  // A later process proves the first one ended.
   process: string(),
 });
 
 type Ledger = InferOutput<typeof ledgerSchema>;
 
-/** What a starting download's callbacks have reported so far. */
 type StartSignals = { received: number; failure: string | undefined };
 
 const requestsSchema = array(object({ finished: boolean() }));
@@ -76,18 +71,13 @@ async function readLedger(): Promise<Ledger | undefined> {
   return parse(ledgerSchema, JSON.parse(await file.text()));
 }
 
-/** What the fixture server saw of this run's download. */
 async function servedRequests(): Promise<Array<{ finished: boolean }>> {
   const response = await fetch(REQUESTS);
 
   return parse(requestsSchema, await response.json());
 }
 
-/**
- * What the fixture server saw, once its last request is marked finished or the wait runs out. The
- * server paces the body, and marks a request finished only after the pause that follows its last
- * chunk, so a client can hold the whole body before the flag is set.
- */
+// The server marks a request finished only after a pause, so the client can hold the body first.
 async function servedToItsEnd(): Promise<Array<{ finished: boolean }>> {
   const deadline = Date.now() + SERVED_TIMEOUT_MS;
   let requests = await servedRequests();
@@ -100,14 +90,12 @@ async function servedToItsEnd(): Promise<Array<{ finished: boolean }>> {
   return requests;
 }
 
-/** The record the library holds for the fixture's id, by state, or `none`. */
 async function recordState(): Promise<string> {
   const records = await Network.pendingBackgroundDownloads();
 
   return records.find((record) => record.id === backgroundDownloadFixture.id)?.state ?? "none";
 }
 
-/** Ends whatever the library still holds under the fixture's id: an active download is cancelled, a stored outcome taken. */
 async function forgetRecord(): Promise<void> {
   const controller = new AbortController();
   controller.abort();
@@ -117,23 +105,16 @@ async function forgetRecord(): Promise<void> {
       signal: controller.signal,
     });
   } catch {
-    // Nothing was held, or the download was cancelled or had failed: all leave no record.
+    // Nothing held, cancelled or failed: none leaves a record.
   }
 }
 
-/**
- * AN-1 QA driver: a background download started here is still running when the process ends;
- * the system finishes it, and the next launch attaches by id. A ledger in the fixture folder
- * survives the kill, so the relaunched driver knows a run is in progress and which process
- * started it.
- */
+// AN-1. A ledger in the fixture folder survives the kill and names the process that started it.
 export class BackgroundDownloadChecks {
   details: Array<string> = [];
   private started: Promise<File> | undefined;
-  /** The record's state when the screen mounted, before this launch attached to anything. */
   private stateOnMount = "none";
 
-  /** Creates the fixture folder and reads the ledger a killed run left. */
   async prepare(): Promise<string> {
     const root = folder();
 
@@ -147,7 +128,6 @@ export class BackgroundDownloadChecks {
     return ledger === undefined ? "an1 ready: fresh" : "an1 ready: started";
   }
 
-  /** Starts a new run from nothing: no record, no file, no ledger, no requests on the server. */
   async reset(): Promise<string> {
     await this.removeRun();
     await fetch(REQUESTS, { method: "DELETE" });
@@ -158,7 +138,6 @@ export class BackgroundDownloadChecks {
     return "an1 baseline: ok";
   }
 
-  /** Starts the download and returns once its first bytes arrived. It is not awaited to its end. */
   async start(onProgress: (bytesDone: number) => void): Promise<string> {
     requireCheck((await readLedger()) === undefined, "Start a new run first.");
     requireCheck(Network.supportsBackgroundDownloads, "This device has no background downloads.");
@@ -200,13 +179,8 @@ export class BackgroundDownloadChecks {
     return "an1 start: ok";
   }
 
-  /**
-   * After the kill: a new process attaches by id and gets the file. The system carried the
-   * download on, which each platform shows its own way. On iOS the transfer never left the
-   * system's hands, so the server saw one request, served to its end. On Android the system
-   * ran the job again in a process with no app screen, so the record was already completed
-   * when this screen mounted.
-   */
+  // iOS: the system kept the transfer, so the server saw one request to its end. Android: the job
+  // ran again in a process with no screen, so the record was completed before this mounted.
   async attachAfterKill(): Promise<string> {
     const ledger = await readLedger();
     requireCheck(ledger !== undefined, "No download was started in an earlier process.");
@@ -241,13 +215,8 @@ export class BackgroundDownloadChecks {
     return "an1 after kill: ok";
   }
 
-  /**
-   * After a kill that Android answered by leaving the job waiting: the test's script saw no new
-   * request for a minute and the job still registered, ready and not running, so the record was
-   * still active when this screen mounted. Opening the app lets the job run to its end, and the
-   * attach resolves with the file. An attach that never resolves means the launch did not start
-   * the job.
-   */
+  // Android left the job waiting after the kill; opening the app lets it run. An attach that
+  // never resolves means the launch did not start the job.
   async attachAfterWait(onProgress: (bytesDone: number) => void): Promise<string> {
     const ledger = await readLedger();
     requireCheck(ledger !== undefined, "No download was started in an earlier process.");
@@ -287,7 +256,6 @@ export class BackgroundDownloadChecks {
     return "an1 after wait: ok";
   }
 
-  /** Removes everything the run left, for an immediate repeat. */
   async cleanup(): Promise<string> {
     await this.removeRun();
     this.details = [];
@@ -295,7 +263,7 @@ export class BackgroundDownloadChecks {
     return "an1 cleanup: ok";
   }
 
-  /** Unmount cleanup. A run that waits for its kill keeps its ledger, record and file. */
+  // A run that waits for its kill keeps its ledger, record and file.
   async cleanupUnlessStarted(): Promise<void> {
     if ((await readLedger()) === undefined) {
       await this.removeRun();

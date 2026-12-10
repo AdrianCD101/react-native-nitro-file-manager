@@ -13,7 +13,7 @@ import {
 
 const MIB = 1024 * 1024;
 
-/** Many 64 KiB chunks, and not a whole number of them, so the last chunk is short. */
+// Many 64 KiB chunks, and not a whole number of them, so the last chunk is short.
 const SIZE = 8 * MIB + 123;
 
 const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -58,8 +58,7 @@ describe("Hash progress", () => {
 
   it("sends no final update, and nothing after it rejects, when cancelled at the hold", async () => {
     const observed = await observeCancelledAtHold((options) => large.hash("sha256", options));
-    // The first chunk always reports (the throttle starts open) before the worker parks, and JS
-    // receives it ahead of the rejection.
+    // The throttle starts open: the first chunk reports before the park, ahead of the rejection.
     expect(observed.events.length).toBeGreaterThan(0);
     expectThrottledUpdates(observed, SIZE, SIZE);
     expect(observed.events.filter((event) => event.bytesDone >= SIZE)).toEqual([]);

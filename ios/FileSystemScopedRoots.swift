@@ -6,8 +6,7 @@ final class FileSystemScopedRoots: @unchecked Sendable {
   static let shared = FileSystemScopedRoots()
   private let lock = NSLock()
   private var roots: [String: WeakBox<FileSystemAccessLease>] = [:]
-  /// IDs remain here while a balanced stop is queued, even after the weak value
-  /// disappears. Deferred registry records cannot be removed before that stop.
+  /// IDs stay while a balanced stop is queued; deferred registry records wait for that stop.
   private var outstanding: [String: Int] = [:]
 
   func lease(containing url: URL) -> FileSystemAccessLease? {
@@ -65,9 +64,8 @@ final class FileSystemScopedRoots: @unchecked Sendable {
       if let previous, previous.hasAccess, FileSystemPath.key(previous.root) == FileSystemPath.key(url) {
         existing = previous
       } else {
-        // A bookmark resolving at another path supplies a NEW scoped URL. Start
-        // that acquisition instead of relabelling a previous source-only scope.
-        // Old holders retain the old lease and its balanced stop independently.
+        // A bookmark at another path is a new scoped URL: start it, do not relabel an old scope.
+        // Old holders keep the old lease and its own balanced stop.
         existing = nil
       }
     } else {

@@ -34,9 +34,8 @@ export { createMockWatchSubscription } from "./createMockWatchSubscription";
 
 export type { MockWatchSubscription } from "./createMockWatchSubscription";
 
-// The mock replaces the whole package in consumer tests, so every runtime export
-// of the package is available here too. The builders' entries inherit from `File` and
-// `Directory`, so `instanceof` narrows them as it narrows real entries.
+// The mock replaces the whole package, so every runtime export is here too. Builder entries
+// inherit from `File` and `Directory`, so `instanceof` narrows them as it narrows real ones.
 export { FileSystemClient } from "../FileSystemClient";
 
 export { FileSystemEntry } from "../FileSystemEntry";

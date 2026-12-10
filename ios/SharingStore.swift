@@ -1,11 +1,9 @@
 import Foundation
 
-/// One batch, retained by preparation and by every advertised item provider.
-/// Disk operations are worker-only. An armed record conservatively protects a
-/// possible handoff across process death before the exact expiry is persisted.
+/// Retained by preparation and every advertised item provider; disk work is worker-only. An armed
+/// record protects a possible handoff across process death before the expiry is persisted.
 final class SharingStore: @unchecked Sendable {
   let directory: URL
-  /// The batch directory name, a UUID.
   var id: String { directory.lastPathComponent }
   private let sourcePins: [String]
   static let lifetime: TimeInterval = 24 * 60 * 60
@@ -40,8 +38,7 @@ final class SharingStore: @unchecked Sendable {
       try store.writeRecord(.preparing)
       return store
     } catch {
-      // Reserve the failure before cleanup; abort during a slow removal cannot
-      // replace the original storage error. The outer request sees it settled.
+      // Reserve the failure before cleanup so an abort during a slow removal cannot replace it.
       operation.fail(error) { try store.discard() }
       throw error
     }
@@ -98,8 +95,7 @@ final class SharingStore: @unchecked Sendable {
     return root
   }
 
-  /// `now` is the retention clock in epoch seconds. Shares pass the wall clock;
-  /// only `SharingTestHooks.sweep` injects another value.
+  /// Epoch seconds; only `SharingTestHooks.sweep` passes other than the wall clock.
   static func sweep(_ root: URL, now: TimeInterval, requireRunning: () throws -> Void) throws {
     try SharingFaultSeams.shared.sweepWillStart()
     for entry in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {

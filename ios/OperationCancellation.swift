@@ -1,8 +1,7 @@
 import Foundation
 
-/// JS cancellation and the worker's begin/commit share only this short lock; never I/O.
-/// Cancel and commit make one terminal choice, except that `commitCompleted()` lets a rename
-/// that already happened win over a cancel that arrived while it ran.
+/// A short lock, never over I/O. Cancel and commit make one terminal choice, but
+/// `commitCompleted()` lets a rename that already happened beat a cancel that arrived meanwhile.
 final class OperationCancellation: @unchecked Sendable {
   private let lock = NSLock()
   private let subject: String
@@ -11,8 +10,7 @@ final class OperationCancellation: @unchecked Sendable {
 
   init(subject: String) { self.subject = subject }
 
-  /// Cancels unless the operation already ended.
-  /// - Returns: Whether this cancel won.
+  /// Returns whether this cancel won.
   @discardableResult
   func cancel() -> Bool {
     lock.lock()
@@ -44,15 +42,14 @@ final class OperationCancellation: @unchecked Sendable {
     state = .committed
   }
 
-  /// Commits work that has already finished and could not be stopped once it started, such as a
-  /// rename. A cancel that arrived while that work ran is too late, so this commit wins over it.
+  /// For unstoppable finished work such as a rename: a cancel that arrived meanwhile is too late.
   func commitCompleted() {
     lock.lock()
     defer { lock.unlock() }
     state = .committed
   }
 
-  /// Called only while the lock is held.
+  /// Lock held.
   private func requireNotCancelled() throws {
     if state == .cancelled { throw FileSystemError(.cancelled, "\(subject.capitalized) was cancelled") }
   }

@@ -1,8 +1,7 @@
 import UIKit
 
 extension UIApplication {
-  /// The view controller to present system UI from: the key window's root, then
-  /// whatever it has presented on top. Main thread only.
+  /// The key window's root, then whatever it presented on top. Main thread only.
   var fileSystemPresenter: UIViewController? {
     let windows = connectedScenes
       .compactMap { $0 as? UIWindowScene }

@@ -7,9 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 
-/** Main-owned presentation with worker-safe readiness settlement. A successful selection
- * settles early, while the original host's focus/lifecycle retains the gate and resource.
- * Prepared shares await a retention record and close their store; open retains its source backend. */
+/** Main-owned; a selection settles early while the host still holds the gate and resource. */
 internal class SharingSession<Resource : Any>(
   private val operation: HybridSharingOperation,
   private val resource: Resource,
@@ -27,7 +25,7 @@ internal class SharingSession<Resource : Any>(
   private var sessionForgotten = false
   private var opensSession = false
 
-  /** [record] describes a share's staged attachments; an open request derives its own from [intent]. */
+  /** [record] describes a share's staged files; an open request derives its own from [intent]. */
   fun present(intent: Intent, record: SharePresentation? = null): Long {
     try {
       val activity = SharingPresentationHost.require()
@@ -36,7 +34,7 @@ internal class SharingSession<Resource : Any>(
       if (nextCode > 0xFFFE) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Share request IDs are exhausted; restart the app")
       val code = nextCode++
       val isShare = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
-      // Test seam: a scripted share starts its component directly, with no chooser and no selection broadcast.
+      // Test seam: a scripted share starts its component directly, with no chooser or broadcast.
       val scripted = if (isShare) SharingFaultSeams.consumeScriptedTarget() else null
       val launch: Intent
       if (scripted != null) {
@@ -94,7 +92,7 @@ internal class SharingSession<Resource : Any>(
     settle()
   }
 
-  /** Only the selection broadcast reports a handoff; a chooser activity result carries no outcome. */
+  /** Only the selection broadcast reports a handoff; a chooser result carries no outcome. */
   private fun complete(result: ShareResult) {
     synchronized(stateLock) {
       if (outcome == null) outcome = result
@@ -113,7 +111,7 @@ internal class SharingSession<Resource : Any>(
     settle()
   }
 
-  /** Snapshot state under lock, then finish promises and release native resources after unlocking. */
+  /** Snapshots state under the lock; promises and native releases run after unlocking. */
   private fun settle() {
     var shouldFinish = false
     var result: ShareResult? = null

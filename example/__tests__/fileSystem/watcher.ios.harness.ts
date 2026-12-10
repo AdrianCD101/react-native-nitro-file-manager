@@ -2,10 +2,8 @@ import { describe, it, expect, waitFor } from "react-native-harness";
 
 import { EVENT_WAIT, has, setupWatchRoot } from "./watcherHarnessSupport";
 
-/**
- * iOS only: a directory watch diffs listings by name, so it reports a move inside the directory
- * as a delete and a create, and a write to a child changes no listing (ADR-0029).
- */
+// iOS diffs directory listings by name, so a move inside is a delete and a create, and a write
+// to a child changes no listing (ADR-0029).
 describe("FileSystemEntry.watch", () => {
   const { nextDirectory, watch } = setupWatchRoot();
 

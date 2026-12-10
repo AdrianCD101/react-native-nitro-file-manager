@@ -16,7 +16,7 @@ describe("Relocation with an unreadable destination parent", () => {
       await destination.writeText("original destination");
       const sourceUri = source.uri;
 
-      // The parent is still searchable, so the file is reachable but the hazard check cannot open the parent.
+      // The parent stays searchable, so the file is reachable but the hazard check cannot open it.
       FileSystemTestHooks.setCacheFolderReadable(parent.uri, false);
 
       try {

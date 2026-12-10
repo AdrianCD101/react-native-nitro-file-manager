@@ -20,9 +20,7 @@ export interface File extends FileSystemEntry {
 
   /**
    * Open an existing file synchronously for incremental byte access; defaults to `read`.
-   * `truncate` clears existing contents and permits writes starting at byte zero.
-   * Opening never creates a missing file.
-   * Rejects unsupported access by throwing. The caller must close the returned
+   * Never creates a missing file; unsupported access throws. The caller must close the returned
    * {@linkcode FileHandle}, preferably in a `finally` block.
    */
   open(mode?: FileOpenMode): FileHandle;
@@ -50,14 +48,15 @@ export interface File extends FileSystemEntry {
   writeText(text: string, options?: WriteOptions): Promise<void>;
 
   /**
-   * Decode base64 and write the resulting bytes, replacing existing contents unless `append` is true.
+   * Decode base64 and write the bytes, replacing existing contents unless `append` is true.
    * Creates a missing file if its parent exists; never creates parent directories.
    */
   writeBase64(base64: string, options?: WriteOptions): Promise<void>;
 
   /**
-   * Write raw bytes, replacing existing contents unless `append` is true. Keep the buffer unchanged until completion.
-   * Creates a missing file if its parent exists; never creates parent directories.
+   * Write raw bytes, replacing existing contents unless `append` is true. Keep the buffer
+   * unchanged until completion. Creates a missing file if its parent exists; never creates
+   * parent directories.
    */
   writeBytes(bytes: ArrayBuffer, options?: WriteOptions): Promise<void>;
 
@@ -77,7 +76,7 @@ export interface File extends FileSystemEntry {
    * external files or external cache directory becomes a `content://` URI served by this
    * library's FileProvider (grant the receiving Intent read permission); any other
    * `file://` file throws `invalidArgument` (ADR-0039); a `content://` file is returned as
-   * is; `asset://` throws `unsupportedScheme`. On iOS the file URI itself, which system share sheets accept.
+   * is; `asset://` throws `unsupportedScheme`. On iOS, the file URI itself.
    */
   contentUri(): string;
 }

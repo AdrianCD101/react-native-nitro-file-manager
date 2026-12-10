@@ -19,7 +19,6 @@ import { SharingScreen } from "./SharingScreen";
 import { SharingSourceChecksScreen } from "./SharingSourceChecksScreen";
 import { SharingWindowChecksScreen } from "./SharingWindowChecksScreen";
 
-/** The manual Sharing screen and the QA drivers used by kept flows. */
 export function sharingScreens(): React.JSX.Element {
   return (
     <Stack.Group>

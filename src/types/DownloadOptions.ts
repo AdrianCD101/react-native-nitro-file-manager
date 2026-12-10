@@ -9,7 +9,7 @@ import type { ResumeDownloadOptions } from "./ResumeDownloadOptions";
  * @see {@linkcode ResumeDownloadOptions} for continuing a download that kept its partial file.
  */
 export interface DownloadOptions {
-  /** Request headers, for example an `Authorization` token. A resume sends them again unless it gets new ones. */
+  /** Request headers. A resume sends them again unless it gets new ones. */
   headers?: Record<string, string>;
   /**
    * Replace an existing file at the destination instead of rejecting `alreadyExists`. The old
@@ -30,8 +30,7 @@ export interface DownloadOptions {
   resumable?: boolean;
   /**
    * Stops the download soon. It rejects `cancelled` once its cleanup has finished. A download
-   * that already finished resolves anyway. An aborted signal starts nothing. For a deadline,
-   * pass `AbortSignal.timeout(ms)` where the runtime provides it.
+   * that already finished resolves anyway. An aborted signal starts nothing.
    */
   signal?: AbortSignal;
   /**

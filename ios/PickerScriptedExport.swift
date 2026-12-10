@@ -1,9 +1,7 @@
 import Foundation
 
-/// Test seam only. A real export chooser copies the offered file in UIKit's own
-/// process; a scripted selection has no chooser, so the seam performs that copy
-/// itself into the scripted destination before delivering it. Open/import
-/// choosers deliver the scripted URLs unchanged.
+/// Test seam only. With no chooser to copy the offered file, the seam copies it into the scripted
+/// destination; open and import choosers deliver the scripted URLs unchanged.
 enum PickerScriptedExport {
   static func deliver(_ scripted: [URL], configuration: PickerConfiguration, operation: HybridPickerOperation,
     completion: @escaping @Sendable (Result<[URL], FileSystemError>) -> Void) {

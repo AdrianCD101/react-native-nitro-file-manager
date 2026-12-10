@@ -43,9 +43,8 @@ internal object PickerAccessRegistry {
       } else target.file
       val id = PickerToken.createId()
       try {
-        // A bare document URI can be readable using a temporary grant while only
-        // its tree-document spelling is durable. Validate and save that spelling,
-        // leaving the caller's entry identity and metadata untouched.
+        // A bare document URI may be readable only through a temporary grant while its tree
+        // spelling is durable: save that spelling, leaving the caller's entry untouched.
         PickerEntryValidation.requireExists(savedFile, target.isDirectory, resolver)
         val entry = PersistedEntry(savedFile.uri, target.isDirectory, access?.grantUri?.toString(), target.file.basename)
         store.commit(store.state.copy(entries = store.state.entries + (id to entry)))
@@ -57,9 +56,10 @@ internal object PickerAccessRegistry {
     } finally { NativeLifetime.keepAlive(target.file) }
   }
 
-  /** A failure after rename but before the directory durability barrier can leave the
-   * new record readable. Invalidate it while retaining its grant obligation; never
-   * replace the registration error with a rollback failure. */
+  /**
+   * A failure after rename but before the directory barrier can leave the record readable. Keeps
+   * the grant obligation and never replaces the registration error.
+   */
   private fun rollback(store: PickerRegistrationStore, id: String, error: Throwable) {
     if (!store.state.entries.containsKey(id)) return
     try {
@@ -105,10 +105,8 @@ internal object PickerAccessRegistry {
   }
 
   /**
-   * Token ids of the committed registrations (test seam). Waits first for the recovery
-   * pass already scheduled, so a grant release that a dropped holder triggered before
-   * this call (dispose, handle close) is counted by the time it returns. That is the
-   * ordering barrier the final-release Harness relies on; `forget` releases inline.
+   * Test seam. Joins the scheduled recovery first, so a release a dropped holder triggered is
+   * counted on return: the final-release Harness relies on this barrier.
    */
   suspend fun tokens(): Array<String> {
     recovery?.join()
@@ -117,8 +115,7 @@ internal object PickerAccessRegistry {
     }
   }
 
-  /** Coalesces bursts of requests (startup, many leases collected at once) into one
-   * recovery pass, and repeats the pass while requests arrived during the last one. */
+  /** Coalesces bursts into one pass, repeated while requests arrived during the last one. */
   fun scheduleRecovery() {
     if (recoveryRequests.getAndIncrement() != 0) return
     // Publish the pass before it can run, so a later pass never overwrites a newer one.

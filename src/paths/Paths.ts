@@ -5,10 +5,8 @@ import type { PathInfo } from "../types/PathInfo";
 import * as posix from "./posixPath";
 import { decodePath, encodePath, splitUri } from "./uri";
 
-/** A path or URI string, or an entry whose `uri` is used. */
 type PathLike = string | FileSystemEntry;
 
-/** The path a `PathLike` names. JS callers can pass any value, so the shape is checked here. */
 function pathOf(value: PathLike): string {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Paths parses untyped caller input here, its one boundary
   const path = typeof value === "object" && value !== null ? value.uri : value;
@@ -24,19 +22,14 @@ function pathOf(value: PathLike): string {
   return path;
 }
 
-/**
- * The parsed form of a `PathLike`: a URI split into its `scheme://authority`
- * prefix and encoded path, or a plain path with an empty prefix. Structural
- * operations run on the encoded path so existing escapes keep their spelling;
- * only name results are decoded.
- */
+// Structural operations run on the encoded path so existing escapes keep their spelling.
 interface Located {
   prefix: string;
   path: string;
   isUri: boolean;
 }
 
-/** `content://` in any letter case; URI schemes are case-insensitive. */
+// URI schemes are case-insensitive.
 const CONTENT_SCHEME = /^content:/i;
 
 function locate(value: PathLike): Located {
@@ -61,7 +54,6 @@ function locate(value: PathLike): Located {
   };
 }
 
-/** The path with its percent escapes decoded once, for name results. */
 function decodedPathOf(located: Located): string {
   return located.isUri ? decodePath(located.path) : located.path;
 }
@@ -79,8 +71,6 @@ function decodedPathOf(located: Located): string {
  * library uses for `uri`, so `Paths.join(directory, name)` equals the `uri` of
  * the entry created from it. Name results such as {@linkcode Paths.basename}
  * are decoded.
- *
- * Storage locations and disk space live on `FileSystem`.
  * @throws {FileSystemError} `invalidArgument` when a path input is neither a string nor an entry
  * with a string `uri`; `unsupportedScheme` for a `content://` URI or an entry with one.
  *
@@ -106,10 +96,9 @@ export const Paths = {
   },
 
   /**
-   * The containing directory. For a URI the result is a directory URI ending in
-   * `/`, equal to the entry's `parentUri`; the root is its own parent and a URI
-   * without a path is the root. For a
-   * plain path the result follows POSIX rules: no trailing slash, `.` for a bare name.
+   * The containing directory. For a URI, a directory URI ending in `/`, equal to the entry's
+   * `parentUri`; the root is its own parent and a URI without a path is the root. For a plain
+   * path, POSIX rules: no trailing slash, `.` for a bare name.
    */
   dirname(path: PathLike): string {
     const located = locate(path);
@@ -145,7 +134,10 @@ export const Paths = {
     return posix.parse(decodedPathOf(locate(path)));
   },
 
-  /** Resolve `.` and `..` and collapse repeated slashes, preserving a trailing slash. A URI yields a URI. */
+  /**
+   * Resolve `.` and `..` and collapse repeated slashes, preserving a trailing slash. A URI yields
+   * a URI.
+   */
   normalize(path: PathLike): string {
     const located = locate(path);
 
@@ -156,7 +148,8 @@ export const Paths = {
    * The decoded relative path from `from` to `to`, such as `../images/a.png`,
    * or an empty string when they are equal. Both must be plain paths or URIs with the
    * same scheme and authority.
-   * @throws {FileSystemError} `invalidArgument` when one is a URI and the other is not, or their prefixes differ.
+   * @throws {FileSystemError} `invalidArgument` when one is a URI and the other is not, or their
+   * prefixes differ.
    */
   relative(from: PathLike, to: PathLike): string {
     const source = locate(from);

@@ -1,7 +1,6 @@
 import Foundation
 
-/// Relocatable app-container identity. No security-scope acquisition is persisted
-/// for locations the app already owns through its sandbox/entitlements.
+/// No security scope is persisted for locations the app owns through its sandbox or entitlements.
 struct FileSystemSandboxLocation: Codable {
   let container: String
   let relativePath: String

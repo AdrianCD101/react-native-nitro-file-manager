@@ -30,7 +30,6 @@ function formatBytes(bytes: number): string {
   return gib >= 1 ? `${gib.toFixed(1)} GiB` : `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
 }
 
-/** The device-storage summary: a synchronous native query rendered as a meter. */
 export function StorageCard({ storage, storageError }: StorageSnapshot): React.JSX.Element {
   const availablePercent = storage
     ? Math.min(100, Math.max(0, (storage.available / storage.total) * 100))

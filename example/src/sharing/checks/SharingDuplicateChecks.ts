@@ -2,30 +2,12 @@ import { Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareProgress } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf } from "../../driverSupport";
 
-/**
- * AS-2 / SH2 duplicate names and repeated entries driver.
- *
- * Two owned sources share the basename `report.txt` with different contents:
- * `cache/duplicate/first/report.txt` and `cache/duplicate/second/report.txt`. **Share
- * duplicates** passes `[first, second, first]` to one `Sharing.share` call, so the batch has a
- * duplicate name and a repeated entry. The person (or flow) saves it to Files (On My iPhone),
- * which renames the clashes itself (for example `report 2.txt`).
- *
- * **Verify saved copies** picks the saved copies back in one multi-select open-mode pick and
- * checks the incoming payload, not Files' presentation: three items, contents
- * {first ×2, second ×1}, and every name derived from `report.txt`. Files' naming order and the
- * pick order are recorded as observations, never checks. Each copy whose bytes equal one of the
- * two fixtures is then removed, so a repeat run starts with no leftover `report*.txt`.
- *
- * Expected values come from the constants below (sha256 computed independently with
- * `python3 hashlib`), never from the library output. Records append oldest first, so rows
- * already on screen never move.
- */
+// AS-2/SH2. Files renames the clashes itself, so its naming and the pick order are observations,
+// never checks. sha256 computed independently with python3 hashlib.
 
 export const DUPLICATE_FIRST = {
   text: "First report: native prepared copy.\n",
@@ -41,7 +23,6 @@ export const DUPLICATE_SECOND = {
 
 export const DUPLICATE_NAME = "report.txt";
 
-/** The requested batch, by fixture. */
 const BATCH = ["first", "second", "first"] as const;
 
 type FixtureKind = (typeof BATCH)[number];
@@ -64,10 +45,9 @@ export type DuplicateCheck = { field: string; actual: string; expected: string }
 export type DuplicateRecord = {
   scenario: DuplicateScenario;
   entry: number;
-  /** `handed off`, `dismissed`, `picked 3`, `rejected: <code>`, … */
   phase: string;
   checks: Array<DuplicateCheck>;
-  /** Rows that describe what happened but never fail the record. */
+  // Rows that never fail the record.
   observations: Array<[string, string]>;
 };
 
@@ -99,7 +79,6 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/** Which fixture a hash belongs to, or `other`. */
 function kindOfHash(hash: string | undefined): FixtureKind | "other" {
   if (hash === DUPLICATE_FIRST.hash) {
     return "first";
@@ -112,10 +91,7 @@ function kindOfHash(hash: string | undefined): FixtureKind | "other" {
   return "other";
 }
 
-/**
- * The number Files appended to a clashing name: `report.txt` is 1, `report 2.txt` is 2.
- * Unrecognised names sort last.
- */
+// Files names clashes `report 2.txt` and on; unrecognised names sort last.
 function duplicateIndex(basename: string): number {
   if (basename === DUPLICATE_NAME) {
     return 1;
@@ -153,7 +129,7 @@ function enqueue<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Example-only driver. The surrounding screen serializes every action. */
+// The screen serializes every action.
 export class SharingDuplicateChecks {
   private records: Array<DuplicateRecord> = [];
 
@@ -161,7 +137,6 @@ export class SharingDuplicateChecks {
     return this.records;
   }
 
-  /** `duplicate latest: <scenario>/<n> <phase> <summary>`, the newest record as one header line. */
   latestLine(): string {
     const record = this.records.at(-1);
 
@@ -170,7 +145,6 @@ export class SharingDuplicateChecks {
       : `duplicate latest: ${record.scenario}/${record.entry} ${record.phase} ${summaryOf(record)}`;
   }
 
-  /** `pending` while an action runs or before the first record, `ok` when every record is ok. */
   summaryAll(running: boolean): string {
     if (running || this.records.length === 0) {
       return "pending";
@@ -179,7 +153,6 @@ export class SharingDuplicateChecks {
     return this.records.every((record) => summaryOf(record) === "ok") ? "ok" : "fail";
   }
 
-  /** Idempotent: creates what is missing, rewrites both sources and verifies their hashes. */
   prepare(): Promise<string> {
     return enqueue(async () => {
       const root = rootDirectory();
@@ -202,7 +175,7 @@ export class SharingDuplicateChecks {
     });
   }
 
-  /** Removes the owned `cache/duplicate/` folder. Saved Files copies are removed by verify. */
+  // Saved Files copies are removed by `verify`.
   cleanup(): Promise<void> {
     return enqueue(async () => {
       await rootDirectory().remove({ idempotent: true });
@@ -222,7 +195,6 @@ export class SharingDuplicateChecks {
     return record;
   }
 
-  /** AS-2 sender side: share first, second, first in one call and record the settlement. */
   async share(): Promise<DuplicateRecord> {
     const files = BATCH.map(sourceFile);
     const events: Array<ShareProgress> = [];
@@ -282,10 +254,6 @@ export class SharingDuplicateChecks {
     ]);
   }
 
-  /**
-   * AS-2 recipient side: pick the saved copies back together, check count, contents and names,
-   * record Files' naming and the pick order, then remove every copy that is one of ours.
-   */
   async verify(): Promise<DuplicateRecord> {
     let result: string;
     let picked: Array<File> = [];

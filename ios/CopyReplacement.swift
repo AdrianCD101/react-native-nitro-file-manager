@@ -3,7 +3,6 @@ import Foundation
 
 /// Copies beside the destination, keeping the old entry untouched until commit.
 enum CopyReplacement {
-  /// Validates kinds, stages exclusively, then replaces the destination after closing the copy.
   static func copy(_ source: URL, to destination: URL, isDirectory: Bool,
     steps: RequestSteps, cleanup: CopyCleanup
   ) throws {
@@ -28,7 +27,6 @@ enum CopyReplacement {
     }
   }
 
-  /// Swaps trees when supported, otherwise moves the old tree aside before replacement.
   private static func replace(in parent: FileSystemDescriptor, staged: String,
     destination: String, isDirectory: Bool
   ) throws {
@@ -45,7 +43,6 @@ enum CopyReplacement {
     try install(in: parent, staged: staged, destination: destination)
   }
 
-  /// Installs a complete staged tree or file at its final name.
   private static func install(in parent: FileSystemDescriptor, staged: String,
     destination: String
   ) throws {
@@ -54,7 +51,6 @@ enum CopyReplacement {
     }
   }
 
-  /// Restores the old tree if installation fails; removal after success is best effort.
   private static func replaceTree(in parent: FileSystemDescriptor, staged: String,
     destination: String
   ) throws {

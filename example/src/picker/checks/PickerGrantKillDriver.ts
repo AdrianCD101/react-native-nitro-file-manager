@@ -81,7 +81,6 @@ async function expectNotFound(token: string): Promise<boolean> {
   }
 }
 
-/** Restores a token, requires a file, and returns its size/text/hash as one comparable string. */
 async function readRestored(token: string): Promise<string> {
   const entry = await Picker.restore(token);
   requireCheck(!entry.isDirectory, "Restored entry is a directory.");
@@ -95,11 +94,7 @@ async function readRestored(token: string): Promise<string> {
 
 const EXPECTED_READ = `${SIZE}:${HASH}:true`;
 
-/**
- * AP-13 QA driver (kill leg): one real open-mode pick, persisted twice into two independent
- * registrations, tokens kept in a durable ledger, then restored after a real process death.
- * No scripted selections; the chooser is always the real one.
- */
+// AP-13 kill leg. No scripted selections; the chooser is always the real one.
 export class PickerGrantKillDriver {
   details: Array<string> = [];
 

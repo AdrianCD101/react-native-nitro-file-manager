@@ -14,7 +14,6 @@ const controls = [
   ["cleanup", "Clean up", () => processDeathChecks.cleanup()],
 ] as const;
 
-/** C6 controls stay fixed; only diagnostic details scroll. */
 export function ProcessDeathScreen(): React.JSX.Element {
   const [, setTick] = useState(0);
   const [working, setWorking] = useState(true);

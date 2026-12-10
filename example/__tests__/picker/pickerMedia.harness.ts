@@ -15,12 +15,7 @@ import {
 } from "./pickerHarnessSupport";
 import { awaitHeldAt, HOLD_TIMEOUT, tracked } from "./pickerHoldSupport";
 
-/**
- * Media library picks (ADR-0043) through `PickerTestHooks.scriptNextMediaSelection`, which stands
- * in for the photo picker without showing it. On iOS each fixture loads through an item provider,
- * as the photo picker's results do; on Android the example's documents provider serves them.
- * The real photo picker, HEIC and Live Photos are Argent and manual QA facts (AP-24).
- */
+// iOS fixtures load through an item provider, as the photo picker's results do (ADR-0043).
 describe("Picker media picks", () => {
   const fixture = setupBacking();
 
@@ -158,7 +153,6 @@ describe("Picker media picks", () => {
 
     await awaitHeldAt("beforeCopy");
     expect(starts).toEqual([2]);
-    // The request owns a staging area while it is parked.
     expect((await names(fixture.staging)).length).toBe(1);
 
     controller.abort();

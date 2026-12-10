@@ -9,10 +9,8 @@ import android.os.PersistableBundle
 import androidx.annotation.RequiresApi
 
 /**
- * The user-initiated data transfer jobs behind background downloads, in a JobScheduler namespace
- * of the library's own so their ids never meet the app's. Every API 34 call of the scheduler is
- * here, behind [BackgroundDownloadSupport.hasJobs]. Jobs are not persisted: that needs a boot
- * permission the library does not merge, so after a reboot a download waits for the app.
+ * Own JobScheduler namespace, so ids never meet the app's. Not persisted (that needs a boot
+ * permission the library does not merge), so after a reboot a download waits for the app.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal object BackgroundDownloadJobs {
@@ -25,7 +23,7 @@ internal object BackgroundDownloadJobs {
     return scheduler.forNamespace(NAMESPACE)
   }
 
-  /** Schedules the job of [record]. False when the system refuses it; [refusal] says why. */
+  /** False when the system refuses it; [refusal] says why. */
   fun schedule(record: StoredBackgroundDownload): Boolean {
     // Test seam: refused, as the system refuses a job while the app op is denied.
     if (BackgroundDownloadSeams.userInitiatedJobsDenied) return false
@@ -42,10 +40,9 @@ internal object BackgroundDownloadJobs {
     return scheduler().schedule(job) == JobScheduler.RESULT_SUCCESS
   }
 
-  /** The error for a job that [schedule] could not schedule. */
   fun refusal(): FileSystemException = UserInitiatedJobRefusal.of(scheduler(), "download")
 
-  /** Whether the system still holds the job, waiting or running. */
+  /** Waiting or running. */
   fun isScheduled(jobId: Int): Boolean = scheduler().getPendingJob(jobId) != null
 
   fun cancel(jobId: Int) = scheduler().cancel(jobId)

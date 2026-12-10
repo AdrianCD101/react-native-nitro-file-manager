@@ -26,7 +26,7 @@ const buttons: Array<[ButtonId, string]> = [
   ["recovery-check-retry-release", "Release old hold"],
 ];
 
-/** Clauses this driver cannot reach in-app, rendered so they are never silently dropped. */
+// Clauses this driver cannot reach in-app, rendered so they are never silently dropped.
 const unreachable = [
   "Android provider reads after restart without an initialized React Native: proved from the host, not in-app. After the handoff scenario, kill the process (adb shell am kill, or restart-app without relaunching), confirm adb shell pidof com.nitrofilemanagerexample is empty, then read the provider-uri row with adb shell content read --uri <uri> on a root-capable image (adb root). The provider is not exported, so an unrooted shell gets a permission denial.",
   "Kill while the sheet is presented but before any handoff or dismissal: not built. The armed hold covers the window between arming and the persisted presentation record.",
@@ -47,11 +47,6 @@ function rows(record: RecoveryRecord): Array<[string, string]> {
   return [...base, ...record.checks.map((check): [string, string] => [check.field, check.actual])];
 }
 
-/**
- * AS-9 crash recovery driver (plus the AS-6 retry leg). The owned `cache/recovery/` fixture and
- * ledger are prepared on mount and removed on unmount; a process kill leaves both in place, so
- * records captured before a kill are inspected after the relaunch.
- */
 export function SharingRecoveryChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<RecoveryRecord>>(recoveryChecks.getRecords());
   const [staging, setStaging] = useState<Array<StagingRow>>(recoveryChecks.getStaging());
@@ -189,7 +184,7 @@ export function SharingRecoveryChecksScreen(): React.JSX.Element {
       <Text testID="recovery-check-summary-all" selectable style={styles.log}>
         recovery summary: {recoveryChecks.summaryAll(running)}
       </Text>
-      {/* Header copy of the newest record, so flows never scroll the results list (September 24, 2026). */}
+      {/* Header copy of the newest record, so flows never scroll the results list. */}
       <Text testID="recovery-check-latest" selectable style={styles.log}>
         {latest}
       </Text>

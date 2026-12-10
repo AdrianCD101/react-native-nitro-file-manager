@@ -1,8 +1,7 @@
 import Foundation
 
 extension URLRequest {
-  /// A request for an absolute `http` or `https` URL with the caller's headers.
-  /// - Throws: `invalidArgument` for anything else.
+  /// Throws `invalidArgument` unless the URL is absolute `http` or `https`.
   static func fileSystemTransfer(_ url: String, headers: [String: String]?) throws -> URLRequest {
     guard let parsed = URL(string: url), let scheme = parsed.scheme?.lowercased(),
       scheme == "http" || scheme == "https", parsed.host?.isEmpty == false else {

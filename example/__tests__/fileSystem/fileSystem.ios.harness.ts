@@ -4,11 +4,6 @@ import { FileSystem, Paths } from "react-native-nitro-file-manager";
 import { setupCacheRoot } from "../harnessSupport";
 import { NAMES, setupUnicodeRoot } from "./unicodeHarnessSupport";
 
-/**
- * iOS-only fileSystem subjects with one test each. They share one test file;
- * each keeps its own describe and setup.
- */
-
 describe("FileSystemClient: iOS", () => {
   it("exposes iOS storage locations without Android directories", () => {
     expect(FileSystem.bundleDirectory).toMatch(/^file:\/\/\/.+\/$/);
@@ -33,7 +28,7 @@ describe("FileSystemClient: iOS", () => {
   });
 });
 
-/** iOS only: a file's content URI is its own `file://` URI. */
+// On iOS a file's content URI is its own file:// URI.
 describe("housekeeping", () => {
   const root = setupCacheRoot("harness-housekeeping-ios");
 
@@ -48,7 +43,7 @@ describe("housekeeping", () => {
   });
 });
 
-/** iOS: APFS ignores normalization in lookups, so the NFC and NFD spellings name one file. */
+// APFS ignores normalization in lookups, so the NFC and NFD spellings name one file.
 describe("Unicode paths", () => {
   const { nextDirectory } = setupUnicodeRoot();
 

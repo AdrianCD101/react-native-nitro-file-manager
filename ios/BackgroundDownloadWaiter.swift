@@ -1,9 +1,7 @@
 import Foundation
 import NitroModules
 
-/// One JS promise waiting on a background download: the start's, or an attach's. A promise
-/// whose JS runtime has ended no longer counts as JS waiting, so the outcome stays stored for
-/// the next attach.
+/// A promise whose JS runtime ended no longer counts as waiting, so the outcome stays stored.
 final class BackgroundDownloadWaiter {
   let promise: Promise<any HybridFileSpec>
   let operation: HybridTransferOperation

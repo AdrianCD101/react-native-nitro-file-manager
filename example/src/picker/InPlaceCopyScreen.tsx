@@ -22,7 +22,6 @@ function recordRows(record: InPlaceCopyRecord): Array<[string, string]> {
   ];
 }
 
-/** AP-23: copy a folder picked in place, whose parent lies outside its grant. */
 export function InPlaceCopyScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, isRunning, isPicking } = runner;

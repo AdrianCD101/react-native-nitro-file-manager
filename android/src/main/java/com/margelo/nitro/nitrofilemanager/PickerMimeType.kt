@@ -1,6 +1,5 @@
 package com.margelo.nitro.nitrofilemanager
 
-/** Validation of the MIME strings a pick request filters on. */
 internal object PickerMimeType {
   private val topLevels = setOf("application", "audio", "font", "image", "message", "model", "multipart", "text", "video")
   private val generic = setOf(
@@ -9,7 +8,6 @@ internal object PickerMimeType {
     "application/x-download", "application/force-download",
   )
 
-  /** Reject anything that is not `type/subtype` or a `type` followed by a slash and a star. */
   fun validate(types: Array<String>?): List<String> {
     val values = types?.toList() ?: return emptyList()
     for (type in values) {

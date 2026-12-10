@@ -6,13 +6,8 @@ import com.margelo.nitro.nitrofilemanager.FileSystemException
 import com.margelo.nitro.nitrofilemanager.FileUri
 import com.margelo.nitro.nitrofilemanager.PickerGrantIdentity
 
-/** Scheme dispatch from a JS-supplied URI to its backend. */
 object UnifiedFileResolver {
-  /**
-   * Resolve a file URI. [isDirectory] selects the trailing-slash spelling for the
-   * path-shaped schemes; a generic content provider has no directories, so a
-   * `content://` Directory is rejected here, before any provider call.
-   */
+  /** [isDirectory] selects the trailing-slash spelling for the path-shaped schemes. */
   fun resolve(uri: String, isDirectory: Boolean = false): UnifiedFile = when (FileUri.schemeOf(uri)) {
     "asset" -> AssetFile(FileUri.parse(uri, isDirectory, scheme = "asset"))
     "content" -> {

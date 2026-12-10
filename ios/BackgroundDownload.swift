@@ -1,14 +1,12 @@
 import Foundation
 
-/// What this process knows about one active background download beyond its stored record: who
-/// waits on it, the session task carrying it, and the one arbiter that decides cancel versus
-/// completion for every promise waiting on it (ADR-0001). `BackgroundDownloads`' lock guards
-/// the mutable state; the holds and the progress counter belong to the session's delegate queue.
+/// One arbiter decides cancel versus completion for every waiting promise (ADR-0001). The lock
+/// of `BackgroundDownloads` guards the state; holds and progress belong to the delegate queue.
 final class BackgroundDownload {
   let id: String
-  /// The record's start, which its session tasks carry.
+  /// Identifies the start; its session tasks carry it.
   let start: String
-  /// The test holds the start claimed; a download the system handed back after a relaunch has none.
+  /// A download the system handed back after a relaunch has none.
   let holds: TransferHolds
   /// Never handed to JS: each waiting promise's own operation forwards its cancel here.
   let arbiter = HybridTransferOperation()
@@ -17,14 +15,11 @@ final class BackgroundDownload {
   var task: URLSessionDownloadTask?
   /// Whether the progress counter has its total yet.
   var reportsProgress = false
-  /// True from the moment the library starts the transfer again until that transfer receives a
-  /// byte. A system cancel in between is not followed by another restart in this launch.
+  /// From a restart until a byte arrives; a system cancel meanwhile is not restarted again.
   var awaitsFirstByteAfterRestart = false
-  /// True once the system's finished file is being put in place. A cancel that wins then leaves
-  /// the ending to the placement, which removes what it staged first (ADR-0017).
+  /// A cancel that wins while placing leaves the ending to the placement (ADR-0017).
   var isPlacing = false
-  /// Test seam: called once the library has handled a system cancel of this download, or the
-  /// download has ended.
+  /// Test seam: called once a system cancel is handled or the download ends.
   var systemCancelObservers: [() -> Void] = []
 
   init(id: String, start: String, holds: TransferHolds, notify: @escaping (ByteProgress) -> Void) {

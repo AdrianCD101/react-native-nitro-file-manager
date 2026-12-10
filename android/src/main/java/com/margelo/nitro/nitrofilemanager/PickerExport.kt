@@ -9,7 +9,6 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.FileReadControl
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 
-/** The "save to" workflow: validate the source, let the system create the document, then stream into it. */
 internal object PickerExport {
   private const val DEFAULT_MIME_TYPE = "application/octet-stream"
 
@@ -22,22 +21,22 @@ internal object PickerExport {
       }
       val intent = PickerIntents.createDocument(source.mimeType ?: DEFAULT_MIME_TYPE, name, initial)
       val result = PickerActivityResults.launch(intent, operation) ?: return null
-      // A late result after an abort is left untouched: after an overwrite it may be the user's own file.
+      // A late result after an abort is left alone: after an overwrite it may be the user's file.
       operation.requireRunning()
       val uri = result.data
         ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "The export chooser returned no destination")
       if (uri.scheme != "content") {
         throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "The export chooser returned an unsupported document URI")
       }
-      // Current-workflow access only; `Picker.persist` takes the persistable grant later, as for picks.
+      // Current-workflow access only; `Picker.persist` takes the persistable grant, as for picks.
       PickerLiveAccess.remember(uri, result.flags)
       val destination = UnifiedFileResolver.resolve(uri.toString(), isDirectory = false)
-      // From here an abort is reported only after this export has removed the destination (ADR 0021).
+      // From here an abort is reported only after the destination is removed (ADR 0021).
       operation.ownCleanup()
       try {
         operation.requireRunning()
         destination.writeFrom(source, copyControl(operation))
-        // Reserve the result, as an import does before its rename: a later abort cannot undo the copy.
+        // Reserve the result as an import does before its rename; a later abort cannot undo it.
         operation.publish {}
       } catch (error: Throwable) {
         // Decided first, so an abort during the removal cannot replace a write error.

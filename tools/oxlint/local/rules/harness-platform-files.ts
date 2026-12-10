@@ -27,7 +27,6 @@ function isPlatformMember(node: ESTree.Node, property: "OS" | "select"): boolean
   );
 }
 
-/** The platform an alias names, if the node is one. */
 function aliasedOs(node: ESTree.Node): Os | undefined {
   const name =
     node.type === "Identifier" ? PLATFORM_ALIAS.exec(node.name)?.[1].toLowerCase() : undefined;
@@ -39,7 +38,6 @@ function isPlatformAlias(node: ESTree.Node): boolean {
   return aliasedOs(node) !== undefined;
 }
 
-/** True if the condition or any operand matches. */
 function mentions(node: ESTree.Node | null, match: (node: ESTree.Node) => boolean): boolean {
   if (node === null) {
     return false;
@@ -128,7 +126,6 @@ function compareOs(
   return node.operator === "!==" || node.operator === "!=" ? other.value !== os : undefined;
 }
 
-/** True if the condition is always `expected` on some platform. */
 function decidedOnSomePlatform(test: ESTree.Node, expected: boolean): boolean {
   return PLATFORMS.some((os) => valueOn(test, os) === expected);
 }
@@ -178,7 +175,6 @@ function isBareReturn(branch: ESTree.Node | null): boolean {
   return branch?.type === "ReturnStatement" && branch.argument === null;
 }
 
-/** True if the statement is directly inside a `describe`, `it` or `test` callback. */
 function isInTestCallback(statement: ESTree.IfStatement): boolean {
   const block = statement.parent;
   const callback = block.type === "BlockStatement" ? block.parent : null;

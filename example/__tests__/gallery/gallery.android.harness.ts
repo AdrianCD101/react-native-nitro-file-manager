@@ -5,24 +5,20 @@ import { FileSystem, Gallery } from "react-native-nitro-file-manager";
 import { GalleryTestHooks, PickerTestHooks } from "../../../test-hooks/testing";
 import { galleryFixtures } from "../../src/gallery/checks/galleryFixtures";
 
-// example/android/app/src/main/java/com/nitrofilemanagerexample/HarnessContentProvider.kt serves
-// `cacheDir/harness-content/` as single documents; a `failstream-` name streams a 16-byte prefix
-// through a reliable pipe and then closes it with an error (AG-6). Test sources stay ASCII only.
+// HarnessContentProvider.kt serves cacheDir/harness-content/; a failstream- name streams a
+// 16-byte prefix through a pipe, then closes it with an error (AG-6).
 const CONTENT_AUTHORITY = "content://com.nitrofilemanagerexample.harness/";
 
 const FAIL_STREAM_NAME = "failstream-ag6-gallery-source.png";
 
-// `pipe-` names serve their bytes through a pipe and report no size: the save must not
-// need to stat or seek the source.
+// pipe- names stream with no size, so the save must not need to stat or seek the source.
 const PIPE_IMAGE_NAME = "pipe-q13-gallery-image.png";
 
 const PIPE_VIDEO_NAME = "pipe-q13-gallery-video.mp4";
 
 const PIPE_CORRUPT_NAME = "pipe-q13-gallery-corrupt.png";
 
-// example/android/app/src/main/assets/gallery-asset-fixture.png is packaged by the example APK
-// (not served by Metro) and is byte-identical to `galleryFixtures.image`, so that constant is
-// the expected value for the asset leg too (AG-7).
+// Packaged in the APK, not served by Metro, and byte-identical to galleryFixtures.image (AG-7).
 const ASSET_URI = "asset:///gallery-asset-fixture.png";
 
 describe("Gallery MediaStore copies", () => {
@@ -152,10 +148,7 @@ describe("Gallery MediaStore copies", () => {
 
       await expect(Gallery.save(source)).rejects.toMatchObject({ code: "ioError" });
 
-      // One-shot: the arm is consumed even though the reveal failed, and the original is
-      // untouched. `MediaStoreInsert`'s shared failure path deleted the pending row; there is
-      // no JS API to assert its absence directly, so the Argent QA flow
-      // confirms zero rows externally via `adb shell content query`.
+      // The arm is consumed even though the reveal failed; row deletion is not observable from JS.
       expect(PickerTestHooks.galleryRevealFailureArmed).toBe(false);
       expect(await source.hash("sha256")).toBe(hash);
 
@@ -180,10 +173,8 @@ describe("Gallery MediaStore copies", () => {
 
         await expect(Gallery.save(streamed)).rejects.toMatchObject({ code: "ioError" });
 
-        // The stream dies inside the copy loop, which takes `MediaStoreInsert`'s shared failure
-        // path and deletes the pending row (pipe-served sources are copied, not refused). There is no JS API to assert the absence of a
-        // row directly; the retired `qa-gallery-failed-copy-android` flow
-        // confirmed zero rows externally via `adb shell content query`.
+        // The stream dies inside the copy loop, whose shared failure path deletes the pending row
+        // (pipe sources are copied, not refused). Row absence is not observable from JS.
         expect(streamed.exists).toBe(true);
         expect(await document.base64()).toBe(galleryFixtures.image.base64);
 

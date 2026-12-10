@@ -3,23 +3,18 @@ package com.margelo.nitro.nitrofilemanager
 import android.net.Uri
 
 /**
- * A validated `content://` URI. Provider URIs are opaque: document IDs and path
- * segments carry provider-specific encoding, so unlike [FileUri] nothing is
- * decoded, normalized, or re-encoded and the spelling JS supplied is the canonical
- * one, except that the scheme is lowercased. A provider authority is required, a
- * fragment is rejected, and control characters are rejected as they are for
- * `file://`. Queries are kept: some providers use them.
+ * Provider URIs are opaque: unlike [FileUri], nothing but the scheme is normalized. Fragments and
+ * control characters are rejected; queries are kept, as some providers use them.
  */
 class ContentUri private constructor(val value: Uri) {
   val uri: String get() = value.toString()
 
-  /** The last path segment, decoded, when the provider reports no display name. */
+  /** For when the provider reports no display name. */
   val lastSegment: String? get() = value.lastPathSegment
 
   override fun toString(): String = uri
 
   companion object {
-    /** Validate a JS-supplied URI whose scheme is already known to be `content`. Throws [FileSystemException]. */
     fun parse(uri: String): ContentUri {
       if (uri.any { it.code < 32 || it.code == 127 }) throw invalid("Invalid content URI")
       val colon = uri.indexOf(':')

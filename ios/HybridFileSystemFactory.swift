@@ -14,8 +14,7 @@ final class HybridFileSystemFactory: HybridFileSystemFactorySpec {
     return URL(fileURLWithPath: directory.path, isDirectory: true).absoluteString
   }
 
-  /// `Library/NoBackup/`, created and flagged on first access; the flag is re-applied each
-  /// time because a restore from backup recreates the directory without it.
+  /// The backup flag is re-applied on each access: a restore recreates the folder without it.
   var noBackupDirectory: String {
     let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
       ?? homeURL.appendingPathComponent("Library", isDirectory: true)
@@ -99,8 +98,6 @@ final class HybridFileSystemFactory: HybridFileSystemFactorySpec {
     return HybridFile(snapshot: snapshot)
   }
 
-  /// Returns the entry at `uri`, or `nil` when the entry or an ancestor is missing.
-  /// - Throws: An error for invalid URIs, denied access, or unsupported entry kinds.
   func findEntry(uri: String) throws -> (any HybridFileSystemEntrySpec)? {
     do {
       return try entry(uri: uri)

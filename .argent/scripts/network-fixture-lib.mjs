@@ -1,20 +1,18 @@
-// The network fixture server for Argent runs of the AN-1 background download and AN-2 background
-// upload tests. Harness
-// starts example/harness-server.mjs from its globalSetup; an Argent run has none, so these
-// scripts start it on its own, wait for what it served, and stop it again.
+// Argent runs of AN-1 and AN-2 have no Harness globalSetup to start example/harness-server.mjs,
+// so these scripts start it, wait for what it served, and stop it.
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** One port per platform, as the Harness runners and the example app use them. */
+/** Must match the Harness runners and the example app. */
 const PORTS = { ios: 8765, android: 8766 }
 
-/** The record id the AN-1 driver downloads under (example/src/network/checks). */
+/** Must match the AN-1 driver in example/src/network/checks. */
 const RECORD = 'an1'
 
-/** The record id the AN-2 driver uploads under (example/src/network/checks). */
+/** Must match the AN-2 driver in example/src/network/checks. */
 const UPLOAD_RECORD = 'an2'
 
 const SERVER = fileURLToPath(new URL('../../example/harness-server.mjs', import.meta.url))
@@ -27,7 +25,7 @@ const pidFile = (platform) => join(tmpdir(), `nfm-fixture-server-${platform}.pid
 
 const base = (platform) => `http://localhost:${PORTS[platform]}`
 
-/** The requests the server recorded under `record`, or undefined when it is not up. */
+/** Undefined when the server is not up. */
 export async function served(platform, record = RECORD) {
   try {
     const response = await fetch(`${base(platform)}/requests/${record}`)
@@ -38,7 +36,6 @@ export async function served(platform, record = RECORD) {
   }
 }
 
-/** Start the server unless one already listens on the platform's port, and wait until it answers. */
 export async function startFixtureServer(platform) {
   if ((await served(platform)) !== undefined) {
     console.log(`fixture server already listening on ${PORTS[platform]}`)
@@ -64,7 +61,7 @@ export async function startFixtureServer(platform) {
   throw new Error(`The fixture server did not answer on port ${PORTS[platform]}.`)
 }
 
-/** Stop the server this run started. A server that was already up is left alone. */
+/** A server that was already up is left alone. */
 export function stopFixtureServer(platform) {
   const file = pidFile(platform)
 
@@ -84,11 +81,7 @@ export function stopFixtureServer(platform) {
   console.log('fixture server stopped')
 }
 
-/**
- * Wait until the server has handed the AN-1 body's last byte to the socket, at least
- * `minimumRequests` requests in. The app is not running while this waits, so whatever finished
- * the download was the system.
- */
+/** The app is not running while this waits, so whatever finished the download was the system. */
 export async function awaitBodyServed(platform, minimumRequests) {
   const deadline = Date.now() + 280_000
 
@@ -110,9 +103,8 @@ export async function awaitBodyServed(platform, minimumRequests) {
 }
 
 /**
- * Wait until the server has received the whole AN-2 body, at least `minimumRequests` requests
- * in. The app is not running while this waits, so whatever finished the upload was the system.
- * With `exactly`, more requests than `minimumRequests` fail the wait: the body was sent again.
+ * The app is not running while this waits, so whatever finished the upload was the system. With
+ * `exactly`, an extra request fails the wait: the body was sent again.
  */
 export async function awaitUploadReceived(platform, minimumRequests, { exactly = false } = {}) {
   const deadline = Date.now() + 280_000

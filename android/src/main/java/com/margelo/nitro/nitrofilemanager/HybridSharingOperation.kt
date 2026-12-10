@@ -35,7 +35,7 @@ class HybridSharingOperation internal constructor(runtime: SharingRuntimeLifetim
     return Promise.async(SharingDispatcher.completion) { result.await() }
   }
 
-  /** Throws `cancelled` unless still preparing. An ended runtime is abandoned first. */
+  /** An ended runtime is abandoned first. */
   internal fun requireRunning() {
     if (runtime.get()?.isActive != true) abandon()
     synchronized(lock) {
@@ -74,7 +74,6 @@ class HybridSharingOperation internal constructor(runtime: SharingRuntimeLifetim
     // Its lifecycle owner keeps the reservation and cache pin until real teardown.
   }
 
-  /** Settles with the reported outcome, or rejects when the session observed an error. */
   internal fun finish(outcome: ShareResult?, error: Throwable?) {
     if (outcome == null && error == null) return
     synchronized(lock) {

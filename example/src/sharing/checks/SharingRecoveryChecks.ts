@@ -4,49 +4,23 @@ import type { Directory, File } from "react-native-nitro-file-manager";
 import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
 import type { InferOutput } from "valibot";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks, SharingTestHooks } from "../../../../test-hooks/testing";
 import type { ShareBatchRecord } from "../../../../test-hooks/testing";
 
-/**
- * AS-9 / SH12 crash recovery driver, plus the AS-6 / SH7 abort-and-retry leg.
- *
- * A kill is done by the flow (`restart-app`), never by the driver. Every record is kept in an
- * owned ledger file, `cache/recovery/ledger.json`, so what a scenario captured before the kill
- * (batch id, timestamps, handoff outcome) is still there after the relaunch.
- *
- * - **preparation**: holds the next share before its first source read (the batch record reads
- *   `preparing`), so the flow can kill mid-preparation once the hold row reads `hold: held`.
- * - **armed**: holds the next share after every copy is ready and the record reads `armed`,
- *   before presentation: the ambiguous "handoff may have happened" window.
- * - **handoff**: a plain share; the flow picks a recipient, then kills after the handoff.
- * - **Inspect after relaunch** reads every waiting record's batch from native persistence, then
- *   starts one gated recovery share. That share runs the production retention sweep before its
- *   hold, so the records read at the hold are the sweep's result. The recovery share is then
- *   aborted and released, and its own staging must disappear.
- * - **sweep**: seeds batches and runs the production sweep with an injected clock.
- * - **retry** (AS-6): aborts a held preparation, retries at once while the old worker is still
- *   parked, then releases the old worker after the retry settled.
- *
- * Expected values are computed here from the fixture constants and the 24-hour retention
- * lifetime, never read back from the library output.
- */
+// AS-9/SH12 crash recovery and the AS-6 retry. The flow kills the app, never the driver, so a
+// ledger file keeps what each scenario captured before the kill.
 
-/** One record per request. The schema is the type, so the ledger check cannot drift from it. */
+// The schema is the type, so the ledger check cannot drift from it.
 const recordSchema = object({
   scenario: picklist(["preparation", "armed", "handoff", "recovery", "sweep", "retry"]),
   entry: number(),
-  /** What happened so far, e.g. `gate held`, `handed off`, `inspected`. */
   phase: string(),
-  /** The share-cache batch this record follows, or `none`. */
   batchId: string(),
   startedAt: number(),
-  /** When the hold was reached or the share settled. */
   readyAt: number(),
-  /** Android handoff only: the staged attachment's provider URI, for the host-side read. */
+  // Android handoff only, for the host-side read.
   providerUri: optional(string()),
-  /** True once every check has been filled in. */
   done: boolean(),
   checks: array(object({ field: string(), actual: string(), expected: string() })),
 });
@@ -59,15 +33,14 @@ export type RecoveryCheck = RecoveryRecord["checks"][number];
 
 export type StagingRow = { label: string; batches: Array<string> };
 
-/** The ledger this driver writes, checked when a relaunched runtime reads it back. */
 const ledgerSchema = object({ records: optional(array(recordSchema)) });
 
 const HOUR = 60 * 60 * 1000;
 
-/** The native retention lifetime, from the sharing contract. */
+// The native retention lifetime, from the sharing contract.
 export const LIFETIME_MS = 24 * HOUR;
 
-/** A kill hold must outlive the flow's restart and navigation; it fails loudly afterwards. */
+// A kill hold must outlive the flow's restart and navigation; it fails loudly afterwards.
 const KILL_HOLD_TIMEOUT_MS = 5 * 60 * 1000;
 
 const HOLD_TIMEOUT_MS = 60 * 1000;
@@ -88,7 +61,6 @@ export const RECOVERY_FIXTURE = {
   ledger: "ledger.json",
 } as const;
 
-/** Records a kill scenario leaves waiting for **Inspect after relaunch**. */
 const AWAITING_PHASES = new Set(["gate held", "handed off"]);
 
 function fixtureDirectory(): Directory {
@@ -115,7 +87,7 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/** Polls a native condition with a bound; running out is a failure, never evidence. */
+// Running out is a failure, never evidence.
 async function eventually(check: () => Promise<boolean>, timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
 
@@ -132,7 +104,7 @@ async function eventually(check: () => Promise<boolean>, timeoutMs: number): Pro
   return check();
 }
 
-/** The share cache, read from native persistence. A batch that vanishes mid-listing is skipped natively. */
+// A batch that vanishes mid-listing is skipped natively.
 async function batches(): Promise<Array<ShareBatchRecord>> {
   return SharingTestHooks.listBatches();
 }
@@ -145,7 +117,7 @@ async function batchGone(id: string): Promise<boolean> {
   return find(await batches(), id) === undefined;
 }
 
-/** `true` when `value` lies in `[low, high]`, allowing 1 ms for iOS's seconds-based record. */
+// Allows 1 ms for iOS's seconds-based record.
 function within(value: number | undefined, low: number, high: number): boolean {
   return value !== undefined && value >= low - 1 && value <= high + 1;
 }
@@ -164,7 +136,6 @@ export function summaryOf(record: RecoveryRecord): string {
   return failed.length === 0 ? "ok" : `fail: ${failed.map((check) => check.field).join(", ")}`;
 }
 
-/** Tracks one share's settlements and any progress delivered after it settled. */
 function startShare(file: File, signal?: AbortSignal) {
   const state = { settlements: 0, result: "pending", lateProgress: 0, settled: false };
 
@@ -191,7 +162,7 @@ function startShare(file: File, signal?: AbortSignal) {
   return { state, done };
 }
 
-/** Example-only driver. Every change is written to the ledger before listeners are told. */
+// Every change is written to the ledger before listeners are told.
 export class SharingRecoveryChecks {
   private records: Array<RecoveryRecord> = [];
   private staging: Array<StagingRow> = [];
@@ -219,7 +190,6 @@ export class SharingRecoveryChecks {
     return this.staging;
   }
 
-  /** `hold: <state>[ <stage>]`, read live from the native hold. */
   holdLine(): string {
     const status = SharingTestHooks.holdStatus;
 
@@ -236,11 +206,7 @@ export class SharingRecoveryChecks {
     return this.retry !== null;
   }
 
-  /** `pending` while a record is open, `ok` when every record is ok, otherwise `fail`. */
-  /**
-   * The newest record as one header line, `recovery latest: <scenario>/<n> <phase> <summary>`, so a
-   * flow can gate on the last action's outcome without scrolling the results list.
-   */
+  // One line, so a flow can gate on the last outcome without scrolling the results list.
   latestLine(): string {
     const record = this.records.at(-1);
 
@@ -303,7 +269,6 @@ export class SharingRecoveryChecks {
     return updated;
   }
 
-  /** Idempotent: writes the source only when it differs, and loads the ledger if present. */
   async prepare(): Promise<Array<string>> {
     const directory = fixtureDirectory();
 
@@ -336,12 +301,10 @@ export class SharingRecoveryChecks {
     ];
   }
 
-  /** (a) Park the next share before its first read, for a kill mid-preparation. */
   async runPreparation(): Promise<void> {
     await this.runKillHold("preparation", "before-first-read");
   }
 
-  /** (b) Park the next share with an armed record, for a kill before persisted presentation. */
   async runArmed(): Promise<void> {
     await this.runKillHold("armed", "before-presentation");
   }
@@ -403,7 +366,6 @@ export class SharingRecoveryChecks {
     await this.save();
   }
 
-  /** (c) Share and let the flow hand off; the batch id is the one new batch afterwards. */
   async runHandoff(): Promise<void> {
     const record = this.add("handoff", {});
     await this.save();
@@ -431,10 +393,6 @@ export class SharingRecoveryChecks {
     await this.save();
   }
 
-  /**
-   * After the flow's kill and relaunch: read each waiting record's batch, run one gated
-   * recovery share (whose production sweep reconciles them), then read them again.
-   */
   async inspectAfterRelaunch(): Promise<void> {
     const waiting = this.records.filter((record) => AWAITING_PHASES.has(record.phase));
     const relaunched = SharingTestHooks.holdStatus.state !== "held";
@@ -531,7 +489,7 @@ export class SharingRecoveryChecks {
     await this.save();
   }
 
-  /** A gated share of the fixture: its production sweep runs before the hold; then abort. */
+  // Its production sweep runs before the hold, so records read at the hold are the sweep's result.
   private async recoveryShare() {
     const startedAt = Date.now();
     const controller = new AbortController();
@@ -576,7 +534,6 @@ export class SharingRecoveryChecks {
     };
   }
 
-  /** (d) Seeded batches and the production sweep with an injected clock 25 hours ahead. */
   async runSweep(): Promise<void> {
     const record = this.add("sweep", {});
     await this.save();
@@ -587,8 +544,7 @@ export class SharingRecoveryChecks {
     const controller = new AbortController();
 
     try {
-      // The pinned seed is written first: the held share's own wall-clock sweep runs
-      // before its hold and must not see the abandoned seeds.
+      // The pinned seed goes first: the held share's wall-clock sweep must not see abandoned seeds.
       const pinned = await SharingTestHooks.seedBatch("presented", now + LIFETIME_MS);
       seeded.push(pinned);
       const pinnedUri = find(await batches(), pinned)?.uri ?? "";
@@ -706,10 +662,6 @@ export class SharingRecoveryChecks {
     await this.save();
   }
 
-  /**
-   * (e, AS-6) Abort a held preparation, retry at once while the old worker is parked. The
-   * retry presents; the flow dismisses it, then taps **Release old hold**.
-   */
   async runRetry(): Promise<void> {
     let record = this.add("retry", {});
     await this.save();
@@ -774,7 +726,6 @@ export class SharingRecoveryChecks {
     await this.save();
   }
 
-  /** (e, AS-6) Release the parked old worker after the retry settled, then check isolation. */
   async releaseRetry(): Promise<void> {
     const retry = this.retry;
 
@@ -821,7 +772,6 @@ export class SharingRecoveryChecks {
     await this.save();
   }
 
-  /** Release any hold and remove the owned folder, ledger included. */
   async cleanup(): Promise<Array<string>> {
     SharingTestHooks.reset();
     const directory = fixtureDirectory();

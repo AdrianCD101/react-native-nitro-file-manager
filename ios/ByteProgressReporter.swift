@@ -12,8 +12,7 @@ final class ByteProgressReporter {
 
   init(notify: @escaping (ByteProgress) -> Void) { self.notify = notify }
 
-  /// The size of the source as opened, or a folder copy's walked total, before its first byte;
-  /// nil when unknown.
+  /// Before the first byte: the opened source's size or a folder copy's total; nil if unknown.
   func start(total: Int?) { self.total = total.map(Double.init) }
 
   func advance(by count: Int) {
@@ -24,7 +23,7 @@ final class ByteProgressReporter {
     emit()
   }
 
-  /// The completion count, with any known total set to the actual number of bytes read.
+  /// Any known total is set to the bytes actually read.
   func finish() -> ByteProgress {
     ByteProgress(bytesDone: bytes, totalBytes: total.map { _ in bytes })
   }

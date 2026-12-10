@@ -1,9 +1,6 @@
 import Foundation
 import NitroModules
 
-/// Test-only transfer holds: after a transfer's first chunk, and after it finished but before it
-/// settles. Background downloads and uploads have holds of their own and the seams of
-/// `BackgroundDownloads` and `BackgroundUploads`.
 final class HybridNetworkTestHooks: HybridNetworkTestHooksSpec {
   private static let holdQueue = DispatchQueue(label: "nitro.network.test-hooks", qos: .userInitiated, attributes: .concurrent)
 
@@ -57,12 +54,10 @@ final class HybridNetworkTestHooks: HybridNetworkTestHooksSpec {
     BackgroundDownloads.shared.dropTransfer(of: id)
   }
 
-  /// iOS shows no notification for a background download, so there is no Cancel to press.
   func pressBackgroundDownloadCancel(id: String) throws -> Promise<Void> {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background download notification"))
   }
 
-  /// iOS shows no notification for a background download, so there is nothing to read.
   func backgroundDownloadNotification(id: String) throws -> Promise<TransferNotificationInspection> {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background download notification"))
   }
@@ -96,12 +91,10 @@ final class HybridNetworkTestHooks: HybridNetworkTestHooksSpec {
     BackgroundUploads.shared.dropTransfer(of: id)
   }
 
-  /// iOS shows no notification for a background upload, so there is no Cancel to press.
   func pressBackgroundUploadCancel(id: String) throws -> Promise<Void> {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background upload notification"))
   }
 
-  /// iOS shows no notification for a background upload, so there is nothing to read.
   func backgroundUploadNotification(id: String) throws -> Promise<TransferNotificationInspection> {
     Promise.rejected(withError: FileSystemError(.unsupported, "iOS shows no background upload notification"))
   }

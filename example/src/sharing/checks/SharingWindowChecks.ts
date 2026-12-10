@@ -4,39 +4,15 @@ import type { Directory, File } from "react-native-nitro-file-manager";
 import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
 import type { InferOutput } from "valibot";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks, SharingTestHooks } from "../../../../test-hooks/testing";
 import type { ShareBatchRecord } from "../../../../test-hooks/testing";
 import { messageOf } from "../../driverSupport";
 
-/**
- * SH7 / SH8 / SH10 / SH12 timing-window driver, built on the September 27, 2026 test seams.
- *
- * - **SH10 later / cleanup / sweep / stream**: one-shot faults (`failNextShareCopy`,
- *   `failNextShareCleanup`, `failNextSweep`) and, on Android, the `failstream-` provider
- *   entry. Each share must reject before any sheet, keep the primary error, and leave no batch
- *   (or, for the failed cleanup, exactly one `preparing` batch that the next sweep removes).
- * - **SH8 commit**: parks the share at `after-presentation` (sheet accepted, expiry not yet
- *   written), aborts it there and releases. The abort must be ignored; the flow dismisses the
- *   sheet and the share settles `dismissed` once.
- * - **SH8 visible**: no hold. The driver aborts once the batch's presentation record is written
- *   (the sheet is up), which must also be ignored until the flow dismisses the sheet. An
- *   `AbortSignal` fires once, so each abort point needs its own request.
- * - **SH7 retry**: parks an armed share before presentation, aborts it, arms
- *   `releaseHoldOnNextPresentation` and retries. The retry's own presentation releases the old
- *   worker, which must unwind (batch removed, no second settlement, no late progress) while the
- *   retry sheet is still up. The flow then dismisses the retry sheet.
- * - **SH12 kill**: parks the share at `after-presentation` and waits for the flow's kill. After
- *   the relaunch, **Inspect after kill** reads the batch (`armed`, no expiry), runs the production
- *   sweep with the wall clock, and expects `presented` with a fresh 24-hour grace.
- *
- * While a share sheet is up on Android the app is paused and JS timers do not run, so every wait
- * inside a sheet scenario polls native calls only. Expected values come from the fixture
- * constants and the 24-hour lifetime, never from library output.
- */
+// SH7/SH8/SH10/SH12 timing windows. Expected values come from the fixture constants and the
+// 24-hour lifetime, never from library output.
 
-/** One record per request. The schema is the type, so the ledger check cannot drift from it. */
+// The schema is the type, so the ledger check cannot drift from it.
 const recordSchema = object({
   scenario: picklist([
     "later",
@@ -52,14 +28,12 @@ const recordSchema = object({
     "sheet-inspect",
   ]),
   entry: number(),
-  /** What happened so far, e.g. `sheet up`, `awaiting kill`, `settled`, `inspected`. */
   phase: string(),
   batchId: string(),
   startedAt: number(),
-  /** True once every check has been filled in. */
   done: boolean(),
   checks: array(object({ field: string(), actual: string(), expected: string() })),
-  /** Only the sheet-up kill captures these; the commit-window kill has no expiry yet. */
+  // Only the sheet-up kill captures these; the commit-window kill has no expiry yet.
   presentedExpiry: optional(number()),
   originRuntime: optional(string()),
 });
@@ -70,17 +44,16 @@ export type WindowScenario = WindowRecord["scenario"];
 
 export type WindowCheck = WindowRecord["checks"][number];
 
-/** The ledger this driver writes, checked when a relaunched runtime reads it back. */
 const ledgerSchema = object({ records: optional(array(recordSchema)) });
 
 const HOUR = 60 * 60 * 1000;
 
 const RUNTIME = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-/** The native retention lifetime, from the sharing contract. */
+// The native retention lifetime, from the sharing contract.
 const LIFETIME_MS = 24 * HOUR;
 
-/** A kill hold must outlive the flow's restart and navigation; it fails loudly afterwards. */
+// A kill hold must outlive the flow's restart and navigation; it fails loudly afterwards.
 const KILL_HOLD_TIMEOUT_MS = 5 * 60 * 1000;
 
 const HOLD_TIMEOUT_MS = 60 * 1000;
@@ -99,7 +72,7 @@ export const WINDOW_FIXTURE = {
   first: "first.txt",
   second: "second.txt",
   ledger: "ledger.json",
-  /** Served by HarnessContentProvider as a 16-byte prefix and then a pipe error (Android). */
+  // Served by HarnessContentProvider as a 16-byte prefix and then a pipe error (Android).
   stream: "failstream-window-sh10.txt",
 } as const;
 
@@ -109,7 +82,6 @@ const INJECTED_CLEANUP = "Injected share cleanup failure";
 
 const INJECTED_SWEEP = "Injected share-cache sweep failure";
 
-/** Records a sheet scenario leaves open, and the kill record awaiting inspection. */
 const OPEN_PHASES = new Set(["sheet up", "retry sheet up", "awaiting kill"]);
 
 function fixtureDirectory(): Directory {
@@ -140,10 +112,7 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/**
- * Polls a native condition without JS timers, which Android pauses while the chooser is in
- * front. Each iteration awaits one native round trip. Running out is a failure, never evidence.
- */
+// Android pauses JS timers while the chooser is in front. Running out is a failure, not evidence.
 async function nativeEventually(check: () => Promise<boolean>, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs;
 
@@ -174,7 +143,7 @@ function describeBatch(record: ShareBatchRecord | undefined): string {
   return record === undefined ? "removed" : record.state;
 }
 
-/** `true` when `value` lies in `[low, high]`, allowing 1 ms for iOS's seconds-based record. */
+// Allows 1 ms for iOS's seconds-based record.
 function within(value: number | undefined, low: number, high: number): boolean {
   return value !== undefined && value >= low - 1 && value <= high + 1;
 }
@@ -189,7 +158,6 @@ export function summaryOf(record: WindowRecord): string {
   return failed.length === 0 ? "ok" : `fail: ${failed.map((check) => check.field).join(", ")}`;
 }
 
-/** One share, tracked: settlements, result, message, progress before and after settling. */
 function startShare(files: Array<File>, signal?: AbortSignal) {
   const state = {
     settlements: 0,
@@ -236,7 +204,7 @@ const check = (field: string, actual: CheckValue, expected: CheckValue): WindowC
   expected: String(expected),
 });
 
-/** Example-only driver. Every change is written to the ledger before listeners are told. */
+// Every change is written to the ledger before listeners are told.
 export class SharingWindowChecks {
   private records: Array<WindowRecord> = [];
   private listeners = new Set<() => void>();
@@ -253,7 +221,6 @@ export class SharingWindowChecks {
     return this.records;
   }
 
-  /** `hold: <state>[ <stage>]`, read live from the native hold. */
   holdLine(): string {
     const status = SharingTestHooks.holdStatus;
 
@@ -270,7 +237,7 @@ export class SharingWindowChecks {
     return this.records.some((record) => record.phase === "awaiting kill");
   }
 
-  /** `window latest: <scenario>/<n> <phase> <summary>`, so flows never read a results row. */
+  // One line, so flows never read a results row.
   latestLine(): string {
     const record = this.records.at(-1);
 
@@ -279,7 +246,6 @@ export class SharingWindowChecks {
       : `window latest: ${record.scenario}/${record.entry} ${record.phase} ${summaryOf(record)}`;
   }
 
-  /** `pending` while a record is open, `ok` when every record is ok, otherwise `fail`. */
   summaryAll(running: boolean): string {
     if (running || this.records.length === 0) {
       return "pending";
@@ -340,7 +306,6 @@ export class SharingWindowChecks {
     await this.save();
   }
 
-  /** Idempotent: writes each fixture only when it differs, and loads the ledger if present. */
   async prepare(): Promise<Array<string>> {
     const directory = fixtureDirectory();
 
@@ -403,7 +368,6 @@ export class SharingWindowChecks {
     );
   }
 
-  /** Runs one faulted share that must reject before any sheet; returns what the checks need. */
   private async faulted(files: Array<File>) {
     const before = await batchIds();
     const share = startShare(files);
@@ -414,7 +378,6 @@ export class SharingWindowChecks {
     return { share, left, gateFree };
   }
 
-  /** SH10: a later attachment fails at its first write. */
   async runLaterAttachment(): Promise<void> {
     const record = this.add("later");
     await this.save();
@@ -450,7 +413,6 @@ export class SharingWindowChecks {
     }
   }
 
-  /** SH10: the copy fails, then its cleanup fails too; the next sweep removes the batch. */
   async runFailedCleanup(): Promise<void> {
     let record = this.add("cleanup");
     await this.save();
@@ -506,7 +468,6 @@ export class SharingWindowChecks {
     }
   }
 
-  /** SH10: a persistent sweep error rejects the next share before copying. */
   async runSweepFailure(): Promise<void> {
     const record = this.add("sweep");
     await this.save();
@@ -536,7 +497,6 @@ export class SharingWindowChecks {
     }
   }
 
-  /** SH10 (Android): a real provider stream dies mid-copy on the second attachment. */
   async runStreamFailure(): Promise<void> {
     const record = this.add("stream");
     await this.save();
@@ -570,10 +530,6 @@ export class SharingWindowChecks {
     }
   }
 
-  /**
-   * SH8: abort at the after-presentation hold and again under the sheet. Resolves once the
-   * sheet is up with both aborts ignored; the settlement is recorded when the flow dismisses.
-   */
   async runAbortAfterCommit(): Promise<void> {
     let record = this.add("commit");
     await this.save();
@@ -620,7 +576,7 @@ export class SharingWindowChecks {
     }
   }
 
-  /** SH8 abort under the sheet; also the SH10 presentation-counter positive control. */
+  // An `AbortSignal` fires once, so each abort point needs its own request.
   async runAbortUnderSheet(): Promise<void> {
     let record = this.add("visible");
     await this.save();
@@ -708,10 +664,6 @@ export class SharingWindowChecks {
     await this.save();
   }
 
-  /**
-   * SH7: abort a share parked with an armed batch, retry, and let the retry's presentation
-   * release the old worker. Resolves once the old worker has unwound under the retry sheet.
-   */
   async runRetryUnderSheet(): Promise<void> {
     let record = this.add("retry");
     await this.save();
@@ -794,7 +746,7 @@ export class SharingWindowChecks {
     await this.save();
   }
 
-  /** SH12: park at after-presentation for the flow's kill. Never awaited past the hold. */
+  // Never awaited past the hold.
   async runKillAfterCommit(): Promise<void> {
     let record = this.add("kill");
     await this.save();
@@ -830,7 +782,7 @@ export class SharingWindowChecks {
     }
   }
 
-  /** SH12, after the flow's kill and relaunch: the batch reads armed until the sweep renews it. */
+  // After the relaunch the batch reads armed until the sweep renews it.
   async inspectAfterKill(): Promise<void> {
     if (
       this.records.some(
@@ -899,7 +851,7 @@ export class SharingWindowChecks {
     }
   }
 
-  /** SH12: no injected hold; the persisted presentation expiry must exist before the kill. */
+  // No injected hold: the persisted presentation expiry must exist before the kill.
   async runKillUnderSheet(): Promise<void> {
     let record = this.add("sheet-kill");
     await this.save();
@@ -973,7 +925,7 @@ export class SharingWindowChecks {
     }
   }
 
-  /** A normally presented batch retains its original expiry; it is not an armed recovery. */
+  // A normally presented batch keeps its original expiry; it is not an armed recovery.
   private async inspectPresentedKill(): Promise<void> {
     const waiting = this.records.filter(
       (record) => record.scenario === "sheet-kill" && record.phase === "awaiting kill",
@@ -1051,10 +1003,7 @@ export class SharingWindowChecks {
     }
   }
 
-  /**
-   * Release any hold and fault, remove the share-cache batches these records own (the sheet
-   * scenarios retain theirs for 24 hours), and remove the owned folder, ledger included.
-   */
+  // The sheet scenarios would retain their share-cache batches for 24 hours.
   async cleanup(): Promise<void> {
     SharingTestHooks.reset();
     const owned = new Set(this.records.map((record) => record.batchId));

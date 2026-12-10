@@ -1,11 +1,6 @@
-// Host recreation trigger shared by the SH13 / AP-20 / A3 flows (September 29, 2026).
-// `font_scale` is outside MainActivity's android:configChanges, so changing it destroys and
-// creates the host Activity. A script gets no device id, so the serial comes from ANDROID_SERIAL,
-// defaulting to the Pixel_10 emulator the flows were qualified on.
-//
-// The Activity's ActivityRecord survives a relaunch; its WindowState does not. The window hash
-// printed by `dumpsys window windows` is therefore the host-side Activity-instance witness: the
-// script fails unless it changed, so a flow that reaches its next step really recreated the host.
+// `font_scale` is outside MainActivity's android:configChanges, so changing it recreates the host.
+// The ActivityRecord survives that but its WindowState does not, so the window hash from
+// `dumpsys window windows` is the witness. A script gets no device id: ANDROID_SERIAL names it.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -26,7 +21,7 @@ const sleep = (ms) => new Promise((resolve) => {
   setTimeout(resolve, ms)
 })
 
-/** The host window token, e.g. `ea50cfe`, or undefined while the app has no window. */
+/** Undefined while the app has no window. */
 export function hostWindow() {
   const out = adb('shell', 'dumpsys', 'window', 'windows')
   const match = out.match(new RegExp(`Window\\{([0-9a-f]+) u0 ${PACKAGE}/${PACKAGE}\\.MainActivity\\}`))
@@ -43,13 +38,12 @@ function note(line) {
   appendFileSync(LOG, `${new Date().toISOString()} ${line}\n`)
 }
 
-/** Set the font scale without asserting a recreation (normalization and cleanup). */
+/** Does not assert a recreation; for normalization and cleanup. */
 export function setScale(scale) {
   adb('shell', 'settings', 'put', 'system', 'font_scale', scale)
   note(`font_scale set to ${scale}`)
 }
 
-/** Change the font scale and require the host window to be replaced. */
 export async function recreateHost(scale) {
   const before = hostWindow()
 
@@ -79,10 +73,8 @@ export async function recreateHost(scale) {
 }
 
 /**
- * A full-screen chooser (DocumentsUI) leaves the host stopped, and Android relaunches a stopped
- * Activity only when it is next shown. So the trigger is split: `markAndSetScale` records the
- * host window and changes the font scale while the chooser is up, and `verifyReplaced` runs
- * after the chooser returned and fails unless the host window differs from the marked one.
+ * A full-screen chooser leaves the host stopped, and Android relaunches a stopped Activity only
+ * when it is next shown, so `verifyReplaced` checks after the chooser returned.
  */
 export function markAndSetScale(scale) {
   const before = hostWindow()

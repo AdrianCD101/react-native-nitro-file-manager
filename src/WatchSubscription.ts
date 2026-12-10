@@ -7,10 +7,9 @@ import type { WatcherListenerSubscription } from "./types/WatcherListenerSubscri
 import type { WatchEvent } from "./types/WatchEvent";
 
 /**
- * An active observation returned by `File.watch` and `Directory.watch`.
- * Call {@linkcode WatchSubscription.remove} when the events are no longer needed.
- * A subscription nobody references is collected and stops on its own, so hold on
- * to it for as long as events should arrive.
+ * An active observation returned by `File.watch` and `Directory.watch`. Call
+ * {@linkcode WatchSubscription.remove} when done. An unreferenced subscription is collected and
+ * stops on its own, so hold it for as long as events should arrive.
  */
 export class WatchSubscription {
   /** @internal */
@@ -51,7 +50,6 @@ export class WatchSubscription {
   }
 }
 
-/** Turn a native change into a `WatchEvent` and hand it to the app's listener. */
 function deliver(change: WatchChange, listener: (event: WatchEvent) => void): void {
   const event: WatchEvent = {
     type: change.type,
@@ -65,7 +63,7 @@ function deliver(change: WatchChange, listener: (event: WatchEvent) => void): vo
   listener(event);
 }
 
-/** Kept off the class so the public type has no private members and the Jest mock can be a plain object. */
+// Not a private field, so a plain-object Jest mock still matches the public type.
 const NATIVE_WATCHER = Symbol("nativeWatcher");
 
 const LISTENER = Symbol("watchListener");
@@ -76,7 +74,8 @@ type Attached = {
 };
 
 function nativeOf(subscription: WatchSubscription): FileSystemWatcherSpec {
-  // SAFETY: only the constructor defines the symbol, always with a FileSystemWatcherSpec; foreign objects and copies read undefined.
+  // SAFETY: only the constructor defines the symbol, always with a FileSystemWatcherSpec; foreign
+  // objects and copies read undefined.
   const native = readSlot(subscription as Attached, NATIVE_WATCHER);
 
   if (native === undefined) {
@@ -87,6 +86,7 @@ function nativeOf(subscription: WatchSubscription): FileSystemWatcherSpec {
 }
 
 function listenerOf(subscription: WatchSubscription): WatcherListenerSubscription | undefined {
-  // SAFETY: only the constructor defines the symbol, always with a WatcherListenerSubscription or the cleared undefined marker.
+  // SAFETY: only the constructor defines the symbol, always with a WatcherListenerSubscription or
+  // the cleared undefined marker.
   return readSlot(subscription as Attached, LISTENER);
 }

@@ -17,14 +17,10 @@ import {
 } from "./byteProgressHarnessSupport";
 import type { ObservedProgress } from "./byteProgressHarnessSupport";
 
-/** Several 64 KiB chunks, and not a whole number of them. */
+// Several 64 KiB chunks, and not a whole number of them.
 const CONTENTS = "move contents".repeat(20_000);
 
-/**
- * Every simulator and emulator directory the tests reach is on one volume, so a move there is a
- * rename. The cross-volume seam makes the next `file://` rename refuse as if it crossed volumes,
- * so the move copies and then removes its source. Only the copy phase can be stopped.
- */
+// All test folders share one volume, so the seam forces copy-then-remove; only the copy stops.
 async function stopMoveAcrossVolumes(
   source: FileSystemEntry,
   destination: FileSystemEntry,
@@ -60,7 +56,6 @@ function moveAcrossVolumes(
   );
 }
 
-/** The contents `makeSource` writes, read wherever the entry now is. */
 async function expectSourceContents(entry: FileSystemEntry): Promise<void> {
   if (entry.isDirectory) {
     expect(await FileSystem.file(`${entry.uri}nested/large.txt`).text()).toBe(CONTENTS);
@@ -70,14 +65,12 @@ async function expectSourceContents(entry: FileSystemEntry): Promise<void> {
   }
 }
 
-/** Where a source named "source" lands when moved into `parent`. */
 function moved(parent: Directory, kind: string): FileSystemEntry {
   return kind === "file"
     ? FileSystem.file(`${parent.uri}source`)
     : FileSystem.directory(`${parent.uri}source/`);
 }
 
-/** Puts an old entry where the move will land, as a file or a folder holding `old.txt`. */
 async function seedOld(old: FileSystemEntry): Promise<void> {
   if (old.isDirectory) {
     FileSystem.directory(old.uri).create();
@@ -87,7 +80,6 @@ async function seedOld(old: FileSystemEntry): Promise<void> {
   }
 }
 
-/** The old entry `seedOld` made is still there, unchanged. */
 async function expectOld(old: FileSystemEntry): Promise<void> {
   const file = old.isDirectory ? FileSystem.file(`${old.uri}old.txt`) : FileSystem.file(old.uri);
 
@@ -129,7 +121,6 @@ describe("Move cancellation and progress", () => {
     root.create();
   });
 
-  /** A file, or a folder holding a large nested file and a small one. */
   async function makeSource(kind: string, name = "source"): Promise<FileSystemEntry> {
     if (kind === "file") {
       const file = root.createFile(name);
@@ -181,8 +172,7 @@ describe("Move cancellation and progress", () => {
       return entry;
     };
 
-    // Source, destination, and the URI the source should end at: the plain move, then moveTo,
-    // moveFrom and moveBetween on the listing.
+    // [source, destination, end URI]: plain move, then the listing's moveTo, moveFrom, moveBetween.
     const routes: Array<[FileSystemEntry, FileSystemEntry, string]> = [
       [
         FileSystem.file(`${root.uri}direct.txt`),

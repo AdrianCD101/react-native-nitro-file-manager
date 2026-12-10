@@ -5,7 +5,6 @@ import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
 
-/** Test-only root for picker seams, counters and controlled shared-gate reservations. */
 @Keep
 @DoNotStrip
 class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
@@ -38,8 +37,7 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
     val parsed = uris.map(Uri::parse)
     val flags = PickerTestGrantFlags.selection(persistable)
     if (persistable) {
-      // A real chooser result carries a grant from the provider's app. This app owns
-      // the harness provider, so it can grant itself the same persistable permission.
+      // Stands in for the grant a real chooser result carries; this app owns the harness provider.
       PickerTestUriPermissions.grantSelf(parsed, flags)
     }
     PickerTestSeams.scriptResult(parsed, flags)
@@ -175,7 +173,6 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
     PickerTestSeams.reset()
   }
 
-  /** The grant record a grant-release hold targets: the persisted root covering a `content://` URI. */
   private fun grantKey(uri: String): String {
     val parsed = Uri.parse(uri)
     if (parsed.scheme != "content") {
@@ -184,7 +181,7 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
     return PickerGrantIdentity.root(parsed).toString()
   }
 
-  /** The URI a scoped hold targets, compared exactly with the entry's own `uri`. */
+  // Kept as written: the hold compares it exactly with the entry's own `uri`.
   private fun entryUri(uri: String): String {
     if (Uri.parse(uri).scheme !in setOf("file", "content", "asset")) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Expected a file, content or asset entry URI")

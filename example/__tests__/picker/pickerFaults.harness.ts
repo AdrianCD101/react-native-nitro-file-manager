@@ -7,14 +7,7 @@ import { rejection, setupCacheRoot } from "../harnessSupport";
 import { BACKING, discard, names, sourceUri, expectNothingPublished } from "./pickerHarnessSupport";
 import { stagingEmpty } from "./pickerHoldSupport";
 
-/**
- * One-shot faults for the two places the picker writes state. C6 (non-crash): an import
- * failure whose staging cleanup also fails keeps the import error, leaves the staging
- * identifiable on disk, and a later import sweeps it and succeeds. S8: `persist` returns a
- * token only after a durable commit, so a commit that fails, or is interrupted before the
- * atomic rename, returns no token and leaves the previous generation readable. Every fault
- * is a one-shot arm that `reset()` clears. Sources stay ASCII only.
- */
+// Every fault is a one-shot arm that `reset()` clears.
 describe("Picker import cleanup failure (C6)", () => {
   let backing: Directory;
   let staging: Directory;
@@ -71,17 +64,14 @@ describe("Picker import cleanup failure (C6)", () => {
     expect(error.code).toBe("ioError");
     expect(error.message.toLowerCase()).toContain("space");
 
-    // The failed cleanup was attempted before the error was reported.
     expect(PickerTestHooks.importCleanupAttempts).toBe(1);
     expect(PickerTestHooks.importCleanupFailures).toBe(1);
     expect(PickerTestHooks.importCleanupFailureArmed).toBe(false);
-    // Abandoned staging stays on disk, named as a request, and nothing was published.
     const abandoned = await names(staging);
     expect(abandoned.length).toBe(1);
     await expectNothingPublished(published, publishedBefore);
     expect(await FileSystem.file(`${BACKING}first.txt`).text()).toBe("first source\n");
 
-    // The next import sweeps the abandoned staging, then succeeds.
     PickerTestHooks.scriptNextSelection([sourceUri("second.txt")], false);
     const file = await Picker.pickFile();
 
@@ -195,7 +185,6 @@ describe("Picker registry commit faults (S8)", () => {
 
     expect((await rejection(Picker.persist(other))).code).toBe("ioError");
     expect(PickerTestHooks.registryWriteInterruptionArmed).toBe(false);
-    // The previous generation is still authoritative, in full.
     expect(await PickerTestHooks.listRegistrations()).toEqual(before);
     const restored = await Picker.restore(kept);
 
@@ -205,7 +194,6 @@ describe("Picker registry commit faults (S8)", () => {
 
     expect(await restored.text()).toBe("persisted note\n");
 
-    // The leftover temporary generation does not block or corrupt the next commit.
     const later = await persist(other);
     const after = await PickerTestHooks.listRegistrations();
     expect(after.length).toBe(before.length + 1);

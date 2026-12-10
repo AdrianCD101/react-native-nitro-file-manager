@@ -5,7 +5,6 @@ import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
 
-/** Test-only root: read back and remove MediaStore rows that `Gallery.save` created. */
 @Keep
 @DoNotStrip
 class HybridGalleryTestHooks : HybridGalleryTestHooksSpec() {

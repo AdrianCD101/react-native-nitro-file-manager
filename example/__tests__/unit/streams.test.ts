@@ -10,11 +10,7 @@ import type { FileHandle as FileHandleSpec } from "../../../src/specs/FileHandle
 import type { FileOpenMode } from "../../../src/types/FileOpenMode";
 import type { WriteOptions } from "../../../src/types/WriteOptions";
 
-/**
- * The stream layer is tested over an in-memory stand-in for the native file and
- * handle. Jest's React Native environment has no WHATWG streams, so the polyfill
- * is installed as globals for the duration of this file, the way an app would.
- */
+// Jest's React Native environment has no WHATWG streams, so this file installs the polyfill.
 
 const CHUNK = 64 * 1024;
 
@@ -34,7 +30,6 @@ afterAll(() => {
   defineGlobal("WritableStream", undefined);
 });
 
-/** A `jest.fn` whose argument tuple and return type come from the spec method it stands in for. */
 function stub<M extends (...args: Array<never>) => void>(
   implementation: (...args: Parameters<M>) => ReturnType<M>,
 ): jest.Mock<ReturnType<M>, Parameters<M>> {
@@ -178,7 +173,6 @@ function pattern(length: number): Array<number> {
   return Array.from({ length }, (_, index) => (index * 31 + 7) & 0xff);
 }
 
-/** Run a synchronous call that must throw a `FileSystemError` and return it. */
 function thrown(call: () => void): FileSystemError {
   try {
     call();

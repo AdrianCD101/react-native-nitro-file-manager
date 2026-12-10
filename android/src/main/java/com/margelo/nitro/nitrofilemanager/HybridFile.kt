@@ -20,25 +20,19 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
   /** Wrap an already resolved backend without re-validating it. */
   constructor(file: UnifiedFile) : this(FileSystemLocation(file))
 
-  /** Resolve a JS-supplied URI. The location must hold a regular file or nothing at all. */
+  /** The location must hold a regular file or nothing at all. */
   constructor(uri: String) : this(UnifiedFileResolver.resolve(uri)) {
     FileSystemDispatcher.sync { file.fileMetadata() }
   }
 
-  /** Current backend; replaced after a successful move or rename. */
   private val file: UnifiedFile get() = location.current
 
-  /**
-   * Current backend for work this object does not track (a relocation destination,
-   * persist, share, export, gallery save). A `content://` backend comes behind its own
-   * holder, so that work keeps access even if this object is disposed meanwhile.
-   */
+  /** A `content://` backend gets its own holder, so untracked work survives a dispose. */
   internal val backend: UnifiedFile get() = location.current.let { (it as? AccessLeasedFile)?.separateHolder() ?: it }
 
   /**
-   * Internal (the public wrapper hides it; tests reach it with `nativeEntryOf`): stop
-   * being a holder now instead of at collection. Idempotent; must not throw. Nitro then
-   * clears the JS object's native state, so later calls through it are a programming error.
+   * Stops being a holder now instead of at collection. Idempotent and must not throw: Nitro then
+   * clears the JS object's native state.
    */
   override fun dispose() {
     runCatching { location.release() }.onFailure { Log.w("NitroFileManager", "Entry access release failed", it) }
@@ -127,7 +121,7 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
   override fun rename(newName: String): Promise<Unit> =
     FileSystemRelocation.rename(location, isDirectory = false, newName)
 
-  /** The handle captures the current backend; a later move or rename of this File does not affect it. */
+  /** A later move or rename of this File does not affect the handle. */
   override fun open(mode: FileOpenMode?): HybridFileHandleSpec {
     val resolved = mode ?: FileOpenMode.READ
     val backend = FileSystemDispatcher.sync { file.openHandle(resolved) }
@@ -150,11 +144,7 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
     }
   }
 
-  /**
-   * The direct buffer from the backend is wrapped once; the result is owned by
-   * native code. It lives in the ART large-object space, so a whole-file read is
-   * bounded by the app's Java heap; streams and handles are for anything larger.
-   */
+  /** Bounded by the Java heap: the buffer lives in ART's large-object space. */
   override fun bytes(): Promise<ArrayBuffer> {
     val file = file
     return FileSystemDispatcher.async(retaining = file) {
@@ -175,10 +165,8 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
   override fun writeBytes(bytes: ArrayBuffer, options: WriteOptions?): Promise<Unit> {
     val file = file
     val append = options?.append ?: false
-    // A JS-owned buffer is only valid for the duration of this call: snapshot it
-    // now, on the JS thread, before the work moves to the dispatcher. The snapshot
-    // is taken once and in bounded pieces (see `UnifiedFile.write`); a native-owned
-    // buffer stays alive while the closure holds it, so it is used without a copy.
+    // A JS-owned buffer is valid only during this call, so it is snapshotted now in bounded
+    // pieces; a native-owned buffer stays alive in the closure and needs no copy.
     val source = bytes.getBuffer(copyIfNeeded = false)
     val chunks = if (bytes.isOwner) listOf(source) else source.directChunks()
     return FileSystemDispatcher.async(retaining = file) { file.write(chunks.map { it.duplicate() }, append) }

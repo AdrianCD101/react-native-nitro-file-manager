@@ -9,22 +9,13 @@ import com.margelo.nitro.nitrofilemanager.FileSystemErrorCode
 import com.margelo.nitro.nitrofilemanager.FileSystemException
 
 /**
- * Provider queries for a granted tree. A child listing reads all metadata from one cursor.
- *
- * A document reads as missing only when the provider answers as real providers do for a document
- * that is gone: no cursor (`DocumentsProvider`'s answer to `FileNotFoundException`), a cursor with
- * no row, or `IllegalArgumentException` (`ExternalStorageProvider`'s descendant check throws it for
- * a missing document). Any other failed answer is a failure, never a missing document (ADR 0035).
+ * A document reads as missing only on no cursor, no row, or `IllegalArgumentException` (thrown by
+ * `ExternalStorageProvider`), as real providers answer; any other failure throws (ADR 0035).
  */
 internal class SAFDocumentQuery(private val tree: Uri) {
   private val resolver get() = ApplicationContext.application().contentResolver
 
-  /**
-   * One document row, or null when the document is missing. `SecurityException` and
-   * `UnsupportedOperationException` throw `permissionDenied`, and any other exception throws
-   * `ioError`. The shared provider mapping is not used: it maps `IllegalArgumentException` to
-   * `invalidPath`.
-   */
+  /** Skips the shared provider mapping, which maps `IllegalArgumentException` to `invalidPath`. */
   fun row(document: Uri): SAFDocumentRow? {
     val cursor = queryDocument(document, COLUMNS) ?: return null
     cursor.use {
@@ -33,12 +24,7 @@ internal class SAFDocumentQuery(private val tree: Uri) {
     }
   }
 
-  /**
-   * Immediate rows, skipping rows without document IDs just as list() has always done. A failed
-   * query throws through the shared provider mapping, and no cursor throws `ioError`. A cursor with
-   * `EXTRA_LOADING` set throws `ioError` too: the provider is still loading the folder, so its rows
-   * are not all of it. Nothing waits for the provider; the app calls again.
-   */
+  /** `EXTRA_LOADING` throws `ioError`: the rows are not all of the folder, and nothing waits. */
   fun children(document: Uri, control: FileReadControl? = null): List<SAFDocumentRow> {
     control?.beforeRead?.invoke()
     val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(document))
@@ -72,18 +58,10 @@ internal class SAFDocumentQuery(private val tree: Uri) {
     }
   }
 
-  /**
-   * The display name the provider gives [document], for a check that it kept a requested name.
-   * Null when the provider gives no name: the document reads as missing by [row]'s rule, or its row
-   * has no name. Any other failed answer throws with [row]'s codes.
-   */
+  /** Null when missing or unnamed; any other failed answer throws with [row]'s codes. */
   fun displayName(document: Uri): String? = readColumn(document, Document.COLUMN_DISPLAY_NAME)
 
-  /**
-   * A best-effort property for getters, which must not throw: every failed answer reads as no
-   * value, refusals included, as do a missing document and an empty column. A check that must tell
-   * a failure from no value uses [row] or [displayName].
-   */
+  /** For getters, which must not throw: every failed answer, refusals included, reads as null. */
   fun string(document: Uri, column: String): String? {
     try {
       return readColumn(document, column)
@@ -92,13 +70,11 @@ internal class SAFDocumentQuery(private val tree: Uri) {
     }
   }
 
-  /** One column of [document]'s row by [row]'s rule: null when the document is missing or the column is empty. */
   private fun readColumn(document: Uri, column: String): String? {
     val cursor = queryDocument(document, arrayOf(column)) ?: return null
     cursor.use { return if (it.moveToFirst()) stringOrNull(it, column) else null }
   }
 
-  /** A query of one document by [row]'s rule: null for the answers a missing document gets, a throw for any other failure. */
   private fun queryDocument(document: Uri, columns: Array<String>): Cursor? {
     try {
       return resolver.query(document, columns, null, null, null)

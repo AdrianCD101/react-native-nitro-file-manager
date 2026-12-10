@@ -70,17 +70,17 @@ export class FileHandle {
    * A view over a whole `ArrayBuffer` is written without a copy; any other view is copied
    * first, so only the bytes inside it are written.
    * @param bytes An `ArrayBuffer`, or a view such as `Uint8Array` or `DataView`.
-   * @throws {FileSystemError} `invalidArgument` for any other value, `permissionDenied` when not opened for writing, `handleClosed`.
+   * @throws {FileSystemError} `invalidArgument` for any other value, `permissionDenied` when not
+   * opened for writing, `handleClosed`.
    */
   writeBytes(bytes: ArrayBuffer | ArrayBufferView): void {
     guard(() => nativeOf(this).writeBytes(toArrayBuffer(bytes)));
   }
 
   /**
-   * Set the file length to `size` bytes. A smaller size drops the bytes past it; a larger one
-   * adds zeros. The offset stays where it is unless it is past `size`, in which case it moves to
-   * `size`. In `append` mode the next write still lands at the new end. Unlike the `truncate`
-   * open mode, which empties the file when it opens, this works at any time on an open handle.
+   * Set the file length to `size` bytes, dropping the bytes past it or adding zeros. An offset
+   * past `size` moves to `size`; in `append` mode the next write still lands at the new end.
+   * Unlike the `truncate` open mode, this works at any time on an open handle.
    * @param size A finite, nonnegative safe integer.
    * @throws {FileSystemError} `invalidArgument` for other sizes, `permissionDenied` when not
    * opened for writing, `permissionDenied` or `ioError` when the storage refuses, `handleClosed`.
@@ -89,19 +89,20 @@ export class FileHandle {
     guard(() => nativeOf(this).truncate(size));
   }
 
-  /** Release the file resource. Repeated calls are safe; later byte operations throw `handleClosed`. */
+  /** Release the file. Repeated calls are safe; later byte operations throw `handleClosed`. */
   close(): void {
     guard(() => nativeOf(this).close());
   }
 }
 
-/** Kept off the class so the public type has no private members and the Jest mock can be a plain object. */
+// Not a private field, so a plain-object Jest mock still matches the public type.
 const NATIVE_FILE_HANDLE = Symbol("nativeFileHandle");
 
 type Attached = { readonly [NATIVE_FILE_HANDLE]?: FileHandleSpec };
 
 function nativeOf(handle: FileHandle): FileHandleSpec {
-  // SAFETY: only the constructor defines the symbol, always with a FileHandleSpec; foreign objects and copies read undefined.
+  // SAFETY: only the constructor defines the symbol, always with a FileHandleSpec; foreign objects
+  // and copies read undefined.
   const native = readSlot(handle as Attached, NATIVE_FILE_HANDLE);
 
   if (native === undefined) {

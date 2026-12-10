@@ -1,10 +1,7 @@
 import Darwin
 import Foundation
 
-/// Process-wide test seams read by the picker at its chooser, scope, and
-/// import-write boundaries. Everything is one-shot and inert until armed by
-/// `HybridPickerTestHooks`. The lock guards only the armed values and counters;
-/// it is never held over I/O.
+/// One-shot and inert until armed by `HybridPickerTestHooks`; the lock is never held over I/O.
 final class PickerTestSeams: @unchecked Sendable {
   static let shared = PickerTestSeams()
   private let lock = NSLock()
@@ -31,7 +28,6 @@ final class PickerTestSeams: @unchecked Sendable {
     scriptedSelection = selection
   }
 
-  /// Consume a chooser substitute, or return nil to present normally.
   func takeScriptedSelection() -> PickerScriptedSelection? {
     lock.lock(); defer { lock.unlock() }
     let selection = scriptedSelection
@@ -44,7 +40,6 @@ final class PickerTestSeams: @unchecked Sendable {
     scriptedMediaSelection = urls
   }
 
-  /// Consume a photo picker substitute, or return nil to present normally.
   func takeScriptedMediaSelection() -> [URL]? {
     lock.lock(); defer { lock.unlock() }
     let selection = scriptedMediaSelection
@@ -57,14 +52,13 @@ final class PickerTestSeams: @unchecked Sendable {
     failingSink = sinkOrdinal
   }
 
-  /// Called once per destination file the import opens; returns its 1-based ordinal.
+  /// Returns the destination file's 1-based ordinal.
   func sinkOpened() -> Int {
     lock.lock(); defer { lock.unlock() }
     sinksOpened += 1
     return sinksOpened
   }
 
-  /// Throws a disk-full error for the armed sink exactly once.
   func beforeWrite(sinkOrdinal: Int) throws {
     lock.lock()
     let armed = failingSink == sinkOrdinal
@@ -73,15 +67,13 @@ final class PickerTestSeams: @unchecked Sendable {
     if armed { throw FileSystemError.posix("Write picker import", errno: ENOSPC) }
   }
 
-  /// Records a scope start in the current counter epoch and returns that epoch.
   func grantAcquired() -> Int {
     lock.lock(); defer { lock.unlock() }
     grantsAcquired += 1
     return grantCounterEpoch
   }
 
-  /// Counts a release only when its scope was started in the current counter epoch, so a
-  /// holder left by an earlier test cannot move this test's counters.
+  /// Counts only releases from this epoch, so an earlier test's holder cannot move the counters.
   func grantReleased(acquiredIn epoch: Int) {
     lock.lock(); defer { lock.unlock() }
     if epoch == grantCounterEpoch { grantsReleased += 1 }
@@ -97,10 +89,9 @@ final class PickerTestSeams: @unchecked Sendable {
     presentationsStarted += 1
   }
 
-  /// Record a selection delegate callback that arrived after its picker released the UI slot.
+  /// A selection callback that arrived after its picker released the UI slot.
   func recordLatePickerCallback() { locked { lateCallbacks += 1 } }
 
-  /// Late selection callbacks recorded since the last seam reset.
   var latePickerCallbackCount: Int { locked { lateCallbacks } }
 
   var importCleanupFailureArmed: Bool { locked { cleanupArmed } }
@@ -115,8 +106,7 @@ final class PickerTestSeams: @unchecked Sendable {
   func armRegistryWriteInterruption() { locked { interruptionArmed = true } }
   func armPresentationDecline() { locked { declineArmed = true } }
 
-  /// Main, where the chooser would be presented. Returns whether the armed decline fires
-  /// here, consuming it.
+  /// Main thread; consumes the armed decline.
   func consumePresentationDecline() -> Bool {
     locked { () -> Bool in
       guard declineArmed else { return false }
@@ -125,8 +115,7 @@ final class PickerTestSeams: @unchecked Sendable {
     }
   }
 
-  /// Worker-only. Runs one request-owned staging removal, counting it and its failure,
-  /// injected or real. An injected failure leaves the staging on disk.
+  /// Worker only. An injected failure leaves the staging on disk.
   func cleanup(_ work: () throws -> Void) throws {
     let inject = locked { () -> Bool in
       cleanupAttempts += 1
@@ -152,8 +141,7 @@ final class PickerTestSeams: @unchecked Sendable {
     if fire { throw FileSystemError(.ioError, "Injected picker registry commit failure (PickerTestHooks)") }
   }
 
-  /// Registry queue, after the temporary generation is durable and before its rename.
-  /// Returns whether the write is interrupted here, leaving the temporary file behind.
+  /// Registry queue, after the temp generation is durable and before its rename.
   func registryWriteInterrupted() -> Bool {
     locked { () -> Bool in
       guard interruptionArmed else { return false }

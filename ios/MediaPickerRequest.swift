@@ -1,9 +1,7 @@
 import Foundation
 import NitroModules
 
-/// A media library pick: the photo picker's items are loaded into one import transaction and
-/// published together, or none are (ADR-0007, ADR-0043). The operation is the only terminal
-/// arbiter, as for document picks.
+/// All items publish together or none do (ADR-0007, ADR-0043).
 enum MediaPickerRequest {
   static func start<T>(operation spec: any HybridPickerOperationSpec, owner: PickerRuntimeLifetime,
     request: NitroFileManagerPickMediaRequest?, multiple: Bool, onImportStart: @escaping (Double) -> Void,
@@ -35,8 +33,7 @@ enum MediaPickerRequest {
     return promise
   }
 
-  /// Runs on the request's worker after the picker answers. As for document picks, a failure is
-  /// decided before cleanup and reported after it (ADR-0021).
+  /// Worker only. A failure is decided before cleanup and reported after it (ADR-0021).
   private static func complete<T>(_ selected: Result<[NSItemProvider], FileSystemError>,
     configuration: MediaPickerConfiguration, operation: HybridPickerOperation, onImportStart: (Double) -> Void,
     promise: Promise<T>, result: ([PickerPreparedEntry]) -> T) {

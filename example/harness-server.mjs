@@ -1,26 +1,17 @@
-// Local HTTP fixture server for the network Harness suites. Jest's globalSetup starts it on the
-// host; the simulator reaches it at localhost and the emulator at 10.0.2.2. Every reply is
-// deterministic, so the suites pass offline.
-//
-// It also starts on its own, for runs with no Harness globalSetup such as the Argent e2e tests:
+// Deterministic HTTP fixtures for the network Harness suites, started by Jest's globalSetup. The
+// simulator reaches it at localhost, the emulator at 10.0.2.2. Without globalSetup, as in the
+// Argent e2e tests, start it alone; it serves until killed:
 //   node example/harness-server.mjs ios        (port 8765)
 //   node example/harness-server.mjs android    (port 8766)
 //   node example/harness-server.mjs 9000       (any port)
-// It then serves until it is killed.
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { resolve as resolvePath } from "node:path";
 
-/**
- * One port per Harness runner, so an iOS run and an Android run at the same time each start and
- * stop their own server. The app picks the same port by platform (networkHarnessSupport.ts).
- */
+/** Per runner, so concurrent runs never share a server. Must match networkHarnessSupport.ts. */
 export const HARNESS_SERVER_PORTS = { ios: 8765, android: 8766 };
 
-/**
- * A second port per runner that serves the same routes and shares the same records: another
- * origin, for redirects that leave the first one.
- */
+/** The same routes and records on another origin, for redirects that leave the first. */
 export const HARNESS_OTHER_ORIGIN_PORTS = { ios: 8767, android: 8768 };
 
 const CHUNK = 64 * 1024;
@@ -75,10 +66,7 @@ const recordings = new Map();
 /** Upload summaries recorded under `/upload?record=<id>`, for tests that drop their promise. */
 const uploads = new Map();
 
-/**
- * Records one request and returns its entry, or undefined without `?record=`. `finished` turns
- * true once the whole body was served, so a script can tell a download that ran to its end.
- */
+/** `finished` turns true once the whole body was served: the download ran to its end. */
 function record(url, request, status) {
   const id = url.searchParams.get("record");
 
@@ -101,7 +89,6 @@ function record(url, request, status) {
   return entry;
 }
 
-/** The validators of one fixture version, as `?validator=` selects them. */
 function validators(url, size, version) {
   const kind = url.searchParams.get("validator") ?? "both";
   const etag = `"fixture-${size}-v${version}"`;
@@ -133,7 +120,6 @@ function ifRangeMatches(value, current) {
  * that many body bytes), record=<id>, holdAfter=<n> (with record: answer the first n requests
  * under the id, and hold each later one, with nothing sent, until its client goes away).
  */
-// A recorded request's `finished` is set when its last body byte was handed to the socket.
 async function serveFixture(url, parts, request, response) {
   const size = Number(parts[1]);
 
@@ -333,7 +319,8 @@ async function handle(request, response) {
     return;
   }
 
-  // ANY /redirect-to?status=<code>&url=<absolute URL>&record=<id> -> that status with the URL as Location
+  // ANY /redirect-to?status=<code>&url=<absolute URL>&record=<id>
+  //   -> that status with the URL as Location
   if (parts[0] === "redirect-to") {
     const status = Number(url.searchParams.get("status") ?? "302");
     record(url, request, status);
@@ -357,8 +344,8 @@ async function handle(request, response) {
     return;
   }
 
-  // POST|PUT|PATCH /upload?status=<code>&location=<value>&cutReply=1&replySize=<bytes>&slow=<ms>&record=<id>&dropAfter=<bytes>&drops=<n>
-  //   -> JSON describing the request. See receiveUpload for the record and the drops.
+  // POST|PUT|PATCH /upload?status=<code>&location=<value>&cutReply=1&replySize=<bytes>&slow=<ms>
+  //   &record=<id>&dropAfter=<bytes>&drops=<n> -> JSON describing the request; see receiveUpload.
   if (parts[0] === "upload") {
     if (!["POST", "PUT", "PATCH"].includes(request.method ?? "")) {
       json(response, 405, { error: "method not allowed" });
@@ -445,14 +432,10 @@ async function handle(request, response) {
 }
 
 /**
- * Reads one upload's body, or returns undefined when it closed the connection instead. With
- * `record=<id>` the request is recorded under `/requests/<id>` as it starts, with `bytes`, the
- * body bytes that arrived so far, `finished`, true once the whole body arrived, and `dropped`,
- * true when the server closed the connection. `dropAfter=<bytes>` closes the connection once
- * that many body bytes arrived (0: before reading any), for the first `drops=<n>` requests
- * recorded under the id, or for every request without `drops`. The count comes from the
- * requests already recorded, so nothing stays armed on the server. `slow=<ms>` waits that long
- * after each chunk read.
+ * Undefined when the server closed the connection. `record=<id>` records `bytes` so far,
+ * `finished` and `dropped`. `dropAfter=<bytes>` closes the connection after that many body bytes
+ * (0: before any), for the first `drops=<n>` requests under the id, or every request without it;
+ * the count comes from the records, so nothing stays armed. `slow=<ms>` waits after each chunk.
  */
 async function receiveUpload(url, request) {
   const id = url.searchParams.get("record");
@@ -514,7 +497,7 @@ async function receiveUpload(url, request) {
   return Buffer.concat(chunks);
 }
 
-/** Parse `multipart/form-data` into parts; null when the content type is something else. */
+/** Null when the content type is not `multipart/form-data`. */
 function parseMultipart(body, contentType) {
   const match = /multipart\/form-data;.*boundary="?([^";]+)"?/i.exec(contentType);
 
@@ -555,7 +538,7 @@ function parseMultipart(body, contentType) {
   return result;
 }
 
-/** Answers one request; a handler failure becomes a 500, or a dropped connection once headers went out. */
+/** A handler failure becomes a 500, or a dropped connection once headers went out. */
 async function respond(request, response) {
   try {
     await handle(request, response);
@@ -579,7 +562,6 @@ export function startHarnessServer(port) {
   });
 }
 
-/** The port a standalone start asked for: a runner name, or a port number. */
 function standalonePort(argument) {
   const port = HARNESS_SERVER_PORTS[argument] ?? Number(argument);
 

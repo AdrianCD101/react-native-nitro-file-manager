@@ -15,7 +15,6 @@ export const colors = {
   error: "#FFB7A5",
 } as const;
 
-/** Styles shared by every screen: page chrome, headers, result cards and buttons. */
 export const theme = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 24, paddingBottom: 40, maxWidth: 680, width: "100%", alignSelf: "center" },

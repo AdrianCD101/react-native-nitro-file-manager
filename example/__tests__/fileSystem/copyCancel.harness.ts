@@ -9,10 +9,7 @@ import { cancelCopy, stopCopy } from "./copyCancelHarnessSupport";
 
 const CONTENTS = "copy contents".repeat(20_000);
 
-/**
- * ADR-0018's fallback sets the old tree aside, installs the staged tree, then removes the old
- * tree. iOS takes it only when the atomic swap fails, so the seam forces it there.
- */
+// iOS takes ADR-0018's fallback only when the atomic swap fails, so the seam forces it there.
 function forceSwapFallback(): void {
   if (Platform.OS === "ios") {
     FileSystemTestHooks.forceNextCopySwapFallback();

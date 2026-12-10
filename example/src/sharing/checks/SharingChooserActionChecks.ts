@@ -1,26 +1,12 @@
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareResult } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
-/**
- * AS-12 chooser-action driver (Android). Shares an owned text file with accompanying `text` and
- * `subject`, and an owned PNG, without awaiting the request, so the flow can act inside the system
- * chooser: back out of the text share, and use the chooser's own Edit action on the image. Those
- * actions exist only in the Android chooser. The driver owns what it can prove: exactly one
- * settlement, the expected result, no late progress events, the presentation gate released and the
- * source intact.
- *
- * Copy is not offered: the framework shows it only for a text-only preview, and the library always
- * attaches a file, so the preview is the file or the image (live check, Pixel_10 emulator,
- * September 29, 2026). The flow does not assert an absence that was never established as a
- * selector; the report records it.
- *
- * Expected values are constants, never library output. Records append oldest first.
- */
+// AS-12 chooser actions, Android only. Copy is not offered: the chooser shows it only for a
+// text-only preview, and the library always attaches a file.
 
 export const CHOOSER_TEXT = "AS-12 clipboard text 4271";
 
@@ -44,10 +30,9 @@ export const CHOOSER_FIXTURES = {
   },
 } as const;
 
-/** How long a settled record waits for late progress events before it is final. */
+// Lets late progress events arrive before a settled record is final.
 const QUIET_WINDOW_MS = 750;
 
-/** How long a settled record waits for the presentation gate to be released. */
 const RELEASE_TIMEOUT_MS = 3000;
 
 export type ChooserKind = "text" | "image";
@@ -57,7 +42,6 @@ export type ChooserCheck = { field: string; actual: string; expected: string };
 export type ChooserRecord = {
   entry: number;
   kind: ChooserKind;
-  /** `presenting…` until settled, then `dismissed`, `handed-off` or `rejected: <code>`. */
   result: string;
   activity: string;
   settlements: number;
@@ -92,7 +76,7 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/** Polled: on Android the gate is released only once the host regains window focus. */
+// Polled: on Android the gate is released only once the host regains window focus.
 async function presentationReleased(): Promise<boolean> {
   const deadline = Date.now() + RELEASE_TIMEOUT_MS;
 
@@ -117,7 +101,6 @@ async function sourceIntact(kind: ChooserKind): Promise<boolean> {
   }
 }
 
-/** The text share is backed out of (`dismissed`); the image share is handed to the chooser's Edit action. */
 function expectedResult(kind: ChooserKind): string {
   return kind === "text" ? "dismissed" : "handed-off";
 }
@@ -179,7 +162,6 @@ export class SharingChooserActionChecks {
     return this.records.some((record) => !record.final);
   }
 
-  /** `chooser latest: <n> <kind> <result> <summary>`, the newest record as one header line. */
   latestLine(): string {
     const record = this.records.at(-1);
 
@@ -213,7 +195,6 @@ export class SharingChooserActionChecks {
     this.emit();
   }
 
-  /** Idempotent: creates the folder if missing, rewrites both fixtures and verifies their hashes. */
   async prepare(): Promise<string> {
     const directory = fixtureDirectory();
 
@@ -239,7 +220,6 @@ export class SharingChooserActionChecks {
     await fixtureDirectory().remove({ idempotent: true });
   }
 
-  /** Fires one share without awaiting it; its record updates once it settles. */
   start(kind: ChooserKind): void {
     const entry = this.records.length + 1;
     let settled = false;

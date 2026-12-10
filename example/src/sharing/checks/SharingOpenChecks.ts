@@ -1,50 +1,27 @@
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as PickerDismissalChecks: the package subpath
-// does not resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf } from "../../driverSupport";
 
-/**
- * AS-20 open-with driver: no handler, then recovery with a supported file.
- *
- * Fixtures are owned and seeded on demand under `cache/as20/`:
- *
- * - `open-with.zip`: a valid empty ZIP (end-of-central-directory record only), 22 bytes,
- *   native MIME `application/zip`. On the Pixel_10 / API 37 emulator no installed
- *   activity handles `VIEW` for that content URI and type (checked with
- *   `cmd package query-activities` in the report), so `Sharing.openWith` must reject
- *   `noHandler` without presenting anything.
- * - `open-with.html`: `<!doctype html><title>Open with</title><h1>Open with owned HTML 20260918</h1>`,
- *   73 bytes, which Chrome and HTML Viewer both handle, so `Sharing.openWith` presents the
- *   system chooser and resolves with the chosen component.
- *
- * Each run renders per-request, testID-labelled rows prefixed `<kind>/<entry>` so a
- * recorded flow can assert exact values. Records render newest first.
- */
+// AS-20 open-with. No activity on the Pixel_10 emulator handles VIEW for the ZIP, so it must
+// reject `noHandler` unpresented; Chrome and HTML Viewer both take the HTML, so it presents.
 
 export type OpenCheckKind = "nohandler" | "recovery";
 
-/** One later reading of the shared presentation gate, taken after the recipient returned. */
 export type PresentationRecheck = { entry: number; held: boolean };
 
 export type OpenCheckRecord = {
   kind: OpenCheckKind;
   entry: number;
-  /** `handed-off`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** `none` or the FileSystemError code / message. */
   errorCode: string;
-  /** Reported component for a handoff, or `none`. */
   activity: string;
-  /** Whether the shared picker/sharing presentation gate is still held after settlement. */
   presentationHeld: boolean;
-  /** Source file still exists with the expected size after the request. */
   originalIntact: boolean;
-  /** Content URI the library exposes for this file (what a handler would receive). */
   contentUri: string;
 };
 
@@ -80,7 +57,7 @@ function fixtureFile(kind: OpenCheckKind): File {
   return FileSystem.file(`${fixtureDirectory().uri}${fixture.name}`);
 }
 
-/** Example-only driver. The surrounding SharingSection serializes every action. */
+// The screen serializes every action.
 export class SharingOpenChecks {
   private entries = new Map<OpenCheckKind, number>();
   private records: Array<OpenCheckRecord> = [];
@@ -94,11 +71,8 @@ export class SharingOpenChecks {
     return this.rechecks;
   }
 
-  /**
-   * Read the presentation gate again. `open` resolves on the chooser selection while the
-   * recipient is still in front (AS-12), so the record's `presentationHeld` can be true at
-   * settlement; this reading, taken after the user returned, proves the slot was released.
-   */
+  // `open` resolves while the recipient is still in front (AS-12), so only this later reading
+  // proves the presentation slot was released.
   async recheckPresentation(): Promise<PresentationRecheck> {
     let held: boolean;
 
@@ -114,7 +88,6 @@ export class SharingOpenChecks {
     return recheck;
   }
 
-  /** Idempotent: (re)writes both owned fixtures and verifies their sizes. */
   async prepare(): Promise<Array<string>> {
     const directory = fixtureDirectory();
 
@@ -187,7 +160,6 @@ export class SharingOpenChecks {
     return record;
   }
 
-  /** Remove the owned fixture folder. */
   async cleanup(): Promise<Array<string>> {
     const directory = fixtureDirectory();
     await directory.remove({ idempotent: true });

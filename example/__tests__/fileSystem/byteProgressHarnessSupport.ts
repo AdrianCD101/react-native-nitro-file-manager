@@ -9,16 +9,14 @@ import type {
 
 import { FileSystemTestHooks } from "../../../test-hooks/testing";
 
-/** One request with `onProgress`: every update in arrival order, and the state when it settled. */
 export type ObservedProgress = {
-  /** The digest, `fulfilled` for a copy, or the FileSystemError code the request rejected with. */
+  // The digest, `fulfilled` for a copy, or the FileSystemError code the request rejected with.
   result: Promise<string>;
   events: Array<ByteProgress>;
-  /** Updates received when the promise settled, and ms from the call to then; -1 before that. */
+  // Updates at settle and ms from the call to then; -1 before that.
   settled: { events: number; afterMs: number };
 };
 
-/** Starts one request, passing it the signal and an `onProgress` that records each update. */
 export type ProgressRequest = (options: {
   signal?: AbortSignal;
   onProgress: (progress: ByteProgress) => void;
@@ -66,7 +64,7 @@ export function observeCopy(
   );
 }
 
-/** Aborts a request at the request hold, after its first chunk or before an empty source's commit. */
+// The hold sits after the first chunk, or before an empty source's commit.
 export async function observeCancelledAtHold(request: ProgressRequest): Promise<ObservedProgress> {
   const controller = new AbortController();
   FileSystemTestHooks.holdNextRequest(10_000);
@@ -86,10 +84,6 @@ export async function observeCancelledAtHold(request: ProgressRequest): Promise<
   return observed;
 }
 
-/**
- * Checks what every update of a settled request carries: the expected total, bytes that never go
- * down and never pass the size, and no more updates than a 100 ms throttle plus a final one allow.
- */
 export function expectThrottledUpdates(
   observed: ObservedProgress,
   size: number,
@@ -100,21 +94,17 @@ export function expectThrottledUpdates(
   expect(observed.events.map((event) => event.totalBytes)).toEqual(bytes.map(() => totalBytes));
   expect(bytes.filter((done) => done < 0 || done > size)).toEqual([]);
   expect(bytes).toEqual([...bytes].sort((a, b) => a - b));
-  // Native updates are at least 100 ms apart except the first and the final one. JS delivery can
-  // only delay them, so the bound holds however the callbacks are scheduled.
+  // Native updates are at least 100 ms apart bar the first and last; JS can only delay them.
   expect(bytes.length).toBeLessThanOrEqual(Math.floor(observed.settled.afterMs / 100) + 2);
 }
 
-/** A request that resolved: its last update, sent before the result, covers every byte. */
+// The last update, sent before the result, covers every byte.
 export function expectFinalUpdate(observed: ObservedProgress, size: number): void {
   expect(observed.events.length).toBeGreaterThan(0);
   expect(observed.events.at(-1)?.bytesDone).toBe(size);
 }
 
-/**
- * No update arrives after the promise settles. A later native result reaches JS behind any
- * callback the settled request could still have queued, so awaiting one flushes them.
- */
+// A later native result reaches JS behind any queued callback, so awaiting one flushes them.
 export async function expectNothingAfterSettle(
   observed: ObservedProgress,
   flush: File,

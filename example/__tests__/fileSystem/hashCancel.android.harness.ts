@@ -51,7 +51,7 @@ type DocumentBackend = "tree" | "document";
 
 type OpenFailure = "cancelled" | "ioerror";
 
-/** The provider logs arrival and cancellation, so this check never depends on read speed. */
+// The provider logs arrival and cancellation, so this check never depends on read speed.
 async function cancelCloudOpen(
   backing: Directory,
   backend: DocumentBackend,

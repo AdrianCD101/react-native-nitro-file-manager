@@ -1,8 +1,6 @@
 import NitroModules
 
-/// Creates the test-hook objects that `NitroFileManagerTestHooks.mm` registers with Nitro, as
-/// Nitrogen's `NitroFileManagerAutolinking` does for autolinked objects. The hooks are not
-/// autolinked, so only an app that compiles this directory registers them (ADR-0037).
+/// Not autolinked, so only an app that compiles this directory registers the hooks (ADR-0037).
 public final class NitroFileManagerTestHooksAutolinking {
   public typealias bridge = margelo.nitro.nitrofilemanager.bridge.swift
 

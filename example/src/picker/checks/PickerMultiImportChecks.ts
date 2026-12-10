@@ -2,30 +2,11 @@ import { Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as PickerImportChecks: the package subpath
-// does not resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 
-/**
- * AP-3 / P1 multi, P4 driver. Imports both distinct-content `report.txt` sources
- * together through `Picker.pickFiles({ mode: 'copy' })`, twice, and verifies the
- * duplicate-name isolation clause: both copies keep the safe basename, land in
- * distinct private parents/URIs, and neither run overwrites the other's copies.
- *
- * Fixture: two owned files with the SAME basename (`report.txt`) and DIFFERENT
- * bytes, seeded at `cache/harness-saf/first/report.txt` and
- * `cache/harness-saf/second/report.txt`. The example's `HarnessDocumentsProvider`
- * (see `android/.../HarnessDocumentsProvider.kt`) exposes both as direct children
- * of its Harness root under the aliases `root/ap3-first/report.txt` and
- * `root/ap3-second/report.txt`, both displayed as `report.txt`, so a single
- * multi-select in DocumentsUI's Harness root listing can select both together
- * without entering a subfolder.
- *
- * Every check renders under `multi-check-<entry>-<field>` with a `multi/<entry>`
- * text prefix, oldest first (unlike the AP-2/AP-21 per-variant drivers): the
- * "no overwritten earlier import" clause needs entry 1's row to stay on screen
- * once entry 2 has settled, so a flow can re-assert it after the second run.
- */
+// AP-3. HarnessDocumentsProvider lists both `report.txt` fixtures in its root, so one
+// multi-select picks both; rows render oldest first so entry 1 stays on screen after entry 2.
 
 export const AP3_FIRST = {
   name: "report.txt",
@@ -43,31 +24,20 @@ export const AP3_SECOND = {
 
 export type MultiRecord = {
   entry: 1 | 2;
-  /** `imported`, `partial: <n>`, `dismissed`, or `rejected: <code>`. */
   result: string;
-  /** Times the request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** `none` or the FileSystemError code / message. */
   errorCode: string;
-  /** Number of files returned. */
   count: number;
-  /** Both returned files kept the `report.txt` basename. */
   basenamesOk: boolean;
-  /** The two returned URIs in this request differ. */
   distinctUris: boolean;
-  /** The two returned parent folders in this request differ. */
   distinctParents: boolean;
-  /** One of the two copies matches the `first/report.txt` fixture bytes. */
   firstMatch: boolean;
-  /** The other copy matches the `second/report.txt` fixture bytes. */
   secondMatch: boolean;
-  /** Published-import entry count grew by exactly two. */
   importsDelta: string;
-  /** Staging directory has no entries after the request settled. */
   stagingEmpty: boolean;
-  /** Both source fixtures still exist with their original hashes. */
   originalsIntact: boolean;
-  /** Entry 2 only: entry 1's two copies still match their original bytes (no overwrite). Entry 1: vacuously true. */
+  // Entry 2 only (no overwrite); vacuously true for entry 1.
   priorCopiesIntact: boolean;
 };
 
@@ -97,7 +67,7 @@ async function hashOf(file: File): Promise<string | undefined> {
   }
 }
 
-/** Same request-folder cleanup shape as `PickerImportChecks.removeImport`. */
+// Same request-folder cleanup as `PickerImportChecks.removeImport`.
 async function removeImport(file: File, published: string): Promise<void> {
   await file.remove({ idempotent: true });
 
@@ -115,17 +85,16 @@ async function removeImport(file: File, published: string): Promise<void> {
   await FileSystem.directory(`${published}${requestFolder}/`).remove({ idempotent: true });
 }
 
-/** Example-only driver. The surrounding PickerSection serializes every action. */
+// The screen serializes every action.
 export class PickerMultiImportChecks {
   private records: Array<MultiRecord> = [];
-  /** Copies from each entry, in request order, so entry 2 can re-check entry 1's bytes. */
+  // Kept so entry 2 can re-check entry 1's bytes.
   private copiesByEntry = new Map<1 | 2, Array<File>>();
 
   getRecords(): Array<MultiRecord> {
     return this.records;
   }
 
-  /** Idempotent: (re)writes both owned fixtures and verifies them independently. */
   async prepare(): Promise<Array<string>> {
     const root = harnessRoot();
 
@@ -274,7 +243,6 @@ export class PickerMultiImportChecks {
     return record;
   }
 
-  /** Every tracked copy from both entries, distinct and matching its source's hash. */
   async verify(): Promise<Array<string>> {
     const all = [...(this.copiesByEntry.get(1) ?? []), ...(this.copiesByEntry.get(2) ?? [])];
     const uris = new Set(all.map((f) => f.uri));
@@ -294,7 +262,6 @@ export class PickerMultiImportChecks {
     return [`ap3 verify: ${String(ok)}`, `ap3 verify copies: ${String(all.length)}`];
   }
 
-  /** Remove the owned fixture folder and every copy tracked from both entries. */
   async cleanup(): Promise<Array<string>> {
     const published = PickerTestHooks.importPublishedDirectory;
 

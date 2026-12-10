@@ -40,7 +40,6 @@ class HybridFileHandle(backend: FileHandleBackend, override val mode: FileOpenMo
     backend.truncate(FileSystemByteCount.parse(size, "size"))
   }
 
-  /** Every mode except `read` may change the file. */
   private fun requireWriteMode() {
     if (mode == FileOpenMode.READ) {
       throw FileSystemException(FileSystemErrorCode.PERMISSION_DENIED, "The file handle was not opened for writing")

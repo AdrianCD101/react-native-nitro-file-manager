@@ -2,7 +2,7 @@ package com.margelo.nitro.nitrofilemanager
 
 import com.margelo.nitro.nitrofilemanager.unifiedfile.FileHandleBackend
 
-/** Cleanup state cannot reference HybridFileHandle. One monitor excludes close from in-flight IO. */
+/** Must not reference HybridFileHandle. One monitor excludes close from in-flight IO. */
 internal class FileHandleResource(backend: FileHandleBackend) : AutoCloseable {
   private var backend: FileHandleBackend? = backend
   val isOpen: Boolean get() = synchronized(this) { backend != null }

@@ -24,32 +24,15 @@ import java.nio.ByteBuffer
 import java.nio.channels.Channels
 
 /**
- * The `content://` backend: a single document served by another app's or this
- * app's `ContentProvider` through `ContentResolver`. A generic provider exposes no
- * directory structure, so a document has no parent, no children, and no sibling
- * names; `Directory` objects for this scheme are rejected by the resolver. The
- * provider decides what is readable, writable, and deletable, and its refusals
- * (`SecurityException`, `UnsupportedOperationException`, and a write mode refused
- * with `FileNotFoundException` on a document that still exists) surface as
- * `permissionDenied`. Documents are never created here: providers create them
- * through their own APIs, so a missing document is `notFound` for every write.
- *
- * Identity comes from the provider when it answers (`OpenableColumns.DISPLAY_NAME`,
- * `ContentResolver.getType`) and from the URI's last segment or the display name's
- * extension otherwise. Size prefers `OpenableColumns.SIZE`, then the served
- * descriptor's declared length, then `st_size` of a regular file; a streamed
- * document has no size, since metadata is read synchronously and must never
- * consume the payload. The modification time is
- * `DocumentsContract.Document.COLUMN_LAST_MODIFIED` when the provider reports it,
- * else the served file's `st_mtime` when the descriptor is a regular file; there
- * is never a creation time. Replacement writes open the document with `wt` so
- * providers that ignore truncation on `w` still replace the contents.
+ * A generic provider exposes no directory structure, so a document has no parent, children or
+ * siblings, and is never created here. Metadata must never consume a streamed payload. Writes
+ * open `wt`, as some providers ignore truncation on `w`.
  */
 class ContentProviderFile(val location: ContentUri) : UnifiedFile {
   private val resolver: ContentResolver
     get() = ApplicationContext.application().contentResolver
 
-  /** Provider display name; cached because the property is read on the JS thread and the answer is a cross-process query. */
+  /** Cached: read on the JS thread, and the answer is a cross-process query. */
   private val displayName: String? by lazy { queryString(OpenableColumns.DISPLAY_NAME) }
 
   private val providerType: String? by lazy { provider("Read document type") { resolver.getType(location.value) } }
@@ -144,7 +127,7 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
 
   override fun removeFile(idempotent: Boolean) {
     if (DocumentsContract.isDocumentUri(ApplicationContext.application(), location.value)) {
-      // A DocumentsProvider refuses ContentResolver.delete; documents are removed through the contract call.
+      // A DocumentsProvider refuses ContentResolver.delete.
       if (idempotent && fileMetadata() == null) return
       val deleted = provider("Delete document") { DocumentsContract.deleteDocument(resolver, location.value) }
       if (!deleted && !idempotent) throw missing("Delete document")
@@ -166,17 +149,15 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
     UnifiedFileCopy.copy(this, destination, isDirectory, overwrite, control)
   }
 
-  /** Copy then delete: a provider that refuses the delete leaves the copy in place and fails with its refusal. */
+  /** A provider that refuses the delete leaves the copy in place. */
   override fun moveTo(destination: UnifiedFile, isDirectory: Boolean, overwrite: Boolean, control: MoveControl) {
     control.copy()
     removeFile(idempotent = false)
   }
 
   /**
-   * `write` and `readwrite` both open `rw`: the only nontruncating write mode a
-   * provider understands, since `w` truncates under `ParcelFileDescriptor.parseMode`.
-   * `truncate` uses explicit `wt` after checking that the document exists.
-   * The handle enforces the requested direction.
+   * `write` opens `rw`, as `w` truncates under `ParcelFileDescriptor.parseMode`. The handle
+   * enforces the requested direction.
    */
   override fun openHandle(mode: FileOpenMode): FileHandleBackend {
     if (mode == FileOpenMode.TRUNCATE && !documentExists()) throw missing("Open document")
@@ -195,9 +176,7 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
     openMode("Open document", providerMode) { resolver.openFileDescriptor(location.value, providerMode) }
       ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document: the provider returned no descriptor")
 
-  // Provider access
-
-  /** Open for reading; null when the provider reports no document. Refusals still throw. */
+  /** Only `notFound` becomes null; refusals still throw. */
   private fun openReadOrNull(control: FileReadControl? = null): AssetFileDescriptor? = try {
     openRead(control)
   } catch (error: FileSystemException) {
@@ -214,21 +193,13 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
       ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Open document for writing: the provider returned no stream")
   }
 
-  /**
-   * Open in [mode] with the shared refusal mapping. A write mode refused with
-   * `FileNotFoundException` on a document that still exists is `permissionDenied`
-   * ([ContentProviderErrors.mapWriteOpen]); a read open keeps the plain mapping.
-   */
+  /** A write mode refused on a document that still exists is `permissionDenied`. */
   private inline fun <T> openMode(operation: String, mode: String, call: () -> T): T {
     if (mode == "r") return provider(operation, call)
     return ContentProviderErrors.mapWriteOpen(operation, mode, { documentExists() }, call)
   }
 
-  /**
-   * Whether the provider still has this document, asked without opening it for writing:
-   * the provider's own row when it answers a query (Drive does, without downloading),
-   * else a read open that is closed straight away.
-   */
+  /** Never opens for writing. The row comes first: Drive answers it without downloading. */
   private fun documentExists(): Boolean {
     val cursor = try {
       resolver.query(location.value, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -243,7 +214,6 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
 
   private fun queryLong(column: String): Long? = queryColumn(column) { cursor, index -> cursor.getLong(index) }
 
-  /** One column of the document's row, or null when the provider does not answer, has no row, or leaves the column null. */
   private fun <T> queryColumn(column: String, read: (Cursor, Int) -> T): T? {
     val cursor = try {
       resolver.query(location.value, arrayOf(column), null, null, null)
@@ -258,8 +228,6 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
     }
   }
 
-  /** `fstat` of the served descriptor when it is a whole regular file; null for pipes, sockets, and partial ranges. */
-  /** The provider's size column, else the served descriptor's declared or regular-file length. */
   private fun sizeOf(served: AssetFileDescriptor, stat: StructStat?): Long? =
     queryLong(OpenableColumns.SIZE)
       ?: served.declaredLength.takeIf { length -> length != AssetFileDescriptor.UNKNOWN_LENGTH }
@@ -279,7 +247,6 @@ class ContentProviderFile(val location: ContentUri) : UnifiedFile {
   private fun notADirectory() =
     FileSystemException(FileSystemErrorCode.NOT_A_DIRECTORY, "A content:// URI addresses a single document, not a directory")
 
-  /** Map the ways a provider or the resolver refuses onto the shared error codes. */
   private inline fun <T> provider(operation: String, call: () -> T): T = try {
     call()
   } catch (error: FileNotFoundException) {

@@ -10,9 +10,8 @@ export type MockGallery = Omit<jest.Mocked<GalleryClient>, "supportsSave"> & {
 };
 
 /**
- * Fresh {@linkcode GalleryClient} mock. `supportsSave` is `true`. Configure
- * save.mockResolvedValue(identifier) or save.mockRejectedValue(error). Does not request
- * permission or save media.
+ * Fresh {@linkcode GalleryClient} mock with `supportsSave` `true`, requesting no permission and
+ * saving no media. Configure `save.mockResolvedValue(identifier)` or `save.mockRejectedValue`.
  */
 export function createMockGallery(): MockGallery {
   return { supportsSave: true, save: mockAsync<GalleryClient["save"]>("Gallery.save") };

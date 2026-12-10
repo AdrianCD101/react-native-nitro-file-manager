@@ -17,26 +17,7 @@ import { AUTHORITY, BACKING, discard, names, sourceUri } from "./pickerHarnessSu
 import { HOLD_TIMEOUT, awaitHeldAt, gateFree, stagingEmpty, tracked } from "./pickerHoldSupport";
 import type { Settlement } from "./pickerHoldSupport";
 
-/**
- * The Android seams that let a QA flow kill the process inside a
- * window and prove what survived. Everything here runs without a kill:
- *
- * - `nativeProcess` names this native process. A driver saves its `id` before a
- *   kill and compares it after relaunch, which a JS reload cannot fake.
- * - C6: a pick parked at a pick hold leaves a durable record (stage,
- *   request id, process) before the hold reads `held`, so it survives the kill.
- * - S8: `holdNextGrantRelease` parks the release pass of one persisted
- *   grant after `forget` has committed the invalidation and before anything is
- *   released. `readCommittedRegistrations` and `readPendingGrantReleases` read
- *   the committed generation from disk while the registry's owner is parked, and
- *   the parked pass leaves a durable record too.
- *
- * The holder drop is the internal `dispose()`, reached with
- * `nativeEntryOf`. Counters are read after `await listRegistrations()`, the
- * release-ordering barrier. The S8 fixture lives in two sub-trees of the
- * example's `HarnessDocumentsProvider` that only this suite uses. Sources stay
- * ASCII only.
- */
+// Runs without a kill; a QA driver compares `nativeProcess` ids, which a JS reload cannot fake.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const FOLDER = "kill-window";
@@ -66,7 +47,7 @@ const staging = () => FileSystem.directory(PickerTestHooks.importStagingDirector
 
 const published = () => FileSystem.directory(PickerTestHooks.importPublishedDirectory);
 
-/** Counters after the release-ordering barrier. */
+/** Reads after `listRegistrations()`, the release-ordering barrier. */
 async function released(): Promise<number> {
   await PickerTestHooks.listRegistrations();
 
@@ -162,7 +143,6 @@ describe("Picker kill-window seams (Android)", () => {
           process: PickerTestHooks.nativeProcess,
         });
 
-        // The C6 boundary: complete bytes staged, nothing new published, request unsettled.
         const staged = FileSystem.file(
           `${PickerTestHooks.importStagingDirectory}${requestId}/0/first.txt`,
         );
@@ -201,7 +181,6 @@ describe("Picker kill-window seams (Android)", () => {
           expect(record?.process).toEqual(PickerTestHooks.nativeProcess);
           const requestId = record?.requestId ?? "";
           expect(requestId).toMatch(UUID);
-          // Before the copy the request owns staging; after the commit it is published.
           const where = stage === "beforeCopy" ? staging() : published();
           expect(await names(where)).toContain(requestId);
           seen.push(requestId);
@@ -280,7 +259,6 @@ describe("Picker kill-window seams (Android)", () => {
       const record = await PickerTestHooks.readPickHoldRecord();
       expect(record?.stage).toBe("beforeCommit");
       expect(record?.process).toEqual(PickerTestHooks.nativeProcess);
-      // The failed request cleans its own staging; nothing of it is published.
       await stagingEmpty(staging());
       expect(await names(published())).not.toContain(record?.requestId);
     });
@@ -316,7 +294,6 @@ describe("Picker kill-window seams (Android)", () => {
       return Picker.forget(token);
     }
 
-    /** The test-only holder drop. */
     function dispose(file: File): void {
       holders.delete(file);
       nativeEntryOf(file).dispose();
@@ -392,14 +369,11 @@ describe("Picker kill-window seams (Android)", () => {
         // The hold reports the grant record: the tree root of the picked document.
         expect(key).toBe(TREE);
         expect(PickerTestHooks.grantReleaseHoldState).toBe("held");
-        // Invalidated on disk, and the grant record kept as the release obligation.
         expect(await PickerTestHooks.readCommittedRegistrations()).not.toContain(token);
         expect(await PickerTestHooks.readPendingGrantReleases()).toContain(key);
-        // Nothing is released yet, and forget has not settled.
         expect(PickerTestHooks.hasPersistedGrant(TREE)).toBe(true);
         expect(PickerTestHooks.grantsReleased).toBe(0);
         expect(forgetting.settlements).toBe(0);
-        // The record a kill leaves behind names this grant and this process.
         expect(await PickerTestHooks.readGrantReleaseHoldRecord()).toEqual({
           grantUri: key,
           process: PickerTestHooks.nativeProcess,
@@ -482,9 +456,7 @@ describe("Picker kill-window seams (Android)", () => {
     });
 
     it("a parked release that times out keeps the obligation, and forget still resolves", async () => {
-      // The holder stays alive through the timeout, so no other recovery pass queued behind the
-      // parked one can release the grant before the assertions; the timed-out pass itself fails
-      // at the hold, before its holder check.
+      // The live holder keeps queued recovery passes from releasing the grant before the asserts.
       const file = await pick(FOLDER, "granted.txt");
       const token = await persist(file);
       PickerTestHooks.holdNextGrantRelease(TREE, 400);

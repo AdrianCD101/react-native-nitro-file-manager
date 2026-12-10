@@ -20,19 +20,12 @@ const HELLO_SHA256 = "1ee1e615be2132c1244b975033b594bd087805b4a2fa9a45c279ddf080
 
 const DEEP_SHA256 = "74611c1d6455b534323a21f8133a6f43dc3a8188e7b946f96dcc28dde932fcb2";
 
-/** The assets are ASCII, so a byte-per-character decode is exact and needs no TextDecoder. */
+// The assets are ASCII, so a byte-per-character decode is exact and needs no TextDecoder.
 function ascii(buffer: ArrayBuffer): string {
   return String.fromCharCode(...new Uint8Array(buffer));
 }
 
-/**
- * Android-only backends. The `asset://` scheme is the Android bundle: read-only by
- * construction, backed by `AssetManager`, with no timestamps. Empty directories do
- * not survive APK packaging, so every directory here has at least one child.
- * The `content://` scheme addresses single documents through `ContentResolver`; the
- * example app's `HarnessContentProvider` serves `cacheDir/harness-content/` so the
- * same bytes are reachable through both schemes.
- */
+// APK packaging drops empty directories, so every asset directory here has a child.
 describe("asset:// backend", () => {
   it("measures bundled directories through the same directory API", async () => {
     expect(await FileSystem.directory("asset:///harness/nested/").getSize()).toBe(4);
@@ -340,43 +333,29 @@ function contentFile(documentName: string): File {
   return FileSystem.file(`${CONTENT_AUTHORITY}${documentName}`);
 }
 
-/**
- * A generic content provider exposes single documents: there are no directories,
- * parents, or sibling names, and the provider decides what may be written or
- * deleted. Documents are created through `file://` in the backing directory and
- * read back through `content://`, so both views of the same bytes are checked.
- * Names starting with `readonly-` are served read-only; `.harness` names report a
- * provider MIME type that no extension map would produce. `pipe-` names report no
- * size and stream through a pipe; `badtype-` names fail the provider type query.
- * `unsupportedmode-` names refuse `wa` and `rw` with `FileNotFoundException`, as
- * Google Drive does. `ignoredmode-` names serve a read-only descriptor for any mode.
- */
+// A generic provider serves single documents: no directories, parents or sibling names.
+// Name prefixes such as readonly- and pipe- pick its behaviour; see HarnessContentProvider.kt.
 describe("content:// backend", () => {
   let backing: Directory;
   let sequence = 0;
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-  /** A document name unique to this run and test. */
   function name(suffix: string): string {
     return `${runId}-${sequence}-${suffix}`;
   }
 
-  /** A document the provider serves read-only: the `readonly-` prefix must come first. */
   function readOnlyName(suffix: string): string {
     return `readonly-${name(suffix)}`;
   }
 
-  /** A document whose provider refuses `wa`/`rw` the way Google Drive does: the prefix must come first. */
   function unsupportedModeName(suffix: string): string {
     return `unsupportedmode-${name(suffix)}`;
   }
 
-  /** A document served read-only whatever mode is asked for: the `ignoredmode-` prefix must come first. */
   function ignoredModeName(suffix: string): string {
     return `ignoredmode-${name(suffix)}`;
   }
 
-  /** A document the provider streams through a pipe with no size: the `pipe-` prefix must come first. */
   function pipeName(suffix: string): string {
     return `pipe-${name(suffix)}`;
   }
@@ -405,19 +384,13 @@ describe("content:// backend", () => {
     expect(target.size).toBe(0);
   });
 
-  /** Create the document through the backing directory and return its content:// view. */
   async function document(documentName: string, text: string): Promise<File> {
     await backingFile(documentName).writeText(text);
 
     return contentFile(documentName);
   }
 
-  /**
-   * The sharing suites and QA drivers create the backing directory when it is missing and
-   * remove only their own documents, so an empty directory is its resting state. Entries
-   * left in it belong to someone else: they would collide with the fixed names used here and
-   * be destroyed by the removal after each test, so the test that finds them fails instead.
-   */
+  // Other suites remove only their own documents; leftovers would collide here, so fail instead.
   beforeEach(async () => {
     sequence += 1;
     backing = FileSystem.directory(CONTENT_BACKING_DIRECTORY);
@@ -486,8 +459,7 @@ describe("content:// backend", () => {
     });
 
     it("falls back to the extension when the provider type query fails", async () => {
-      // ContentResolver.getType swallows a provider's exception and answers null, so the
-      // failure never reaches the backend; the getter falls back like an absent answer.
+      // ContentResolver.getType swallows the provider's exception and answers null.
       const file = await document(`badtype-${name("notes.md")}`, "x");
       expect(file.type).toBe("text/markdown");
       expect(contentFile(`badtype-${name("noext")}`).type).toBeUndefined();
@@ -600,8 +572,7 @@ describe("content:// backend", () => {
     });
 
     it("reports a refused append mode on an existing document as permissionDenied, not notFound", async () => {
-      // Google Drive throws FileNotFoundException("Unsupported mode: wa") for a document
-      // that exists; the code must not claim the document is missing.
+      // Google Drive throws FileNotFoundException("Unsupported mode: wa") for an existing document.
       const file = await document(unsupportedModeName("append.txt"), "kept");
       await expect(file.writeText("more", { append: true })).rejects.toThrow(/\bpermissionDenied:/);
       expect(await file.text()).toBe("kept");

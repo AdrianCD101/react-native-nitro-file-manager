@@ -6,13 +6,11 @@ import androidx.annotation.ChecksSdkIntAtLeast
 import com.margelo.nitro.nitrofilemanager.unifiedfile.EntryKind
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 
-/** Gallery's MIME and platform preflight, followed by a validated pending-row insert. */
 internal object GalleryMediaStore {
-  /** Whether this device can save media: API 29 and later, where a pending row needs no storage permission. */
+  /** From API 29 a pending row needs no storage permission. */
   @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
   val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-  /** Saves into [album] below Pictures/ when given, else into the collection's default folder. */
   fun save(source: UnifiedFile, album: String?): String {
     if (source.existingKind() != EntryKind.FILE) {
       throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "Gallery.save requires a file, not a directory")

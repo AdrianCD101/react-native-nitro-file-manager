@@ -63,7 +63,7 @@ async function until(check: () => Promise<boolean>, timeout = 5000): Promise<boo
   return false;
 }
 
-/** Android's background event still runs behind DocumentsUI, unlike JS timers. */
+// Android's background event still runs behind DocumentsUI, unlike JS timers.
 function coveredHost(): Promise<void> {
   return new Promise((resolve) => {
     const subscription = AppState.addEventListener("change", (state) => {
@@ -77,7 +77,7 @@ function coveredHost(): Promise<void> {
   });
 }
 
-/** C2 real UI driver. The flow selects the late file itself; selection is never scripted. */
+// C2. The flow selects the late file itself; selection is never scripted.
 export class PickerChooserAbortChecks {
   private records: Array<ChooserAbortRecord> = [];
   private listeners = new Set<() => void>();

@@ -5,7 +5,7 @@ import type { EntryMetadata } from "./createMockEntry";
 import { createMockEntry } from "./createMockEntry";
 import { mockCancellableAsync, mockSync } from "./mockMethod";
 
-/** Create an independent Jest mock of {@linkcode Directory}; listInfo derives from configured list results unless overridden. */
+/** Independent Jest mock of {@linkcode Directory}; `listInfo` derives from `list` by default. */
 export function createMockDirectory(
   uri: string,
   overrides: Partial<EntryMetadata> = {},

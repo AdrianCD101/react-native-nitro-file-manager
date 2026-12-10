@@ -1,9 +1,7 @@
 import Foundation
 
-/// Process-wide hold read by share preparation at its test stages. Inert
-/// until armed by `HybridSharingTestHooks`. There is one hold at a time; the
-/// condition guards only the hold values and is never held over I/O. A parked
-/// worker waits on the condition, which releases the lock while it waits.
+/// One hold at a time, inert until armed by `HybridSharingTestHooks`. A parked worker waits on
+/// the condition, which releases the lock; it is never held over I/O.
 final class SharingTestSeams: @unchecked Sendable {
   static let shared = SharingTestSeams()
   private let condition = NSCondition()
@@ -29,14 +27,12 @@ final class SharingTestSeams: @unchecked Sendable {
     return releasesOnBackground
   }
 
-  /// Whether `SharingTestHooks.simulateBackground()` is in effect. Read by
-  /// `SharingHostLifecycle`, set and cleared only through it and `reset()`.
+  /// Set and cleared only through `SharingTestHooks.simulateBackground()` and `reset()`.
   var backgroundSimulated: Bool {
     condition.lock(); defer { condition.unlock() }
     return simulatesBackground
   }
 
-  /// The held share continues once the app goes to the background.
   func releaseOnBackground() throws {
     condition.lock(); defer { condition.unlock() }
     guard status.state == .held else {
@@ -45,8 +41,7 @@ final class SharingTestSeams: @unchecked Sendable {
     releasesOnBackground = true
   }
 
-  /// Main-only, from `SharingHostLifecycle` when the app went to the background, really or
-  /// simulated. Fires a pending `releaseOnBackground`.
+  /// Main only, on a real or simulated background.
   func appEnteredBackground() {
     condition.lock(); defer { condition.unlock() }
     guard releasesOnBackground else { return }
@@ -82,8 +77,7 @@ final class SharingTestSeams: @unchecked Sendable {
     releasesOnPresentation = true
   }
 
-  /// Main-only, when the platform accepted `batch`'s sheet. Fires a pending
-  /// `releaseOnNextPresentation` for a share parked on another batch.
+  /// Main only. Fires a pending release only for a share parked on another batch.
   func presentationAccepted(batch: String) {
     condition.lock(); defer { condition.unlock() }
     guard releasesOnPresentation, status.state == .held, status.batchId != batch else { return }
@@ -104,8 +98,7 @@ final class SharingTestSeams: @unchecked Sendable {
     condition.broadcast()
   }
 
-  /// Worker-only. Parks the calling share when the hold is armed for `stage`,
-  /// until released. Throws `ioError` when the armed timeout passes first.
+  /// Worker only. Throws `ioError` when the armed timeout passes before a release.
   func pass(_ stage: ShareHoldStage, batch: String) throws {
     condition.lock(); defer { condition.unlock() }
     guard armedStage == stage else { return }

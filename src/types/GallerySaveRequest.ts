@@ -1,5 +1,8 @@
 /** Internal save settings for the native Gallery; callers pass GallerySaveOptions. */
 export interface GallerySaveRequest {
-  /** The album folder below `Pictures/` on Android, already checked as one folder name. iOS ignores it. */
+  /**
+   * The album folder below `Pictures/` on Android, already checked as one folder name. iOS
+   * ignores it.
+   */
   androidAlbum?: string;
 }

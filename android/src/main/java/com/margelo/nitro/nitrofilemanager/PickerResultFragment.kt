@@ -7,9 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.annotation.Keep
 
-/** Headless platform Fragment: no manifest entry, new dependency, or FragmentActivity
- * requirement. Retention keeps an outstanding result routed across Activity recreation.
- * This uses the platform Fragment intentionally for arbitrary React Activity hosts. */
+/** Headless platform Fragment for any React Activity host; retained across recreation. */
 @Keep
 @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
 class PickerResultFragment : Fragment() {

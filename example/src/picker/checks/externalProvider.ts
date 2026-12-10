@@ -11,37 +11,22 @@ import {
   removeOwnedChild as previewRemoveOwnedChild,
 } from "./previewProvider";
 
-/**
- * The external boundary the external-provider drivers use, per platform. The iOS branch is
- * Preview's folder through Files and delegates to
- * `previewProvider.ts` unchanged. The Android branch is the emulator's system
- * `ExternalStorageProvider` (DocumentsUI's internal-storage root), where the flow's seed script
- * places `Download/nfm-ext-provider/common.png` with `adb push` before launch. Host seeding is
- * allowed there because that storage belongs to the OS provider, not to another app's sandbox.
- *
- * Both branches express child locations and URI comparisons through this object, because
- * `file://` children are `<dir>/<name>` while SAF children are `<tree>/document/<encoded id>`
- * and a single-document pick returns a plain `document/<id>` URI for the same document.
- */
+// iOS: Preview's folder via `previewProvider.ts`. Android: the emulator's ExternalStorageProvider.
+// URI shapes differ (SAF tree children, a single pick's `document/<id>`), so compare through this.
 export type ExternalProvider = {
-  /** Fixture that belongs to the provider folder; read only, never written. */
+  // Read only, never written.
   common: { name: string; size: number; type: string; sha256: string };
   storageKind: string;
   token: RegExp;
-  /** A picked entry here came from outside this app's own storage. */
   isExternal(uri: string): boolean;
   canonical(uri: string): string;
   isProviderFolder(directory: Directory): Promise<boolean>;
   childUri(directory: Directory, name: string, isDirectory: boolean): string;
   childFile(directory: Directory, name: string): File;
   childDirectory(directory: Directory, name: string): Directory;
-  /** Whether two URIs name the same document. */
   sameEntry(a: string, b: string): boolean;
-  /** Whether `uri` names a document below `directory`. */
   isInside(directory: Directory, uri: string): boolean;
-  /** Whether a `listInfo()` row is an immediate child of `directory` with a canonical URI. */
   isCanonicalChildRow(directory: Directory, row: EntryInfo): boolean;
-  /** Whether a listing has a row for the child directory `name`. */
   listsChildDirectory(rows: Array<EntryInfo>, directory: Directory, name: string): boolean;
   removeOwnedChild(directory: Directory, name: string): Promise<boolean>;
 };
@@ -75,10 +60,10 @@ const iosProvider: ExternalProvider = {
   removeOwnedChild: previewRemoveOwnedChild,
 };
 
-/** `ExternalStorageProvider`'s authority; its document ids are `primary:<path>`. */
+// Document ids under this authority are `primary:<path>`.
 const AUTHORITY = "content://com.android.externalstorage.documents/";
 
-/** The seeded provider folder, relative to shared storage (`/sdcard`). */
+// Seeded by `adb push`: that storage belongs to the OS provider, not another app's sandbox.
 export const ANDROID_PROVIDER_FOLDER = "Download/nfm-ext-provider";
 
 type SafUri = { tree: string | undefined; document: string };

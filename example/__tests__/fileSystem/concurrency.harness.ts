@@ -4,16 +4,7 @@ import type { File } from "react-native-nitro-file-manager";
 
 import { rejection, setupCacheRoot } from "../harnessSupport";
 
-/**
- * Shared concurrency suite for both runners (Phase 4 hardening).
- *
- * ADR-0027 requires callers to await mutations of one file before touching
- * it again; everything else may overlap. These tests start many operations at
- * once and check that distinct files never bleed into each other, that
- * concurrent readers of one file all see the same bytes, and that one failure
- * never disturbs its siblings (Android runs them under a supervisor scope with
- * bounded parallelism; iOS runs them on a bounded concurrent operation queue).
- */
+// ADR-0027: callers await mutations of one file before touching it again; all else may overlap.
 
 const PARALLEL = 32;
 
@@ -45,7 +36,6 @@ describe("concurrency", () => {
     sharedSha256 = await shared.hash("sha256");
   });
 
-  /** A location under the root that does not exist yet. */
   function nextFile(): File {
     return FileSystem.file(`${root.uri}${++sequence}.bin`);
   }

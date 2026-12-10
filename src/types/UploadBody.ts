@@ -9,7 +9,8 @@ export interface BinaryUploadBody {
 /**
  * A `multipart/form-data` body: each of `fields` as a text part, then the file as a part named
  * `fieldName` with the file's name as its filename. On iOS the body is first written to a
- * temporary file, so it needs free space for a copy of the file. @see {@linkcode UploadOptions.body}
+ * temporary file, so it needs free space for a copy of the file.
+ * @see {@linkcode UploadOptions.body}
  */
 export interface MultipartUploadBody {
   type: "multipart";

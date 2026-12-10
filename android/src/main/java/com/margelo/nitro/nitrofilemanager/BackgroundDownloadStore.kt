@@ -5,11 +5,8 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * One JSON file per background download whose outcome has not reached JS, in the app's no-backup
- * folder: the request headers a record holds stay out of Auto Backup, and a restored record would
- * name a transfer the new device never had. A record is replaced by one rename, so a reader never
- * sees half of it. Callers hold [BackgroundDownloads]' lock; nothing here runs on the JS or main
- * thread.
+ * No-backup storage: headers stay out of Auto Backup, and a restored record would name a transfer
+ * the new device never had. Callers hold [BackgroundDownloads]' lock.
  */
 internal object BackgroundDownloadStore {
   private const val FOLDER = "nitro-file-manager/background-downloads"
@@ -43,13 +40,12 @@ internal object BackgroundDownloadStore {
     file(id).delete()
   }
 
-  /** Every readable record, ordered by id. */
   fun all(): List<StoredBackgroundDownload> {
     val files = folder().listFiles { file -> file.name.endsWith(SUFFIX) } ?: return emptyList()
     return files.mapNotNull(::read).sortedBy { it.id }
   }
 
-  /** A record that cannot be read is skipped: nothing can attach to it, and a start may reuse its id. */
+  /** Skipped when unreadable: nothing can attach to it, and a start may reuse its id. */
   private fun read(file: File): StoredBackgroundDownload? {
     if (!file.isFile) return null
     try {

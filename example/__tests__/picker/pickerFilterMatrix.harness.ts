@@ -13,15 +13,7 @@ import {
   expectNothingPublished,
 } from "./pickerHarnessSupport";
 
-/**
- * AP-8 (M2, M3): the accepting side of the `types` filter, as a table. Filters
- * omitted, empty, exact and wildcard (and an exact list) x single and multi selection
- * x copy and open mode, all through a scripted selection. The rejecting side (M4, M5)
- * lives in `pickerMimeFilter.harness.ts` and is not repeated. Every cell checks the
- * result type, bytes, order, where the result lives (published copy or the original)
- * and that the source is intact. Android drives the example's `HarnessDocumentsProvider`;
- * iOS drives `file://` sources typed by extension. Source ASCII only.
- */
+// iOS types its `file://` sources by extension.
 type Filter = { label: string; options: { types?: Array<string> }; sources: Array<string> };
 
 const MIXED = ["valid.png", "note.txt", "other.png"];
@@ -30,7 +22,7 @@ const IMAGES = ["valid.png", "other.png"];
 
 const TEXT_ONLY = ["note.txt"];
 
-/** Omitted and empty admit anything, so their selections mix types. Filters admit only matches. */
+// Omitted and empty admit anything, so only their selections mix types.
 const FILTERS: Array<Filter> = [
   { label: "omitted", options: {}, sources: MIXED },
   { label: "empty array", options: { types: [] }, sources: MIXED },

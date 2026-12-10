@@ -1,7 +1,6 @@
 import Foundation
 
 extension URL {
-  /// Set `isExcludedFromBackupKey` on an existing directory or file.
   func setFileSystemExcludedFromBackup(_ excluded: Bool) throws {
     var url = self
     var values = URLResourceValues()

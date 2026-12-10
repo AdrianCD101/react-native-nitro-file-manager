@@ -12,7 +12,7 @@ import {
 
 const TREE = "content://com.nitrofilemanagerexample.documents/tree/root";
 
-/** Several 64 KiB chunks through the provider, and not a whole number of them. */
+// Several 64 KiB chunks through the provider, and not a whole number of them.
 const CONTENTS = "picked progress".repeat(40_000);
 
 describe("Copy progress on Android", () => {
@@ -36,8 +36,7 @@ describe("Copy progress on Android", () => {
     }
   });
 
-  // A provider document served through a pipe has no known size, and a folder holding a
-  // compressed asset has no known total.
+  // A piped provider document has no known size; a folder with a compressed asset has no total.
   it("reports no totalBytes when a size is unknown, then a final update with every byte written", async () => {
     await content.createFile("pipe-copy-progress.txt").writeText("abc");
 
@@ -76,9 +75,7 @@ describe("Copy progress on Android", () => {
     await inPlace.writeText("old contents");
     const size = CONTENTS.length;
 
-    // Source, destination, total, and a provider fault. Without rename support the provider cannot
-    // take the temporary copy, so the copy rewrites the old document in place after counting the
-    // temporary copy.
+    // With omit-rename, the copy rewrites the old document in place after counting the temp copy.
     const cases: Array<[FileSystemEntry, FileSystemEntry, number, string | undefined]> = [
       [local, swap, size, undefined],
       [local, inPlace, size, "omit-rename"],

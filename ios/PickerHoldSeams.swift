@@ -1,9 +1,7 @@
 import Foundation
 
-/// Process-wide pick hold read by the picker at its test stages. Inert until armed
-/// by `HybridPickerTestHooks`. There is one hold at a time; the condition guards only
-/// the hold values and is never held over I/O or on the main thread while waiting.
-/// A parked worker waits on the condition, which releases the lock while it waits.
+/// One hold at a time, inert until armed by `HybridPickerTestHooks`. A parked worker waits on the
+/// condition, which releases the lock; it is never held over I/O or waited on from main.
 final class PickerHoldSeams: @unchecked Sendable {
   static let shared = PickerHoldSeams()
   private let condition = NSCondition()
@@ -27,14 +25,13 @@ final class PickerHoldSeams: @unchecked Sendable {
     condition.broadcast()
   }
 
-  /// Whether the next pick to reach `stage` would park. Does not claim the hold.
+  /// Does not claim the hold.
   func isArmed(for stage: PickHoldStage) -> Bool {
     condition.lock(); defer { condition.unlock() }
     return armedStage == stage
   }
 
-  /// Any thread, never blocks. Takes the armed hold for the calling pick when it is armed
-  /// for `stage`; the caller must then call `wait(_:)` from a thread that may block.
+  /// Any thread, never blocks; the caller must then call `wait(_:)` from a thread that may block.
   func claim(_ stage: PickHoldStage) -> Bool {
     condition.lock(); defer { condition.unlock() }
     guard armedStage == stage else { return false }
@@ -44,8 +41,7 @@ final class PickerHoldSeams: @unchecked Sendable {
     return true
   }
 
-  /// Blocks the calling (non-main) thread until the claimed hold is released. Throws
-  /// `ioError` when the armed timeout passes first. A timeout is a failure, never a pass.
+  /// Blocks a non-main thread; a timeout throws `ioError`, never passes.
   func wait(_ stage: PickHoldStage) throws {
     condition.lock(); defer { condition.unlock() }
     let deadline = Date(timeIntervalSinceNow: armedTimeout)
@@ -58,14 +54,12 @@ final class PickerHoldSeams: @unchecked Sendable {
     }
   }
 
-  /// Worker-only. Parks the calling pick when the hold is armed for `stage`, until released.
+  /// Worker only.
   func pass(_ stage: PickHoldStage) throws {
     if claim(stage) { try wait(stage) }
   }
 
-  /// Worker-only. Like `pass(_:)`, but an accepted cancellation of `operation` also ends the
-  /// wait, as a running copy notices cancellation at its next check (ADR 0021). The hold then
-  /// reads `released`.
+  /// Worker only. A cancellation also ends the wait, as a running copy notices it (ADR 0021).
   func pass(_ stage: PickHoldStage, cancelling operation: HybridPickerOperation) throws {
     guard claim(stage) else { return }
     let unregister = operation.onCancellation { [weak self] in self?.cancelHeld(stage) }

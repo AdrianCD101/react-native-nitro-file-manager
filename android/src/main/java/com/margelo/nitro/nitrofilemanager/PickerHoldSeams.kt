@@ -4,10 +4,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Process-wide pick hold read by the picker at its test stages. Inert until armed by
- * [HybridPickerTestHooks]. There is one hold at a time. The lock guards the armed values and
- * the durable record a claimed hold writes before it reads `held` ([PickerHoldRecords]); a
- * parked pick suspends on the status flow, never on IO or a thread. */
+/**
+ * One pick hold at a time, inert until [HybridPickerTestHooks] arms it. The lock guards the armed
+ * values and the durable record ([PickerHoldRecords]); a parked pick suspends on the status flow.
+ */
 internal object PickerHoldSeams {
   private val lock = Any()
   private var armedStage: PickHoldStage? = null
@@ -28,13 +28,13 @@ internal object PickerHoldSeams {
     }
   }
 
-  /** Whether the next pick to reach [stage] would park. Does not claim the hold. */
+  /** Does not claim the hold. */
   fun isArmed(stage: PickHoldStage): Boolean = synchronized(lock) { armedStage == stage }
 
-  /** Takes the armed hold for the calling pick when it is armed for [stage]; the caller
-   * must then call [wait]. The durable record, naming [requestId] (the import's staging name,
-   * null before an import exists), is written first, so a kill after `held` cannot lose it.
-   * A record that cannot be written ends the hold unreached and fails the pick. */
+  /**
+   * The caller must then call [wait]. The record of [requestId], the import's staging name, is
+   * written before `held`, so a kill cannot lose it; a failed write fails the pick.
+   */
   fun claim(stage: PickHoldStage, requestId: String? = null): Boolean = synchronized(lock) {
     if (armedStage != stage) return false
     armedStage = null
@@ -48,8 +48,7 @@ internal object PickerHoldSeams {
     true
   }
 
-  /** Suspends until the claimed hold is released. Throws `ioError` when the armed timeout
-   * passes first. A timeout is a failure, never a pass. */
+  /** A timeout throws `ioError`: it is a failure, never a pass. */
   suspend fun wait(stage: PickHoldStage) {
     val timeoutMs = synchronized(lock) { armedTimeoutMs }
     val released = withTimeoutOrNull(timeoutMs) { status.first { it.state != PickHoldState.HELD } }
@@ -62,13 +61,11 @@ internal object PickerHoldSeams {
     if (timedOut) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "PickerTestHooks hold timed out; release it in a finally block")
   }
 
-  /** Parks the calling pick when the hold is armed for [stage], until released. */
   suspend fun pass(stage: PickHoldStage, requestId: String? = null) {
     if (claim(stage, requestId)) wait(stage)
   }
 
-  /** Like [pass], but an accepted cancellation of [operation] also ends the wait, as a running
-   * copy notices cancellation at its next check (ADR 0021). The hold then reads `released`. */
+  /** A cancellation of [operation] also ends the wait, reading `released` (ADR 0021). */
   suspend fun pass(stage: PickHoldStage, requestId: String?, operation: HybridPickerOperation) {
     if (!claim(stage, requestId)) return
     operation.cancellationSignal.setOnCancelListener { cancelHeld(stage) }
@@ -88,7 +85,6 @@ internal object PickerHoldSeams {
     }
   }
 
-  /** Suspends until a pick is parked at the armed hold. */
   suspend fun awaitHeld(timeoutMs: Long): PickHoldStatus {
     val reached = withTimeoutOrNull(timeoutMs) { status.first { it.state != PickHoldState.ARMED } }
       ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "No pick reached the armed hold in time")

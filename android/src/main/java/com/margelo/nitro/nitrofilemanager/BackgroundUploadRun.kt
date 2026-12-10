@@ -10,11 +10,8 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.IOException
 
 /**
- * One execution of a background upload's job: the snapshot when the process that began it died
- * before it was complete, then attempts that each send the snapshot from its first byte, until the upload has an outcome,
- * the device goes offline, or the system stops the job. Any reply ends the upload. A connection
- * failure is judged by progress (ADR-0036): another attempt follows only one that sent more
- * bytes than every attempt before it, and otherwise the upload ends `networkError`.
+ * One job execution. Any reply ends the upload; a connection failure retries only when the
+ * attempt sent more bytes than every attempt before it, else ends `networkError` (ADR-0036).
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal class BackgroundUploadRun(
@@ -24,13 +21,10 @@ internal class BackgroundUploadRun(
   /** Completed when this execution has stopped touching the upload. */
   val finished = CompletableDeferred<Unit>()
 
-  /** The source file's name for the notification, once the snapshot has it. */
   @Volatile private var fileName: String? = null
 
-  /** The most body bytes a failed attempt sent, as stored. */
   private var mostSent = 0L
 
-  /** Ends this execution the way the system does, leaving the record active. */
   fun stopFromOutside() = job.stop()
 
   /** Runs on a transfer thread until the execution ends. */
@@ -70,7 +64,7 @@ internal class BackgroundUploadRun(
     }
   }
 
-  /** Writes the snapshot and returns the record that has it, or null once this execution ended. */
+  /** Null once this execution ended. */
   private fun snapshot(record: StoredBackgroundUpload): StoredBackgroundUpload? {
     try {
       val source = BackgroundUploads.sourceOf(upload, record)
@@ -134,10 +128,7 @@ internal class BackgroundUploadRun(
     return BackgroundUploadStep.ENDED
   }
 
-  /**
-   * Gives JS an attempt's last count when the progress throttle held it back and another attempt
-   * follows, now or in a later execution, so progress visibly falls back to zero.
-   */
+  /** Reports a throttled last count before a retry, so progress visibly falls back to zero. */
   private fun giveHeldCount(
     step: BackgroundUploadStep,
     sent: Long,
@@ -162,10 +153,7 @@ internal class BackgroundUploadRun(
     BackgroundUploads.completed(upload, status, headers)
   }
 
-  /**
-   * Decides what a failure means. A cancel wins over a stop: its cleanup must still run. [sent]
-   * is the body bytes of a failed attempt, and null for a failure outside an attempt.
-   */
+  /** A cancel wins over a stop: its cleanup must still run. [sent] is null outside an attempt. */
   private fun afterFailure(error: FileSystemException, sent: Long?): BackgroundUploadStep {
     if (isCancelled()) {
       BackgroundUploads.cancelled(upload)
@@ -185,7 +173,6 @@ internal class BackgroundUploadRun(
     return BackgroundUploadStep.ENDED
   }
 
-  /** Tells the system how this execution ended. */
   private fun end(step: BackgroundUploadStep) {
     when (step) {
       BackgroundUploadStep.WAIT -> job.finish(reschedule = true)
@@ -194,7 +181,7 @@ internal class BackgroundUploadRun(
     }
   }
 
-  /** Runs before each chunk of the snapshot: a cancel or a stopped job ends the copy. */
+  /** Runs before each snapshot chunk. */
   private fun requireRunning() {
     upload.arbiter.requireActive()
     if (job.isStopped) throw FileSystemException(FileSystemErrorCode.CANCELLED, "The system stopped the upload's job")
@@ -212,7 +199,7 @@ internal class BackgroundUploadRun(
     job.show(fileName, update)
   }
 
-  /** Lowercase names; a repeated header's values joined with `, `, as `upload` gives them. */
+  /** The same shape `upload` gives. */
   private fun lowercased(headers: Headers): Map<String, String> =
     headers.names().associate { name -> name.lowercase() to headers.values(name).joinToString(", ") }
 }

@@ -47,7 +47,7 @@ final class FirstStepHold: @unchecked Sendable {
     if !waitForRelease() { throw FileSystemError(.ioError, "\(subject.capitalized) hold timed out") }
   }
 
-  /// Waits for release. Returns false on timeout so a move can finish an irreversible mutation.
+  /// Returns false on timeout, so a move can finish an irreversible mutation.
   func waitForRelease() -> Bool {
     condition.lock()
     defer {

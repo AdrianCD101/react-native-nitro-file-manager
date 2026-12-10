@@ -1,3 +1,2 @@
-// Hermes has no WHATWG streams. The harness installs the polyfill the way an app
-// would, before any suite runs, so the stream tests exercise the real library path.
+// Hermes has no WHATWG streams: polyfilled as an app would, so stream tests take the real path.
 import "web-streams-polyfill/polyfill";

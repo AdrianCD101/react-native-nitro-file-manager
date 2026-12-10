@@ -11,21 +11,12 @@ type Props = PropsWithChildren<{
   route: RouteName;
   title: string;
   meta?: string;
-  /** Overrides the route's default one-line description. */
   description?: string;
-  /**
-   * Sticky driver controls. When set, the title, meta, description and this node sit in a
-   * non-scrolling header above the scrolling children, so the `screen-<route>` id, the meta
-   * and every button stay on screen (the September 23, 2026 driver layout). If the header is
-   * taller than the screen (the POCO F2 Pro phone runs font scale 1.5 at density 490), it
-   * shrinks to fit instead of pushing controls off screen; a driver can then wrap its buttons in
-   * a ScrollView so they scroll inside the header while its verdict lines stay visible. When the
-   * header fits, the layout is unchanged.
-   */
+  // Sticky above the scrolling children. A header taller than the screen (font scale 1.5 on the
+  // POCO F2 Pro) shrinks to fit; a driver can scroll its buttons inside it.
   header?: ReactNode;
 }>;
 
-/** Page chrome for every screen: the header carries the `screen-<route>` destination identity. */
 export function Screen({
   route,
   title,
@@ -79,8 +70,7 @@ export function Screen({
 
 const styles = StyleSheet.create({
   stickyHeader: {
-    // Shrinks only when the header alone is taller than the screen: the results scroller below
-    // has a zero flex basis, so a long result list never takes height from the header.
+    // The results scroller has a zero flex basis, so only a too-tall header shrinks.
     flexShrink: 1,
     paddingBottom: 8,
     borderBottomWidth: 1,

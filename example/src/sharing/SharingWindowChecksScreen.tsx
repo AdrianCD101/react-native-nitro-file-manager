@@ -37,11 +37,6 @@ const buttons = allButtons.filter(
   ([id]) => Platform.OS === "android" || id !== "window-check-stream-run",
 );
 
-/**
- * SH7 / SH8 / SH10 / SH12 timing-window driver. The owned `cache/window-checks/` fixture and
- * ledger are prepared on mount and removed on unmount; a process kill leaves both in place, so
- * the SH12 record captured before a kill is inspected after the relaunch.
- */
 export function SharingWindowChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<WindowRecord>>(windowChecks.getRecords());
   const [fixture, setFixture] = useState<Array<string>>(["window fixture: preparing"]);

@@ -7,15 +7,8 @@ import { SharingTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { setupCacheRoot } from "../harnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * N6, AS-15 / AS-16 / AS-17 (payload half): what the library hands the OS is recorded by
- * `SharingTestHooks.lastSharePresentation`, at the point the presentation counter increments.
- * `declineNextSharePresentation()` makes the platform step behave as if the system declined,
- * so no sheet or chooser is ever shown; each share rejects `ioError` after the record is
- * taken. Whether a recipient honours a subject or text is OS behaviour and is not asserted, and
- * neither is whether the sheet hides an excluded activity type (AS-23 checks that on a real sheet).
- * Recipient display is a deferred clause. Source ASCII only, no raw NUL.
- */
+// `declineNextSharePresentation()` shows no sheet; each share rejects `ioError` after the record.
+// Whether a recipient honours a subject or text is OS behaviour and is not asserted.
 const HOLD_TIMEOUT = 30_000;
 
 const IS_IOS = Platform.OS === "ios";
@@ -38,7 +31,6 @@ async function code(result: Promise<unknown>): Promise<string> {
   throw new Error("Expected the share to reject");
 }
 
-/** Share with the presentation declined, and return the record the library took. */
 async function record(files: File | Array<File>, options: ShareOptions) {
   SharingTestHooks.reset();
   SharingTestHooks.declineNextSharePresentation();
@@ -189,7 +181,6 @@ describe("N6: the share payload handed to the OS is recorded", () => {
     });
 
     expect(presentation.excludedActivityTypes).toEqual(IS_IOS ? [PRINT, AIRDROP] : undefined);
-    // Excluding activities adds no item and leaves the rest of the payload as it was.
     expect(presentation.items).toEqual([{ name: "report.txt", mimeType: "text/plain" }]);
     expect(presentation.text).toBe("AS-23 body");
     expect(presentation.activityItemCount).toBe(IS_IOS ? 2 : 1);
@@ -260,7 +251,6 @@ describe("N6: the share payload handed to the OS is recorded", () => {
       SharingTestHooks.reset();
       SharingTestHooks.declineNextSharePresentation();
       expect(await code(Sharing.share(report, { text: "private" }))).toBe("ioError");
-      // The counter still ticks; only the payload is not kept.
       expect(SharingTestHooks.sharePresentationAttempts).toBe(1);
       expect(SharingTestHooks.lastSharePresentation).toBeUndefined();
 

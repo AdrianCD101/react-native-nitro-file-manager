@@ -17,7 +17,10 @@ import type { RequestOperation } from "./RequestOperation.nitro";
 
 /** Internal indexed access. Only this owner crosses JSI; children stay native. */
 export interface DirectoryListing extends HybridObject<{ ios: "swift"; android: "kotlin" }> {
-  /** One immutable tag per child: 0 = file, 1 = directory. Numeric because Nitrogen 0.37.1 cannot emit Android boolean arrays. */
+  /**
+   * One immutable tag per child: 0 = file, 1 = directory. Numeric because Nitrogen 0.37.1 cannot
+   * emit Android boolean arrays.
+   */
   readonly kinds: Array<number>;
   release(index: number): void;
   uri(index: number): string;
@@ -53,7 +56,10 @@ export interface DirectoryListing extends HybridObject<{ ios: "swift"; android: 
   list(index: number, operation: RequestOperation): Promise<DirectoryListing>;
   listInfo(index: number, operation: RequestOperation): Promise<Array<EntryInfo>>;
   createFile(index: number, name: string, mimeType?: string): File;
-  /** Returns the base entry spec to avoid the circular Directory → DirectoryListing → Directory C++ headers. The entry represents a directory. */
+  /**
+   * Returns the base entry spec to avoid the circular Directory -> DirectoryListing -> Directory
+   * C++ headers. The entry represents a directory.
+   */
   createDirectory(index: number, name: string): FileSystemEntry;
   copyTo(
     index: number,

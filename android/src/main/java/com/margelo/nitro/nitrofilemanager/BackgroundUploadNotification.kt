@@ -12,11 +12,8 @@ import androidx.annotation.RequiresApi
 import com.nitrofilemanager.R
 
 /**
- * The notification a background upload's job must show: one channel for the library's uploads,
- * the source file's name as the title, progress and a Cancel action. Its fixed words are string
- * resources an app overrides to translate them. The small icon is the app's
- * `nitro_file_manager_upload_icon` drawable when it defines one, else the system upload glyph.
- * An app that may not post notifications shows nothing.
+ * Words are overridable string resources; the app's `nitro_file_manager_upload_icon` drawable,
+ * if any, is the icon. An app that may not post notifications shows nothing.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal object BackgroundUploadNotification {
@@ -25,16 +22,14 @@ internal object BackgroundUploadNotification {
   private const val CHANNEL_ID = "nitro_file_manager_background_uploads"
   private const val ICON_NAME = "nitro_file_manager_upload_icon"
 
-  /** Apart from the download notifications' range, so an upload and a download job with the same id never share one. */
+  /** Apart from downloads' range, so same-id upload and download jobs never share one. */
   private const val ID_BASE = 0x4e550000
 
   fun id(jobId: Int): Int = ID_BASE + (jobId and 0xffff)
 
-  /** The broadcast the Cancel action sends, to this app only. */
   fun cancelIntent(context: Context, uploadId: String): Intent =
     Intent(ACTION_CANCEL).setPackage(context.packageName).putExtra(EXTRA_ID, uploadId)
 
-  /** [description] is the caller's line under the title; without it the notification shows none. */
   fun build(
     context: Context, uploadId: String, jobId: Int, title: String?, description: String?, progress: ByteProgress?,
   ): Notification {

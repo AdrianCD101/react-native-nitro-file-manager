@@ -5,12 +5,7 @@ import type { File, FileHandle, FileOpenMode } from "react-native-nitro-file-man
 
 import { setupCacheRoot } from "../harnessSupport";
 
-/**
- * Shared `FileHandle` suite for both runners.
- *
- * Platform split: the Android bundle is `asset:///`, so the read-only test opens the
- * bundled `harness/hello.txt` asset where iOS opens `Info.plist`.
- */
+// Android's bundle is asset:///, so the read-only test opens a bundled asset there.
 const BUNDLE_FILE = Platform.OS === "android" ? "harness/hello.txt" : "Info.plist";
 
 function toArray(buffer: ArrayBuffer): Array<number> {
@@ -489,8 +484,7 @@ describe("FileHandle", () => {
   });
 
   it("writes and reads past 2 GiB in a sparse file", () => {
-    // Writing after a seek past the end leaves a hole, so the file passes 2 GiB without
-    // 2 GiB of data. The suite's afterEach removes it.
+    // A seek past the end leaves a hole, so the file passes 2 GiB without 2 GiB of data.
     const markerOffset = 2 ** 31 + 1;
     const marker = [11, 22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132, 143, 154, 165, 176];
     const end = markerOffset + marker.length;

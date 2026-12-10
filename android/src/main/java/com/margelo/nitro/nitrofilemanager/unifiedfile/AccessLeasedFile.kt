@@ -8,22 +8,17 @@ import com.margelo.nitro.nitrofilemanager.PickerAccessLease
 import com.margelo.nitro.nitrofilemanager.PickerLiveAccess
 import java.nio.ByteBuffer
 
-/**
- * The backend owns access: its holder lease lasts while the object is reachable,
- * unless its owning entry releases it first ([release]). Work that must outlive that
- * release retains its own lease ([retainAccess]), and work the owning entry does not
- * track gets its own object ([separateHolder]).
- */
+/** The holder lease lasts while this object is reachable, unless [release] ends it first. */
 internal class AccessLeasedFile(val delegate: UnifiedFile, private val grantUri: Uri) : UnifiedFile {
   private val holder = NativeLifetime.watch(this, PickerLiveAccess.retain(grantUri))
 
-  /** Give this object's holder lease up now instead of at collection. Idempotent. */
+  /** Idempotent. */
   fun release() = holder.close()
 
-  /** A lease for one operation on this backend, closed by that operation when it settles. */
+  /** For work that must outlive [release]; closed when that work settles. */
   fun retainAccess(): PickerAccessLease = PickerLiveAccess.retain(grantUri)
 
-  /** The same document behind a second holder, so its user does not depend on this object's lease. */
+  /** A second holder, so its user does not depend on this object's lease. */
   fun separateHolder(): AccessLeasedFile = AccessLeasedFile(delegate, grantUri)
 
   private inline fun <T> access(work: () -> T): T {

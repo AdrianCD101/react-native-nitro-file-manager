@@ -2,8 +2,7 @@ import Foundation
 
 /// Stages a complete copy outside Documents before publishing its final name.
 enum PublishCopy {
-  /// Copies and closes the source before exclusively moving the result into Documents.
-  /// Failures remove the owned copy while preserving the original error code.
+  /// Failures remove the owned copy and keep the original error code.
   static func copy(_ source: FileSystemAccessSnapshot, options: PublishRequest?, operation: HybridPublishOperation) throws -> any HybridFileSpec {
     try operation.requireActive()
     try PublishHost.requireVisibleDocuments()

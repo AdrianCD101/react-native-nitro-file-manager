@@ -6,12 +6,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 
 /**
- * Stops a transfer at a redirect to another origin (ADR-0042): that 3xx reply is the transfer's
- * reply, so the caller's headers and an upload's body never reach a scheme, host or port the
- * caller did not name. OkHttp follows a redirect only when the reply has a `Location`, so on a
- * redirect to another origin the network interceptor moves that header aside, and the
- * application interceptor puts it back on the reply the transfer reads. Redirects within one
- * origin stay OkHttp's.
+ * A cross-origin redirect is the reply, so headers and bodies never leave the origin (ADR-0042).
+ * The network interceptor hides `Location` so OkHttp stops; the app interceptor restores it.
  */
 internal object CrossOriginRedirects {
   /** Where a held `Location` waits; a server's own header of this name is dropped. */

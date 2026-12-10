@@ -11,7 +11,7 @@ internal class RequestSteps(
 ) : AutoCloseable {
   private var committed = false
   private var hold = FirstStepHoldSeam.request.take()
-  /** Backends report the opened source's size only when the caller listens, so nothing probes otherwise. */
+  /** Reports the source's size only when the caller listens, so nothing probes otherwise. */
   val readControl = FileReadControl(
     operation::requireActive,
     operation.cancellationSignal,
@@ -22,21 +22,19 @@ internal class RequestSteps(
   val listingControl = FileReadControl(operation::requireActive, operation.cancellationSignal, ::afterStep)
 
   /**
-   * Step checks and the cancellation signal only: no size report and no hold. A folder copy's
-   * size walk must not park the hold, which belongs to the first chunk, and the files a tree
-   * copy opens must not look up their sizes, since the walk already set the total.
+   * No size report and no hold: a size walk must not park the first chunk's hold, and a tree copy
+   * already has its total.
    */
   val readControlWithoutSize = FileReadControl(operation::requireActive, operation.cancellationSignal)
 
-  /** Callbacks for one copy pass, counting each written chunk toward progress. */
   fun copyControl(isDirectory: Boolean, didCreate: () -> Unit) =
     FileCopyControl(if (isDirectory) readControlWithoutSize else readControl, ::afterChunk, didCreate)
 
-  /** Callbacks for rewriting bytes progress already counted: step checks only. */
+  /** For bytes progress already counted: step checks only. */
   fun rewriteControl(didCreate: () -> Unit) =
     FileCopyControl(readControlWithoutSize, { _ -> afterStep() }, didCreate)
 
-  /** Runs a folder copy's size walk only when the caller listens, and makes its total, or null, the progress total. */
+  /** Walks only when the caller listens. */
   fun measureTree(walk: () -> Long?) {
     val reporter = progress ?: return
     reporter.start(walk())
@@ -56,8 +54,8 @@ internal class RequestSteps(
   }
 
   /**
-   * Parks even an empty copy before crossing its point of no return. A move commits again after
-   * its copy phase, which already committed before an overwrite swap; that second call does nothing.
+   * Parks even an empty copy before its point of no return. A move's second call, after its copy
+   * phase, does nothing.
    */
   fun commit() {
     if (committed) return
@@ -66,16 +64,13 @@ internal class RequestSteps(
     committed = true
   }
 
-  /**
-   * A move that is one rename commits before its first change, such as clearing an old tree. It
-   * reports no progress and leaves the hold unparked: the hold belongs to a copy phase.
-   */
+  /** Commits before the first change, with no progress; the hold belongs to a copy phase. */
   fun commitRename() {
     operation.commit()
     renamed()
   }
 
-  /** A move that is one rename commits once the rename has happened, even if a stop arrived while it ran. */
+  /** Commits once the rename happened, even if a stop arrived while it ran. */
   fun commitCompletedRename() {
     operation.commitCompleted()
     renamed()
@@ -86,10 +81,7 @@ internal class RequestSteps(
     progress = null
   }
 
-  /**
-   * Ordinary requests commit at return; overwrites commit before their swap. The final
-   * progress update is saved for JS to deliver before the public promise resolves.
-   */
+  /** The final update is saved for JS to deliver before the public promise resolves. */
   fun complete() {
     if (!committed) commit()
     progress?.let { operation.recordFinalProgress(it.finish()) }

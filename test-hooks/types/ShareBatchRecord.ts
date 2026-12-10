@@ -1,6 +1,6 @@
 import type { ShareBatchState } from "./ShareBatchState";
 
-/** Test-only. One share-cache batch as read from native persistence. */
+/** One share-cache batch, read from native persistence. */
 export interface ShareBatchRecord {
   /** The batch directory name (a UUID). */
   id: string;
@@ -9,11 +9,7 @@ export interface ShareBatchRecord {
   state: ShareBatchState;
   /** Epoch milliseconds when the batch becomes removable; only for `presented`. */
   expiresAt?: number;
-  /**
-   * Whether this process protects the batch from sweeps right now: an active
-   * preparation or session, an open provider read, or a share whose source file
-   * lives in this batch. Pins are in memory, so a relaunch starts unpinned.
-   */
+  /** Whether this process pins the batch against sweeps; pins are in memory, so relaunch unpins. */
   pinned: boolean;
   /** Numbered attachment directories in the batch. */
   itemCount: number;

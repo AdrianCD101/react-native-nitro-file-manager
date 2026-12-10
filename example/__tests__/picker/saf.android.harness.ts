@@ -4,20 +4,13 @@ import type { Directory } from "react-native-nitro-file-manager";
 
 import { rejection, setupCacheRoot, thrown } from "../harnessSupport";
 
-/**
- * Storage Access Framework backend (Phase 7, first slice). The example app's
- * `HarnessDocumentsProvider` serves `cacheDir/harness-saf/` as one tree with
- * path-shaped document IDs plus the two root-level AP-3 aliases, so the suite
- * seeds and checks the tree through `file://` and drives it through `content://`
- * tree URIs the way a picked directory would be.
- */
+// Seeded through `file://`, driven through the provider's `content://` tree over the same folder.
 const AUTHORITY = "com.nitrofilemanagerexample.documents";
 
 const TREE_URI = `content://${AUTHORITY}/tree/root`;
 
 const BACKING = `${FileSystem.cacheDirectory}harness-saf/`;
 
-/** The tree-document URI our provider gives a path below the root. */
 function documentUri(relativePath: string): string {
   return `${TREE_URI}/document/${encodeURIComponent(`root/${relativePath}`)}`;
 }
@@ -287,8 +280,7 @@ describe("SAF tree backend", () => {
     });
 
     it("reports a refused append mode on an existing document as permissionDenied, through the tree and a bare URI", async () => {
-      // Google Drive refuses `wa` with FileNotFoundException("Unsupported mode: wa") although
-      // the document exists. An exported or open-mode pick is a bare document URI.
+      // Google Drive refuses `wa` with FileNotFoundException although the document exists.
       const seeded = backing.createFile("unsupportedmode-drive.txt");
       await seeded.writeText("kept");
       const inTree = FileSystem.file(documentUri("unsupportedmode-drive.txt"));
@@ -318,10 +310,7 @@ describe("SAF tree backend", () => {
 
   describe("removal and relocation", () => {
     it("removes a bare document URI through the documents contract, as an exported or open-mode file is", async () => {
-      // `ContentResolver.delete` is refused by a DocumentsProvider; a non-tree
-      // `/document/<id>` URI resolves to the generic content backend, which must
-      // delete through `DocumentsContract.deleteDocument` instead (regression from
-      // the AP-21 export live run, September 21, 2026).
+      // A DocumentsProvider refuses `ContentResolver.delete`, so a bare URI uses `deleteDocument`.
       const seeded = backing.createFile("bare-remove.txt");
       await seeded.writeText("remove me through the provider\n");
 

@@ -28,11 +28,9 @@ struct MediaPickerConfiguration: Sendable {
     selectionLimit = limit < Double(Int.max) ? Int(limit) : 0
   }
 
-  /// The most items an import accepts from one selection.
   var maximumCount: Int { selectionLimit == 0 ? Int.max : selectionLimit }
 
-  /// No photo library access is requested, and items load in their current representation, so
-  /// HEIC and HEVC arrive unconverted.
+  /// No library access is requested; `.current` keeps HEIC and HEVC unconverted.
   func makePickerConfiguration() -> PHPickerConfiguration {
     var configuration = PHPickerConfiguration()
     configuration.filter = filter
@@ -41,9 +39,7 @@ struct MediaPickerConfiguration: Sendable {
     return configuration
   }
 
-  /// The type an import loads for `provider`: a still image (a Live Photo's still, never its
-  /// bundle) when images are offered, else a movie when videos are. Anything else rejects
-  /// `invalidArgument`, as a document pick's mismatching type does.
+  /// A Live Photo's still, never its bundle; anything not offered rejects `invalidArgument`.
   func contentType(of provider: NSItemProvider) throws -> UTType {
     let types = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
     if includesImages, let image = types.first(where: { $0.conforms(to: .image) && !$0.conforms(to: .livePhoto) }) {

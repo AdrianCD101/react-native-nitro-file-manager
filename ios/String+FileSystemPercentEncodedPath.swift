@@ -1,14 +1,12 @@
 import Foundation
 
 extension String {
-  /// RFC 3986 `pchar` minus `;`, plus `/`: the set the JS `Paths` helpers and the
-  /// Android encoder leave unescaped. `URLComponents.path` would also leave `;`
-  /// raw, so the three encoders would otherwise spell one name differently.
+  /// RFC 3986 `pchar` minus `;`, plus `/`, as the JS `Paths` helpers and Android leave unescaped;
+  /// `URLComponents.path` would leave `;` raw and spell one name differently.
   private static let fileSystemPathAllowed = Set(
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~!$&'()*+,:=@/".utf8
   )
 
-  /// Percent-encode every UTF-8 byte outside the file-system path's allowed set with uppercase hex.
   var fileSystemPercentEncodedPath: String {
     var output = ""
     output.reserveCapacity(utf8.count)

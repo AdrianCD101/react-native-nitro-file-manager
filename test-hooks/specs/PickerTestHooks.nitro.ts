@@ -9,13 +9,9 @@ import type { PickHoldStatus } from "../types/PickHoldStatus";
 import type { RelocationHoldAccess } from "../types/RelocationHoldAccess";
 
 /**
- * Test-only seams into the picker. Not part of the public API: it exists so the
- * on-device harness can reach paths that otherwise need a human at the system
- * chooser or a fault the app cannot provoke. Import it from
- * `react-native-nitro-file-manager/src/testing`.
- *
- * Selection and fault seams are one-shot arms cleared by `reset()`. Presentation
- * reservations must be released explicitly in a `finally` block.
+ * Test-only picker seams. Import from `react-native-nitro-file-manager/src/testing`.
+ * Selection and fault arms are one-shot and cleared by `reset()`; release presentation
+ * reservations in `finally`.
  */
 export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "kotlin" }> {
   /** Observe the shared picker/sharing reservation on its UI owner thread. No UI interaction. */
@@ -25,40 +21,35 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   /** Release only this test root's reservation; cannot release a real picker/share. */
   releasePresentation(): Promise<void>;
   /**
-   * The next pick resolves with these entry URIs as if the user had chosen them,
-   * without presenting the chooser. iOS takes `file://` URLs; Android takes
-   * `content://` documents of a provider this app owns. With `persistable` the
-   * app grants itself a persistable read/write URI permission first (Android
-   * only; iOS sandbox URLs need no scope).
+   * The next pick resolves with these URIs without presenting the chooser. iOS takes `file://`;
+   * Android takes `content://` of a provider this app owns, and with `persistable` grants itself
+   * a persistable read/write permission first.
    */
   scriptNextSelection(uris: Array<string>, persistable: boolean): void;
 
   /**
-   * The next media pick resolves as if the user had chosen these items in the photo picker,
-   * without presenting it. iOS takes `file://` URLs and loads each through an item provider,
-   * as the photo picker's results are loaded; Android takes `content://` URIs of a provider
-   * this app owns. An empty array is a dismissal. One-shot and cleared by `reset()`.
+   * The next media pick resolves with these items without presenting the photo picker. iOS
+   * takes `file://` URLs, loaded through item providers; Android takes `content://` of a provider
+   * this app owns. Empty is a dismissal. One-shot; cleared by `reset()`.
    * @throws `invalidArgument` on iOS for a URI that is not `file://`.
    */
   scriptNextMediaSelection(uris: Array<string>): void;
 
   /**
-   * iOS only: the next picker acquires then releases its real UI reservation as if its
-   * view disappeared, without presenting OS UI. After callbackDelayMs it sends these
-   * file:// URLs through that session's selection delegate. Empty URIs send no delegate
-   * callback, exercising the bounded dismissal fallback. Export selections use the same
-   * scripted copy as scriptNextSelection. One-shot and cleared by reset.
-   * @throws `invalidArgument` for a non-positive/non-finite delay or non-file URL;
+   * iOS only: the next picker takes and releases its UI reservation as if dismissed, without OS
+   * UI, then after `callbackDelayMs` sends these `file://` URLs to its delegate; empty sends none,
+   * to exercise the dismissal fallback. Exports copy as `scriptNextSelection` does. One-shot;
+   * cleared by `reset()`.
+   * @throws `invalidArgument` for a non-positive or non-finite delay or a non-file URL;
    * Android throws `unsupportedScheme`.
    */
   scriptNextPickerDisappearance(uris: Array<string>, callbackDelayMs: number): void;
 
   /**
-   * The next unscripted pick or export that reaches the chooser counts its presentation as
-   * usual, then behaves as if the system declined to present it: no chooser is shown, the
-   * presentation gate is released, and the request rejects `ioError`. A Harness case can so
-   * reach the chooser's presentation without OS UI, which matters on Android, where an abort
-   * cannot close a chooser once started. Consumed exactly once; cleared by `reset()`.
+   * The next unscripted pick or export counts its presentation, then acts as if the system
+   * declined it: no chooser, the gate is released, and it rejects `ioError`. Reaches presentation
+   * without OS UI, which matters on Android, where an abort cannot close a started chooser.
+   * One-shot; cleared by `reset()`.
    */
   declineNextPickerPresentation(): void;
 
@@ -66,15 +57,15 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly pickerPresentationDeclineArmed: boolean;
 
   /**
-   * iOS selection delegate callbacks received after their picker released the UI slot,
-   * including callbacks discarded after cancellation or prior delivery. Zero after reset
-   * and always zero on Android. The counter proves arrival, not successful JS settlement.
+   * iOS selection delegate callbacks that arrived after their picker released the UI slot,
+   * discarded ones included; proves arrival, not JS settlement. Zero after `reset()` and on
+   * Android.
    */
   readonly latePickerCallbacks: number;
 
   /**
-   * The import copy fails writing its Nth destination file (1-based, counted per
-   * process since the last `reset()`) with a disk-full error (`ENOSPC`).
+   * The import copy fails writing its Nth file (1-based, per process since `reset()`) with
+   * `ENOSPC`.
    */
   failImportWrite(sinkOrdinal: number): void;
 
@@ -82,38 +73,28 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   revokeGrant(uri: string): void;
 
   /**
-   * Android only: the next `Gallery.save` MediaStore reveal (the `IS_PENDING`
-   * clearing update, after the copy has already streamed) fails with `ioError`,
-   * as if the platform rejected the reveal. Consumed exactly once; the pending
-   * row is still deleted by the library's normal cleanup, leaving no revealed
-   * or pending row. iOS has no MediaStore reveal step and throws
-   * `unsupportedScheme`.
+   * Android only: the next `Gallery.save` MediaStore reveal (the `IS_PENDING` clear) fails
+   * `ioError`; cleanup still deletes the pending row. One-shot. iOS throws `unsupportedScheme`.
    */
   failGalleryReveal(): void;
 
   /**
-   * Token ids of the registrations the registry currently holds, read from the
-   * committed state (`Picker.persist` returns a token only after its commit).
-   * Compare counts before and after a rejected `persist` to prove nothing was committed.
-   * It is also the release-ordering barrier: `grantsAcquired` and `grantsReleased` read after
-   * it resolves include every acquisition and release triggered before the call.
+   * Token ids of the committed registrations. Also the release-ordering barrier: `grantsAcquired`
+   * and `grantsReleased` read after it resolves include everything triggered before the call.
    */
   listRegistrations(): Promise<Array<string>>;
 
   /**
-   * The next pick to reach `stage` parks there until `releasePickHold()` or `reset()`.
-   * There is one hold at a time. Abort does not release it: the request rejects
-   * `cancelled` promptly while its worker stays parked, and cleanup follows the release.
-   * After `timeoutMs` the parked pick fails with `ioError`; a timeout is a failure, never
-   * evidence. Always pair with `releasePickHold()` or `reset()` in a `finally` block.
+   * Park the next pick at `stage` until `releasePickHold()` or `reset()`; one hold at a time.
+   * Abort rejects `cancelled` at once while the worker stays parked until release. A timed-out
+   * pick fails `ioError`. Release in `finally`.
    * @throws `invalidArgument` while another hold is armed or held, or for a non-positive timeout.
    */
   holdNextPick(stage: PickHoldStage, timeoutMs: number): void;
 
   /**
-   * Resolves once a pick is parked at the armed hold. Rejects `invalidArgument` when
-   * nothing is armed or the hold ended without being reached, and `ioError` when no pick
-   * reaches it within `timeoutMs`.
+   * Resolve once a pick parks at the armed hold. Rejects `invalidArgument` when nothing is armed
+   * or the hold ended unreached, and `ioError` on timeout.
    */
   awaitPickHold(timeoutMs: number): Promise<PickHoldStatus>;
 
@@ -124,19 +105,16 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly pickHoldStatus: PickHoldStatus;
 
   /**
-   * Park the next async File text/bytes/base64/hash read of this exact entry URI after
-   * its native access snapshot is retained, before reading bytes. On iOS, a scripted
-   * picker source open of this URI is also parked at its real NSFileCoordinator claim,
-   * which lets cancellation tests control provider-style coordination without iCloud.
-   * Other URIs and synchronous metadata are unaffected. One-shot; always release in finally.
-   * A held read that exceeds timeoutMs rejects ioError, never succeeds on timeout.
+   * Park the next async File text/bytes/base64/hash read of this exact URI after its access
+   * snapshot is retained, before reading. On iOS a scripted picker source open of this URI also
+   * parks at its NSFileCoordinator claim. One-shot; release in `finally`. A timed-out read
+   * rejects `ioError`.
    */
   holdNextSnapshotRead(uri: string, timeoutMs: number): void;
 
   /**
-   * Wait for the armed read to park. Resolves with whether the captured snapshot holds
-   * effective scoped/provider access (false for a sandbox control). Rejects when no
-   * hold is armed, or when it is not reached before timeoutMs.
+   * Resolve once the armed read parks, with whether its snapshot holds scoped/provider access
+   * (false for sandbox). Rejects when nothing is armed or on timeout.
    */
   awaitSnapshotReadHold(timeoutMs: number): Promise<boolean>;
 
@@ -147,21 +125,16 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly snapshotReadHoldState: PickHoldState;
 
   /**
-   * Park the next `Directory.list()` of this exact directory URI after its native access
-   * snapshot is retained, before it enumerates. The returned entries are built after the
-   * release. Other directories, `listInfo()` and `getSize()` are unaffected. One-shot and
-   * independent of the other holds; always release in finally. A held list that exceeds
-   * timeoutMs rejects ioError, never succeeds on timeout. A held list occupies one of the
-   * four filesystem I/O slots on both platforms until it is released.
+   * Park the next `Directory.list()` of this exact URI after its access snapshot is retained,
+   * before it enumerates; `listInfo()` and `getSize()` are unaffected. One-shot; release in
+   * `finally`. A timed-out list rejects `ioError`. Holds one of the four filesystem I/O slots.
    * @throws `invalidArgument` while this hold is armed or held, or for a non-positive timeout.
    */
   holdNextDirectoryList(uri: string, timeoutMs: number): void;
 
   /**
-   * Wait for the armed list to park. Resolves with whether the captured snapshot holds
-   * effective scoped/provider access (false for a sandbox control). Rejects
-   * `invalidArgument` when no list hold is armed or held, and `ioError` when it is not
-   * reached before timeoutMs.
+   * Resolve once the armed list parks, with whether its snapshot holds scoped/provider access.
+   * Rejects `invalidArgument` when nothing is armed or held, and `ioError` on timeout.
    */
   awaitDirectoryListHold(timeoutMs: number): Promise<boolean>;
 
@@ -172,20 +145,17 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly directoryListHoldState: PickHoldState;
 
   /**
-   * Park the next `copy`, `move` or `rename` (of a File or a Directory) whose source is this
-   * exact entry URI, inside both the source's and the resolved destination's retained access,
-   * before any relocation I/O. A relocation that only targets this URI as its destination is
-   * not parked. One-shot and independent of the other holds; always release in finally. A
-   * held relocation that exceeds timeoutMs rejects ioError before touching either side. It
-   * occupies one of the four filesystem I/O slots on both platforms until it is released.
+   * Park the next `copy`, `move` or `rename` whose source is this exact URI, inside both sides'
+   * retained access, before any I/O; a destination match does not park. One-shot; release in
+   * `finally`. A timed-out relocation rejects `ioError` before touching either side. Holds one of
+   * the four filesystem I/O slots.
    * @throws `invalidArgument` while this hold is armed or held, or for a non-positive timeout.
    */
   holdNextRelocation(sourceUri: string, timeoutMs: number): void;
 
   /**
-   * Wait for the armed relocation to park. Resolves with whether its source and destination
-   * snapshots hold effective scoped/provider access. Rejects `invalidArgument` when no
-   * relocation hold is armed or held, and `ioError` when it is not reached before timeoutMs.
+   * Resolve once the armed relocation parks, with whether each side holds scoped/provider access.
+   * Rejects `invalidArgument` when nothing is armed or held, and `ioError` on timeout.
    */
   awaitRelocationHold(timeoutMs: number): Promise<RelocationHoldAccess>;
 
@@ -196,10 +166,8 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly relocationHoldState: PickHoldState;
 
   /**
-   * The next removal of a copy-mode import's request-owned staging (after a failure or a
-   * cancellation) fails with `ioError` and leaves the staging on disk, as an abandoned
-   * staging area a later import sweeps. The import error stays the caller's error.
-   * Consumed exactly once.
+   * The next removal of a copy-mode import's staging after failure or cancellation fails
+   * `ioError` and leaves it for a later sweep; the import keeps its own error. One-shot.
    */
   failNextImportCleanup(): void;
 
@@ -212,20 +180,15 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   /** Import staging removals that failed since the last `reset()`, injected or real. */
   readonly importCleanupFailures: number;
 
-  /**
-   * The next registry commit (`persist`, `forget`) fails with `ioError` before anything is
-   * written, so the previous generation stays authoritative. Consumed exactly once.
-   */
+  /** The next registry commit (`persist`, `forget`) fails `ioError` before writing. One-shot. */
   failNextRegistryCommit(): void;
 
   /** Whether a `failNextRegistryCommit` arm is still pending. */
   readonly registryCommitFailureArmed: boolean;
 
   /**
-   * The next registry commit writes its new generation to the temporary file and is then
-   * interrupted with `ioError` before the atomic rename, leaving the temporary file behind
-   * as a crash would. The previous generation stays authoritative and the leftover is
-   * never read as a registration. Consumed exactly once.
+   * The next registry commit writes its temporary file, then fails `ioError` before the atomic
+   * rename, as a crash would; the leftover is never read as a registration. One-shot.
    */
   interruptNextRegistryWrite(): void;
 
@@ -233,114 +196,88 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly registryWriteInterruptionArmed: boolean;
 
   /**
-   * Android only: whether the system holds a persisted URI permission with read access on
-   * the tree or document root of `uri` (read from `ContentResolver.persistedUriPermissions`).
-   * iOS has no persisted URI grants and throws `unsupportedScheme`.
+   * Android only: whether a persisted read grant covers the tree or document root of `uri`.
+   * iOS throws `unsupportedScheme`.
    */
   hasPersistedGrant(uri: string): boolean;
 
   /**
-   * Android only: this app, as the host, takes its own persistable read/write grant on the
-   * root of `uri`, as an app would before the library sees the same tree. The library must
-   * never release or revoke a grant it did not take. iOS throws `unsupportedScheme`.
+   * Android only: the app, as host, takes its own persistable read/write grant on the root of
+   * `uri`, which the library must never release. iOS throws `unsupportedScheme`.
    */
   takeHostGrant(uri: string): void;
 
   /**
-   * The running native process. Its `id` is chosen once per process: a React runtime reload
-   * keeps it and a process restart replaces it, so a driver that saved it before a kill can
-   * prove after relaunch that the native process was really replaced. Cheap and in memory.
+   * The running native process. Its `id` survives a JS reload and changes with the process, so
+   * a driver can prove a kill really replaced it.
    */
   readonly nativeProcess: NativeProcessIdentity;
 
   /**
-   * Android only: the durable record of the last pick that parked at the pick hold, or
-   * `undefined` when none has since the last `reset()`. It is written to app-private storage
-   * before the hold reads `held`, so it survives the process being killed while the pick is
-   * parked; at `beforeCommit` it names the request whose complete, unpublished staging a later
-   * import must sweep (C6). Released and timed-out holds keep it, and the next parked pick
-   * replaces it. If it cannot be written, the hold ends unreached and the pick fails with
-   * `ioError`. iOS rejects `unsupportedScheme`.
+   * Android only: the durable record of the last pick parked at the pick hold, or `undefined`
+   * since `reset()`. Written before the hold reads `held`, so it survives a kill; at
+   * `beforeCommit` it names the request whose staging a later import must sweep (C6). Released
+   * and timed-out holds keep it; the next parked pick replaces it. If it cannot be written, the
+   * hold ends unreached and the pick fails `ioError`. iOS rejects `unsupportedScheme`.
    */
   readPickHoldRecord(): Promise<PickHoldRecord | undefined>;
 
   /**
-   * Android only (S8): park the next grant-release pass of the persisted grant that covers
-   * `uri` (its tree or document root, as `readPendingGrantReleases` spells it). A pass reaches the
-   * hold once no registration references that grant record, so after `forget` has committed the
-   * invalidation, and before it checks for live holders or releases anything. Any recovery pass
-   * can reach it: inside `forget`, `persist` or `restore`, one scheduled after the last holder is
-   * dropped, or the one at startup. While it is parked the registry's serial owner waits, so
-   * `persist`, `restore`, `forget` and `listRegistrations` queue behind it; inspect with
-   * `readCommittedRegistrations`, `readPendingGrantReleases` and `hasPersistedGrant`. The pass
-   * writes a durable record (`readGrantReleaseHoldRecord`) before the hold reads `held`. After the
-   * release it continues,
-   * and a live holder still defers the release. A pass parked past `timeoutMs` releases nothing,
-   * leaves the record pending for a later pass and reads `timed-out`; `forget` still resolves,
-   * because release after its commit is best effort. One-shot; always release in finally.
+   * Android only (S8): park the next grant-release pass for the grant covering `uri`, once no
+   * registration references it and before it checks holders or releases. Any recovery pass can
+   * reach it. While parked, `persist`, `restore`, `forget` and `listRegistrations` queue behind
+   * it; inspect with `readCommittedRegistrations`, `readPendingGrantReleases` and
+   * `hasPersistedGrant`. A durable record is written before it reads `held`; after release, a
+   * live holder still defers the release. A timed-out pass releases nothing, leaves the record
+   * pending and reads `timed-out`; `forget` still resolves. One-shot; release in `finally`.
    * @throws `invalidArgument` for a URI that is not `content://`, a non-positive timeout, or
    * while this hold is armed or held. iOS throws `unsupportedScheme`.
    */
   holdNextGrantRelease(uri: string, timeoutMs: number): void;
 
   /**
-   * Wait for the armed grant release to park. Resolves with the parked grant record's root URI.
-   * Rejects `invalidArgument` when nothing is armed or held, and `ioError` when it is not reached
-   * before `timeoutMs`. iOS rejects `unsupportedScheme`.
+   * Resolve once the armed grant release parks, with its grant root URI. Rejects
+   * `invalidArgument` when nothing is armed or held, and `ioError` on timeout. iOS rejects
+   * `unsupportedScheme`.
    */
   awaitGrantReleaseHold(timeoutMs: number): Promise<string>;
 
-  /** Continue the parked grant release, or disarm an unreached one. A no-op when idle and on iOS. */
+  /** Continue the parked grant release or disarm an unreached one. No-op when idle and on iOS. */
   releaseGrantReleaseHold(): void;
 
   /** Current lifecycle of the grant-release hold. Always `idle` on iOS. */
   readonly grantReleaseHoldState: PickHoldState;
 
   /**
-   * Android only: the durable record of the last grant release that parked at the
-   * grant-release hold, or `undefined` when none has since the last `reset()`. Like
-   * `readPickHoldRecord`, it survives the process being killed while parked.
-   * iOS rejects `unsupportedScheme`.
+   * Android only: the durable record of the last parked grant release, or `undefined` since
+   * `reset()`; it survives a kill. iOS rejects `unsupportedScheme`.
    */
   readGrantReleaseHoldRecord(): Promise<GrantReleaseHoldRecord | undefined>;
 
   /**
-   * Android only: tokens of the committed registrations, sorted, spelled as `Picker.persist`
-   * returns them. Read from app-private storage without waiting for the registry's serial owner,
-   * so it answers while a grant release is parked. Unlike `listRegistrations`, it does not wait
-   * for a scheduled recovery pass. Each call reads one whole committed generation, but this and
-   * `readPendingGrantReleases` read separately, so a commit between the calls shows in only one.
-   * They are two methods, not one struct, so the generated Swift compiles on Xcode 26 (ADR-0028).
-   * iOS rejects `unsupportedScheme`.
+   * Android only: sorted tokens of the committed registrations, read from disk without waiting
+   * for the registry's owner or a recovery pass, so it answers while a grant release is parked.
+   * A commit between this and `readPendingGrantReleases` shows in only one; they are separate so
+   * the generated Swift compiles on Xcode 26 (ADR-0028). iOS rejects `unsupportedScheme`.
    */
   readCommittedRegistrations(): Promise<Array<string>>;
 
   /**
-   * Android only: grant records that no committed registration references, sorted by their root
-   * URI: release obligations a recovery pass still owes. A record stays here while a live holder
-   * defers its release, and after a process dies before the release. Read from disk like
-   * `readCommittedRegistrations`, without waiting for the registry's serial owner.
+   * Android only: sorted root URIs of grant records no committed registration references, which
+   * a recovery pass still owes. Read from disk like `readCommittedRegistrations`.
    * iOS rejects `unsupportedScheme`.
    */
   readPendingGrantReleases(): Promise<Array<string>>;
 
-  /**
-   * Clear armed selections and faults, release the pick, snapshot-read, directory-list,
-   * relocation and grant-release holds, clear the durable hold records, and zero the counters.
-   */
+  /** Clear arms and faults, release every hold, clear the durable hold records, zero counters. */
   reset(): void;
 
-  /**
-   * Persistable grants this library has taken since the last `reset()`. Read it after
-   * `await listRegistrations()`, the release-ordering barrier.
-   */
+  /** Persistable grants taken since `reset()`. Read after `await listRegistrations()`. */
   readonly grantsAcquired: number;
 
   /**
-   * Persistable grants this library has released since the last `reset()`. A read after
-   * `await listRegistrations()` sees every release triggered before that call (a dropped
-   * holder, a closed handle, `forget`): on iOS the release runs on the registry's serial
-   * queue, and on Android `listRegistrations` joins the pending recovery pass.
+   * Persistable grants released since `reset()`. Read after `await listRegistrations()`, which
+   * waits for iOS's registry queue and Android's pending recovery pass.
    */
   readonly grantsReleased: number;
 
@@ -348,24 +285,20 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   readonly importSinksOpened: number;
 
   /**
-   * Requests that passed input validation and began native work since the last
-   * `reset()`, across `pickFile`, `pickFiles`, `pickDirectory` and `exportFile`.
-   * A request rejected for a malformed filter, foreign `initialDirectory` or
-   * unusable `suggestedName`, or aborted before it started, is not counted.
+   * Requests across `pickFile`, `pickFiles`, `pickDirectory` and `exportFile` that passed
+   * validation and began native work since `reset()`; pre-aborted ones are not counted.
    */
   readonly nativeRequestsStarted: number;
 
   /**
-   * Chooser presentations attempted since the last `reset()`: counted where the
-   * system chooser would be shown, after the presentation gate is acquired, and
-   * also where `scriptNextSelection` stands in for it. Requests rejected before
-   * that point (validation, pre-abort, "already open") are not counted.
+   * Chooser presentations since `reset()`, counted after the gate is acquired, scripted
+   * selections included. Requests rejected before that point are not counted.
    */
   readonly presentationsStarted: number;
 
   /**
-   * Android `EXTRA_INITIAL_URI` from the most recent attempted chooser presentation,
-   * including scripted selections. Undefined after reset, without a hint, and on iOS.
+   * Android `EXTRA_INITIAL_URI` of the last chooser presentation, scripted ones included.
+   * Undefined after `reset()`, without a hint, and on iOS.
    */
   readonly lastInitialDirectoryUri: string | undefined;
 
@@ -375,9 +308,6 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
   /** Where finished imports are published, as a directory URI. */
   readonly importPublishedDirectory: string;
 
-  /**
-   * Whether a `failGalleryReveal` arm is still pending (not yet consumed by a
-   * reveal). Always `false` on iOS, where nothing can be armed.
-   */
+  /** Whether a `failGalleryReveal` arm is still pending. Always `false` on iOS. */
   readonly galleryRevealFailureArmed: boolean;
 }

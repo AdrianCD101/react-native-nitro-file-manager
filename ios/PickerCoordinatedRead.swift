@@ -8,18 +8,15 @@ enum PickerCoordinatedRead {
       let coordinator = NSFileCoordinator()
       let unregisterCancellation = operation?.onCancellation { coordinator.cancel() }
       defer { unregisterCancellation?() }
-      // Do not begin Foundation coordination after a cancellation raced the
-      // provider-handle registration. The post-coordinate checkpoint below
-      // covers cancellation while Foundation is waiting or in the accessor.
+      // Never begin coordination after a cancel raced the handle registration; the check below
+      // covers a cancel during the wait or the accessor.
       try operation?.requireRunning()
       var coordinationError: NSError?
       var result: Result<T, Error>?
       coordinator.coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { readable in
         result = Result { try work(readable) }
       }
-      // Cancellation can make a coordinator return without invoking the
-      // accessor. Preserve the operation's terminal error over Foundation's
-      // provider-specific cancellation NSError.
+      // A cancel can return without calling the accessor; prefer the operation's terminal error.
       try operation?.requireRunning()
       if let result {
         switch result {

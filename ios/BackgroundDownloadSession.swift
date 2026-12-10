@@ -1,10 +1,7 @@
 import Foundation
 
-/// The app's one background `URLSession` for downloads, and the delegate the system calls while
-/// the app runs and after it relaunches the app. Tasks that outlived the last process reconnect
-/// only to a session with the same identifier, so it is created whenever a record exists. Each
-/// task carries its record's start and id in `taskDescription`, the one task field that survives
-/// a relaunch. Every callback runs on one serial queue and is handed to `BackgroundDownloads`.
+/// Relaunched tasks reconnect only to the same identifier; `taskDescription`, the one task field
+/// that survives a relaunch, carries the start and id.
 final class BackgroundDownloadSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
   static let identifier = "\(Bundle.main.bundleIdentifier ?? "app").nitro-file-manager.background-downloads"
 
@@ -26,8 +23,7 @@ final class BackgroundDownloadSession: NSObject, URLSessionDownloadDelegate, @un
     configuration.isDiscretionary = false
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
     configuration.urlCache = nil
-    // The request is the one `download` sends from its ephemeral session: no cookies and no stored
-    // credentials of the app's shared stores.
+    // As `download`'s ephemeral session: no cookies or stored credentials of the shared stores.
     configuration.httpShouldSetCookies = false
     configuration.httpCookieAcceptPolicy = .never
     configuration.httpCookieStorage = nil
@@ -35,21 +31,21 @@ final class BackgroundDownloadSession: NSObject, URLSessionDownloadDelegate, @un
     session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
   }
 
-  /// A new task for `request`, named by `description` and not yet started.
+  /// Not yet started.
   func makeTask(with request: URLRequest, description: String) -> URLSessionDownloadTask? {
     let task = session?.downloadTask(with: request)
     task?.taskDescription = description
     return task
   }
 
-  /// A new task continuing from the system's resume data, named by `description` and not yet started.
+  /// Not yet started.
   func makeTask(withResumeData data: Data, description: String) -> URLSessionDownloadTask? {
     let task = session?.downloadTask(withResumeData: data)
     task?.taskDescription = description
     return task
   }
 
-  /// Hands every task the system still holds to `work`, on the delegate queue.
+  /// Calls `work` on the delegate queue.
   func withAllTasks(_ work: @escaping ([URLSessionTask]) -> Void) {
     guard let session else {
       work([])
@@ -57,8 +53,6 @@ final class BackgroundDownloadSession: NSObject, URLSessionDownloadDelegate, @un
     }
     session.getAllTasks(completionHandler: work)
   }
-
-  // MARK: Session callbacks
 
   func urlSession(
     _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,

@@ -4,14 +4,10 @@ import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFileResolver
 import org.json.JSONObject
 
-/**
- * What the library keeps on disk for one background download until its outcome reaches JS: the
- * request, the destination, where its partial file is once the first reply has named it, and the
- * outcome once known. It survives process death; the transfer itself runs in a job.
- */
+/** Persisted until the outcome reaches JS, so it survives process death. */
 internal data class StoredBackgroundDownload(
   val id: String,
-  /** The id of this download's job in the library's JobScheduler namespace. */
+  /** In the library's JobScheduler namespace. */
   val jobId: Int,
   val url: String,
   val headers: Map<String, String>,
@@ -20,42 +16,34 @@ internal data class StoredBackgroundDownload(
   val overwrite: Boolean,
   val allowMetered: Boolean,
   val state: BackgroundDownloadState = BackgroundDownloadState.ACTIVE,
-  /** Encoded [DownloadResumeData]: the destination's name, the partial file and its reply's validator. */
+  /** Encoded [DownloadResumeData]. */
   val resume: String? = null,
-  /** The downloaded file once [state] is completed. */
   val resultUri: String? = null,
-  /** The `FileSystemErrorCode` spelling once [state] is failed. */
+  /** A `FileSystemErrorCode` raw value. */
   val errorCode: String? = null,
   val errorMessage: String? = null,
   /** The HTTP status of a failed `httpError`. */
   val httpStatus: Int? = null,
-  /** The caller's notification title, which wins over the file's name. */
   val notificationTitle: String? = null,
-  /** The caller's line under the notification's title. */
   val notificationDescription: String? = null,
 ) {
-  /** The record JS lists. */
   fun toRecord() = BackgroundDownloadRecord(id, url, state)
 
-  /** The error a failed download rejects with. */
   fun storedError() = FileSystemException(
     FileSystemErrorCode.entries.firstOrNull { it.rawValue == errorCode } ?: FileSystemErrorCode.UNKNOWN,
     errorMessage ?: "The background download failed",
   )
 
-  /** Where the partial file is, once a reply has named it. */
+  /** Null until a reply has named the partial file. */
   fun resumeData(): DownloadResumeData? = resume?.let(DownloadResumeData::decode)
 
-  /** The destination file's name: known at once for a File, and after the first reply for a Directory. */
+  /** Known at once for a File, and after the first reply for a Directory. */
   fun fileName(): String? = resumeData()?.name ?: if (destinationIsDirectory) null else destination().basename
 
-  /** The notification's title and description for this download's job: the caller's, else the file's name. */
   fun notificationText() = TransferNotificationText(notificationTitle, notificationDescription, fileName())
 
-  /** The destination the caller gave. */
   fun destination(): UnifiedFile = UnifiedFileResolver.resolve(destinationUri, destinationIsDirectory)
 
-  /** The next attempt: from the partial file when a reply has named one, else from the start. */
   fun plan(): DownloadPlan {
     val data = resumeData()
     val target = when {
@@ -90,9 +78,8 @@ internal data class StoredBackgroundDownload(
     private const val VERSION = 1
 
     /**
-     * Validates a start's inputs on the JS thread and builds its record, without a job id yet.
-     * An empty id, a URL that is not http or https, a malformed header and a destination that
-     * is not a sandbox entry are `invalidArgument`.
+     * On the JS thread. An empty id, a non-http(s) URL, a bad header or a destination outside the
+     * sandbox is `invalidArgument`.
      */
     fun draft(url: String, destination: EntryReference, request: BackgroundDownloadRequest): StoredBackgroundDownload {
       if (request.id.isEmpty()) {
@@ -120,7 +107,7 @@ internal data class StoredBackgroundDownload(
       )
     }
 
-    /** Reads a record written by [toJson]; throws for text another version wrote. */
+    /** Throws for text another version wrote. */
     fun fromJson(text: String): StoredBackgroundDownload {
       val json = JSONObject(text)
       if (json.optInt("v") != VERSION) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Unrecognized background download record")

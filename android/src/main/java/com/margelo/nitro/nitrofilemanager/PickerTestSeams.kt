@@ -8,10 +8,10 @@ import android.system.ErrnoException
 import android.system.OsConstants
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Process-wide test seams read by the picker at its chooser, grant, and import-write
- * boundaries. Everything is one-shot and inert until armed by [HybridPickerTestHooks].
- * The lock guards armed values and grant counter epochs; the other counters are atomic and
- * never block IO. */
+/**
+ * One-shot picker seams, inert until [HybridPickerTestHooks] arms them. The lock guards armed
+ * values and grant epochs; the other counters are atomic and never block IO.
+ */
 internal object PickerTestSeams {
   private val lock = Any()
   private var scriptedResult: Intent? = null
@@ -26,7 +26,6 @@ internal object PickerTestSeams {
   private var cleanupFailures = 0
   /** Counter epoch for the current Harness reset. Release events keep their acquisition epoch. */
   private var grantCounterEpoch = 0L
-  /** The epoch in which each library-owned persisted grant was taken. */
   private val grantAcquisitionEpochs = mutableMapOf<String, Long>()
   val grantsAcquired = AtomicInteger(0)
   val grantsReleased = AtomicInteger(0)
@@ -36,7 +35,7 @@ internal object PickerTestSeams {
   @Volatile var lastInitialDirectoryUri: String? = null
     private set
 
-  /** Record the hint from the actual chooser Intent, including scripted presentations. */
+  /** Also runs for scripted presentations. */
   @Suppress("DEPRECATION")
   fun presentationStarted(intent: Intent) {
     lastInitialDirectoryUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)?.toString()
@@ -48,7 +47,6 @@ internal object PickerTestSeams {
     synchronized(lock) { scriptedResult = intent }
   }
 
-  /** The Intent a scripted pick delivers instead of presenting, or null to present normally. */
   fun takeScriptedResult(): Intent? = synchronized(lock) { scriptedResult.also { scriptedResult = null } }
 
   /** A photo picker result for the next media pick; document picks never consume it. */
@@ -73,10 +71,9 @@ internal object PickerTestSeams {
 
   fun failWrite(sinkOrdinal: Int) { synchronized(lock) { failingSink = sinkOrdinal } }
 
-  /** Called once per destination file the import opens; returns its 1-based ordinal. */
+  /** Returns the 1-based ordinal of the file the import opened. */
   fun sinkOpened(): Int = sinksOpened.incrementAndGet()
 
-  /** Throws ENOSPC for the armed sink exactly once. */
   fun beforeWrite(sinkOrdinal: Int) {
     val armed = synchronized(lock) {
       if (failingSink != sinkOrdinal) return
@@ -90,7 +87,6 @@ internal object PickerTestSeams {
 
   fun galleryRevealFailureArmed(): Boolean = synchronized(lock) { failGalleryRevealArmed }
 
-  /** Consumes the armed gallery-reveal failure, if any, exactly once. */
   fun consumeGalleryRevealFailure(): Boolean = synchronized(lock) {
     if (!failGalleryRevealArmed) return false
     failGalleryRevealArmed = false
@@ -109,17 +105,14 @@ internal object PickerTestSeams {
   fun armRegistryWriteInterruption() = synchronized(lock) { interruptionArmed = true }
   fun armPresentationDecline() = synchronized(lock) { declineArmed = true }
 
-  /** Main, where the chooser would be started. Returns whether the armed decline fires here,
-   * consuming it. */
+  /** Main thread, where the chooser would be started. */
   fun consumePresentationDecline(): Boolean = synchronized(lock) {
     if (!declineArmed) return false
     declineArmed = false
     true
   }
 
-  /** Worker-only. Runs one request-owned staging removal, counting it and its failure,
-   * injected or real. An injected failure leaves the staging on disk. [work] reports its
-   * own failure by throwing. */
+  /** Worker-only. An injected failure leaves the staging on disk. */
   fun cleanup(work: () -> Unit) {
     val inject = synchronized(lock) {
       cleanupAttempts += 1
@@ -137,7 +130,6 @@ internal object PickerTestSeams {
     }
   }
 
-  /** Record a persistable grant acquisition in the current test counter epoch. */
   fun grantAcquired(key: String) {
     synchronized(lock) {
       grantAcquisitionEpochs[key] = grantCounterEpoch
@@ -145,7 +137,6 @@ internal object PickerTestSeams {
     }
   }
 
-  /** Count a release only when its grant was acquired in the current test counter epoch. */
   fun grantReleased(key: String) {
     synchronized(lock) {
       if (grantAcquisitionEpochs.remove(key) == grantCounterEpoch) {
@@ -154,7 +145,7 @@ internal object PickerTestSeams {
     }
   }
 
-  /** Registry IO owner, before a commit writes anything. */
+  /** On the registry IO owner, before a commit writes anything. */
   fun registryCommitWillStart() {
     val fire = synchronized(lock) {
       if (!commitArmed) return
@@ -164,8 +155,10 @@ internal object PickerTestSeams {
     if (fire) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "Injected picker registry commit failure (PickerTestHooks)")
   }
 
-  /** Registry IO owner, after the pending generation is durable and before its rename.
-   * Throws once when armed, leaving the pending file behind as a crash would. */
+  /**
+   * On the registry IO owner, between the durable pending generation and its rename: leaves the
+   * pending file behind as a crash would.
+   */
   fun registryWriteWillRename() {
     val fire = synchronized(lock) {
       if (!interruptionArmed) return

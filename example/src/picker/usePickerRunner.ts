@@ -6,11 +6,7 @@ export type PickerAction = (onProgress: (lines: Array<string>) => void) => Promi
 
 export type PickStarter = <T>(start: (signal: AbortSignal) => Promise<T>) => Promise<T>;
 
-/**
- * Serialises a screen's driver actions (even on rapid taps), keeps a bounded log, and
- * binds one AbortController per pick so the chooser can be cancelled from the screen.
- * `mounted` guards every setState issued after an await.
- */
+// Serialises driver actions even on rapid taps, and gives each pick its own AbortController.
 export function usePickerRunner() {
   const [log, setLog] = useState<Array<LogEntry>>([]);
   const [isRunning, setIsRunning] = useState(false);

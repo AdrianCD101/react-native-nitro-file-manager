@@ -1,12 +1,8 @@
 import Darwin
 import Foundation
 
-/// Descriptor-based copies. Only regular files and directories are copied;
-/// other entry kinds inside a tree are skipped, matching `Directory.list`.
+/// Copies only regular files and directories; other kinds are skipped, as `Directory.list` does.
 enum FileSystemCopyIO {
-  /// Copy the regular file at `source` to `destination`. An existing
-  /// destination is replaced when `overwrite` is set and fails with
-  /// `alreadyExists` otherwise.
   static func copyFile(_ source: URL, to destination: URL, overwrite: Bool,
     steps: RequestSteps? = nil, cleanup: CopyCleanup? = nil
   ) throws {
@@ -28,9 +24,6 @@ enum FileSystemCopyIO {
     }
   }
 
-  /// Copy the directory at `source` and its subtree to `destination`, which
-  /// must not exist unless `overwrite` is set, in which case an existing
-  /// directory tree there is removed first.
   static func copyTree(_ source: URL, to destination: URL, overwrite: Bool,
     steps: RequestSteps? = nil, cleanup: CopyCleanup? = nil
   ) throws {
@@ -51,8 +44,6 @@ enum FileSystemCopyIO {
     }
   }
 
-  /// Recursively copy every regular file and directory inside the open
-  /// directory `from` into the open, empty directory `to`.
   private static func copyChildren(from: FileSystemDescriptor, to: FileSystemDescriptor, steps: RequestSteps?) throws {
     for child in try FileSystemDirectoryIO.childNames(of: from) {
       try steps?.beforeStep()
@@ -102,9 +93,7 @@ enum FileSystemCopyIO {
     }
   }
 
-  /// Streams bytes in 64 KiB chunks, checking activity before reads and writes.
-  /// Calls `didWriteChunk` with the chunk's byte count after each complete chunk, allowing a
-  /// worker to report progress and park.
+  /// `didWriteChunk` gets each complete chunk's size, so a worker can report progress and park.
   static func copyContents(from: FileSystemDescriptor, to: FileSystemDescriptor,
     checkActive: () throws -> Void = {}, didWriteChunk: (Int) throws -> Void = { _ in }
   ) throws {
@@ -119,7 +108,6 @@ enum FileSystemCopyIO {
     }
   }
 
-  /// Reads one chunk, retrying interrupted system calls without losing bytes.
   private static func readChunk(from: FileSystemDescriptor, into buffer: UnsafeMutableRawBufferPointer) throws -> Int {
     while true {
       let count = Darwin.read(from.rawValue, buffer.baseAddress, buffer.count)
@@ -129,7 +117,6 @@ enum FileSystemCopyIO {
     }
   }
 
-  /// Writes a complete chunk, handling partial writes and checking cancellation between them.
   private static func writeChunk(to: FileSystemDescriptor, from buffer: UnsafeMutableRawBufferPointer,
     count: Int, checkActive: () throws -> Void
   ) throws {

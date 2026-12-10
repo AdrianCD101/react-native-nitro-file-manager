@@ -1,7 +1,4 @@
-/**
- * One path component as native checks an entry name: not empty, `.` or `..`, and without `/` or a
- * control character.
- */
+/** Mirrors the native entry-name check. */
 export function isEntryName(name: string): boolean {
   if (name === "" || name === "." || name === "..") {
     return false;

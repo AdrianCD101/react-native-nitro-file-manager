@@ -4,7 +4,7 @@ import {
   startHarnessServer,
 } from "./harness-server.mjs";
 
-/** The runner this Harness run targets: `--harnessRunner <name>`, as the Harness CLI reads it. */
+/** Reads `--harnessRunner` as the Harness CLI does. */
 function runnerName(argv) {
   const index = argv.indexOf("--harnessRunner");
 
@@ -18,10 +18,8 @@ function runnerName(argv) {
   return inline === undefined ? "android" : inline.slice("--harnessRunner=".length);
 }
 
-// Starts this runner's fixture server on its two ports, the second being another origin for
-// redirects. Each runner has its own ports, so an iOS and an Android run at the same time never
-// share or stop each other's server. If a port is taken, a server from an earlier run is still
-// listening, and it is used instead.
+// The second port is another origin for redirects. Ports are per runner, so concurrent iOS and
+// Android runs never share a server; a taken port is an earlier run's server, used instead.
 export default async function globalSetup() {
   const runner = runnerName(process.argv);
   const port = HARNESS_SERVER_PORTS[runner];

@@ -9,11 +9,7 @@ import androidx.annotation.RequiresApi
 import com.margelo.nitro.nitrofilemanager.unifiedfile.UnifiedFile
 import java.io.OutputStream
 
-/**
- * One worker-owned insert. The pending row is validated through its own descriptor before it is
- * revealed, so the source only needs a sequential read (pipe-served providers save like any
- * other). A failed copy or validation never reveals its row.
- */
+/** Worker-owned. A failed copy or validation never reveals its pending row. */
 internal object MediaStoreInsert {
   @RequiresApi(Build.VERSION_CODES.Q)
   fun insert(
@@ -38,8 +34,7 @@ internal object MediaStoreInsert {
       val output = resolver.openOutputStream(destination, "w")
         ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "MediaStore did not open the destination")
       output.use { stream -> copy(source, stream, gate) }
-      // Validate what MediaStore actually holds, through the row's own seekable descriptor; a
-      // failure here takes the shared cleanup path below and deletes the pending row.
+      // Validate what MediaStore holds; a failure deletes the pending row below.
       if (validateMedia) {
         val pending = resolver.openFileDescriptor(destination, "r")
           ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "MediaStore did not reopen the pending media")

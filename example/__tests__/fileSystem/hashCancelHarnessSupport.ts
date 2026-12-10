@@ -4,7 +4,6 @@ import type { File } from "react-native-nitro-file-manager";
 import { FileSystemTestHooks } from "../../../test-hooks/testing";
 import { code } from "../harnessSupport";
 
-/** Cancel at a deterministic first-step barrier, then retry after resources close. */
 export async function cancelAndRetryHash(file: File, digest: string): Promise<void> {
   const controller = new AbortController();
   FileSystemTestHooks.holdNextRequest(10_000);

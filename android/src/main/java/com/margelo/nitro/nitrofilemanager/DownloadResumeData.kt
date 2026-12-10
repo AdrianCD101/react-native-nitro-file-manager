@@ -5,22 +5,17 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The text a resumable download hands back when it keeps its partial file: the request, the
- * folder holding the destination and the partial file, and the validator of the reply the partial
- * file came from. JSON, then base64, so the app stores one string. Decoding rejects text the other
- * platform or another version made.
+ * JSON, then base64, so the app stores one string. Decoding rejects text the other platform or
+ * another version made.
  */
 internal class DownloadResumeData(
   val url: String,
   val headers: Map<String, String>,
-  /** The folder holding the destination and the partial file. */
   val folderUri: String,
-  /** The destination's name in [folderUri]. */
   val name: String,
-  /** The partial file's name in [folderUri]. */
   val partialName: String,
   val overwrite: Boolean,
-  /** The strong `ETag` or the `Last-Modified` of the reply the partial file holds; null when it had neither. */
+  /** The partial reply's strong `ETag` or `Last-Modified`; null when it had neither. */
   val validator: String?,
 ) {
   fun encoded(): String {

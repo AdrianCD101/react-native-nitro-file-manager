@@ -17,24 +17,8 @@ import { nativeEntryOf } from "../../../src/internal/nativeEntries";
 import { AUTHORITY, BACKING } from "./pickerHarnessSupport";
 import { HOLD_TIMEOUT, tracked } from "./pickerHoldSupport";
 
-/**
- * L3 final release. A picked File is a live holder
- * until collection; the test-only holder drop is the native entry's `dispose()`,
- * reached with `nativeEntryOf`. Each test closes the read handle, forgets the
- * registration and disposes the File in one order, and proves the grant is released
- * exactly once, only after the last of the three, with the counters balanced.
- *
- * Barrier: a release triggered by `dispose()`, `close()` or `forget()` is counted on
- * the registry's own queue before a later `listRegistrations()` resolves (iOS: the
- * balanced stop runs on the registry queue; Android: `listRegistrations` joins the
- * scheduled recovery pass, and `forget` releases inline). So "not released" is read
- * after `await listRegistrations()`, never by polling.
- *
- * Isolation: the counters are process-wide. `afterEach` drops every holder and
- * registration a test made and passes the barrier before the next reset. The sources
- * sit in an iOS folder and an Android sub-tree that only this suite uses, so no other
- * suite's holder shares the lease or the tree grant. Sources stay ASCII only.
- */
+// A release is counted before a later `listRegistrations()` resolves: read after it, never poll.
+// The counters are process-wide, so no other suite's holder may share this suite's folder.
 const IS_ANDROID = Platform.OS === "android";
 
 const FOLDER = "final-release";
@@ -50,12 +34,7 @@ interface Counters {
   released: number;
 }
 
-/**
- * iOS: a folder outside every app container (the simulator's device-wide tmp). A sandbox
- * entry needs no grant, so its registration never holds one and cannot show the
- * registration leg; out of the containers, persist stores a scoped bookmark and pins the
- * pick's lease, as for a provider document. Simulator only, like the rest of the suite.
- */
+// Outside the app containers (simulator tmp): a sandbox entry would hold no grant.
 function iosFolderUri(): string {
   const match = /^(file:\/\/.*\/data)\/Containers\/Data\/Application\/[^/]+\//.exec(
     FileSystem.cacheDirectory,
@@ -68,12 +47,10 @@ function iosFolderUri(): string {
   return `${match[1]}/tmp/nfm-${FOLDER}/`;
 }
 
-/** Where the suite's fixture lives: the provider's backing folder, or the iOS folder above. */
 function folderUri(): string {
   return IS_ANDROID ? `${BACKING}${FOLDER}/` : iosFolderUri();
 }
 
-/** A scripted selection of a seeded file: an Android document inside the suite's sub-tree. */
 function sourceUri(name: string): string {
   if (IS_ANDROID) {
     return `${ANDROID_TREE}/document/${encodeURIComponent(`root/${FOLDER}/${name}`)}`;
@@ -82,17 +59,11 @@ function sourceUri(name: string): string {
   return `${iosFolderUri()}${encodeURIComponent(name)}`;
 }
 
-/**
- * The counters once the grant is established by a pick and `persists` persist calls.
- * Android takes the persistable grant at the first persist. iOS starts the scope at the
- * pick, and each persist starts and stops one more scope to verify its bookmark: a
- * balanced pair, counted on both sides. Nothing the pick acquired is released yet.
- */
+// iOS starts a scope at the pick, and each persist a balanced pair to verify its bookmark.
 function established(persists: number): Counters {
   return IS_ANDROID ? { acquired: 1, released: 0 } : { acquired: 1 + persists, released: persists };
 }
 
-/** The counters, read after the barrier. */
 async function counters(): Promise<Counters> {
   await PickerTestHooks.listRegistrations();
 
@@ -107,7 +78,6 @@ async function expectHeld(held: Counters): Promise<void> {
   }
 }
 
-/** Exactly one more release than while held, nothing more acquired, and the books balance. */
 async function expectReleasedOnce(held: Counters): Promise<void> {
   const now = await counters();
   expect(now).toEqual({ acquired: held.acquired, released: held.released + 1 });
@@ -156,7 +126,6 @@ describe("Picker final grant release", () => {
     await Picker.forget(token);
   }
 
-  /** The test-only holder drop. */
   function dispose(file: File): void {
     holders.delete(file);
     nativeEntryOf(file).dispose();
@@ -258,8 +227,7 @@ describe("Picker final grant release", () => {
     await expectHeld(held);
     dispose(file);
     await expectReleasedOnce(held);
-    // A second dispose() of the same object never reaches native code: Nitro has
-    // already cleared its native state and refuses the call. Nothing more is released.
+    // Nitro refuses a second dispose(): it already cleared the native state.
     expect(() => nativeEntryOf(file).dispose()).toThrow();
     await expectReleasedOnce(held);
   });
@@ -310,8 +278,7 @@ describe("Picker final grant release", () => {
 
     expect(await read.settled).toEqual({ outcome: "fulfilled", value: CONTENT });
     expect(read.settlements).toBe(1);
-    // The read's snapshot was the last holder. iOS frees it when the read's work item
-    // ends, just after the promise settles, so only this positive check waits.
+    // iOS frees the snapshot just after the read settles, so only this positive check waits.
     await waitFor(() => expect(PickerTestHooks.grantsReleased).toBe(held.released + 1));
     await expectReleasedOnce(held);
   });

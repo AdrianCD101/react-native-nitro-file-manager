@@ -7,13 +7,8 @@ import java.io.FileDescriptor
 import java.io.IOException
 
 /**
- * Header-level media validation of the pending MediaStore row, so "saved" means the same on both
- * platforms: iOS Photos rejects undecodable bytes natively, MediaStore accepts anything.
- *
- * Images: `BitmapFactory` bounds decode (no pixel allocation). Video: `MediaExtractor` must find a
- * `video/` track. Both read the row's own descriptor, a regular seekable file, which is why the
- * source itself only ever needs a sequential read (pipe-served providers save like any
- * other). This checks the container, not every frame.
+ * MediaStore accepts anything while iOS Photos rejects undecodable bytes, so the pending row's own
+ * seekable descriptor is header-checked; the source needs only a sequential read.
  */
 internal object MediaValidation {
   fun requireDecodable(descriptor: FileDescriptor, mime: String) {

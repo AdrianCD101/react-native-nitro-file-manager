@@ -16,10 +16,9 @@ import type { UploadOptions } from "./UploadOptions";
  */
 export interface BackgroundUploadOptions {
   /**
-   * The name the app gives this upload, a non-empty string. The app passes it to
-   * {@linkcode NetworkClient.attachBackgroundUpload} on a later launch. It stays taken until the
-   * upload's outcome reaches the app. Upload ids are apart from download ids: a background
-   * upload and a background download may have the same id.
+   * A non-empty name for this upload, passed to {@linkcode NetworkClient.attachBackgroundUpload}
+   * on a later launch. It stays taken until the upload's outcome reaches the app. A background
+   * download may use the same id.
    */
   id: string;
   /**
@@ -35,9 +34,8 @@ export interface BackgroundUploadOptions {
   method?: UploadMethod;
   /**
    * Request headers, for example an `Authorization` token. They are stored unencrypted in the
-   * app's private storage until the upload's outcome reaches the app. The server can receive
-   * the same request more than once, so an app that needs one effect per upload sends a header
-   * its server can recognise, such as an idempotency key.
+   * app's private storage until the upload's outcome reaches the app. The server can receive the
+   * same request more than once; send an idempotency key when that matters.
    */
   headers?: Record<string, string>;
   /**

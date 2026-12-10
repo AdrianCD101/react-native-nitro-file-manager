@@ -11,11 +11,7 @@ import {
   newlyPublished,
 } from "./pickerHarnessSupport";
 
-/**
- * AP-19 (M6) on Android: the example's `HarnessDocumentsProvider` reports hostile
- * `DISPLAY_NAME`s for the `evil-*` fixtures while the backing files keep safe names.
- * The shared Unicode and space names are in pickerNames.harness.ts.
- */
+// The provider reports hostile `DISPLAY_NAME`s for `evil-*`; the backing files keep safe names.
 describe("Picker imported filenames (AP-19)", () => {
   const { backing, published } = setupBacking();
 

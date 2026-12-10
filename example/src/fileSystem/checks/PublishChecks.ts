@@ -7,12 +7,11 @@ export const publishFixture = {
   text: "A file published without a chooser.\n",
 } as const;
 
-/** Publish result: the copy, or the API 28 refusal. */
+// The copy, or the API 28 refusal.
 export type PublishVerdict =
   | { status: "published"; name: string; uri: string }
   | { status: "refused"; code: "unsupported" };
 
-/** Owns the source, receipt, returned copy and active request for one driver mount. */
 export class PublishChecks {
   private readonly root = FileSystem.directory(`${FileSystem.cacheDirectory}publish-qa/`);
   private readonly receipt = FileSystem.file(`${this.root.uri}receipt.txt`);

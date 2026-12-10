@@ -26,17 +26,14 @@ export class SharingClient {
   }
 
   /**
-   * Show apps that can open an existing file. No library-managed copy is made.
-   * Keep the original and any provider access available while the recipient needs
-   * them, including after fulfillment. Do not move, remove or overwrite it during
-   * handoff. Opening does not promise edits will be saved back to the original.
-   *
-   * Resolves on reported handoff or normal dismissal, never completed reads.
-   * Requires a foreground presenter and shares the picker/share presentation gate.
-   * Unlike {@linkcode SharingClient.share}, Android assets must first be copied
-   * to a local file, and an Android local file must be in the app's files, cache,
-   * external files or external cache directory. There is no programmatic
-   * cancellation option.
+   * Show apps that can open an existing file, with no library-managed copy. Keep the original and
+   * any provider access available, and do not move, remove or overwrite it, while the recipient
+   * needs it, including after fulfillment. Edits are not promised to reach the original.
+   * Resolves on reported handoff or normal dismissal, never on completed reads. Needs a
+   * foreground presenter and shares the picker/share presentation gate. Unlike
+   * {@linkcode SharingClient.share}, Android assets must first be copied to a local file, and an
+   * Android local file must be in the app's files, cache, external files or external cache
+   * directory. There is no cancellation option.
    * @param file One File created by this library.
    * @returns The outcome and recipient identifier when reported.
    * @throws {FileSystemError} `noHandler` if no app can open the file, `notFound`
@@ -52,25 +49,16 @@ export class SharingClient {
   }
 
   /**
-   * Prepare every attachment and open the system share sheet. Input order,
-   * duplicates, usable filenames and known MIME metadata are preserved. Empty
-   * batches and foreign/directory objects reject before presentation.
-   *
-   * Keep originals stable during preparation. After fulfillment, removing an
-   * original does not remove its shared copy. Copies are cache files: the library
-   * sweeps them on later shares after a 24-hour threshold, while the OS may evict
-   * them earlier. There is no guaranteed recipient availability window.
-   *
-   * Resolution means reported handoff or normal dismissal, never successful
-   * delivery or completed recipient reads. The {@linkcode ShareResult} says which
-   * happened and names the chosen target when the platform reports it. The app must be
-   * the foreground app: otherwise the share rejects `notForeground`, and while another
-   * chooser, share or open-with session is showing it rejects `busy`. Wait for
+   * Prepare every attachment and open the system share sheet, keeping input order, duplicates,
+   * usable filenames and known MIME types. Keep originals stable during preparation; removing one
+   * after fulfillment does not remove its shared copy. Copies are cache files, swept on later
+   * shares after 24 hours and evictable earlier by the OS; no recipient window is guaranteed.
+   * Resolves on reported handoff or normal dismissal, never on delivery or completed reads. The
+   * app must be the foreground app, or the share rejects `notForeground`; while another chooser,
+   * share or open-with session is showing it rejects `busy`. Wait for
    * `AppState` to report `active` before sharing.
    * @param files One file or a nonempty batch; no artificial count/byte cap.
-   * @param options Accompanying text/subject, preparation cancellation and progress, and
-   * iOS-only sheet settings; see {@linkcode ShareOptions}. Recipients may ignore text when files
-   * are attached.
+   * @param options See {@linkcode ShareOptions}; recipients may ignore text with files attached.
    * @returns `handed-off` or `dismissed`, plus the platform activity when known.
    * @throws {FileSystemError} `invalidArgument` for an empty batch, a foreign or directory input,
    * or an invalid `ios.excludedActivityTypes` entry, on both platforms and before any copy is
@@ -112,7 +100,6 @@ export class SharingClient {
   }
 }
 
-/** Validates the batch before any native call; entry order and duplicates are kept. */
 function nativeSourcesOf(files: File | Array<File>): Array<EntryReference> {
   const inputs = Array.isArray(files) ? files : [files];
 
@@ -124,10 +111,7 @@ function nativeSourcesOf(files: File | Array<File>): Array<EntryReference> {
   return Array.from(inputs, (file) => entryReference(nativeFileOf(file)));
 }
 
-/**
- * Validates `ios.excludedActivityTypes` on both platforms (ADR-0029) and copies it for native.
- * An empty list excludes nothing, so it reaches native as absent.
- */
+/** Validated on both platforms (ADR-0029); an empty list reaches native as absent. */
 function excludedActivityTypesOf(options: ShareOptions | undefined): Array<string> | undefined {
   const types = options?.ios?.excludedActivityTypes;
 
@@ -159,7 +143,8 @@ function isActivityType(type: unknown): type is string {
 }
 
 function nativeOf(client: SharingClient): SharingSpec {
-  // SAFETY: only the constructor defines the symbol, always with a SharingSpec; foreign objects and copies read undefined.
+  // SAFETY: only the constructor defines the symbol, always with a SharingSpec; foreign objects and
+  // copies read undefined.
   const native = readSlot(client as Attached, NATIVE_SHARING);
 
   if (native === undefined) {

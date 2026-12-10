@@ -2,66 +2,19 @@ import { AppState, Platform } from "react-native";
 import { FileSystem, FileSystemError, Picker, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareProgress, ShareResult } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf } from "../../driverSupport";
 import { largeFixtureText } from "./SharingProgressChecks";
 
-/**
- * AS-5 / SH3 source-variant driver, Android and iOS reachable subsets.
- *
- * AS-5 shares picked open-mode originals, content sources and bundled assets, and requires
- * background native preparation, a responsive UI, provider MIME preservation (also for
- * extensionless files) and unchanged original hashes. On the Android emulator this driver
- * covers:
- *
- * - **Picked SAF originals** (open mode, through the real DocumentsUI, Harness › as5):
- *   `as5-report.txt` (`text/plain` from its extension) and the extensionless
- *   `mime-png-as5-notes`, for which the Harness provider declares `image/png` whatever the
- *   name or bytes. The second one is the provider-MIME-on-an-extensionless-name case.
- * - **Owned extensionless file** `cache/share-sources/as5-notes`: no provider and no extension,
- *   so no MIME is known and the contract's generic binary type applies.
- * - **Owned 16 MiB file** `cache/share-sources/as5-large.txt`, so preparation lasts long enough
- *   for the JS responsiveness probe to mean something.
- * - **Bundled asset** `asset:///harness/hello.txt` (26 bytes).
- * - **Provider pipe** `content://com.nitrofilemanagerexample.harness/pipe-as5-stream.txt` (26
- *   bytes; SH3 provider pipe). `HarnessContentProvider` reports no `OpenableColumns.SIZE` for
- *   `pipe-` names and serves their bytes through a pipe, like a mail or cloud provider, so the
- *   source has an unknown length and cannot be stat'ed or seeked. No chooser: the URI is built
- *   from the authority.
- *
- * One share sends all six in that order. Each item's evidence is read back after settlement
- * through the library's own share provider (`content://<app>.nitrofilemanager.sharing/...`), the
- * same URI and `getType` answer a recipient receives. The emulator has no storing recipient, so
- * this provider-side readback stands in for recipient-side readback. It reads the prepared copy
- * that the native retention policy keeps; the driver never removes prepared copies.
- *
- * Not reachable here, and left open or deferred on the card: genuine external and cloud providers (deferred
- * September 22, 2026) and recipient-app readback (no storing recipient on the emulator).
- *
- * **iOS subset.** iOS has no `asset://` scheme and no Harness provider, so the iOS branch shares
- * four sources: two originals picked in open mode through the Files picker from
- * `Documents/as5/` (On My iPhone › NitroFileManagerExample › as5; the picker opens there through
- * `initialDirectory`), `as5-report.txt` and the extensionless `as5-picked-notes`, then the same
- * owned extensionless and 16 MiB files. iOS hands the share sheet the prepared file URL, so the
- * recipient derives the UTType from the staged copy itself. The driver therefore reads each
- * prepared copy back directly from the library's staging directory
- * (`Library/Caches/nfm-sharing-v1/<batch>/<index>/<name>`, `SharingStore.root()`): staged name,
- * the staged file's MIME (from its UTType), whether that equals the original's, and sha256.
- *
- * Owned fixtures live under `cache/share-sources/` and the picked folder
- * (`cache/harness-saf/as5/` on Android, `Documents/as5/` on iOS). Prepare runs on mount, is
- * idempotent and rewrites every fixture; unmount removes both folders. All fixture content is
- * ASCII. Rows are prefixed `<kind>/<entry>` so every line is globally unique; records render
- * newest first.
- */
+// AS-5. The emulator has no storing recipient, so each prepared copy is read back as a
+// recipient would: through the share provider on Android, from the staging directory on iOS.
 
 const IOS = Platform.OS === "ios";
 
 export type PickSlot = "report" | "extensionless";
 
-/** Sizes and sha256 values computed independently with `printf … | shasum -a 256`. */
+// Sizes and sha256 values computed independently with `shasum -a 256`.
 export const SOURCE_FIXTURES = {
   report: {
     name: "as5-report.txt",
@@ -87,8 +40,7 @@ export const SOURCE_FIXTURES = {
     hash: "b2f48d9952ca316a61a4709a95bb13d85d45a68a92a62323bca13d4f0b481afc",
   },
   large: {
-    // `largeFixtureText('S', 4096)` written four times; hash computed with python3 over the
-    // same generator.
+    // `largeFixtureText('S', 4096)` four times; hash from python3 over the same generator.
     name: "as5-large.txt",
     letter: "S",
     blocks: 4096,
@@ -105,8 +57,7 @@ export const SOURCE_FIXTURES = {
     hash: "1ee1e615be2132c1244b975033b594bd087805b4a2fa9a45c279ddf0804a6718",
   },
   pipe: {
-    // Android only. `pipe-` makes HarnessContentProvider report no size and stream the bytes
-    // through a pipe (HarnessContentProvider.kt). `printf 'AS-5 provider pipe stream\n' | shasum -a 256`.
+    // Android only. `pipe-` makes HarnessContentProvider report no size and stream a pipe.
     name: "pipe-as5-stream.txt",
     uri: "content://com.nitrofilemanagerexample.harness/pipe-as5-stream.txt",
     text: "AS-5 provider pipe stream\n",
@@ -116,11 +67,8 @@ export const SOURCE_FIXTURES = {
   },
 } as const;
 
-/**
- * iOS picked extensionless original, in `Documents/as5/`. Files has no provider that types it,
- * so no MIME is known (`File.type` is undefined; recipients see `public.data`).
- * `printf 'AS-5 picked extensionless\n' | shasum -a 256`.
- */
+// No provider types it on iOS, so `File.type` is undefined; recipients see `public.data`.
+// `hash`: `printf 'AS-5 picked extensionless\n' | shasum -a 256`.
 export const IOS_PICKED_EXTENSIONLESS = {
   name: "as5-picked-notes",
   text: "AS-5 picked extensionless\n",
@@ -131,23 +79,17 @@ export const IOS_PICKED_EXTENSIONLESS = {
 
 type Fixture = { name: string; text: string; size: number; type: string; hash: string };
 
-/** The picked fixture for each slot on the current platform. */
 const PICKED: Record<PickSlot, Fixture> = {
   report: SOURCE_FIXTURES.report,
   extensionless: IOS ? IOS_PICKED_EXTENSIONLESS : SOURCE_FIXTURES.extensionless,
 };
 
-/**
- * Share order: every item's expected staged name, MIME and sha256. The owned extensionless
- * file has no known MIME: Android's share provider answers the generic binary type, while on
- * iOS the staged copy has no MIME at all (UTType `public.data`).
- */
+// The owned extensionless file has no MIME: Android serves the generic binary type, iOS none.
 const SHARE_ITEMS: ReadonlyArray<{
   label: string;
   name: string;
   type: string;
   hash: string;
-  /** The source reports no size (`File.size` is undefined), like a pipe-backed provider. */
   unknownSize?: true;
 }> = IOS
   ? [
@@ -165,42 +107,32 @@ const SHARE_ITEMS: ReadonlyArray<{
       { label: "provider pipe", ...SOURCE_FIXTURES.pipe, unknownSize: true },
     ];
 
-/** Number of sources one share sends on this platform. */
 export const SHARE_ITEM_COUNT = SHARE_ITEMS.length;
 
-/** Library-internal share cache (`SharingStore.DIRECTORY`) and provider authority. */
+// Mirror the library's `SharingStore.DIRECTORY` and share provider authority.
 const SHARE_CACHE = "nfm-sharing-v1/";
 
 const SHARE_AUTHORITY = "com.nitrofilemanagerexample.nitrofilemanager.sharing";
 
 const BATCH_ID = /^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
 
-/** Longest acceptable JS stall while native preparation runs. */
 const RESPONSIVE_GAP_MS = 250;
 
-/** The JS probe interval; each tick records the gap since the previous one. */
 const TICK_MS = 16;
 
-/** A call that returns its promise within this bound did not prepare on the JS thread. */
+// A call that returns its promise within this bound did not prepare on the JS thread.
 const PROMPT_RETURN_MS = 50;
 
 export type PickRecord = {
   slot: PickSlot;
   entry: number;
-  /** `picked`, `dismissed`, or `rejected: <code>`. */
   result: string;
   settlements: number;
   basename: string;
-  /** The picked basename is the expected fixture name. */
   nameMatches: boolean;
-  /** `content` for a SAF original, `file` for an iOS Files original. */
   scheme: string;
-  /**
-   * iOS only: the returned URL is the seeded original in `Documents/as5/` (open mode hands back
-   * the document itself, not a copy). `undefined` on Android.
-   */
+  // iOS only: open mode hands back the document itself, not a copy.
   originalLocation: boolean | undefined;
-  /** `File.type` as the provider reports it. */
   type: string;
   typeExpected: boolean;
   size: string;
@@ -210,52 +142,35 @@ export type PickRecord = {
 export type ItemRecord = {
   index: number;
   label: string;
-  /** Staged basename under `<batch>/<index>/`, or `missing`. */
   stagedName: string;
   nameExpected: boolean;
-  /**
-   * Android: `getType` of the staged copy through the library's share provider. iOS: `File.type`
-   * of the staged copy itself (its UTType's MIME), which is what the recipient derives.
-   */
+  // Android: the share provider's `getType`. iOS: the staged copy's UTType, as a recipient sees.
   providerType: string;
   typeExpected: boolean;
-  /** iOS only: the staged type equals the original's `File.type`. `undefined` on Android. */
   typeMatchesOriginal: boolean | undefined;
   stagedSize: string;
-  /** sha256 of the staged copy, read through the share provider, equals the fixture hash. */
   stagedHashExpected: boolean;
-  /** The source's sha256 after settlement equals the fixture hash. */
   originalHashUnchanged: boolean;
-  /** `File.size` of the source after settlement, or `undefined` when the provider reports none. */
   sourceSize: string;
-  /** A pipe-backed source reports no size; every other source reports one. */
   sourceSizeExpected: boolean;
-  /** `ok` when every field above equals its expected value, else `fail: <field>, …`. */
   summary: string;
 };
 
 export type ShareRecord = {
   entry: number;
-  /** `handed-off`, `dismissed`, `rejected: <code>`, or `skipped: <reason>`. */
   result: string;
   settlements: number;
   errorCode: string;
   activity: string;
-  /** `Sharing.share` returned its promise within `PROMPT_RETURN_MS`. */
   returnedPromptly: boolean;
-  /** Longest JS gap between the call and the complete progress event is within bound. */
   uiResponsive: boolean;
-  /** The complete progress event arrived. */
   completeReported: boolean;
-  /** `true` / `false`, or `unobserved` when the host was never covered. */
   completeBeforeHostCovered: string;
-  /** Exactly one new batch directory appeared in the share cache. */
   batchFound: boolean;
-  /** The new batch holds one item directory per requested attachment. */
   batchItems: string;
   presentationHeld: boolean;
   items: Array<ItemRecord>;
-  /** Timing observations, never asserted by a flow. */
+  // Timing observations, never asserted by a flow.
   callReturnMs: number;
   maxGapMs: number;
   ticks: number;
@@ -266,7 +181,7 @@ export type ShareRecord = {
 
 export type PresentationRecheck = { entry: number; held: boolean };
 
-/** The Harness provider's backing directory; the suites in __tests__ share it. */
+// Shared with the suites in __tests__.
 function harnessContentDirectory(): Directory {
   return FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
 }
@@ -275,14 +190,13 @@ function sourcesDirectory(): Directory {
   return FileSystem.directory(`${FileSystem.cacheDirectory}share-sources/`);
 }
 
-/** The folder the picked originals live in: Harness › as5 on Android, Files' as5 on iOS. */
+// Harness > as5 on Android, Files' as5 on iOS.
 function safDirectory(): Directory {
   return FileSystem.directory(
     IOS ? `${FileSystem.documentDirectory}as5/` : `${FileSystem.cacheDirectory}harness-saf/as5/`,
   );
 }
 
-/** A file URI as a comparable path: no scheme, decoded, without the `/private` alias. */
 function pathOf(uri: string): string {
   return decodeURIComponent(uri.replace(/^file:\/\//, "")).replace(/^\/private\//, "/");
 }
@@ -295,10 +209,8 @@ const ownedFile = (name: string): File => FileSystem.file(`${sourcesDirectory().
 
 const safBacking = (name: string): File => FileSystem.file(`${safDirectory().uri}${name}`);
 
-/** Milliseconds from the share start until completion and until the host was covered. */
 type CoverageTimes = { completeAt?: number; hostCoveredAt?: number };
 
-/** A rejection as a row value: the FileSystemError code, else the message. */
 function codeOf(cause: unknown): string {
   if (cause instanceof FileSystemError) {
     return cause.code;
@@ -323,7 +235,6 @@ async function presentationHeld(): Promise<boolean> {
   }
 }
 
-/** Batch directory names currently in the share cache. */
 async function batchNames(): Promise<Set<string>> {
   const cache = shareCache();
 
@@ -349,7 +260,7 @@ function enqueue<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Example-only driver. The surrounding screen serializes every action. */
+// The screen serializes every action.
 export class SharingSourceChecks {
   private picks = new Map<PickSlot, File>();
   private pickEntries = new Map<PickSlot, number>();
@@ -376,7 +287,6 @@ export class SharingSourceChecks {
     return recheck;
   }
 
-  /** Idempotent: rewrites every owned fixture and verifies each size and sha256. */
   prepare(): Promise<Array<string>> {
     return enqueue(async () => {
       const sources = sourcesDirectory();
@@ -431,8 +341,7 @@ export class SharingSourceChecks {
       const assetFile = FileSystem.file(asset.uri);
       const assetOk = assetFile.exists && (await hashOf(assetFile)) === asset.hash;
 
-      // The pipe document is written through file:// in the provider's backing folder and read
-      // back through content://, where it reports no size and streams its bytes.
+      // Written via file:// in the provider's folder, read via content:// with no size.
       const backing = harnessContentDirectory();
 
       if (!backing.exists) {
@@ -459,7 +368,7 @@ export class SharingSourceChecks {
     });
   }
 
-  /** Remove both owned folders. Prepared share copies follow the native retention policy. */
+  // Prepared share copies are left to the native retention policy.
   cleanup(): Promise<void> {
     return enqueue(async () => {
       this.picks.clear();
@@ -474,10 +383,6 @@ export class SharingSourceChecks {
     });
   }
 
-  /**
-   * Pick one original in open mode: Harness › as5 through the real DocumentsUI on Android, or
-   * `Documents/as5/` through the Files picker on iOS, which opens there via `initialDirectory`.
-   */
   async pick(slot: PickSlot): Promise<PickRecord> {
     const entry = (this.pickEntries.get(slot) ?? 0) + 1;
     this.pickEntries.set(slot, entry);
@@ -531,7 +436,6 @@ export class SharingSourceChecks {
     return record;
   }
 
-  /** Share every source in `SHARE_ITEMS` order, then read each prepared copy back. */
   async share(): Promise<ShareRecord> {
     const entry = this.shareRecords.length + 1;
     const report = this.picks.get("report");
@@ -585,7 +489,6 @@ export class SharingSourceChecks {
       ticks += 1;
     }, TICK_MS);
 
-    /** Ends the probe, counting the gap from the last tick to now. Runs once. */
     const stopProbe = () => {
       if (!probing) {
         return;
@@ -683,11 +586,6 @@ export class SharingSourceChecks {
     return record;
   }
 
-  /**
-   * Read each prepared copy back, as a recipient would, and re-hash each source. Item
-   * directories are `<batch>/<index>/<name>`. Android reads through the library's share
-   * provider; iOS reads the staged file URL the share sheet was handed.
-   */
   private async readBatch(
     batch: string | undefined,
     sources: Array<File>,

@@ -1,12 +1,9 @@
 import Darwin
 import Foundation
 
-/// The rename half of a move request. A rename within one volume is one step, so a stop can land
-/// only before it starts, and it reports no progress.
+/// One step, so a stop can land only before it starts; it reports no progress.
 enum MoveWithinVolume {
-  /// Renames `source` to `destination` when both are on one volume, replacing a same-kind
-  /// destination when `overwrite`, and commits the request.
-  /// - Returns: false, having changed nothing, when the rename would cross volumes.
+  /// Returns false, having changed nothing, when the rename would cross volumes.
   static func rename(_ source: URL, to destination: URL, isDirectory: Bool, overwrite: Bool,
     steps: RequestSteps
   ) throws -> Bool {
@@ -24,8 +21,7 @@ enum MoveWithinVolume {
     }
   }
 
-  /// Renaming over a file or an empty folder is one step that either happens or changes nothing.
-  /// A folder that is not empty is cleared first, after the commit, as moves always have.
+  /// A non-empty folder destination is cleared first, after the commit, as moves always have.
   private static func rename(
     from sourceParent: FileSystemDescriptor, named sourceName: String, on device: dev_t,
     to destinationParent: FileSystemDescriptor, named destinationName: String, replacingTree: Bool,
@@ -54,8 +50,7 @@ enum MoveWithinVolume {
     return true
   }
 
-  /// One rename: 0 when it happened, or the errno that refused it. The cross-volume test seam
-  /// answers EXDEV without renaming.
+  /// 0 or the refusing errno; the cross-volume test seam answers EXDEV without renaming.
   private static func attempt(
     from sourceParent: FileSystemDescriptor, named sourceName: String,
     to destinationParent: FileSystemDescriptor, named destinationName: String
@@ -64,9 +59,8 @@ enum MoveWithinVolume {
     return renameat(sourceParent.rawValue, sourceName, destinationParent.rawValue, destinationName) == 0 ? 0 : errno
   }
 
-  /// The kernel refuses a rename across volumes with EXDEV before it checks that the destination
-  /// folder is empty. Comparing devices as well means a refusal for a full folder never clears
-  /// the old tree of a move that will have to copy.
+  /// The kernel answers EXDEV before checking the folder is empty, so comparing devices keeps a
+  /// full-folder refusal from clearing the old tree of a move that must copy.
   private static func isOnVolume(_ device: dev_t, _ parent: FileSystemDescriptor) throws -> Bool {
     var value = stat()
     guard fstat(parent.rawValue, &value) == 0 else { throw FileSystemError.posix("Inspect destination folder") }

@@ -15,12 +15,7 @@ import { code, setupCacheRoot } from "../harnessSupport";
 import { batchIds, newBatches } from "./sharingHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-// SH10 failure injection that needs no share sheet: a later attachment failing mid-copy
-// (the injected write fault is ENOSPC-shaped, so it is also the disk-full case), a failing
-// cleanup after a preparation failure, and a persistent sweep error. Every case
-// here must reject with zero native share-presentation attempts, including declined or
-// fleeting presentations. The sheet-window driver supplies the real-sheet positive control.
-// Test sources stay ASCII only.
+// Every case must reject with zero share-presentation attempts, even declined or fleeting ones.
 
 const HOUR = 60 * 60 * 1000;
 
@@ -28,7 +23,6 @@ const FIRST_TEXT = "first attachment stays whole\n";
 
 const SECOND_TEXT = "second attachment fails at its first write\n";
 
-/** Shares and records the settlement, its error message and every progress report. */
 async function share(files: Array<File>) {
   const progress: Array<number> = [];
   let settlements = 0;
@@ -90,8 +84,7 @@ describe("SharingTestHooks one-shot faults", () => {
     expect(result.message).not.toContain("share cleanup");
     expect(result.settlements).toBe(1);
     expect(SharingTestHooks.shareCopyFailureArmed).toBe(false);
-    // No report may count a byte of the failed attachment (reports are throttled, so
-    // the first attachment's own report may or may not have arrived yet).
+    // Reports are throttled and may omit the first file, but none counts the failed one's bytes.
 
     for (const bytes of result.progress) {
       expect(bytes).toBeLessThanOrEqual(FIRST_TEXT.length);
@@ -113,8 +106,7 @@ describe("SharingTestHooks one-shot faults", () => {
 
     const result = await share([first, second]);
 
-    // The injected fault is ENOSPC-shaped and takes the same errno mapping a
-    // real write failure takes, as picker `failImportWrite` does.
+    // The injected fault is ENOSPC-shaped and takes a real write failure's errno mapping.
     expect(result.outcome).toBe("ioError");
     expect(result.message).toContain("Injected share copy failure");
     expect(result.message.toLowerCase()).toContain("no space left on device");

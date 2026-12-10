@@ -6,7 +6,6 @@ import { BackgroundUploadScreen } from "./BackgroundUploadScreen";
 import { NetworkScreen } from "./NetworkScreen";
 import { NotificationDeniedScreen } from "./NotificationDeniedScreen";
 
-/** The Network module's screens: the module screen, which links to each QA driver below it. */
 export function networkScreens(): React.JSX.Element {
   return (
     <Stack.Group>

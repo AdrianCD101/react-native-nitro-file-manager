@@ -18,13 +18,6 @@ const buttons = [
   ["exclusion-check-cleanup", "Clean up"],
 ] as const;
 
-/**
- * AS-4 / AS-13 / AS-21 driver. The owned exclusion fixture is prepared when the screen mounts. Each
- * button starts a first native UI (share sheet or DocumentsUI) and, while it is still presented,
- * fires a competing request against the shared presentation gate — the competitor must reject
- * `busy`. The button's own await returns once the competitor has settled; the first
- * UI's own row updates later, out of band, once it is dismissed (Back) or handed off.
- */
 export function SharingExclusionChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<ExclusionRecord>>(exclusionChecks.getRecords());
   const [fixture, setFixture] = useState<Array<string>>(["exclusion fixture: preparing"]);
@@ -45,8 +38,7 @@ export function SharingExclusionChecksScreen(): React.JSX.Element {
     };
   }, []);
 
-  // Late settlement of the first UI (after the flow/user dismisses it with Back) arrives here,
-  // independent of any button press in flight.
+  // The first UI's late settlement arrives here, independent of any press in flight.
   useEffect(() => {
     return exclusionChecks.subscribe(() => {
       if (mounted.current) {

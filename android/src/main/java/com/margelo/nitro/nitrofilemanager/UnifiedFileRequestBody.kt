@@ -6,7 +6,6 @@ import okhttp3.MediaType
 import okhttp3.RequestBody
 import okio.BufferedSink
 
-/** Streams a file of any backend, `content://` and `asset://` included, as a request body. */
 internal class UnifiedFileRequestBody(
   private val file: UnifiedFile,
   /** Null when the backend cannot tell, as for a compressed asset; the body is then chunked. */

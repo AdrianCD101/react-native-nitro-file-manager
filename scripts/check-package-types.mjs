@@ -1,6 +1,5 @@
-// Packs the package as a publish would, then checks that it holds none of the test hooks
-// (ADR-0037) and that every entry point in the `exports` map resolves to matching types under each
-// TypeScript module resolution (ADR-0033). Needs lib/.
+// Packs as a publish would, then checks it ships no test hooks (ADR-0037) and that every
+// `exports` entry resolves to matching types under each module resolution (ADR-0033). Needs lib/.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

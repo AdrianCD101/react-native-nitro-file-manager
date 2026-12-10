@@ -57,5 +57,5 @@ export function createMockFileSystem(): MockFileSystem {
   };
 }
 
-/** Jest replacement for the native root; use {@linkcode createMockFileSystem} to restore defaults. */
+/** Jest replacement for the native root; reset with {@linkcode createMockFileSystem}. */
 export const FileSystem = createMockFileSystem();

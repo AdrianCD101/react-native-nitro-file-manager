@@ -10,18 +10,15 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 
 /**
- * One download, run to its end on [NetworkHttpClient.scope]. The body goes to a partial file
- * beside the destination. Once the body is complete the operation commits and the partial file is
- * swapped in, so an abort after that is too late. A stopped or failed download removes its
- * partial file before it rejects, unless it is resumable: then it keeps the file and records
- * resume data on the operation.
+ * The body goes to a partial file swapped in after the operation commits, so a later abort is too
+ * late. A failed download removes its partial file unless resumable, which records resume data.
  */
 internal class DownloadTransfer(
   private val operation: HybridTransferOperation,
   private val plan: DownloadPlan,
   private val holds: TransferHolds,
   private val progress: TransferProgressReporter?,
-  /** Told where the body goes and which reply it comes from, before its first byte is written. */
+  /** Called before the body's first byte is written. */
   private val onPlaced: ((DownloadResumeData) -> Unit)? = null,
 ) {
   private val resumed = plan.target as? DownloadTarget.Resumed
@@ -30,7 +27,7 @@ internal class DownloadTransfer(
   /** The validator of the reply the partial file holds. */
   private var validator: String? = resumed?.data?.validator
 
-  /** True once the install passed its point of no return; a failure after that kept the complete file. */
+  /** Past the install's point of no return; a failure after that kept the complete file. */
   val committed: Boolean get() = placement?.committed == true
 
   fun run(): HybridFileSpec {
@@ -67,7 +64,6 @@ internal class DownloadTransfer(
     }
   }
 
-  /** The partial file's length when a resume can ask for the rest; 0 to start over. */
   private fun resumeOffset(): Long {
     val placed = placement ?: return 0
     if (validator == null) return 0
@@ -87,7 +83,6 @@ internal class DownloadTransfer(
     return builder.get().build()
   }
 
-  /** Writes the reply's body to the partial file and returns where it is. */
   private fun receive(response: Response, offset: Long): DownloadPlacement {
     val known = placement
     if (known != null && DownloadReply.isAlreadyComplete(response, offset)) {
@@ -148,11 +143,7 @@ internal class DownloadTransfer(
     TransferCalls.networkFailure(error, operation)
   }
 
-  /**
-   * The error to reject with, after cleanup: `cancelled` when a cancel won. A resumable download
-   * keeps its partial file and records resume data; any other removes it first, unless the install
-   * had already committed, when the partial file is kept and named in the error.
-   */
+  /** Runs cleanup first; a committed install keeps its partial file and names it in the error. */
   private fun failure(error: Throwable): FileSystemException {
     val failure = operation.rejection(error)
     val placed = placement ?: return failure
@@ -168,13 +159,11 @@ internal class DownloadTransfer(
     }
   }
 
-  /** Names the kept partial file in [failure], unless the install already named where it is. */
   private fun retained(failure: FileSystemException, placed: DownloadPlacement): FileSystemException {
     if (failure.detail.contains("retained as")) return failure
     return FileSystemException(failure.code, "${failure.detail}; completed download retained as '${placed.partialName}'", failure)
   }
 
-  /** Records resume data for a partial file that is still there. */
   private fun keep(placed: DownloadPlacement) {
     val exists = try {
       placed.partialLength() != null
@@ -185,7 +174,7 @@ internal class DownloadTransfer(
     resumeData(placed)?.let { operation.recordResumeData(it.encoded()) }
   }
 
-  /** What a later request needs to continue into [placed]; null when the destination has no folder. */
+  /** Null when the destination has no folder. */
   private fun resumeData(placed: DownloadPlacement): DownloadResumeData? {
     val folderUri = resumed?.data?.folderUri ?: placed.destination.parentUri ?: return null
     return DownloadResumeData(

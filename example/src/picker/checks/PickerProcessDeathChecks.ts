@@ -52,10 +52,8 @@ const fixtureFile = () =>
 const ledgerFile = () => FileSystem.file(`${FileSystem.documentDirectory}c6-qa-ledger.json`);
 
 function pick(signal?: AbortSignal): Promise<File | undefined> {
-  // N2 permits scripted selections on both platforms. Android's provider URI
-  // resolves to the same backing file exposed by HarnessDocumentsProvider; the
-  // import, beforeCommit hold and later staging sweep still run through
-  // production code.
+  // N2 permits scripted selections on both platforms; the import, `beforeCommit` hold and later
+  // staging sweep still run through production code.
   if (Platform.OS === "ios") {
     PickerTestHooks.scriptNextSelection([sourceFile().uri], false);
   } else {
@@ -142,7 +140,7 @@ async function stagedFixtureMatches(id: string): Promise<boolean> {
   );
 }
 
-/** C6 scripts the owned fixture on each platform and uses a real process kill. Inspect never resets or sweeps. */
+// Uses a real process kill; inspect never resets or sweeps.
 export class PickerProcessDeathChecks {
   private records: Array<ProcessDeathRecord> = [];
   private listeners = new Set<() => void>();
@@ -485,7 +483,7 @@ export class PickerProcessDeathChecks {
     return ledger;
   }
 
-  /** Only ledgered requests and this driver's source are removed; no global sweep/reset. */
+  // Removes only ledgered requests and this driver's source; no global sweep or reset.
   async cleanup(): Promise<void> {
     this.heldController?.abort();
 

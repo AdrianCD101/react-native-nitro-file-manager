@@ -23,7 +23,7 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-/** A folder outside the app container, so a file picked from it is reached through its scope. */
+// Outside the app container, so a file picked from it is reached through its scope.
 function outsideContainerUri(): string {
   const match = /^(file:\/\/.*\/data)\/Containers\/Data\/Application\/[^/]+\//.exec(
     FileSystem.cacheDirectory,
@@ -36,10 +36,7 @@ function outsideContainerUri(): string {
   return `${match[1]}/tmp/nfm-background-upload-picked/`;
 }
 
-/**
- * Start a slow upload recorded under `record`, and return once its body is arriving, with its
- * promise as `upload`: awaiting a promise of a promise would wait for the upload itself.
- */
+// The promise is wrapped: awaiting a promise of a promise would wait for the upload itself.
 async function arriving(id: string, record: string, file: File) {
   const pending = Network.backgroundUpload(file, `${BASE}/upload?record=${record}&slow=20`, {
     id,
@@ -107,9 +104,8 @@ describe("Network background uploads (iOS)", () => {
       releaseUploadHolds();
     }
 
-    // A transfer started again that sent no byte is not started again in this launch (ADR 0036,
-    // as ADR 0032 has it for a download). The record stays active for the next launch, and no
-    // request follows; one would reach the server within milliseconds.
+    // A restart that sent no byte is not restarted in this launch (ADR 0036, as ADR 0032 for a
+    // download); the record stays active, and a request would arrive within milliseconds.
     expect((await uploadRecordOf(id))?.state).toBe("active");
     await sleep(1000);
     expect((await uploadRequests(record)).length).toBe(1);

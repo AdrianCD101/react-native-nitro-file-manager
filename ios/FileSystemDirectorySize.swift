@@ -4,13 +4,8 @@ import Foundation
 enum FileSystemDirectorySize {
   private static let maximum: Int64 = 9_007_199_254_740_991
 
-  /// Sum file lengths under `root` without allocating file contents.
-  ///
-  /// Each file counts at the size its parent's enumeration recorded; nothing is stat'ed
-  /// twice. A file removed or replaced afterwards still counts at that size, so the
-  /// total is a snapshot per directory, not of the whole tree. A directory that fails
-  /// to enumerate rejects the call rather than returning a partial total. `afterEntry`
-  /// runs after each enumerated child, so a request can stop the walk between entries.
+  /// Each file counts at the size its parent's enumeration recorded, so the total is a snapshot per
+  /// directory. A directory that fails to enumerate rejects rather than returning a partial total.
   static func size(of root: URL, afterEntry: () throws -> Void) throws -> Double {
     var pending = [root]
     var total: Int64 = 0

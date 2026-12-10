@@ -3,7 +3,7 @@ package com.margelo.nitro.nitrofilemanager.unifiedfile
 import android.net.Uri
 import android.provider.DocumentsContract
 
-/** A document URI split into its parent document and display name when its ID shape allows it. */
+/** Parent and name are null when the document ID is not path-shaped. */
 internal class SAFDocumentLineage(val document: Uri, val parentDocument: Uri?, val name: String?) {
   companion object {
     fun of(tree: Uri, document: Uri): SAFDocumentLineage {

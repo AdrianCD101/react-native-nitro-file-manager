@@ -29,10 +29,8 @@ enum PickerMimeType {
       case "audio/*": return .audio
       case "text/*": return .text
       default:
-        // .data does not mean application/*: it would broaden the chooser to all
-        // files. Unknown/dynamic UTTypes are likewise not supported filters. Any spelling
-        // Apple maps to one specific type stands for it: text/xml is public.xml, which
-        // Apple spells application/xml and Android spells text/xml.
+        // .data is not application/*: it would show every file; dynamic UTTypes are no filter.
+        // A spelling Apple maps to one type stands for it: text/xml is public.xml.
         guard !type.hasSuffix("/*"), let uniform = UTType(mimeType: type),
           uniform.isDeclared, !uniform.isDynamic, !broad.contains(uniform) else {
           throw FileSystemError(.invalidArgument, "iOS cannot represent the MIME filter \"\(type)\"")

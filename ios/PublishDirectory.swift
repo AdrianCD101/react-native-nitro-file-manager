@@ -3,7 +3,6 @@ import Foundation
 
 /// Open Publish's destination under Documents. An existing folder must be a real directory.
 enum PublishDirectory {
-  /// Pins Documents and the optional real subdirectory for the duration of `operation`.
   static func withDirectory<T>(
     folder: String?, _ operation: (URL, FileSystemDescriptor) throws -> T
   ) throws -> T {

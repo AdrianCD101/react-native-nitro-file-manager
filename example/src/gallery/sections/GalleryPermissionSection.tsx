@@ -7,11 +7,6 @@ import { GalleryPermissionChecks } from "../checks/GalleryPermissionChecks";
 
 const checks = new GalleryPermissionChecks();
 
-/**
- * AG-3 iOS controls and current-action rows. Each save button attempts the real Gallery.save
- * call; the actual authorization state (not-determined / granted / denied) must be set from
- * outside (settings-permissions, or answering the real system prompt) before pressing it.
- */
 export function GalleryPermissionSection() {
   const [rows, setRows] = useState(["ag3 baseline: not prepared"]);
   const [running, setRunning] = useState(false);

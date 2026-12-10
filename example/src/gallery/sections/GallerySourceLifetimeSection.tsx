@@ -7,7 +7,6 @@ import { GallerySourceLifetimeChecks } from "../checks/GallerySourceLifetimeChec
 
 const checks = new GallerySourceLifetimeChecks();
 
-/** AG-7 iOS controls: local source, then a genuine scoped provider source via Files. */
 export function GallerySourceLifetimeSection() {
   const [rows, setRows] = useState(["ag7 baseline: not prepared"]);
   const [running, setRunning] = useState(false);

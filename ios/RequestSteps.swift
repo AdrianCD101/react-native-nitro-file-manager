@@ -13,14 +13,12 @@ final class RequestSteps {
 
   func beforeStep() throws { try operation.requireActive() }
 
-  /// Gets the opened source's size, and only when the caller listens, so nothing probes otherwise.
+  /// Nil unless the caller listens, so nothing probes the size otherwise.
   var onOpen: ((Int) -> Void)? {
     progress.map { reporter in { reporter.start(total: $0) } }
   }
 
-  /// Runs a folder copy's size walk only when the caller listens, and makes its total the
-  /// progress total. The walk should check for a stop but not park the hold, which belongs to
-  /// the first chunk.
+  /// Walks only when the caller listens; the walk checks for a stop but never parks the hold.
   func measureTree(_ walk: () throws -> Int) rethrows {
     guard let progress else { return }
     progress.start(total: try walk())
@@ -39,8 +37,7 @@ final class RequestSteps {
     try operation.requireActive()
   }
 
-  /// Parks even an empty copy before crossing its point of no return. A move commits again after
-  /// its copy phase, which already committed before an overwrite swap; that second call does nothing.
+  /// Parks even an empty copy before its point of no return; a move's second commit does nothing.
   func commit() throws {
     guard !committed else { return }
     try afterStep()
@@ -48,15 +45,13 @@ final class RequestSteps {
     committed = true
   }
 
-  /// A move that is one rename commits before its first change, such as clearing an old tree.
-  /// It reports no progress and leaves the hold unparked: the hold belongs to a copy phase.
+  /// Commits before the rename's first change; no progress, and the hold stays for a copy phase.
   func commitRename() throws {
     try operation.commit()
     renamed()
   }
 
-  /// A move that is one rename commits once the rename has happened, even if a stop arrived while
-  /// it ran. Call `beforeStep()` right before starting the rename.
+  /// Commits even if a stop arrived during the rename; call `beforeStep()` right before it.
   func commitCompletedRename() {
     operation.commitCompleted()
     renamed()
@@ -67,8 +62,7 @@ final class RequestSteps {
     progress = nil
   }
 
-  /// Ordinary requests commit at return; overwrites already committed before their swap.
-  /// The final progress update is saved for JS to deliver before the public promise resolves.
+  /// The final progress update is saved for JS to deliver before the promise resolves.
   func complete() throws {
     if !committed { try commit() }
     if let progress { operation.recordFinalProgress(progress.finish()) }

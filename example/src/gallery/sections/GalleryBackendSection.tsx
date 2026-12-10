@@ -7,7 +7,6 @@ import { GalleryBackendChecks } from "../checks/GalleryBackendChecks";
 
 const checks = new GalleryBackendChecks();
 
-/** AG-7 Android controls and current-action rows, kept together for recorded UI checks. */
 export function GalleryBackendSection() {
   const [rows, setRows] = useState(["ag7 baseline: not prepared"]);
   const [running, setRunning] = useState(false);

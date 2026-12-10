@@ -16,15 +16,12 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
   private val lock = Any()
   private var state = PickerOperationState.READY
   private var reject: ((Throwable) -> Unit)? = null
-  /** Set once an import owns staging or an export owns its destination: a cancellation is then reported after its cleanup. */
   private var cleanupOwned = false
-  /** A cancellation accepted while [cleanupOwned]; the import or export reports it after cleanup. */
   private var cancellationDeferred = false
 
   /**
-   * Handed to provider opens so abort reaches a provider that is still producing the
-   * source, such as a cloud file downloading before its descriptor exists. Cancelled
-   * outside the lock: an in-process provider runs its cancel listener on this thread.
+   * Lets abort reach a provider still producing the source, such as a downloading cloud file.
+   * Cancelled outside the lock: an in-process provider runs its listener on this thread.
    */
   internal val cancellationSignal = CancellationSignal()
 
@@ -33,7 +30,7 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
       if (state != PickerOperationState.READY && state != PickerOperationState.RUNNING) return
       state = PickerOperationState.CANCELLED
       if (cleanupOwned) {
-        // The import or export reports this once its staging or destination is removed (ADR 0021).
+        // Reported once the staging or destination is removed (ADR 0021).
         cancellationDeferred = true
         null
       } else {
@@ -42,12 +39,11 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
     }
     reject?.invoke(cancelled())
     cancellationSignal.cancel()
-    // Android exposes no public finishActivityFromFragment API. The cancelled
-    // chooser keeps its slot until the user/OS actually closes it; its late result
-    // is discarded. Never fake dismissal by clearing the routing slot here.
+    // No public API finishes the chooser: it keeps its slot until closed, and its late result is
+    // discarded. Never fake dismissal by clearing the routing slot here.
   }
 
-  /** Throws `cancelled` once cancelled. A stale runtime cancels the operation first. */
+  /** A stale runtime cancels the operation first. */
   internal fun requireRunning() {
     if (!PickerRuntimeOperations.isCurrent(this)) cancel()
     synchronized(lock) {
@@ -102,16 +98,15 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
     decideFailure(error)?.invoke()
   }
 
-  /** Called by an import before it creates staging, and by an export once its chooser has created
-   * the destination. From then on a cancellation is reported only after that cleanup (ADR 0021). */
+  /** From now on a cancellation is reported only after the owner's cleanup (ADR 0021). */
   internal fun ownCleanup() {
     synchronized(lock) { if (state == PickerOperationState.RUNNING) cleanupOwned = true }
   }
 
-  /** Makes a failure terminal without reporting it, so a later abort cannot replace the
-   * primary provider/write error with cancellation. Returns the report to run once
-   * request-owned cleanup has finished (ADR 0021), or null when the operation had ended.
-   * A cancellation accepted while cleanup was owned is reported here, as `cancelled`. */
+  /**
+   * Terminal now, so a later abort cannot replace the primary error. Run the returned report after
+   * cleanup (ADR 0021); null when the operation had ended.
+   */
   internal fun decideFailure(error: Throwable): (() -> Unit)? {
     var deferredCancellation = false
     val reject = synchronized(lock) {
@@ -129,8 +124,7 @@ class HybridPickerOperation : HybridPickerOperationSpec() {
     return { reject(failure) }
   }
 
-  /** Reserve the terminal result before the atomic staging rename. Late cancellation loses.
-   * A failed rename still rejects; no filesystem call or Nitro callback runs under the lock. */
+  /** Reserves the result before the atomic staging rename, so a late cancellation loses. */
   internal fun publish(rename: () -> Unit) {
     requireRunning()
     synchronized(lock) {

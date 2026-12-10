@@ -14,15 +14,11 @@ import { setupCacheRoot } from "../harnessSupport";
 
 export const EVENT_WAIT = { timeout: 8000 };
 
-/** Whether an event of this type arrived for this URI. */
 export function has(events: Array<WatchEvent>, type: WatchEventType, uri: string): boolean {
   return events.some((event) => event.type === type && event.target.uri === uri);
 }
 
-/**
- * A cache directory, cleared before the suite, plus `watch` subscriptions removed after each test. Call it once
- * inside a `describe`. `next()` numbers entry names, so every name in the suite is unique.
- */
+// Call it once inside a describe.
 export function setupWatchRoot() {
   const root = setupCacheRoot("harness-watch");
   const open: Array<WatchSubscription> = [];

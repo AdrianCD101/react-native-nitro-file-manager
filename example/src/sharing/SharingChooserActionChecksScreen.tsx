@@ -14,11 +14,6 @@ const buttons: Array<[ButtonId, string, ChooserKind]> = [
   ["chooser-check-image-run", "Share image · AS-12", "image"],
 ];
 
-/**
- * AS-12 chooser-action driver. The owned `cache/chooser-actions/` fixtures are prepared on mount
- * and removed on unmount. Each button fires one share without awaiting it; the flow then picks a
- * chooser action or target.
- */
 export function SharingChooserActionChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<ChooserRecord>>(chooserActionChecks.getRecords());
   const [fixture, setFixture] = useState("chooser fixtures: preparing");

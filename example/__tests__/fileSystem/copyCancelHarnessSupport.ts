@@ -14,7 +14,7 @@ export async function cancelCopy(
   expect(destination.exists).toBe(true);
 }
 
-/** Stop at the first chunk or the no-chunk completion barrier, waiting for cleanup. */
+// The hold parks at the first chunk, or before the commit when there is no chunk.
 export async function stopCopy(
   source: FileSystemEntry,
   destination: FileSystemEntry,

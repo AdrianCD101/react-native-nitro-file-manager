@@ -10,18 +10,15 @@ import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 
-/** The app's move to the background, as sharing sees it. The Activity lifecycle and
- * `SharingTestHooks.simulateBackground()` both enter through [enteredBackground], so a Harness
- * case drives the same native path as a real Home press. The app is in the background once
- * its last started Activity stops other than for a configuration change, which is how
- * `ProcessLifecycleOwner` defines it, without its delay or the extra dependency. Registration
- * is thread-safe; the callbacks and the started set are main-only. */
+/**
+ * Real and simulated backgrounding share [enteredBackground]: the last started Activity stopped,
+ * not for a configuration change, as `ProcessLifecycleOwner` has it. Callbacks are main-only.
+ */
 internal object SharingHostLifecycle : Application.ActivityLifecycleCallbacks {
   private val registered = AtomicBoolean(false)
   private val started: MutableSet<Activity> = Collections.newSetFromMap(WeakHashMap())
 
-  /** Registers the callbacks. Call before relying on a background event. The resumed React
-   * host is seeded on main, because it started before the callbacks existed. */
+  /** Seeds the resumed React host on main: it started before the callbacks existed. */
   fun observe() {
     if (registered.get()) return
     val application = ApplicationContext.application() as? Application
@@ -35,14 +32,13 @@ internal object SharingHostLifecycle : Application.ActivityLifecycleCallbacks {
     }
   }
 
-  /** Main-only. Starts a simulated background and, unless one was already in effect, runs
-   * the background observers. */
+  /** Main-only. */
   fun simulateBackground() {
     observe()
     if (SharingTestSeams.beginSimulatedBackground()) enteredBackground()
   }
 
-  /** Main-only. Ends a simulated background. */
+  /** Main-only. */
   fun simulateForeground() {
     SharingTestSeams.endSimulatedBackground()
   }
@@ -62,6 +58,6 @@ internal object SharingHostLifecycle : Application.ActivityLifecycleCallbacks {
   override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
   override fun onActivityDestroyed(activity: Activity) = Unit
 
-  /** Main-only: the app went to the background, really or simulated. */
+  /** Main-only. */
   private fun enteredBackground() = SharingTestSeams.appEnteredBackground()
 }

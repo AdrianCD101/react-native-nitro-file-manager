@@ -1,7 +1,6 @@
 import Foundation
 import NitroModules
 
-/// Test-only root: read back and remove assets that `Gallery.save` stored in Photos.
 final class HybridGalleryTestHooks: HybridGalleryTestHooksSpec {
   private static let queue = DispatchQueue(label: "nitro.gallery.test-hooks", qos: .userInitiated)
 

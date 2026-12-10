@@ -1,35 +1,29 @@
 import Foundation
 
-/// What this process knows about one active background upload beyond its stored record: who
-/// waits on it, the session task carrying the current attempt, the file the start was given,
-/// and the one arbiter that decides cancel versus completion for every promise waiting on it
-/// (ADR-0001). `BackgroundUploads`' lock guards the mutable state.
+/// One arbiter decides cancel versus completion for every waiting promise (ADR-0001);
+/// `BackgroundUploads`' lock guards the mutable state.
 final class BackgroundUpload {
   let id: String
-  /// The record's snapshot name: the start this upload is, which its session tasks carry.
+  /// Identifies the start; its session tasks carry it.
   let snapshotName: String
   /// Never handed to JS: each waiting promise's own operation forwards its cancel here.
   let arbiter = HybridTransferOperation()
-  /// The progress of the current attempt; each attempt gets a new one, so it starts from zero.
+  /// Replaced per attempt, so it starts from zero.
   var progress: TransferProgressReporter
-  /// The snapshot's length, the total of every attempt's progress.
   var totalBytes: Int64?
-  /// The bytes the current attempt reported sent, to see the system send the body again.
+  /// The current attempt's count, to detect the system resending the body.
   var lastSent: Int64 = 0
-  /// The last count JS was given for the current attempt. The progress throttle can hold back an
-  /// attempt's last count; it is given before a new attempt starts again from zero.
+  /// The throttle can hold back an attempt's last count; it is sent before the next attempt.
   var reportedSent: Int64 = 0
   var waiters: [BackgroundUploadWaiter] = []
   var task: URLSessionTask?
-  /// The file the start in this process was given, until the snapshot is complete.
+  /// Only until the snapshot is complete.
   var source: FileSystemAccessSnapshot?
   /// True while the snapshot is written or the next attempt's task is being made.
   var isPreparing = false
-  /// True from the moment the library sends the snapshot again after a system cancel until that
-  /// transfer sends a byte. A system cancel in between is not followed by another in this launch.
+  /// From a resend after a system cancel until a byte is sent; no second resend meanwhile.
   var awaitsFirstByteAfterRestart = false
-  /// Test seam: called once the library has handled a system cancel of this upload, or the
-  /// upload has ended.
+  /// Test seam: called once a system cancel is handled or the upload ends.
   var systemCancelObservers: [() -> Void] = []
 
   init(id: String, snapshotName: String, totalBytes: Int64?, progress: TransferProgressReporter) {

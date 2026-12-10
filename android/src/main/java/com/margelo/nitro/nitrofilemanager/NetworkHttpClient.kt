@@ -6,11 +6,8 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
 /**
- * One OkHttp client with platform defaults: redirects followed within the request's origin and
- * stopped at another one ([CrossOriginRedirects]), certificates validated, OkHttp's idle
- * timeouts. It is created on first use, so an app that never transfers never loads it.
- * Transfers run on their own scope, not the four-wide file dispatcher, so a long download never
- * holds up file work.
+ * Created on first use; redirects stop at another origin ([CrossOriginRedirects]). Transfers run
+ * on their own scope, not the four-wide file dispatcher, so a download never holds up file work.
  */
 internal object NetworkHttpClient {
   val client: OkHttpClient by lazy { CrossOriginRedirects.install(OkHttpClient.Builder()).build() }

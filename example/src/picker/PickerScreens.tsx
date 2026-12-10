@@ -13,11 +13,7 @@ import { PickersScreen } from "./PickersScreen";
 import { ProcessDeathScreen } from "./ProcessDeathScreen";
 import { PickerRecreationScreen } from "./RecreationScreen";
 
-/**
- * The Picker module's screens: the manual Pickers screen, which links to each QA driver
- * screen below it. Called as a function inside the navigator, since a navigator accepts
- * only Screen/Group children.
- */
+// Called as a function: a navigator accepts only Screen/Group children.
 export function pickerScreens(): React.JSX.Element {
   return (
     <Stack.Group>

@@ -8,8 +8,7 @@ import java.io.File
 import java.io.FileDescriptor
 import java.io.FileInputStream
 
-/** Checked atomic replacement. Android AtomicFile.finishWrite logs some sync/rename
- * failures rather than throwing, which cannot establish a durable grant obligation. */
+/** `AtomicFile.finishWrite` logs some sync and rename failures instead of throwing. */
 internal class PickerDurableFile(private val directory: File) {
   private val file = File(directory, "registrations.json")
   private val pending = File(directory, "registrations.pending")
@@ -21,8 +20,7 @@ internal class PickerDurableFile(private val directory: File) {
     if (!OsConstants.S_ISDIR(Os.lstat(directory.path).st_mode)) {
       throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "The picker registration store must be a real directory")
     }
-    // A previous mkdir may have succeeded before its parent fsync failed. EEXIST
-    // does not prove durability, so every initialization repeats this barrier.
+    // EEXIST does not prove the earlier parent fsync succeeded, so this barrier always repeats.
     syncDirectory(directory.parentFile ?: throw FileSystemException(FileSystemErrorCode.INVALID_PATH, "Missing registration parent"))
   }
 

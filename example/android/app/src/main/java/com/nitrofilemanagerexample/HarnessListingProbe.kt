@@ -3,7 +3,7 @@ package com.nitrofilemanagerexample
 import android.content.Context
 import java.io.File
 
-/** Example-only provider trace. Tests arm it by writing scope.txt, then inspect events.txt through file://. */
+/** Tests arm it by writing scope.txt, then read events.txt through `file://`. */
 internal object HarnessListingProbe {
   fun record(context: Context?, operation: String, documentId: String) {
     val cache = requireNotNull(context) { "Provider is not attached to a context" }.cacheDir

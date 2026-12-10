@@ -1,8 +1,6 @@
 import Foundation
 
-/// The immediate children of a watched directory at one moment, keyed by name.
-/// A directory `DispatchSource` only says that an entry changed; comparing two
-/// snapshots recovers which children appeared and which vanished.
+/// A directory `DispatchSource` only says something changed; diffing snapshots says what.
 struct DirectorySnapshot {
   static let empty = DirectorySnapshot(entries: [:])
 
@@ -13,8 +11,7 @@ struct DirectorySnapshot {
     self.entries = entries
   }
 
-  /// Read the directory with the library's descriptor-based listing, which keeps
-  /// names exactly as stored and skips entries that are neither files nor directories.
+  /// Keeps names exactly as stored and skips entries that are neither files nor directories.
   init(contentsOf url: URL) throws {
     var entries: [String: Bool] = [:]
     for child in try FileSystemDirectoryIO.list(url) {
@@ -23,7 +20,6 @@ struct DirectorySnapshot {
     self.entries = entries
   }
 
-  /// Children present in `current` but not here, and children here but not in `current`.
   /// A child whose kind changed counts as deleted then created.
   func diff(to current: DirectorySnapshot) -> DirectorySnapshotDiff {
     var created: [DirectorySnapshotChange] = []

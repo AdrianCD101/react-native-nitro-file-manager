@@ -11,13 +11,8 @@ async function names(folder: Directory): Promise<Array<string>> {
   return (await folder.list()).map((entry) => entry.basename).sort();
 }
 
-/**
- * A copy or move must never land on its own source, even when one side reaches it through a
- * symlinked folder (ADR 0023). In each test `b` is a symlink to `a`. The library never follows
- * a symlink at the leaf, so `b` itself is refused as a destination folder; every hazard below
- * puts the alias above the destination. A rejection must come before anything is created,
- * written or removed, and a relocation that is not a hazard keeps the destination as written.
- */
+// In each test b is a symlink to a (ADR 0023). A leaf symlink is never followed, so every hazard
+// puts the alias above the destination.
 describe("Relocation hazards through a symlinked folder", () => {
   const base = setupCacheRoot("harness-relocation-aliases");
   let root: Directory;
@@ -125,8 +120,7 @@ describe("Relocation hazards through a symlinked folder", () => {
   }
 
   it("refuses the alias itself as a Directory", () => {
-    // b is the symlink, and a symlink at the leaf is never followed, so Directory("b") cannot
-    // even be made, let alone be a destination.
+    // A symlink at the leaf is never followed, so Directory("b") cannot even be made.
     expect(codeOfSync(() => directory("b"))).toBe("invalidPath");
   });
 
@@ -151,9 +145,8 @@ describe("Relocation hazards through a symlinked folder", () => {
     directory("Src").create();
     await file("Src/keep.txt").writeText("keep");
 
-    // On a case-insensitive volume, such as the iOS Simulator on a default macOS disk, src is Src,
-    // and resolving the destination's parent spells it Src. The paths as given still show sub
-    // inside src, so that must be enough to reject.
+    // On a case-insensitive volume (the iOS Simulator on a default macOS disk) resolving spells src
+    // as Src, so the paths as given must be enough to reject.
     expect(await code(directory("src").copy(directory("src/sub")))).toBe("invalidArgument");
 
     expect(await names(directory("Src"))).toEqual(["keep.txt"]);
@@ -164,9 +157,8 @@ describe("Relocation hazards through a symlinked folder", () => {
     await file("a/locked/d/keep.txt").writeText("keep");
     await file("a/locked/f.txt").writeText("file");
     const locked = `${root.uri}a/locked/`;
-    // As with a picked item whose parent lies outside its grant, the check cannot open a/locked,
-    // so it resolves the source through the source itself: the copy still works, and the alias
-    // still cannot hide the source.
+    // As with a picked item's parent outside its grant, a/locked cannot be opened, so the source
+    // resolves through itself: the copy still works and the alias still cannot hide it.
     FileSystemTestHooks.setCacheFolderReadable(locked, false);
 
     try {

@@ -3,8 +3,7 @@ import Darwin
 import Foundation
 
 enum FileSystemFileHash {
-  /// Digest the file in bounded chunks and return lowercase hex.
-  /// Memory stays at one read buffer regardless of file size.
+  /// Lowercase hex; memory stays at one read buffer whatever the file size.
   static func digest(_ url: URL, algorithm: HashAlgorithm, steps: RequestSteps) throws -> String {
     switch algorithm {
     case .md5: return try digest(url, Insecure.MD5(), steps)

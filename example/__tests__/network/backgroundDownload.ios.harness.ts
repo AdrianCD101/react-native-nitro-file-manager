@@ -23,7 +23,7 @@ import {
 
 const SIZE = 2 * 1024 * 1024;
 
-/** Where the fixture server closes a connection mid-body. */
+// Where the fixture server closes a connection mid-body.
 const DROP_AFTER = 600_000;
 
 const sleep = (ms: number) =>
@@ -146,8 +146,7 @@ describe("Network background downloads (iOS)", () => {
     const record = recordId("cancelled-twice");
     const folder = nextDirectory();
 
-    // The server answers the first request and holds every later one with nothing sent, so the
-    // transfer the library starts again receives no byte.
+    // The server holds every request after the first, so the restarted transfer receives no byte.
     const { download: pending } = await parked("after-first-chunk", () =>
       Network.backgroundDownload(
         `${BASE}/fixture/${SIZE}?slow=20&record=${record}&holdAfter=1`,
@@ -167,9 +166,8 @@ describe("Network background downloads (iOS)", () => {
     );
 
     await NetworkTestHooks.dropBackgroundDownloadTransfer(id);
-    // A restart that made no progress is not followed by another in this launch (ADR 0032).
-    // The record stays active for the next launch, and no third request is made. A third
-    // request would reach the server within milliseconds, so one second shows it is absent.
+    // A restart with no progress is not retried in this launch (ADR 0032): the record stays active,
+    // and a third request would arrive within milliseconds, so one second shows it is absent.
     expect((await recordOf(id))?.state).toBe("active");
     await sleep(1000);
     expect((await recorded(record)).length).toBe(2);

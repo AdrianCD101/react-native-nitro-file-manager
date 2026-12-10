@@ -145,7 +145,8 @@ export class ListedDirectory extends ListedEntry implements Directory {
     return this.listing.createFile(this.index, name, mimeType);
   }
   createDirectory(name: string): Directory {
-    // SAFETY: native createDirectory returns a concrete directory as the base spec to avoid generated inheritance cycles.
+    // SAFETY: native createDirectory returns a concrete directory as the base spec to avoid
+    // generated inheritance cycles.
     return this.listing.createDirectory(this.index, name) as Directory;
   }
 }
@@ -155,10 +156,7 @@ export function entryReference(entry: FileSystemEntry): EntryReference {
   return entry instanceof ListedEntry ? { listing: entry.listing, index: entry.index } : { entry };
 }
 
-/**
- * Route a copy or move through the original listing owner without allocating child wrappers.
- * Only `overwrite` crosses to native; the public options also carry the signal and callback.
- */
+/** Routes through the listing owner without child wrappers; only `overwrite` crosses to native. */
 export function relocateEntry(
   kind: "copy" | "move",
   source: FileSystemEntry,

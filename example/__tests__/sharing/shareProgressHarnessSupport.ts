@@ -7,9 +7,7 @@ import { summarizeProgress } from "../../src/sharing/checks/progressSummary";
 import type { ProgressEvent, ProgressExpectation } from "../../src/sharing/checks/progressSummary";
 import { setupCacheRoot } from "../harnessSupport";
 
-// Batch fixtures and the parked and declined runs for the shareProgress suites.
-
-/** True if the presentation gate frees within 2 s. Native cleanup can finish after the share. */
+/** Native cleanup can free the gate after the share settles. */
 export async function gateReleased(): Promise<boolean> {
   try {
     return await waitUntil(async () => !(await PickerTestHooks.hasPresentation()), {
@@ -20,14 +18,11 @@ export async function gateReleased(): Promise<boolean> {
   }
 }
 
-/**
- * Both platforms emit the final report after the `before-presentation` hold, so parked and
- * declined runs see it with no sheet. Expected totals come from these fixtures, not the library.
- */
+// Both platforms emit the final report after the `before-presentation` hold.
+// Expected totals come from these fixtures, not the library.
 
 const HOLD_TIMEOUT = 30_000;
 
-/** The driver's large fixtures: 1024-byte blocks of one ASCII letter, three distinct sizes. */
 const BLOCK = 1024;
 
 const LARGE_FIXTURES = [
@@ -40,10 +35,8 @@ const ZERO_NAME = "progress-zero.txt";
 
 const largeSize = (fixture: (typeof LARGE_FIXTURES)[number]): number => fixture.blocks * BLOCK;
 
-/** 4194304 + 4195328 + 4196352. */
 export const KNOWN_TOTAL = LARGE_FIXTURES.reduce((sum, fixture) => sum + largeSize(fixture), 0);
 
-/** 4194304 + 4195328: large A and large B around the zero-byte file. */
 export const MIXED_TOTAL = largeSize(LARGE_FIXTURES[0]) + largeSize(LARGE_FIXTURES[1]);
 
 const totalBytesText = (value: number | undefined) =>
@@ -51,7 +44,6 @@ const totalBytesText = (value: number | undefined) =>
 
 export type Batch = {
   files: Array<File>;
-  /** Item names in request order, as the presentation record lists them. */
   names: Array<string>;
   expected: ProgressExpectation;
 };
@@ -63,7 +55,6 @@ type Observed = {
   outcome: { settlements: number; settledAt: number; eventsAtSettle: number };
 };
 
-/** Starts a share, records every progress event with its arrival time, and counts settlements. */
 function observe(files: Array<File>, signal: AbortSignal): Observed {
   const events: Array<ProgressEvent> = [];
   const outcome = { settlements: 0, settledAt: -1, eventsAtSettle: 0 };
@@ -100,7 +91,6 @@ function observe(files: Array<File>, signal: AbortSignal): Observed {
   return { events, settled, outcome };
 }
 
-/** The totals every event must carry and the ordering every event list must keep. */
 function expectTotals(events: ReadonlyArray<ProgressEvent>, expected: ProgressExpectation) {
   expect(events.length).toBeGreaterThan(0);
   const summary = summarizeProgress(events, expected);
@@ -120,7 +110,6 @@ function expectTotals(events: ReadonlyArray<ProgressEvent>, expected: ProgressEx
   return summary;
 }
 
-/** Parks the batch at `before-presentation`, checks the events seen so far, then aborts. */
 export async function parkedBeforePresentation(batch: Batch): Promise<void> {
   const attemptsBefore = SharingTestHooks.sharePresentationAttempts;
   SharingTestHooks.holdNextShare("before-presentation", HOLD_TIMEOUT);
@@ -138,8 +127,7 @@ export async function parkedBeforePresentation(batch: Batch): Promise<void> {
     expect(record?.state).toBe("armed");
     expect(record?.itemCount).toBe(batch.expected.files);
 
-    // The first write or an empty file always emits (the 100 ms throttle starts at zero), but JS
-    // can get the event a tick after the worker parks.
+    // The first write always emits, but JS can get the event a tick after the worker parks.
     await waitUntil(() => share.events.length > 0, 5000);
     expectTotals(share.events.slice(), batch.expected);
     expect(SharingTestHooks.sharePresentationAttempts).toBe(attemptsBefore);
@@ -163,7 +151,6 @@ export async function parkedBeforePresentation(batch: Batch): Promise<void> {
   expect(await gateReleased()).toBe(true);
 }
 
-/** Runs the batch through the final report and a declined presentation, so no sheet appears. */
 export async function declinedAtPresentation(batch: Batch): Promise<void> {
   const attemptsBefore = SharingTestHooks.sharePresentationAttempts;
   const batchesBefore = new Set((await SharingTestHooks.listBatches()).map((entry) => entry.id));
@@ -174,7 +161,6 @@ export async function declinedAtPresentation(batch: Batch): Promise<void> {
   expect(await share.settled).toBe("ioError");
   expect(share.outcome.settlements).toBe(1);
   expect(SharingTestHooks.sharePresentationDeclineArmed).toBe(false);
-  // The presentation was attempted once, after the final report, and the seam refused it.
   expect(SharingTestHooks.sharePresentationAttempts).toBe(attemptsBefore + 1);
   const presentation = SharingTestHooks.lastSharePresentation;
   expect(presentation?.kind).toBe("share");
@@ -217,10 +203,7 @@ const ascii = (fixture: (typeof LARGE_FIXTURES)[number]) => {
   return bytes.buffer;
 };
 
-/**
- * Registers the batch fixtures' hooks and returns the fixtures. Call it once inside a `describe`,
- * after `setupBalancedLifetimeCheck()`.
- */
+/** Call once inside a `describe`, after `setupBalancedLifetimeCheck()`. */
 export function setupProgressFixtures(): ProgressFixtures {
   // Registered before the root, so each reset runs before the root is emptied or removed.
   beforeAll(() => {

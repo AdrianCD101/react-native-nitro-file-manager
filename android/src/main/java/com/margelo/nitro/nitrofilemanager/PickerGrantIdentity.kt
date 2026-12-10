@@ -6,8 +6,7 @@ import android.provider.DocumentsContract
 
 /** Provider IDs are opaque. Only documented tree/document URI structure is inspected. */
 internal object PickerGrantIdentity {
-  /** DocumentsContract.isTreeUri is public only from API 24. This documented path
-   * structure is available on API 21; IDs themselves remain opaque components. */
+  /** `DocumentsContract.isTreeUri` is public only from API 24; this structure works on API 21. */
   fun isTree(uri: Uri): Boolean {
     val segments = uri.pathSegments
     return uri.scheme == ContentResolver.SCHEME_CONTENT && segments.size >= 2 && segments[0] == "tree"
@@ -20,14 +19,12 @@ internal object PickerGrantIdentity {
     return DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))
   }
 
-  /** Pure access dependency, suitable for synchronous lease bookkeeping. A tree
-   * grant covers its tree-document spelling, not a bare /document/id alias. */
+  /** A tree grant covers its tree-document spelling, not a bare /document/id alias. */
   fun coversAccess(grant: Uri, entry: Uri): Boolean {
     return grant == entry || (isTreeRoot(grant) && isTree(entry) && root(entry) == root(grant))
   }
 
-  /** Find an access-capable spelling without changing the provider's document ID.
-   * Ancestry queries run only on the registry IO owner when borrowing a different tree. */
+  /** Keeps the provider's document ID. Its ancestry queries run only on the registry IO owner. */
   fun findAccess(grant: Uri, entry: Uri, resolver: ContentResolver): PickerDurableAccess? {
     if (coversAccess(grant, entry)) return PickerDurableAccess(grant, entry)
     if (grant.authority != entry.authority || !isTreeRoot(grant)) return null
@@ -38,7 +35,6 @@ internal object PickerGrantIdentity {
     return null
   }
 
-  /** The document ID of a bare document, tree root, or tree-document URI. */
   fun documentId(uri: Uri): String? {
     val segments = uri.pathSegments
     if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null

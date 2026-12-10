@@ -13,14 +13,13 @@ import { sharingTestRoutes } from "../navigation/routes";
 import { Screen } from "../navigation/Screen";
 import { colors } from "../theme";
 
-/** One share outcome in the log. The id keeps its key when newer outcomes push it down. */
+// The id keeps its key when newer outcomes push it down.
 interface LogLine {
   id: number;
   text: string;
 }
 
-/** Manual OS-sheet driver. Selecting sources and sharing are separate actions so
- * the picker has actually dismissed before the share presentation is requested. */
+// Picking and sharing are separate actions so the picker is gone before the share presents.
 export function SharingSection(): React.JSX.Element {
   const [picked, setPicked] = useState<Array<File>>([]);
   const [progress, setProgress] = useState<ShareProgress | undefined>();
@@ -194,7 +193,7 @@ type Notify = (value: ShareProgress) => void;
 const SAMPLE_REMOVED =
   "Sample originals removed; verify the receiving app can still read its attachments.";
 
-/** `Handed off to <activity>` or `Dismissed`, matching the manual checklist assertions. */
+// Matches the manual checklist assertions.
 function describeResult(result: ShareResult): string {
   if (result.outcome === "dismissed") {
     return "Dismissed";
@@ -203,7 +202,6 @@ function describeResult(result: ShareResult): string {
   return `Handed off to ${result.activity ?? "an unreported target"}`;
 }
 
-/** Two same-named reports in a throwaway cache directory, removed after `work`. */
 async function withSampleReports<T>(work: (first: File, second: File) => Promise<T>): Promise<T> {
   const root = FileSystem.directory(`${FileSystem.cacheDirectory}sharing-example-${Date.now()}/`);
 

@@ -34,11 +34,6 @@ function rows(record: RecreationRecord): Array<[string, string]> {
   ];
 }
 
-/**
- * SH13 / AS-22 host recreation driver. Each button fires one request without awaiting it, so the
- * chooser stays up while the flow recreates the host Activity. The records live in the driver
- * module, which outlives this screen: recreation remounts React at Home and unmounts this screen.
- */
 export function SharingRecreationChecksScreen(): React.JSX.Element {
   const [, setTick] = useState(0);
   const [fixture, setFixture] = useState<Array<string>>(["recreate fixture: preparing"]);

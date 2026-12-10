@@ -76,9 +76,9 @@ export class FileSystemClient {
   }
 
   /**
-   * App-private directory that is never included in device or cloud backups. Put large
-   * files the app can download again here, such as model weights. Android's no-backup
-   * files directory; on iOS `Library/NoBackup/`, created and flagged on first access.
+   * App-private directory excluded from device and cloud backups, for large files the app can
+   * download again. Android's no-backup files directory; on iOS `Library/NoBackup/`, created and
+   * flagged on first access.
    */
   get noBackupDirectory(): string {
     return nativeOf(this).noBackupDirectory;
@@ -111,9 +111,8 @@ export class FileSystemClient {
   }
 
   /**
-   * App-specific persistent external-files URI ending in `/`. The app needs no
-   * storage permission to use it. Contents are removed on uninstall; external
-   * storage can become unavailable. Returns `undefined` on iOS or when unavailable.
+   * App-specific persistent external-files URI ending in `/`, usable without storage permission.
+   * Contents are removed on uninstall. `undefined` on iOS or when external storage is unavailable.
    * @platform android
    * @see {@linkcode FileSystemClient.externalCacheDirectory}
    */
@@ -122,11 +121,9 @@ export class FileSystemClient {
   }
 
   /**
-   * App-specific persistent external-files URIs ending in `/`, primary volume
-   * first, followed by secondary volumes such as SD cards. Unavailable volumes
-   * are omitted. Contents are removed on uninstall; storage can become unavailable.
-   * Empty on iOS or when no external volumes are available. No storage permission
-   * is needed to use these locations.
+   * App-specific persistent external-files URIs ending in `/`, primary volume first, then
+   * secondary volumes such as SD cards; unavailable volumes are omitted. Usable without storage
+   * permission; contents are removed on uninstall. Empty on iOS or with no external volume.
    * @platform android
    * @see {@linkcode FileSystemClient.externalFilesDirectory}
    */
@@ -145,7 +142,8 @@ export class FileSystemClient {
   }
 
   /**
-   * Public Downloads directory URI, or `undefined` on iOS or when unavailable. Does not grant write access.
+   * Public Downloads directory URI, or `undefined` on iOS or when unavailable.
+   * Does not grant write access.
    * @platform android
    */
   get downloadDirectory(): string | undefined {
@@ -153,7 +151,8 @@ export class FileSystemClient {
   }
 
   /**
-   * Public camera media (DCIM) directory URI, or `undefined` on iOS or when unavailable. Does not grant write access.
+   * Public camera media (DCIM) directory URI, or `undefined` on iOS or when unavailable.
+   * Does not grant write access.
    * @platform android
    */
   get dcimDirectory(): string | undefined {
@@ -161,7 +160,8 @@ export class FileSystemClient {
   }
 
   /**
-   * Public Pictures directory URI, or `undefined` on iOS or when unavailable. Does not grant write access.
+   * Public Pictures directory URI, or `undefined` on iOS or when unavailable.
+   * Does not grant write access.
    * @platform android
    */
   get picturesDirectory(): string | undefined {
@@ -169,7 +169,8 @@ export class FileSystemClient {
   }
 
   /**
-   * Public Movies directory URI, or `undefined` on iOS or when unavailable. Does not grant write access.
+   * Public Movies directory URI, or `undefined` on iOS or when unavailable.
+   * Does not grant write access.
    * @platform android
    */
   get moviesDirectory(): string | undefined {
@@ -177,7 +178,8 @@ export class FileSystemClient {
   }
 
   /**
-   * Public Music directory URI, or `undefined` on iOS or when unavailable. Does not grant write access.
+   * Public Music directory URI, or `undefined` on iOS or when unavailable.
+   * Does not grant write access.
    * @platform android
    */
   get musicDirectory(): string | undefined {
@@ -189,7 +191,7 @@ export class FileSystemClient {
     return guard(() => nativeOf(this).getTotalDiskSpace());
   }
 
-  /** Currently available capacity in bytes on the app data volume. Not a reservation or a write guarantee. */
+  /** Available bytes on the app data volume now; not a reservation or a write guarantee. */
   getAvailableDiskSpace(): number {
     return guard(() => nativeOf(this).getAvailableDiskSpace());
   }
@@ -197,7 +199,8 @@ export class FileSystemClient {
   /**
    * A {@linkcode File} object for a URI, which need not exist yet. Nothing touches the disk:
    * call {@linkcode File.create} or a write to create it.
-   * @throws {FileSystemError} `invalidPath` or `unsupportedScheme` for a bad URI, `isADirectory` when a directory is there.
+   * @throws {FileSystemError} `invalidPath` or `unsupportedScheme` for a bad URI, `isADirectory`
+   * when a directory is there.
    * @see {@linkcode Directory.createFile} to create a file inside a directory on disk.
    */
   file(uri: string): File {
@@ -210,7 +213,8 @@ export class FileSystemClient {
    * A {@linkcode Directory} object for a URI, which need not exist yet. Nothing touches the
    * disk: call {@linkcode Directory.create} to create it. File/asset URIs gain a trailing `/`;
    * SAF keeps its document URI.
-   * @throws {FileSystemError} `invalidPath` or `unsupportedScheme` for a bad URI, `notADirectory` when a file is there.
+   * @throws {FileSystemError} `invalidPath` or `unsupportedScheme` for a bad URI, `notADirectory`
+   * when a file is there.
    * @see {@linkcode Directory.createDirectory} to create a directory inside a directory on disk.
    */
   directory(uri: string): Directory {
@@ -243,22 +247,21 @@ export class FileSystemClient {
   }
 }
 
-/** Wrap the concrete file or directory returned by the native factory. */
 function wrapEntry(entry: FileSystemEntrySpec): File | Directory {
-  // SAFETY: the native factory creates a concrete directory or file object typed
-  // as the base entry; `isDirectory` tells which one it is.
+  // SAFETY: the native factory returns a concrete file or directory; `isDirectory` says which.
   return entry.isDirectory
     ? Directory.fromNative(entry as DirectorySpec)
     : File.fromNative(entry as FileSpec);
 }
 
-/** Kept off the class so the public type has no private members and the Jest mock can be a plain object. */
+// Not a private field, so a plain-object Jest mock still matches the public type.
 const NATIVE_FILE_SYSTEM = Symbol("nativeFileSystem");
 
 type Attached = { readonly [NATIVE_FILE_SYSTEM]?: FileSystemFactorySpec };
 
 function nativeOf(fileSystem: FileSystemClient): FileSystemFactorySpec {
-  // SAFETY: only the constructor defines the symbol, always with a FileSystemFactorySpec; foreign objects and copies read undefined.
+  // SAFETY: only the constructor defines the symbol, always with a FileSystemFactorySpec; foreign
+  // objects and copies read undefined.
   const native = readSlot(fileSystem as Attached, NATIVE_FILE_SYSTEM);
 
   if (native === undefined) {

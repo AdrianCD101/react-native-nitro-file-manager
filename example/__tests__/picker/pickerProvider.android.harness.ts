@@ -6,22 +6,15 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { rejection } from "../harnessSupport";
 import { AUTHORITY, BACKING, pickGranted } from "./pickerHarnessSupport";
 
-/**
- * AP-14 (failed restore keeps its registration) and AP-15 (live objects and
- * handles outlive forget) against a controlled provider: the example's own
- * `HarnessDocumentsProvider`, reached through a scripted persistable pick. This
- * is a sandbox subset: the provider is app-owned, so it does not prove genuine
- * external or cloud provider behaviour. Deleting and recreating a backing file
- * through `file://` stands in for the provider removing and re-adding a
- * document with the same path-shaped ID.
- */
+// The app-owned provider proves no external provider behaviour. Deleting a backing file through
+// `file://` stands in for the provider removing a document with the same path-shaped ID.
 const TREE_URI = `content://${AUTHORITY}/tree/root`;
 
 function documentUri(relativePath: string): string {
   return `${TREE_URI}/document/${encodeURIComponent(`root/${relativePath}`)}`;
 }
 
-/** A tree rooted at a sub-directory of the provider, as a chooser would return it. */
+/** Rooted at the sub-directory, as a chooser returns it. */
 function subTreeUri(relativePath: string): string {
   return `content://${AUTHORITY}/tree/${encodeURIComponent(`root/${relativePath}`)}`;
 }

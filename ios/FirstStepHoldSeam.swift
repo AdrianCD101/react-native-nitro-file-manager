@@ -4,26 +4,19 @@ import Foundation
 final class FirstStepHoldSeam: @unchecked Sendable {
   static let request = FirstStepHoldSeam(subject: "request")
   static let publish = FirstStepHoldSeam(subject: "publish")
-  /// Parks a download or upload after its first chunk.
   static let transferChunk = FirstStepHoldSeam(subject: "transfer")
-  /// Parks a download or upload once it has finished, before it settles.
   static let transferSettle = FirstStepHoldSeam(subject: "transfer")
-  /// Parks a background download after its first progress. Its own seam: a foreground transfer never claims it.
+  /// Its own seam: a foreground transfer never claims it.
   static let backgroundChunk = FirstStepHoldSeam(subject: "background download")
-  /// Parks a background download once its file is in place, before its outcome is stored or delivered.
   static let backgroundSettle = FirstStepHoldSeam(subject: "background download")
-  /// Parks a background upload attempt after its first progress update, before it sends. Its own
-  /// seam, claimed by the attempt that reaches it rather than by the start, so an attempt the
-  /// library starts again can take one.
+  /// Claimed by the attempt that reaches it, not the start, so a restarted attempt can take one.
   static let backgroundUploadChunk = FirstStepHoldSeam(subject: "background upload")
-  /// Parks a background upload once its reply arrived, before its outcome is stored or delivered.
   static let backgroundUploadSettle = FirstStepHoldSeam(subject: "background upload")
   private static let afterRename = FirstStepHoldSeam(subject: "move after rename")
   private static let beforeDestinationRemoval = FirstStepHoldSeam(subject: "move before destination removal")
   private static let duringDestinationRemoval = FirstStepHoldSeam(subject: "move during destination removal")
   private static let duringSourceRemoval = FirstStepHoldSeam(subject: "move during source removal")
 
-  /// Selects the independent test barrier for a move stage.
   static func move(at stage: MoveHoldStage) -> FirstStepHoldSeam {
     switch stage {
     case .afterRename: return afterRename
@@ -65,7 +58,7 @@ final class FirstStepHoldSeam: @unchecked Sendable {
     _ = releaseAndCheckParked()
   }
 
-  /// Drops the current barrier and reports whether it was parked before release.
+  /// Returns whether it was parked before release.
   func releaseAndCheckParked() -> Bool {
     lock.lock()
     let current = hold

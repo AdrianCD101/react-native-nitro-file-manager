@@ -10,11 +10,6 @@ import {
 } from "./byteProgressHarnessSupport";
 import { NAMES, setupUnicodeRoot } from "./unicodeHarnessSupport";
 
-/**
- * Android-only fileSystem subjects with one test each. They share one test file;
- * each keeps its own describe and setup.
- */
-
 describe("Copy cancellation during a cloud document open", () => {
   const backing = setupCacheRoot("harness-saf");
   const local = setupCacheRoot("harness-copy-cloud");
@@ -62,7 +57,7 @@ describe("Copy cancellation during a cloud document open", () => {
   }
 });
 
-/** Android: a compressed asset and a provider document served through a pipe have no known size. */
+// A compressed asset and a piped provider document have no known size.
 describe("Hash progress with an unknown size", () => {
   const content = setupCacheRoot("harness-content");
 
@@ -94,7 +89,7 @@ describe("Hash progress with an unknown size", () => {
   });
 });
 
-/** Android: ext4 compares name bytes, so the NFC and NFD spellings of a name are two files. */
+// ext4 compares name bytes, so the NFC and NFD spellings of a name are two files.
 describe("Unicode paths", () => {
   const { nextDirectory } = setupUnicodeRoot();
 

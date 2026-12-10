@@ -35,9 +35,8 @@ final class HybridFile: HybridFileSpec {
   }
   var memorySize: Int { snapshot.lease == nil ? 0 : 1024 }
 
-  /// Internal (the public wrapper hides it; tests reach it with `nativeEntryOf`): stop
-  /// being a holder now instead of at collection. Idempotent. Nitro then clears the JS
-  /// object's native state, so later calls through it are a programming error.
+  /// Internal (tests reach it via `nativeEntryOf`): stop being a holder now. Idempotent; later
+  /// calls through the JS object are a programming error.
   func dispose() { location.releaseAccess() }
 
   func info() throws -> EntryInfo {
@@ -141,8 +140,6 @@ final class HybridFile: HybridFileSpec {
     return HybridFileHandle(descriptor: descriptor, mode: mode, access: source)
   }
 
-  /// Opens the file for reading front to back, as `readableStream()` reads.
-  ///
   /// Every file this backend reaches can seek, so this is `open(mode: .read)`.
   func openSequential() throws -> any HybridFileHandleSpec {
     try open(mode: .read)

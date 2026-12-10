@@ -1,7 +1,6 @@
 import Foundation
 
-/// Owned only by one HybridPicker. Workers/operations do not keep it alive.
-/// This lifetime gates pending picks, independently of process-wide file leases.
+/// Owned only by one HybridPicker; gates pending picks, independently of process-wide leases.
 final class PickerRuntimeLifetime: @unchecked Sendable {
   private let lock = NSLock()
   private var active = true

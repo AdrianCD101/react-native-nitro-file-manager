@@ -7,7 +7,6 @@ import { networkTestRoutes } from "../navigation/routes";
 import { Screen } from "../navigation/Screen";
 import { theme } from "../theme";
 
-/** The Network module screen: what this device supports, and the links to its QA drivers. */
 export function NetworkScreen(): React.JSX.Element {
   return (
     <Screen route="Network" title="Network">

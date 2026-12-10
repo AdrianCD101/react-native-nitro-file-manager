@@ -6,10 +6,8 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import java.util.concurrent.Executors
 
 /**
- * One FIFO lane shared by every watcher. `FileObserver` callbacks, debounce
- * timers, and listener registration all run here in arrival order, so a watcher's
- * mutable state has a single owner and needs no locks. The thread is a daemon so
- * an idle lane never keeps the process alive.
+ * One FIFO lane for every watcher, so watcher state has one owner and needs no locks. A daemon
+ * thread, so an idle lane never keeps the process alive.
  */
 internal object FileSystemWatcherThread {
   private val dispatcher = Executors.newSingleThreadExecutor { runnable ->

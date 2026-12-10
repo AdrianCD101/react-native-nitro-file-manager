@@ -53,8 +53,7 @@ describe("Relocation with a symlink loop in a source parent", () => {
       expect(await original.text()).toBe("original source");
       expect(await destination.text()).toBe("original destination");
       expect(await names(parent)).toEqual(["keep.txt"]);
-      // API 37 fails the lookup itself. On API 28 and 33 the lookup does not fail on the loop, and
-      // the next step meets it and rejects invalidPath (ELOOP); either way before anything changes.
+      // API 37 fails the lookup; API 28 and 33 meet the loop a step later (ELOOP, invalidPath).
       const lookupFailed = failure.message.includes("Resolve parent folder");
       expect(failure.code).toBe(lookupFailed ? "ioError" : "invalidPath");
 
@@ -102,12 +101,8 @@ describe("A local Directory destination taken as missing", () => {
   }
 });
 
-/**
- * A copy or move in a picked folder must never remove its own source. One document can be
- * reached through several URIs (two trees, or a bare document URI), so the check compares
- * document IDs, not URIs. Each test reads the backing folder through `file://` afterwards: a
- * rejection must come before anything is created, written or removed.
- */
+// One document has several URIs (two trees, or bare), so the check compares document IDs. Each
+// test reads the backing folder through file://: a rejection must come before any change.
 describe("Relocation hazards in Android picked folders", () => {
   const backing = setupCacheRoot("harness-saf");
   const tree = FileSystem.directory(TREE);
@@ -219,22 +214,17 @@ function pickedDocument(path: string): ReturnType<typeof FileSystem.file> {
   return FileSystem.file(`${TREE}/document/${encodeURIComponent(`root/${path}`)}`);
 }
 
-/** A folder in a file's way: `alreadyExists`, or `isADirectory` when `overwrite` would replace it. */
 function folderInTheWay(options: { overwrite?: boolean }): string {
   return options.overwrite === true ? "isADirectory" : "alreadyExists";
 }
 
-/** A bare document onto the folder that holds it is a hazard on API 29 and later only. */
+// A bare document onto the folder that holds it is a hazard on API 29 and later only.
 function holderCode(options: { overwrite?: boolean }): string {
   return Number(Platform.Version) >= 29 ? "invalidArgument" : folderInTheWay(options);
 }
 
-/**
- * A bare document URI (`document/<id>`, no tree) is always a file and shows no parents. When the
- * resolved destination is an existing folder, the provider is asked whether it holds the source
- * (API 29 and later). Below API 29 the folder is in the way, by decision: the copy or move
- * rejects `alreadyExists`, or `isADirectory` with `overwrite`.
- */
+// A bare document URI is always a file with no parents. API 29+ asks the provider whether the
+// destination folder holds it; below that the folder is in the way, by decision.
 describe("Relocation hazards for a bare picked document", () => {
   const backing = setupCacheRoot("harness-saf");
   const tree = FileSystem.directory(TREE);
@@ -348,7 +338,7 @@ describe("Relocation hazards for a bare picked document", () => {
       const pickedOverwrite = await trace(pickedDocument, { overwrite: true });
 
       expect(bareFree.length).toBeGreaterThan(0);
-      // The destination is missing or a file, so the provider is never asked whether it holds the source.
+      // A missing or file destination: the provider is never asked whether it holds the source.
       expect(
         [...bareFree, ...bareOverwrite].filter((line) => line.startsWith("isChild\t")),
       ).toEqual([]);
@@ -364,32 +354,27 @@ describe("Relocation hazards for a bare picked document", () => {
 // The provider's second tree, whose document IDs reveal no parent (HarnessOpaqueIds.kt).
 const OPAQUE_TREE = `${AUTHORITY}/tree/opaque`;
 
-/** A folder of each kind makes the provider's child listing fail, with the code the call rejects. */
+// Each folder kind makes the provider's child listing fail, with the code the call rejects.
 const LOOKUP_FAULTS = [
   ["loading-sub", "ioError"],
   ["nocursor-sub", "ioError"],
   ["unlistable-sub", "permissionDenied"],
 ] as const;
 
-/** The folder as an app restores it from a saved URI: it knows no parents. */
+// As an app restores a saved URI: the folder knows no parents.
 function fromSavedUri(folder: Directory): Directory {
   return FileSystem.directory(folder.uri);
 }
 
-/** The relocation's outcome when it cannot ask the provider, as on API 23 to 28. */
+// Skips the provider's answer, as API 23 to 28 cannot ask it.
 function withoutChildDocumentCheck(relocate: () => Promise<void>): Promise<string> {
   FileSystemTestHooks.skipNextChildDocumentCheck();
 
   return code(relocate());
 }
 
-/**
- * Android 6 to 9 (API 23 to 28) cannot ask a provider whether one document lies inside another, so
- * when a document ID shows no parents, as with cloud providers, the check must find them itself.
- * The provider's opaque tree has such IDs, and each relocation below first skips the
- * provider's own answer, so a current emulator checks as those versions do. Folders are wrapped
- * again from their URIs, as an app restores a saved URI, so they know no parents.
- */
+// API 23 to 28 cannot ask a provider whether one document holds another, so with opaque IDs
+// the check must search itself; each relocation skips the provider's answer to act as they do.
 describe("Relocation hazards in Android picked folders with opaque document IDs", () => {
   const backing = setupCacheRoot("harness-saf-opaque");
   const pathBacking = setupCacheRoot("harness-saf");
@@ -397,7 +382,7 @@ describe("Relocation hazards in Android picked folders with opaque document IDs"
   const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
   const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
-  /** Projects/app/app holds keep.txt, and Projects/app also holds other.txt. */
+  // Projects/app/app holds keep.txt, and Projects/app also holds other.txt.
   async function createProjects() {
     const projects = tree.createDirectory("Projects");
     const app = projects.createDirectory("app");
@@ -453,7 +438,7 @@ describe("Relocation hazards in Android picked folders with opaque document IDs"
       const created = await createProjects();
       const source = fromSavedUri(created.projects);
 
-      // Projects/app/app exists, so it receives a child, Projects/app/app/Projects: inside the source.
+      // Projects/app/app exists, so it receives Projects/app/app/Projects: inside the source.
       expect(
         await withoutChildDocumentCheck(() => source[relocation](fromSavedUri(created.inner))),
       ).toBe("invalidArgument");
@@ -611,20 +596,14 @@ const OVERWRITES = [
   ["without", {}],
 ] as const;
 
-/** The provider's document ID of a picked-tree folder, the last part of its URI. */
 function documentIdOf(folder: Directory): string {
   const marker = "/document/";
 
   return decodeURIComponent(folder.uri.slice(folder.uri.lastIndexOf(marker) + marker.length));
 }
 
-/**
- * On API 29 and later the check asks the provider whether one document lies inside another. When
- * that call fails, the check searches the folders as on API 23 to 28 instead of passing. The
- * Harness provider's next `isChildDocument` call about the folder a fault names throws
- * (`HarnessCopyFaults`); the framework's own tree checks ask about the tree root, which no fault
- * names. Folders are wrapped again from their URIs, so they know no parents.
- */
+// When API 29+'s isChildDocument call fails, the check searches as on API 23 to 28. Faults name
+// a folder, never the tree root the framework's own checks ask about (HarnessCopyFaults).
 describe("Relocation hazards in Android picked folders when the provider's check fails", () => {
   const backing = setupCacheRoot("harness-saf-opaque");
   const pathBacking = setupCacheRoot("harness-saf");
@@ -633,7 +612,7 @@ describe("Relocation hazards in Android picked folders when the provider's check
   const backingDirectory = (path: string) => FileSystem.directory(`${backing.uri}${path}/`);
   const backingFile = (path: string) => FileSystem.file(`${backing.uri}${path}`);
 
-  /** Projects/app/app holds keep.txt, and Projects/app also holds other.txt. */
+  // Projects/app/app holds keep.txt, and Projects/app also holds other.txt.
   async function createProjects() {
     const projects = tree.createDirectory("Projects");
     const app = projects.createDirectory("app");
@@ -651,10 +630,7 @@ describe("Relocation hazards in Android picked folders when the provider's check
     expect(await backingFile("Projects/app/app/keep.txt").text()).toBe("keep");
   }
 
-  /**
-   * The relocation's outcome when the provider's next check about `folder` throws. The fault is
-   * armed as the last step before the call, and the call must use it up.
-   */
+  // The fault is armed last before the call.
   async function withFailedCheck(
     folder: Directory,
     relocate: () => Promise<void>,
@@ -740,9 +716,8 @@ describe("Relocation hazards in Android picked folders when the provider's check
     const held = archive.createDirectory("src");
     held.createDirectory("loading-sub");
 
-    // Archive/src exists, so a destination of Archive resolves to it, and an overwrite would remove
-    // it whole. The provider is asked whether it holds the source, and fails; the search then
-    // lists loading-sub, which is still loading.
+    // Archive/src exists, so Archive resolves to it and an overwrite would remove it whole. The
+    // provider's check fails, and the search then lists loading-sub, which is still loading.
     expect(
       await withFailedCheck(held, () =>
         fromSavedUri(source).copy(fromSavedUri(archive), { overwrite: true }),
@@ -766,9 +741,8 @@ describe("Relocation hazards in Android picked folders when the provider's check
     const events = probe.createFile("events.txt");
     const scope = probe.createFile("scope.txt");
 
-    // dst/src exists, so the copy rejects alreadyExists after the check. The provider is asked
-    // whether dst/src holds the source; the IDs show every parent, so a failed answer must not
-    // add the child listings and metadata queries of a search.
+    // dst/src exists, so the copy rejects alreadyExists after the check. The IDs show every parent,
+    // so a failed answer must not add a search's child listings and metadata queries.
     const relocate = () => fromSavedUri(source).copy(fromSavedUri(destination));
 
     async function traced(failCheck: boolean): Promise<[string, Array<string>]> {

@@ -7,12 +7,8 @@ import { rejection, setupCacheRoot } from "../harnessSupport";
 import { backgroundId } from "./backgroundDownloadSupport";
 import { BASE, expectFixture, recordId, recorded } from "./networkHarnessSupport";
 
-/**
- * A device without background downloads: Android below API 34. On such a device these tests
- * run as they are and prove the real thing, including that the app loads at all with the job
- * service in its manifest. Everywhere else a test hook flips the same check the API level
- * decides, so the same four facts hold.
- */
+// Below API 34 these tests prove the real thing, including that the app loads with the job
+// service in its manifest; elsewhere a test hook flips the same check the API level decides.
 const BELOW_API_34 = Platform.OS === "android" && Platform.Version < 34;
 
 describe("Background downloads on a device without support", () => {

@@ -1,7 +1,6 @@
 import Foundation
 import NitroModules
 
-/// Test-only host-key injection and the deterministic first-chunk barrier.
 final class HybridFileSystemTestHooks: HybridFileSystemTestHooksSpec {
   private static let holdQueue = DispatchQueue(label: "nitro.filesystem.test-hooks", qos: .userInitiated, attributes: .concurrent)
   func preparePublishFolderSymlink() throws -> String { try PublishSymlinkFixture.prepare() }

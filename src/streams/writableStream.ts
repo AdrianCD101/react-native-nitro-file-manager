@@ -3,12 +3,7 @@ import type { File } from "../File";
 import type { FileHandle } from "../FileHandle";
 import type { WriteOptions } from "../types/WriteOptions";
 
-/**
- * Create a stream that writes each chunk to `file` in order. Starting the stream
- * performs an empty whole-file write, which creates a missing file and truncates
- * existing contents unless `append` is set, then opens the handle. A failure at
- * any step errors the stream; `close` and `abort` release the handle.
- */
+/** Starting writes zero bytes to create or truncate the file as `writeBytes` does. */
 export function createFileWritableStream(
   file: File,
   options: WriteOptions | undefined,
@@ -31,10 +26,7 @@ class FileHandleSink implements UnderlyingSink<ArrayBuffer | ArrayBufferView> {
     this.handle = this.file.open(this.options?.append === true ? "append" : "write");
   }
 
-  /**
-   * The handle takes the same chunk types as the stream and rejects anything else. A throw
-   * here errors the stream without a later `abort`, so the handle is released first.
-   */
+  /** A throw errors the stream without a later `abort`, so the handle is released first. */
   write(chunk: ArrayBuffer | ArrayBufferView): void {
     if (this.handle === undefined) {
       throw new FileSystemError("handleClosed", "The stream has not opened its file");

@@ -3,8 +3,8 @@ import Foundation
 
 /// One descriptor walk shared by object listings, metadata snapshots and size totals.
 enum FileSystemDirectoryEnumeration {
-  /// Visit regular files and directories with their no-follow stat record. Vanished children are skipped.
-  /// `afterEntry` runs after every enumerated name, including skipped ones, so a request can stop between entries.
+  /// Visits regular files and directories; vanished children are skipped. `afterEntry` runs after
+  /// every name, skipped ones included, so a request can stop between entries.
   static func mapChildren<T>(of url: URL, afterEntry: () throws -> Void = {}, _ transform: (String, stat) throws -> T) throws -> [T] {
     let directory = try FileSystemDirectIO.openDirectory(url)
     defer { try? directory.close() }
@@ -18,7 +18,6 @@ enum FileSystemDirectoryEnumeration {
     return results
   }
 
-  /// The child's no-follow stat record, or nil when it vanished after enumeration.
   private static func metadata(of name: String, in directory: FileSystemDescriptor) throws -> stat? {
     var value = stat()
     guard fstatat(directory.rawValue, name, &value, AT_SYMLINK_NOFOLLOW) == 0 else {

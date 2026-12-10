@@ -10,19 +10,15 @@ import com.margelo.nitro.JNIOnLoad
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The job service of background downloads and uploads: a user-initiated data transfer job per
- * download (ADR-0032) or upload (ADR-0036). It is the one service the library merges, so an
- * upload's job runs here too, told apart by its JobScheduler namespace; a job without the upload
- * namespace is a download's. The system may start it in a process with no React runtime, after it
- * killed the app, so nothing here needs one. The system never creates it below API 34, where no
- * job is ever scheduled.
+ * The one merged job service, for downloads (ADR-0032) and uploads (ADR-0036), told apart by
+ * JobScheduler namespace. It may start in a process with no React runtime; never below API 34.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class BackgroundDownloadJobService : JobService() {
   private val cancelReceiver = BackgroundDownloadCancelReceiver()
   private val uploadCancelReceiver = BackgroundUploadCancelReceiver()
   private val jobs = ConcurrentHashMap<Int, BackgroundDownloadJob>()
-  /** Upload jobs by id; their ids are counted apart from downloads', in their own namespace. */
+  /** Keyed by ids counted in the upload namespace, apart from downloads'. */
   private val uploadJobs = ConcurrentHashMap<Int, BackgroundUploadJob>()
 
   override fun onCreate() {
@@ -41,7 +37,6 @@ class BackgroundDownloadJobService : JobService() {
     super.onDestroy()
   }
 
-  /** Shows the notification at once, then hands the download to a transfer thread. */
   override fun onStartJob(params: JobParameters): Boolean {
     if (params.jobNamespace == BackgroundUploadJobs.NAMESPACE) return startUpload(params)
     val id = params.extras.getString(BackgroundDownloadJobs.EXTRA_ID) ?: return false
@@ -52,10 +47,7 @@ class BackgroundDownloadJobService : JobService() {
     return true
   }
 
-  /**
-   * A stop from outside is not an error: the transfer stops, its partial file and its record
-   * stay, and the system is asked to run the job again.
-   */
+  /** Not an error: the record and partial file stay, and the system runs the job again. */
   override fun onStopJob(params: JobParameters): Boolean {
     if (params.jobNamespace == BackgroundUploadJobs.NAMESPACE) {
       uploadJobs.remove(params.jobId)?.stop()
@@ -65,22 +57,17 @@ class BackgroundDownloadJobService : JobService() {
     return true
   }
 
-  /**
-   * Forgets [job], then tells the system its work ended. The system calls no `onStopJob` after
-   * that, so without this the service would keep every finished job until it is destroyed.
-   */
+  /** The system calls no `onStopJob` after `jobFinished`, so the job is forgotten here. */
   internal fun finishDownload(job: BackgroundDownloadJob, params: JobParameters, reschedule: Boolean) {
     jobs.remove(params.jobId, job)
     jobFinished(params, reschedule)
   }
 
-  /** As [finishDownload], for an upload's job. */
   internal fun finishUpload(job: BackgroundUploadJob, params: JobParameters, reschedule: Boolean) {
     uploadJobs.remove(params.jobId, job)
     jobFinished(params, reschedule)
   }
 
-  /** As a download's start: the notification at once, then the upload on a transfer thread. */
   private fun startUpload(params: JobParameters): Boolean {
     val id = params.extras.getString(BackgroundUploadJobs.EXTRA_ID) ?: return false
     val job = BackgroundUploadJob(this, params, id, TransferNotificationText.from(params.extras))

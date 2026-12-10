@@ -1,7 +1,7 @@
 import Foundation
 import Photos
 
-/// Test-only PhotoKit readback for assets `Gallery.save` created. Always called on a worker queue.
+/// Always called on a worker queue.
 enum GalleryAssetInspector {
   private static let absent = GalleryAssetInspection(
     found: false, mediaKind: .other, pixelWidth: 0, pixelHeight: 0, durationSeconds: 0, decodable: false,
@@ -46,7 +46,7 @@ enum GalleryAssetInspector {
     }
   }
 
-  /// Blocks the worker until the user answers Photos' delete confirmation. Returns how many assets were held.
+  /// Blocks the worker until the user answers Photos' delete confirmation.
   static func delete(_ identifiers: [String]) throws -> Int {
     try requireReadAuthorization()
     guard !identifiers.isEmpty else { return 0 }

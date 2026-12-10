@@ -51,15 +51,13 @@ describe("Open with preflight and presentation ownership", () => {
   });
 
   it("rejects open while the picker test hook owns the real gate without releasing its reservation", async () => {
-    // Android abort cannot dismiss a real document chooser. Reserve the shared
-    // gate without OS UI; actual picker/open interaction remains a device QA case.
+    // Android abort cannot dismiss a real document chooser, so reserve the gate without OS UI.
     await PickerTestHooks.reservePresentation();
     const openAttempts = SharingTestHooks.openInPresentationAttempts;
 
     try {
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
       expect(await rejection(Sharing.openWith(file))).toBe("busy");
-      // Refused before presentation: no Open In menu was attempted.
       expect(SharingTestHooks.openInPresentationAttempts).toBe(openAttempts);
       expect(await PickerTestHooks.hasPresentation()).toBe(true);
       expect(await file.text()).toBe("Keep the original available");
@@ -74,8 +72,7 @@ describe("Open with preflight and presentation ownership", () => {
   });
 
   it("records open-in callbacks only for a presented menu, and forgets them on clear", async () => {
-    // The order itself needs the real open-in menu (AS-18 QA). Here: a request that
-    // rejects before presentation records nothing, and clearing leaves an empty log.
+    // The callback order needs a real open-in menu (AS-18 QA).
     SharingTestHooks.clearOpenInCallbacks();
     expect(SharingTestHooks.openInCallbacks()).toEqual([]);
     expect(await rejection(Sharing.openWith(FileSystem.file(`${root.uri}missing.pdf`)))).toBe(

@@ -3,10 +3,8 @@ package com.margelo.nitro.nitrofilemanager
 import android.os.FileObserver
 
 /**
- * Child events of a watched directory accumulated within one debounce window.
- * [drain] merges the flags per child, pairs `MOVED_FROM` and `MOVED_TO` halves in
- * arrival order into `renamed` changes, and reports an unpaired half as the child
- * vanishing from or appearing in the directory, which is what the directory saw.
+ * One debounce window. [drain] pairs `MOVED_FROM` and `MOVED_TO` halves in arrival order into
+ * `renamed`; an unpaired half reports the child vanishing or appearing.
  */
 internal class WatchEventBatch(private val directory: FileUri) {
   private val byName = LinkedHashMap<String, WatchEventPending>()
@@ -56,7 +54,7 @@ internal class WatchEventBatch(private val directory: FileUri) {
   private fun childUri(name: String, isDirectory: Boolean): String =
     directory.child(name, isDirectory).uri
 
-  /** The unified types one child's merged flags stand for, in lifecycle order. */
+  /** In lifecycle order. */
   private fun typesOf(flags: Int): List<WatchEventType> {
     val types = ArrayList<WatchEventType>(3)
     if (flags and (FileObserver.CREATE or FileObserver.MOVED_TO) != 0) types.add(WatchEventType.CREATED)

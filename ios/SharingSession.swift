@@ -2,8 +2,7 @@ import Foundation
 import OSLog
 import UIKit
 
-/// Main owns UI and the completion/retention rendezvous. The activity callback
-/// supplies the outcome; disappearance only releases presentation ownership.
+/// Main only. The activity callback supplies the outcome; disappearance only frees presentation.
 @MainActor
 final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
   private static var sessions: [UUID: SharingSession] = [:]
@@ -36,14 +35,12 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     return presenter
   }
 
-  /// Presents the sheet for prepared attachments. `excludedActivityTypes` are
-  /// `UIActivity.ActivityType` raw values to hide; empty hides nothing.
+  /// `excludedActivityTypes` are `UIActivity.ActivityType` raw values to hide.
   func present(_ attachments: [SharingAttachment], text: String?, subject: String?,
     excludedActivityTypes: [String], worker: DispatchQueue) throws {
     let presenter = try Self.presenter()
     try operation.requireRunning()
-    // Keep staged URLs as the actual items, including the subject-bearing source.
-    // The session holds `store`, so its retention lease outlives the sheet.
+    // Staged URLs are the items; the session holds `store`, so its lease outlives the sheet.
     var items: [Any] = attachments.map(\.url)
     if let subject, let first = attachments.first {
       items[0] = SharingSubjectItemSource(url: first.url, subject: subject)
@@ -55,8 +52,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     }
     self.controller = controller
     controller.completionWithItemsHandler = { [weak self] activityType, completed, _, error in
-      // Fulfilment stays "dismissed or handed off"; Print -> Cancel reports
-      // completed == false without an error, so it must not become a rejection.
+      // Print -> Cancel reports completed == false without an error: not a rejection.
       let activity = activityType?.rawValue ?? "none"
       let failure = error.map { String(describing: $0) } ?? "nil"
       Self.log.info("share sheet finished activityType=\(activity, privacy: .public) completed=\(completed) error=\(failure, privacy: .private)")
@@ -78,8 +74,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     Self.sessions[operation.token] = self
     operation.onTeardown { [weak self] in DispatchQueue.main.async { self?.abandon() } }
     presenting = true
-    // Acceptance is asynchronous: a synchronous `presentingViewController` check races
-    // the presentation on iOS 26. The retention record is written only once accepted.
+    // Acceptance is async (a sync check races iOS 26); retention is written only once accepted.
     let names = attachments.map { SharePresentationItem(name: $0.url.lastPathComponent, mimeType: $0.mimeType) }
     SharingFaultSeams.shared.shareWillPresent(SharePresentation(kind: .share, items: names,
       activityItemCount: Double(items.count), text: text, subject: subject,
@@ -91,8 +86,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
       return
     }
     if SharingFaultSeams.shared.consumeActivityCompletionFailure() {
-      // Test seam: take the accepted path with no sheet, then deliver an erroring
-      // activity completion and the disappearance, in UIKit's order.
+      // Test seam: the accepted path with no sheet, then a failing completion and disappearance.
       presenting = false
       presentationDecided(true, date: date, worker: worker)
       controller.completionWithItemsHandler?(.print, false, nil, SharingFaultSeams.injectedActivityError())
@@ -135,7 +129,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     if abandoned { abandon() }
   }
 
-  /// Worker-only: the system refused the sheet, so the batch is discarded now.
+  /// Worker only.
   private nonisolated static func discardDeclined(_ store: SharingStore) -> FileSystemError {
     let failure = FileSystemError(.ioError, "The system declined to present sharing")
     do { try store.discard() } catch {
@@ -174,9 +168,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
     controller.dismiss(animated: false) { [weak self] in self?.didDisappear() }
   }
 
-  /// UIKit asks for a new anchor when the presenting view changes size, typically on
-  /// rotation. Recomputing from the view's current bounds keeps the popover at the
-  /// bottom centre; a rect set only at presentation time keeps the old midpoint.
+  /// Called on rotation; a rect set only at presentation time would keep the old midpoint.
   func popoverPresentationController(_ popoverPresentationController: UIPopoverPresentationController,
     willRepositionPopoverTo rect: UnsafeMutablePointer<CGRect>,
     in view: AutoreleasingUnsafeMutablePointer<UIView>) {
@@ -185,8 +177,7 @@ final class SharingSession: NSObject, UIPopoverPresentationControllerDelegate {
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
     guard presentationController.presentedViewController === controller else { return }
-    // UIKit's activity completion callback is the error-bearing outcome. Its
-    // documented dismissal callback also covers outside-tap and Print -> Cancel.
+    // The activity callback carries errors; this one also covers outside taps and Print -> Cancel.
     didDisappear()
   }
 }

@@ -1,7 +1,6 @@
 import Foundation
 
-/// Store mutation runs on workers, while item-provider callbacks can run on any
-/// queue. This registry only locks reference counts, never filesystem operations.
+/// Item-provider callbacks run on any queue; the lock covers reference counts, never file I/O.
 enum SharingCachePins {
   private static let lock = NSLock()
   private static var paths: [String: Int] = [:]

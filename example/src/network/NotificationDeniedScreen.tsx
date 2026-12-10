@@ -10,14 +10,12 @@ import {
   notificationDeniedFixture,
 } from "./checks/NotificationDeniedChecks";
 
-/** State of one action. */
 type ActionState =
   | { status: "idle" | "running" | "passed" }
   | { status: "failed"; message: string };
 
 const idle: ActionState = { status: "idle" };
 
-/** AN-3 QA driver: one verdict per action, plus a summary. */
 export function NotificationDeniedScreen(): React.JSX.Element {
   const [checks] = useState(() => new NotificationDeniedChecks());
   const [ready, setReady] = useState("an3 preparing");
@@ -120,7 +118,6 @@ export function NotificationDeniedScreen(): React.JSX.Element {
   );
 }
 
-/** FAIL if any action failed, PASS once the download passed, else pending. */
 function summary(states: Array<ActionState>, download: ActionState): string {
   if (states.some((state) => state.status === "failed")) {
     return "FAIL";
@@ -136,7 +133,6 @@ const words: Record<ActionState["status"], string> = {
   failed: "FAIL",
 };
 
-/** One verdict line, with its error below. */
 function Verdict({
   testID,
   label,

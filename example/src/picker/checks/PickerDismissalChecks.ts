@@ -1,52 +1,26 @@
 import { FileSystem, FileSystemError } from "react-native-nitro-file-manager";
 import type { Directory, File } from "react-native-nitro-file-manager";
 
-// The package-name subpath (`react-native-nitro-file-manager/src/testing`, used by the
-// harness suites) does not resolve through this example app's Metro instance: there is no
-// node_modules symlink for the workspace package, so Metro's haste-style monorepo
-// resolution finds the package root but not an arbitrary subpath beneath it. The relative
-// import reaches the same file without a metro.config.js change.
+// Relative import: with no node_modules symlink for the package, Metro cannot resolve subpaths.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 
-/**
- * AP-1 / P6 dismissal driver: per-request, stable, testID-labelled checks for a
- * chooser the user cancels through the real system UI. This does not script the
- * chooser (there is no selection to fake); it wraps the same `pick()` call the
- * manual buttons use and records the invariants a recorded flow can assert on:
- *
- * - the exact settled result (`undefined` for single-file/directory, `[]` for multi)
- * - the request settled exactly once (no double resolution/rejection race)
- * - no error, and specifically no `cancelled` rejection, on plain dismissal
- * - the import-published directory's entry count is unchanged
- * - the import-staging directory is empty
- *
- * Every check is repeated on re-entry (running the same kind a second time) so a
- * recorded flow can assert both dismissals independently. Values render with
- * stable `testID`s under `dismiss-check-<kind>-<entry>-<field>`.
- */
+// AP-1 dismissal. Nothing scripts the chooser: the person cancels the real system UI.
 
 export type DismissalKind = "single" | "multiple" | "directory";
 
-/** What a picker request can settle with when the user dismisses or selects. */
 export type PickOutcome = File | Array<File> | Directory | undefined;
 
 export type DismissalRecord = {
   kind: DismissalKind;
   entry: number;
-  /** Exact rendered result: `undefined`, `[]`, or an unexpected non-dismissal value. */
   result: string;
-  /** Number of times this request settled (resolve or reject). Must be exactly 1. */
+  // Must be exactly 1.
   settlements: number;
-  /** `none` when no rejection occurred; otherwise the FileSystemError code, e.g. `cancelled`. */
   errorCode: string;
-  /** Published-import entry count immediately before opening the chooser. */
   importsBefore: number;
-  /** Published-import entry count immediately after the chooser settles. */
   importsAfter: number;
-  /** `true` when `importsAfter === importsBefore`. Assert this directly: it holds
-   *  regardless of what earlier runs left in the published-import directory. */
+  // Assert this: it holds whatever earlier runs left in the published-import directory.
   importsUnchanged: boolean;
-  /** `true` when the staging directory has zero entries after the chooser settles. */
   stagingEmpty: boolean;
 };
 
@@ -70,7 +44,7 @@ function describeResult(kind: DismissalKind, value: PickOutcome): string {
   return value === undefined ? "undefined" : `unexpected: ${JSON.stringify(value)}`;
 }
 
-/** Example-only driver. The surrounding PickerSection serializes every action. */
+// The screen serializes every action.
 export class PickerDismissalChecks {
   private entries = new Map<DismissalKind, number>();
   private records: Array<DismissalRecord> = [];
@@ -84,12 +58,6 @@ export class PickerDismissalChecks {
     this.records = [];
   }
 
-  /**
-   * Run one dismissal check. `start` should call the picker (e.g.
-   * `pick((signal) => Picker.pickFile({ signal }))`) and resolve/reject exactly
-   * like the real request; the user cancels the real system chooser while this
-   * awaits it.
-   */
   async run(kind: DismissalKind, start: () => Promise<PickOutcome>): Promise<DismissalRecord> {
     const entry = (this.entries.get(kind) ?? 0) + 1;
     this.entries.set(kind, entry);
@@ -129,8 +97,7 @@ export class PickerDismissalChecks {
       stagingEmpty: stagingCount === 0,
     };
 
-    // Newest first: the record that just settled renders directly under the buttons,
-    // so a recorded flow can await it without scrolling past earlier entries.
+    // Newest first, so a flow can await the record without scrolling past earlier ones.
     this.records = [record, ...this.records.filter((r) => !(r.kind === kind && r.entry === entry))];
 
     return record;

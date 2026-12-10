@@ -1,7 +1,6 @@
 import Foundation
 
-/// The retention state persisted in a batch's `.lease` file. The raw format is
-/// shared with older app builds, so the string spellings are the contract.
+/// Older app builds share the `.lease` format, so the string spellings are the contract.
 enum SharingLeaseRecord: Equatable {
   /// Preparation started; removable by any later sweep.
   case preparing

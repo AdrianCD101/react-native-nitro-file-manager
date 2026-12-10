@@ -7,8 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** Test-only reads and writes of the share cache in the exact on-disk format
- * [SharingStore] uses. Worker-only: every member performs file IO. */
+/** Worker-only: every member performs file IO. */
 internal object SharingStoreInspector {
   const val SEEDED_NAME = "seeded.txt"
   const val SEEDED_TEXT = "seeded share batch\n"

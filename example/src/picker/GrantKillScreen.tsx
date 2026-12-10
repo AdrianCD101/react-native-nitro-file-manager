@@ -7,7 +7,6 @@ import { theme } from "../theme";
 import { PickerGrantKillDriver } from "./checks/PickerGrantKillDriver";
 import { usePickerRunner } from "./usePickerRunner";
 
-/** Owned fixtures survive process termination; navigating away cleans this driver's ledger. */
 export function GrantKillScreen(): React.JSX.Element {
   const [driver] = useState(() => new PickerGrantKillDriver());
   const [status, setStatus] = useState("ap13 preparing");
@@ -50,8 +49,7 @@ export function GrantKillScreen(): React.JSX.Element {
     prepare();
 
     return () => {
-      // Queue behind a pending picker/verification before deleting owned data.
-      // Process termination does not run React cleanup, preserving the restart ledger.
+      // Queue behind a pending pick before deleting; a process kill skips this, keeping the ledger.
       void pending.current
         .catch(() => undefined)
         .then(() => driver.cleanup())

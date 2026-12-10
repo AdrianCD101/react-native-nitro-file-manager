@@ -1,36 +1,14 @@
 import { FileSystem, FileSystemError, Sharing } from "react-native-nitro-file-manager";
 import type { Directory, File, ShareResult } from "react-native-nitro-file-manager";
 
-// Relative import for the same reason as SharingOpenChecks: the package subpath does not
-// resolve through this example's Metro instance.
+// Relative import: the package subpath does not resolve through this example's Metro.
 import { PickerTestHooks } from "../../../../test-hooks/testing";
 import { messageOf, wait } from "../../driverSupport";
 
-/**
- * AS-3 / SH4 dismissal, Print cancellation and recovery driver.
- *
- * **Share for dismissal** fires `Sharing.share` of the owned `cache/dismissal/dismissal.pdf`
- * without awaiting it, so the sheet stays up while the person (or flow) dismisses it: an outside
- * tap or Print then Cancel on iOS, Back or a scrim tap on Android. The docs (Sharing,
- * "Share files") says every one of those resolves `dismissed` with no activity, including backing
- * out of a chosen activity such as Print. **Share follow-up** is a later share of the same source
- * that must present and settle on its own record, handed off or dismissed.
- *
- * Each request owns its record. The settlement callback is bound to that record only, so a
- * double settlement or a settlement that lands on the wrong request shows up as a count other
- * than 1. `onProgress` events after the settlement are counted as late events. A short quiet
- * window after settlement lets late events arrive before the record is final; then the
- * presentation gate must read free within a bounded wait and the source is rehashed.
- *
- * Expected values are the constants below (sha256 computed independently with `python3 hashlib`), never
- * library output. Records append oldest first, so rows already on screen never move.
- */
+// AS-3/SH4 dismissal. Each record binds its own settlement callback, so a double or misrouted
+// settlement shows as a count other than 1. sha256 computed independently with python3 hashlib.
 
-/**
- * A minimal one-page PDF, ASCII bytes only. A PDF rather than plain text because iOS offers
- * Print in the share sheet only for printable items; a `.txt` source gets Copy and Save to Files
- * only (live check on the iPhone 17 Pro simulator, September 24, 2026).
- */
+// A PDF because iOS offers Print in the share sheet only for printable items, not `.txt`.
 const FIXTURE_TEXT = [
   "%PDF-1.1",
   "1 0 obj",
@@ -62,7 +40,7 @@ export const DISMISSAL_FIXTURE = {
   hash: "73fde88ca46c9aed5b8da73726806331236493bc6448615db4264ccf67dea2fe",
 } as const;
 
-/** How long a settled record waits for late progress events before it is final. */
+// Lets late progress events arrive before a settled record is final.
 const QUIET_WINDOW_MS = 750;
 
 export type DismissalKind = "dismissal" | "follow-up";
@@ -70,10 +48,8 @@ export type DismissalKind = "dismissal" | "follow-up";
 export type DismissalCheck = { field: string; actual: string; expected: string };
 
 export type DismissalRecord = {
-  /** Request number across the screen, 1-based. */
   entry: number;
   kind: DismissalKind;
-  /** `presenting…` until settled, then `dismissed`, `handed-off` or `rejected: <code>`. */
   result: string;
   activity: string;
   settlements: number;
@@ -81,7 +57,6 @@ export type DismissalRecord = {
   progressEvents: number;
   presentationHeldAfter: boolean;
   sourceIntact: boolean;
-  /** Settled and past the quiet window, so its checks are meaningful. */
   final: boolean;
 };
 
@@ -119,16 +94,10 @@ async function sourceIntact(): Promise<boolean> {
   }
 }
 
-/** How long a settled record waits for the presentation gate to be released. */
 const RELEASE_TIMEOUT_MS = 3000;
 
-/**
- * The gate reading once the presentation is torn down, `true` if it is still held after
- * `RELEASE_TIMEOUT_MS`. On Android a handoff settles at the chooser's selection broadcast, while
- * the recipient is in front; the gate is released only when the host regains window focus
- * (`SharingResultFragment.releaseIfReturned`), and JS timers are paused until then. So the
- * reading is polled, not taken once (live check, Pixel_10 emulator, September 24, 2026).
- */
+// Android settles a handoff while the recipient is in front, and releases the gate (and resumes
+// JS timers) only when the host regains focus, so the reading is polled.
 async function presentationReleased(): Promise<boolean> {
   const deadline = Date.now() + RELEASE_TIMEOUT_MS;
 
@@ -143,7 +112,6 @@ async function presentationReleased(): Promise<boolean> {
   return false;
 }
 
-/** A dismissal must resolve `dismissed`; a follow-up may be handed off or dismissed. */
 function expectedResult(record: DismissalRecord): string {
   if (record.kind === "dismissal") {
     return "dismissed";
@@ -196,7 +164,7 @@ const emptyRecord = (entry: number, kind: DismissalKind): DismissalRecord => ({
   final: false,
 });
 
-/** Example-only driver. Settlement is applied out of band through `subscribe`. */
+// Settlement is applied out of band through `subscribe`.
 export class SharingDismissalChecks {
   private records: Array<DismissalRecord> = [];
   private listeners = new Set<() => void>();
@@ -217,7 +185,6 @@ export class SharingDismissalChecks {
     return this.records.some((record) => !record.final);
   }
 
-  /** `dismissal latest: <n> <result> <summary>`, the newest record as one header line. */
   latestLine(): string {
     const record = this.records.at(-1);
 
@@ -226,7 +193,6 @@ export class SharingDismissalChecks {
       : `dismissal latest: ${String(record.entry)} ${record.result} ${summaryOf(record)}`;
   }
 
-  /** `pending` while a request is unsettled or before the first record, `ok` when all are ok. */
   summaryAll(): string {
     if (this.records.length === 0 || this.hasPending()) {
       return "pending";
@@ -252,7 +218,6 @@ export class SharingDismissalChecks {
     this.emit();
   }
 
-  /** Idempotent: creates the folder if missing, rewrites the fixture and verifies its hash. */
   async prepare(): Promise<string> {
     const directory = fixtureDirectory();
 
@@ -267,12 +232,10 @@ export class SharingDismissalChecks {
     return `dismissal fixture ready: ${String(ok)}`;
   }
 
-  /** Removes the owned `cache/dismissal/` folder. */
   async cleanup(): Promise<void> {
     await fixtureDirectory().remove({ idempotent: true });
   }
 
-  /** Fires one share without awaiting it; its record updates once it settles. */
   start(kind: DismissalKind): void {
     const entry = this.records.length + 1;
     let settled = false;

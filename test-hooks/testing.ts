@@ -7,21 +7,15 @@ import type { PickerTestHooks as PickerTestHooksSpec } from "./specs/PickerTestH
 import type { SharingTestHooks as SharingTestHooksSpec } from "./specs/SharingTestHooks.nitro";
 
 /**
- * Test-only picker faults, chooser holds, URI-targeted snapshot-read,
- * directory-list, relocation and grant-release holds, durable kill-window records
- * and the native process witness for the on-device harness. Not exported from the package
- * root and not covered by the Jest mocks; import from
- * `react-native-nitro-file-manager/src/testing` in harness suites only.
+ * Picker seams for on-device harness suites only. Nothing in this file is exported from the
+ * package root or covered by the Jest mocks.
  */
 export const PickerTestHooks =
   NitroModules.createHybridObject<PickerTestHooksSpec>("PickerTestHooks");
 
 /**
- * Sharing preparation holds (including the after-presentation stage and the release on the
- * next presentation or on the app's move to the background), a simulated background, one-shot
- * copy (disk-full), cleanup and sweep faults, the iOS one-shot
- * Open In refusal and activity-completion error, cleanup and share-presentation counters,
- * and share-cache inspection. @see {@linkcode SharingTestHooksSpec}
+ * Share preparation holds, a simulated background, faults, counters and share-cache inspection.
+ * @see {@linkcode SharingTestHooksSpec}
  */
 export const SharingTestHooks =
   NitroModules.createHybridObject<SharingTestHooksSpec>("SharingTestHooks");
@@ -79,10 +73,8 @@ export type { PickHoldRecord } from "./types/PickHoldRecord";
 export type { GrantReleaseHoldRecord } from "./types/GrantReleaseHoldRecord";
 
 /**
- * One-shot transfer holds, and the background download and upload seams: holds of their own, a
- * device reported as unsupported, an app that is not the foreground app, dropped waiters, a
- * dropped system transfer, the Android notification Cancel, the count of upload snapshots and a
- * full reset. @see {@linkcode NetworkTestHooksSpec}
+ * Transfer holds and the background download and upload seams.
+ * @see {@linkcode NetworkTestHooksSpec}
  */
 export const NetworkTestHooks =
   NitroModules.createHybridObject<NetworkTestHooksSpec>("NetworkTestHooks");
@@ -91,10 +83,7 @@ export type { NetworkTestHooks as NetworkTestHooksSpec } from "./specs/NetworkTe
 
 export type { TransferHoldStage } from "./types/TransferHoldStage";
 
-/**
- * Deterministic publish/copy cleanup faults, request holds, cache symlinks and unreadable cache
- * folders; never exported by the consumer mock.
- */
+/** Publish/copy faults, request holds, cache symlinks and unreadable cache folders. */
 export const FileSystemTestHooks =
   NitroModules.createHybridObject<FileSystemTestHooksSpec>("FileSystemTestHooks");
 

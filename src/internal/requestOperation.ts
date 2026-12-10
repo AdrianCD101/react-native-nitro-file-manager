@@ -60,9 +60,8 @@ export function withAbortSignal<T, Operation extends { cancel(): void }>(
 }
 
 /**
- * As {@linkcode withAbortSignal}, but an aborted signal still starts the work, with its operation
- * already cancelled. For a request that joins work started earlier, where only native knows
- * whether that work can still be cancelled (ADR-0001).
+ * An aborted signal still starts the work, its operation already cancelled: for joined work, only
+ * native knows whether it can still be cancelled (ADR-0001).
  */
 export function withAbortSignalDecidedNatively<T, Operation extends { cancel(): void }>(
   signal: AbortSignal | undefined,

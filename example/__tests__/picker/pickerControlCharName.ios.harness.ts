@@ -6,13 +6,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 import { rejection } from "../harnessSupport";
 import { names } from "./pickerHarnessSupport";
 
-/**
- * AP-19 (M6) on iOS: a provider-supplied name with a control character.
- * The library refuses to create such a name, so the example app seeds the fixture natively
- * (`HarnessControlNameFixture.swift`, written at launch). The scripted pick must be refused
- * with no import: nothing published, staging empty, the source untouched. Source is ASCII:
- * the control character is an escape, never a raw byte.
- */
+// The library refuses this name, so HarnessControlNameFixture.swift seeds it at launch.
 const NAME = "bad\u0001name.txt";
 
 const FIXTURE_DIRECTORY = `${FileSystem.cacheDirectory}harness-control-name/`;
@@ -27,8 +21,7 @@ describe("Picker iOS control-character name (AP-19)", () => {
   const staging = FileSystem.directory(PickerTestHooks.importStagingDirectory);
   const published = FileSystem.directory(PickerTestHooks.importPublishedDirectory);
 
-  // ADR-0007 permits an import to sweep empty private folders. Compare file URIs so that
-  // allowed cleanup does not change the baseline, while even a zero-byte copy does.
+  // File URIs only: ADR-0007 lets an import sweep empty private folders.
   async function publishedFiles(directory: Directory = published): Promise<Array<string>> {
     if (!directory.exists) {
       return [];
@@ -90,7 +83,6 @@ describe("Picker iOS control-character name (AP-19)", () => {
       expect(await names(staging)).toEqual(stagingBefore);
       expect(stagingBefore).toEqual([]);
 
-      // The source is intact: same single entry, same size.
       const entries = await folder.list();
       expect(entries.map((entry) => entry.basename)).toEqual([NAME]);
       const source = entries[0];

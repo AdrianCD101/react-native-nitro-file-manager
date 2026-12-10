@@ -34,7 +34,6 @@ function importRows(record: ImportRecord): Array<[string, string]> {
   ];
 }
 
-/** AP-2 / P1: single-file import with omitted and explicit copy mode. */
 export function ImportScreen(): React.JSX.Element {
   const runner = usePickerRunner();
   const { run, pick, mounted, isRunning, isPicking } = runner;

@@ -7,11 +7,6 @@ import { setupCacheRoot, codeOfSync } from "../harnessSupport";
 import { batchIds, newBatches } from "./sharingHarnessSupport";
 import { setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * Android-only sharing subjects with one test each. They share one test file;
- * each keeps its own describe and setup.
- */
-
 describe("Open with Android assets", () => {
   it("rejects assets without staging or presenting and leaves the asset readable", async () => {
     const asset = FileSystem.file("asset:///harness/hello.txt");
@@ -22,9 +17,7 @@ describe("Open with Android assets", () => {
   });
 });
 
-// SH10 later-attachment failure with a real read error on Android. iOS has no streaming
-// provider, so its counterpart is the injected fault in shareFaults.harness.ts.
-// Test sources stay ASCII only.
+// iOS has no streaming provider, so a real read error is Android only.
 
 const FIRST_TEXT = "first attachment stays whole\n";
 
@@ -47,8 +40,7 @@ async function share(files: Array<File>) {
 }
 
 describe("Sharing a streamed attachment that fails mid-copy (Android provider)", () => {
-  // HarnessContentProvider serves `failstream-` names as a 16-byte prefix and then closes
-  // the reliable pipe with an error: a real read failure, not an injected one.
+  // HarnessContentProvider fails `failstream-` names after 16 bytes: a real read failure.
   const backing = FileSystem.directory(`${FileSystem.cacheDirectory}harness-content/`);
   const name = "failstream-sh10-later.txt";
   const streamed = FileSystem.file(`content://com.nitrofilemanagerexample.harness/${name}`);
@@ -96,7 +88,7 @@ describe("Sharing a streamed attachment that fails mid-copy (Android provider)",
   });
 });
 
-// SH10: the seams only the iOS presentation path arms, checked from Android.
+// Seams only the iOS presentation path arms, checked from Android.
 
 describe("SharingTestHooks one-shot faults", () => {
   setupBalancedLifetimeCheck();

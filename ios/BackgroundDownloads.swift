@@ -2,16 +2,8 @@ import Foundation
 import NitroModules
 import UIKit
 
-/// Background downloads (ADR-0032): one stored record per download until its outcome reaches
-/// JS, the system's background session that carries the transfer, and the promises waiting on
-/// it in this process. The lock guards the records, the live downloads and the session; promises
-/// settle and callbacks run outside it. Requests run on the worker queue and the system's
-/// callbacks on the session's delegate queue, which a test hold may park.
-///
-/// A record is written before its session task is created, and deleted before the promises it
-/// settles are told. Each task carries its download's start, so a task of a download that ended
-/// never reaches a later one under the same id. A download ends before its task is cancelled, so
-/// its end holds even when the process dies before the system reports the task.
+/// ADR-0032. The lock guards records, live downloads and the session; promises settle outside it.
+/// A task carries its start, so it never reaches a reused id.
 final class BackgroundDownloads: @unchecked Sendable {
   static let shared = BackgroundDownloads()
 
@@ -19,10 +11,8 @@ final class BackgroundDownloads: @unchecked Sendable {
   private let worker = DispatchQueue(label: "nitro.network.background-downloads", qos: .utility)
   private var live: [String: BackgroundDownload] = [:]
   private var session: BackgroundDownloadSession?
-  /// True once the session's tasks were matched to the records.
   private var isReady = false
   private var readyWork: [() -> Void] = []
-  /// The app delegate's handlers, to call once the system has delivered every queued event.
   private var eventHandlers: [() -> Void] = []
 
   private init() {}
@@ -31,8 +21,7 @@ final class BackgroundDownloads: @unchecked Sendable {
 
   // MARK: Requests
 
-  /// The app uses `Network`: connect to the background session when a record exists, so
-  /// downloads that ended while the app was not running get their outcome stored.
+  /// Connects only when a record exists, to store outcomes of downloads that ended meanwhile.
   func wake() {
     worker.async {
       // Receives the events the app delegate posts, also those posted before any Swift ran.
@@ -41,8 +30,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     }
   }
 
-  /// Stores `draft`'s record, then creates its session task. The holds are claimed now, on the
-  /// calling thread.
+  /// The holds are claimed now, on the calling thread.
   func start(
     _ draft: StoredBackgroundDownload, operation: HybridTransferOperation,
     onProgress: ((ByteProgress) -> Void)?, lifetime: NetworkRuntimeLifetime
@@ -68,7 +56,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     return promise
   }
 
-  /// One record per download whose outcome has not reached JS; none on a device without support.
   func pending() -> Promise<[BackgroundDownloadRecord]> {
     let promise = Promise<[BackgroundDownloadRecord]>()
     worker.async {
@@ -86,7 +73,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     return promise
   }
 
-  /// Settles with a stored outcome at once, or waits on an active download.
   func attach(
     to id: String, operation: HybridTransferOperation, onProgress: ((ByteProgress) -> Void)?,
     lifetime: NetworkRuntimeLifetime
@@ -128,7 +114,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     }
   }
 
-  /// Claims the id, stores the record, then creates and starts the session task.
   private func register(
     _ draft: StoredBackgroundDownload, waiter: BackgroundDownloadWaiter, holds: TransferHolds
   ) throws {
@@ -147,7 +132,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     download.task?.resume()
   }
 
-  /// Takes a stored outcome out of the store and delivers it, or adds `waiter` to an active download.
   private func join(_ id: String, waiter: BackgroundDownloadWaiter) {
     lock.lock()
     guard let record = BackgroundDownloadStore.load(id) else {
@@ -163,11 +147,9 @@ final class BackgroundDownloads: @unchecked Sendable {
     }
     liveDownload(id)?.waiters.append(waiter)
     lock.unlock()
-    // An operation that is already cancelled cancels the download here, at once.
     watchCancel(of: waiter.operation, for: id)
   }
 
-  /// Hands a stored outcome to the one promise that took it.
   private func deliver(_ record: StoredBackgroundDownload, to waiter: BackgroundDownloadWaiter) {
     guard record.state == .completed else {
       if let status = record.httpStatus { waiter.operation.record(status: status) }
@@ -183,17 +165,15 @@ final class BackgroundDownloads: @unchecked Sendable {
 
   // MARK: Cancel
 
-  /// Forwards one promise's cancel to the download. Runs at once for an operation already cancelled.
+  /// Runs at once for an operation already cancelled.
   private func watchCancel(of operation: HybridTransferOperation, for id: String) {
     operation.onCancel { [weak self] in
       self?.worker.async { self?.endEarly(id) }
     }
   }
 
-  /// The download's arbiter decides: a download that already finished stays finished (ADR-0001). A
-  /// cancel that wins ends the download here, before its task is cancelled, so it holds even when
-  /// the process dies before the system reports the cancelled task. A file being put in place sees
-  /// the cancel and ends the download itself once what it staged is removed (ADR-0017).
+  /// A finished download stays finished (ADR-0001); a winning cancel ends it before its task, in
+  /// case the process dies. A download placing its file ends itself after unstaging (ADR-0017).
   private func endEarly(_ id: String) {
     lock.lock()
     guard let download = live[id], download.arbiter.cancelIfActive() else {
@@ -231,7 +211,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     do {
       // Parks here when the download finished before any progress was reported.
       try download.holds.afterChunk()
-      // A download that ended meanwhile, as by a cancel, takes nothing.
       guard beginPlacing(download) else { return }
       let file = try place(location, from: task, for: download, record: record)
       download.holds.beforeSettle()
@@ -245,9 +224,7 @@ final class BackgroundDownloads: @unchecked Sendable {
 
   func didComplete(_ task: URLSessionTask, error: Error?) {
     lock.lock()
-    // A download that ended has no live entry and no active record any more, a task of an earlier
-    // start under the same id finds none, and a task the library replaced is no longer the
-    // download's.
+    // Ended downloads, earlier starts under the same id and replaced tasks find nothing here.
     guard let download = download(of: task), download.task == nil || download.task === task else {
       lock.unlock()
       return
@@ -262,8 +239,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     }
   }
 
-  /// Matches the tasks the system still holds to the records: a task without an active record
-  /// is cancelled, and an active record without a task gets one, from zero.
+  /// An active record without a task gets a new one, from zero.
   func adopt(_ tasks: [URLSessionTask]) {
     lock.lock()
     let orphans = tasks.filter { !claim($0) }
@@ -281,7 +257,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     work.forEach { worker.async(execute: $0) }
   }
 
-  /// Gives `task` to the download whose start it carries. False when no active record wants it.
   /// Lock held.
   private func claim(_ task: URLSessionTask) -> Bool {
     guard let task = task as? URLSessionDownloadTask, let download = download(of: task) else { return false }
@@ -301,10 +276,8 @@ final class BackgroundDownloads: @unchecked Sendable {
     return try BackgroundDownloadPlacement.place(location, for: record, reply: reply, arbiter: download.arbiter)
   }
 
-  /// The system can end a transfer whose connection closed before the length the reply announced
-  /// without an error, and hand over the bytes it got. Such a file is never placed: it fails
-  /// `networkError`. The announced length counts, for a range reply to a transfer the system
-  /// resumed, the bytes before the range, which the file it hands over holds too.
+  /// The system can end a short transfer without an error; such a file fails `networkError`. A
+  /// resumed range reply's announced length excludes the bytes before the range, so add them.
   private func requireWholeBody(_ location: URL, reply: HTTPURLResponse) throws {
     guard var announced = reply.fileSystemAnnouncedBodyLength else { return }
     if reply.statusCode == 206 {
@@ -315,12 +288,8 @@ final class BackgroundDownloads: @unchecked Sendable {
     throw FileSystemError(.networkError, "The connection closed before the whole body arrived")
   }
 
-  /// A cancel that is not the library's is the system's: a stop from outside is not an error, so
-  /// the transfer starts again, from the system's resume data when it left some. A restart is
-  /// judged by progress (ADR-0032): a transfer the library started again that is cancelled
-  /// before it received any byte is not started again in this launch. The record stays active
-  /// with no transfer, and the next launch starts it. Any other error is the system giving up
-  /// on the connection.
+  /// An outside cancel restarts, from resume data when left, except a restart with no byte yet:
+  /// that record waits for the next launch (ADR-0032). Any other error is the system giving up.
   private func afterSessionFailure(_ error: Error, of download: BackgroundDownload) {
     let native = error as NSError
     guard native.domain == NSURLErrorDomain, native.code == NSURLErrorCancelled else {
@@ -345,8 +314,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     task.resume()
   }
 
-  /// A new task for `download`, continuing from the system's resume data when there is some,
-  /// else from zero. Lock held.
+  /// From the system's resume data when there is some, else from zero. Lock held.
   private func makeRestartTask(for download: BackgroundDownload, resumeData: Data?) -> URLSessionDownloadTask? {
     let description = Self.description(of: download)
     if let resumeData, let task = session?.makeTask(withResumeData: resumeData, description: description) {
@@ -356,8 +324,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     return session?.makeTask(with: request, description: description)
   }
 
-  /// Ends `download` with a failure the library decided while its task runs, such as a reply
-  /// outside 2xx, or as cancelled when a cancel won first.
   private func stop(_ download: BackgroundDownload, failure: FileSystemError) {
     if download.arbiter.isCancelled {
       cancelled(download)
@@ -366,7 +332,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     }
   }
 
-  /// Marks `download` as putting its file in place. False when it ended meanwhile.
+  /// False when the download ended meanwhile.
   private func beginPlacing(_ download: BackgroundDownload) -> Bool {
     lock.lock()
     defer { lock.unlock() }
@@ -388,7 +354,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     download.progress.update(done: done)
   }
 
-  /// The final update before the promises resolve: every byte of the file that is in place.
   private func reportFinal(_ download: BackgroundDownload, file: FileSystemAccessSnapshot, expected: Int64) {
     let size = try? file.withAccess { try FileSystemFileIO.metadata($0)?.st_size }
     if let size { report(download, done: Int64(size), total: expected > 0 ? expected : nil) }
@@ -427,12 +392,8 @@ final class BackgroundDownloads: @unchecked Sendable {
     for waiter in waiters { waiter.promise.reject(withError: error) }
   }
 
-  /// Ends `download` once and returns the promises to tell; a download that already ended, or
-  /// that a later start under the same id replaced, is left alone and tells no one. Its task, if it
-  /// still runs, is cancelled: no transfer follows an outcome. With JS waiting the record is
-  /// deleted, and the id is free before any promise settles. With none, `outcome` is stored when
-  /// `keepsOutcome`; one that cannot be stored is dropped with its record, since an active record
-  /// left behind would be downloaded again. A completed download's file is in place by then.
+  /// Ends `download` once; the id is free before any promise settles. An outcome that cannot be
+  /// stored drops its record, since an active record left behind would be downloaded again.
   private func settle(
     _ download: BackgroundDownload, keepsOutcome: Bool = true,
     outcome: (inout StoredBackgroundDownload) -> Void
@@ -472,16 +433,14 @@ final class BackgroundDownloads: @unchecked Sendable {
     "\(download.start):\(download.id)"
   }
 
-  /// The live download a task belongs to, taking the task as its own when it has none.
+  /// Takes the task as the download's own when it has none.
   private func download(for task: URLSessionDownloadTask) -> BackgroundDownload? {
     lock.lock()
     defer { lock.unlock() }
     return claim(task) ? download(of: task) : nil
   }
 
-  /// The live download whose start `task` carries, made from its record when this process has
-  /// none yet; nil for a task of a download that ended or of another start under the same id.
-  /// Lock held.
+  /// Nil for a task of an ended download or another start under the same id. Lock held.
   private func download(of task: URLSessionTask) -> BackgroundDownload? {
     guard let description = task.taskDescription, let separator = description.firstIndex(of: ":") else {
       return nil
@@ -492,8 +451,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     return download
   }
 
-  /// The live download of `id`, made from its record when this process has none yet; nil
-  /// unless the record is active. Lock held.
+  /// Nil unless the record is active. Lock held.
   private func liveDownload(_ id: String) -> BackgroundDownload? {
     if let existing = live[id] { return existing }
     guard let record = BackgroundDownloadStore.load(id), record.state == .active else { return nil }
@@ -516,7 +474,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     return record
   }
 
-  /// Progress reaches every promise waiting in a live runtime.
   private func broadcast(_ progress: ByteProgress, for id: String) {
     lock.lock()
     let listeners = live[id]?.waiters.filter(\.isAlive).compactMap(\.onProgress) ?? []
@@ -524,8 +481,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     listeners.forEach { $0(progress) }
   }
 
-  /// Runs `work` on the worker queue once the session exists and its tasks were matched to
-  /// the records. The first call creates the session.
+  /// Runs `work` on the worker queue once tasks match records; the first call makes the session.
   private func whenReady(_ work: @escaping () -> Void) {
     lock.lock()
     if isReady {
@@ -540,8 +496,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     created?.withAllTasks { [weak self] in self?.adopt($0) }
   }
 
-  /// The app delegate got events for a background session; the system waits for the handler.
-  /// It is kept before any hop: a session that already exists can finish its events at once.
+  /// The handler is kept before any hop: an existing session can finish its events at once.
   func handleEvents(for identifier: String, completionHandler: @escaping () -> Void) {
     guard identifier == BackgroundDownloadSession.identifier else { return }
     lock.lock()
@@ -550,8 +505,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     worker.async { self.whenReady {} }
   }
 
-  /// The system delivered every queued event. Each outcome was stored inside its own callback,
-  /// so the app delegate's handlers can run now.
+  /// Each outcome was stored inside its own callback, so the handlers can run now.
   func didFinishEvents() {
     lock.lock()
     let handlers = eventHandlers
@@ -566,13 +520,11 @@ final class BackgroundDownloads: @unchecked Sendable {
 
   // MARK: Test seams
 
-  /// Drops every promise waiting on `id` unsettled, as a JS reload does.
   func detachWaiters(of id: String) -> Promise<Void> {
     withLiveDownload(id) { $0.waiters.removeAll() }
   }
 
-  /// Cancels the session task of `id` the way the system does, leaving its resume data behind,
-  /// and resolves once the delegate has handled that cancel as it handles a stop from outside.
+  /// Leaves resume data; resolves once the delegate has handled the cancel as an outside stop.
   func dropTransfer(of id: String) -> Promise<Void> {
     let promise = Promise<Void>()
     worker.async {
@@ -590,7 +542,6 @@ final class BackgroundDownloads: @unchecked Sendable {
     return promise
   }
 
-  /// Cancels every download and task, deletes every record, and ends the test overrides.
   func reset() -> Promise<Void> {
     let promise = Promise<Void>()
     worker.async {
@@ -620,7 +571,7 @@ final class BackgroundDownloads: @unchecked Sendable {
     return promise
   }
 
-  /// Runs `work` on the live download of `id`, under the lock; `notFound` when none is active.
+  /// Runs `work` under the lock; `notFound` when no download is active.
   private func withLiveDownload(_ id: String, _ work: @escaping (BackgroundDownload) -> Void) -> Promise<Void> {
     let promise = Promise<Void>()
     worker.async {

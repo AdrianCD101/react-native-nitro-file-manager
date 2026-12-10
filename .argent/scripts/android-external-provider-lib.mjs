@@ -1,10 +1,6 @@
-// Host-side fixture for the Android external-provider flow (qa-pickers-external-provider-android).
-// The folder lives in shared
-// storage served by the system ExternalStorageProvider, which is the OS's provider, not another
-// app's sandbox, so seeding it with adb is allowed. The drivers only read common.png; everything
-// they write goes through the picked tree grant into an owned nfm-* subfolder they remove.
-// A script gets no device id, so the serial comes from ANDROID_SERIAL, defaulting to the Pixel_10
-// emulator the flows were qualified on.
+// Seeding with adb is allowed: the folder is shared storage served by the OS's
+// ExternalStorageProvider, not another app's sandbox. The drivers only read common.png and write
+// into an owned nfm-* subfolder. A script gets no device id: ANDROID_SERIAL names it.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -21,7 +17,6 @@ const COMMON_PNG =
 const adb = (...args) =>
   execFileSync('adb', ['-s', serial, ...args], { encoding: 'utf8', stdio: 'pipe', timeout: 20_000 })
 
-/** Remove the folder and everything a failed run left in it. */
 export function removeFolder() {
   adb('shell', 'rm', '-rf', FOLDER)
   const left = adb('shell', `ls -d ${FOLDER} 2>/dev/null || true`).trim()
@@ -31,7 +26,6 @@ export function removeFolder() {
   }
 }
 
-/** Recreate the folder holding exactly common.png. */
 export function seedFolder() {
   removeFolder()
   const dir = mkdtempSync(join(tmpdir(), 'nfm-ext-provider-'))

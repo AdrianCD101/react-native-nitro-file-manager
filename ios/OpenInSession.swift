@@ -20,7 +20,6 @@ final class OpenInSession: NSObject, @MainActor UIDocumentInteractionControllerD
     super.init()
   }
 
-  /// Present the open-in menu, rejecting when UIKit reports no eligible recipient.
   func present() {
     do {
       let presenter = try SharingSession.presenter()
@@ -85,7 +84,7 @@ final class OpenInSession: NSObject, @MainActor UIDocumentInteractionControllerD
     }
   }
 
-  /// Test seam: record the callback with whether this session still owns its controller and access.
+  /// Test seam: records whether this session still owns its controller and access.
   private func observe(_ callback: OpenInCallbackKind, application: String?, sending: Bool) {
     let retained = Self.sessions[operation.token] === self && controller != nil
     OpenInCallbackLog.shared.record(OpenInCallback(token: operation.token.uuidString,
@@ -95,12 +94,11 @@ final class OpenInSession: NSObject, @MainActor UIDocumentInteractionControllerD
   private func abandon() {
     guard state != .finished else { return }
     controller?.dismissMenu(animated: false)
-    // Runtime teardown has already settled the operation. If a handoff started,
-    // its delegate still owns access until didEndSending, even without a JS runtime.
+    // Teardown settled the operation; a started handoff still owns access until didEndSending.
     if state != .sending { finishMenu() }
   }
 
-  /// Release the reservation and retained controller only when native ownership ends.
+  /// Call only once native ownership ends.
   private func finishMenu() {
     state = .finished
     FileSystemPresentationGate.release(operation.token)

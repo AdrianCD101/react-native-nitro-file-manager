@@ -8,10 +8,9 @@ const TREE = "content://com.nitrofilemanagerexample.documents/tree/root";
 
 const SIZE = 2 * 1024 * 1024;
 
-/** Larger than one 64 KiB chunk. */
+// Larger than one 64 KiB chunk.
 const SMALL_SIZE = 70_000;
 
-/** A document in the tree that does not exist yet. */
 function treeFile(name: string) {
   return FileSystem.file(`${TREE}/document/root%2F${encodeURIComponent(name)}`);
 }

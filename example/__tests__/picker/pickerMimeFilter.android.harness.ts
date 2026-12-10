@@ -2,13 +2,7 @@ import { describe, it, expect } from "react-native-harness";
 
 import { discard, importOne, setupBacking } from "./pickerHarnessSupport";
 
-/**
- * M4 and M7 on Android: the imported-type snapshot keeps generic, wildcard and absent
- * provider metadata as reported by the example's `HarnessDocumentsProvider`
- * (`mime-generic-`, `mime-wildcard-`, `unknown-metadata`) and never infers an image type
- * from a `.png` name. iOS takes the type from the extension, so it has no such metadata.
- * The shared cases are in pickerMimeFilter.harness.ts.
- */
+// Android only: iOS takes the type from the extension, so it has no provider metadata.
 describe("Picker imported MIME snapshot (M7)", () => {
   const { backing } = setupBacking();
 
@@ -31,8 +25,7 @@ describe("Picker imported MIME snapshot (M7)", () => {
 
     try {
       expect(file.type).not.toBe("image/png");
-      // Observation, not contract: the copy's snapshot is the raw wildcard string. Unfiltered
-      // acceptance and the absence of an inferred image type are what M3/M4 require.
+      // Observation, not contract: M3/M4 require only acceptance and no inferred image type.
       expect(await file.text()).toBe("wildcard");
     } finally {
       await discard(file);

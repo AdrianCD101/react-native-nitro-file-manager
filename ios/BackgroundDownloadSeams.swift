@@ -20,7 +20,6 @@ enum BackgroundDownloadSeams {
     }
   }
 
-  /// Behave as if the app were not the foreground app.
   static var backgroundSimulated: Bool {
     get {
       lock.lock()

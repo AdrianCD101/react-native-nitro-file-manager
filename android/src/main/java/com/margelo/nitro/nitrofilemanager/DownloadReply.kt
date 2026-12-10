@@ -8,7 +8,6 @@ internal class DownloadReply private constructor(
   val continues: Boolean,
   /** The whole file's length, counting kept bytes; null when the server did not say. */
   val total: Long?,
-  /** The strong `ETag`, else `Last-Modified`; null when the reply had neither. */
   val validator: String?,
   /** The file name for a Directory destination. */
   val name: String,

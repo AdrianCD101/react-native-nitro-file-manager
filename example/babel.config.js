@@ -14,7 +14,7 @@ module.exports = (api) => {
           extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
           alias: {
             [`^${pak.name}$`]: path.join(__dirname, "..", pak.source),
-            // The test hooks are not in the package (ADR-0037), so Metro reads them from their source.
+            // Test hooks are not in the package (ADR-0037), so Metro reads them from source.
             [`^${pak.name}/src/testing$`]: path.join(__dirname, "..", "test-hooks", "testing"),
           },
         },

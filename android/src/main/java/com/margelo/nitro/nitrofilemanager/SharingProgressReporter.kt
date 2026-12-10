@@ -13,10 +13,7 @@ internal class SharingProgressReporter(sources: List<SharingSource>, private val
 
   fun wrote(value: Int) { bytes += value; emit(false) }
   fun completedFile() { files += 1; emit(false) }
-  /**
-   * [final] skips the throttle and, as [ByteProgressReporter.finish] does, makes a known total the
-   * bytes actually copied, so a source that changed size still ends with the two equal.
-   */
+  /** [final] skips the throttle; a known total becomes the bytes copied. */
   fun emit(final: Boolean) {
     val now = SystemClock.elapsedRealtime()
     if (!final && now - last < 100) return

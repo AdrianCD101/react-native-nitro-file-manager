@@ -11,7 +11,7 @@ import type { ByteProgress } from "./ByteProgress";
  */
 export interface BackgroundDownloadOptions {
   /**
-   * The name the app gives this download, a non-empty string. The app passes it to
+   * A non-empty name for this download, passed to
    * {@linkcode NetworkClient.attachBackgroundDownload} on a later launch. It stays taken until
    * the download's outcome reaches the app.
    */

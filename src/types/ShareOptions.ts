@@ -7,7 +7,7 @@ import type { ShareProgress } from "./ShareProgress";
 export interface ShareOptions {
   /**
    * Text accompanying the required file attachments. Recipients may ignore text
-   * when files are attached. Omitted means no additional text item.
+   * when files are attached.
    */
   text?: string;
   /** Subject for recipients that support one, such as email apps. */

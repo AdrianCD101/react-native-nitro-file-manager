@@ -1,6 +1,5 @@
 /// Where a download's bytes go, as far as it is known before the reply.
 enum DownloadTarget {
-  /// A File destination: the exact target.
   case exactFile(FileSystemAccessSnapshot)
   /// A Directory destination: the reply names the file.
   case namedInFolder(FileSystemAccessSnapshot)

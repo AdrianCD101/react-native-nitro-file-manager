@@ -14,9 +14,8 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import kotlin.math.floor
 
 /**
- * What the photo picker offers and how many items a media pick imports (ADR-0043). Intents and
- * results go through androidx's contracts, which choose the system photo picker, Google Play's
- * backport, or the file chooser fallback.
+ * What the photo picker offers and how many items a media pick imports (ADR-0043). androidx's
+ * contracts choose the system photo picker, Google Play's backport, or the file chooser.
  */
 internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, multiple: Boolean) {
   private val mediaType: PickVisualMedia.VisualMediaType
@@ -27,7 +26,7 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
   /** Whether the single-choice picker shows: `pickMediaFile`, or `limit: 1`. */
   private val single: Boolean
 
-  /** The most items the import takes. The file chooser fallback cannot cap the selection itself. */
+  /** The file chooser fallback cannot cap the selection itself. */
   private val maxCount: Int
 
   init {
@@ -52,7 +51,7 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
     return multipleContract().createIntent(context, request)
   }
 
-  /** The picked URIs, at most [maxCount] of them, in no promised order. Empty for a dismissal. */
+  /** In no promised order; empty for a dismissal. */
   fun parse(result: Intent?): List<Uri> {
     if (result == null) return emptyList()
     val uris = if (single) {
@@ -63,7 +62,7 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
     return uris.distinct().take(maxCount)
   }
 
-  /** The system photo picker refuses more than its own maximum, so a larger limit allows that maximum. */
+  /** The system photo picker refuses a limit above its own maximum. */
   private fun multipleContract(): PickMultipleVisualMedia =
     PickMultipleVisualMedia(minOf(maxCount, systemPickerMaxItems() ?: Int.MAX_VALUE))
 
@@ -75,8 +74,8 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
       return if (limit >= Int.MAX_VALUE) Int.MAX_VALUE else limit.toInt()
     }
 
-    /** The system photo picker's maximum, or null where it is absent (Google Play's backport or the file chooser). */
-    @SuppressLint("NewApi") // ACTION_PICK_IMAGES exists from API 33, and on API 30-32 from R extension 2.
+    /** Null without the system photo picker (Google Play's backport or the file chooser). */
+    @SuppressLint("NewApi") // ACTION_PICK_IMAGES: API 33+, or API 30-32 with R extension 2.
     fun systemPickerMaxItems(): Int? {
       val available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
         (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2)

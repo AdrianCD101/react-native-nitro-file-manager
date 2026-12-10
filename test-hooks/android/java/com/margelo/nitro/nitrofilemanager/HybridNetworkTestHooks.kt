@@ -4,11 +4,6 @@ import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Promise
 
-/**
- * Test-only transfer holds: after a transfer's first chunk, and after it finished but before it
- * settles. Background downloads and uploads have holds of their own and the seams of
- * [BackgroundDownloads] and [BackgroundUploads].
- */
 @Keep
 @DoNotStrip
 class HybridNetworkTestHooks : HybridNetworkTestHooksSpec() {
@@ -101,7 +96,6 @@ class HybridNetworkTestHooks : HybridNetworkTestHooksSpec() {
 
   override fun resetBackgroundUploads(): Promise<Unit> = seam { BackgroundUploads.reset() }
 
-  /** Runs a background transfer seam off the JS thread; every failure rejects as a [FileSystemException]. */
   private fun <T> seam(work: suspend () -> T): Promise<T> = Promise.async(PickerDispatcher.io) {
     try {
       work()

@@ -23,11 +23,6 @@ type DriverState = {
   preparing: boolean;
 };
 
-/**
- * AS-23 hidden-activity driver. The owned `cache/hidden-activities/` fixture is prepared on mount
- * and removed on unmount. Each button fires one share without awaiting it; the flow reads the
- * sheet's actions, then closes it.
- */
 export function SharingHiddenActivityChecksScreen(): React.JSX.Element {
   const { records, fixture, preparing } = useHiddenActivityDriver();
   const pending = hiddenActivityChecks.hasPending();
@@ -85,7 +80,6 @@ export function SharingHiddenActivityChecksScreen(): React.JSX.Element {
   );
 }
 
-/** The driver's records and fixture line, with the fixture owned for the screen's lifetime. */
 function useHiddenActivityDriver(): DriverState {
   const [records, setRecords] = useState(hiddenActivityChecks.getRecords());
   const [fixture, setFixture] = useState("hidden fixture: preparing");
@@ -128,7 +122,6 @@ function metaOf(preparing: boolean, pending: boolean): string {
   return pending ? "presenting…" : "fixture owned";
 }
 
-/** One request's rows. A failed check shows its expected value once the request is final. */
 function RecordRows({ record }: { record: HiddenActivityRecord }): React.JSX.Element {
   const prefix = `hidden-check-${String(record.entry)}`;
   const tag = `${String(record.entry)}/${record.kind}`;

@@ -8,7 +8,6 @@ struct OpenInSource: @unchecked Sendable {
   /// Test seam: counts this source's lease from capture until its last copy is released.
   private let leaseCount = OpenInLeaseCount()
 
-  /// Acquire access and probe the original without consuming its contents.
   init(capturing captured: FileSystemAccessSnapshot, importedType: FileSystemImportedType?) throws {
     let lease = captured.lease ?? FileSystemAccessLease(root: captured.url, isDirectory: false)
     access = FileSystemAccessSnapshot(captured.url, lease: lease)
@@ -17,8 +16,7 @@ struct OpenInSource: @unchecked Sendable {
     } else {
       typeIdentifier = UTType(filenameExtension: captured.url.pathExtension)?.identifier ?? UTType.data.identifier
     }
-    // Coordination may materialize a cloud file. Only probe readability; do not copy
-    // or consume the payload, and do not retain a coordinator across UI callbacks.
+    // Coordination may download a cloud file: only probe readability, and keep no coordinator.
     try PickerCoordinatedRead.perform(access) { readable in
       let descriptor = try FileSystemFileIO.openHandle(readable, mode: .read)
       try descriptor.close()

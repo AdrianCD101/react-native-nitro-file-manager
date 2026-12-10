@@ -5,15 +5,7 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 
 import { BACKING, directories, directoryUri, names, sourceUri } from "./pickerHarnessSupport";
 
-/**
- * AP-5 (open mode edits the original, single and multi) and AP-7 (directory round
- * trip in place) through a scripted selection. Readback is independent: it reads the
- * backing file or directory through a fresh `file://` object, never through the
- * picked object. Android scripts documents and trees of the example's own
- * `HarnessDocumentsProvider`; iOS scripts `file://` URLs of the same directory. Both
- * are sandbox sources, not another app's storage, so the external half stays with
- * the Argent e2e tests. Source ASCII only.
- */
+// Readback goes through a fresh `file://` object, never through the picked object.
 function backingFile(relativePath: string): File {
   return FileSystem.file(`${BACKING}${relativePath}`);
 }
@@ -70,18 +62,14 @@ describe("AP-5: open mode edits the original", () => {
     expect(await picked.text()).toBe("original first.txt\nMARKER-A\n");
     expect(await backingFile("ap5/first.txt").text()).toBe("original first.txt\nMARKER-A\n");
 
-    // Replacing the whole file also reaches the original.
     await picked.writeText("replaced\n");
     expect(await backingFile("ap5/first.txt").text()).toBe("replaced\n");
 
-    // A change made outside the picked object is visible through it.
     await backingFile("ap5/first.txt").writeText("changed outside\n");
     expect(await picked.text()).toBe("changed outside\n");
 
-    // Open mode imports nothing.
     expect(await names(published)).toEqual(importsBefore);
     expect(await names(staging)).toEqual([]);
-    // Siblings are untouched.
     expect(await backingFile("ap5/second.txt").text()).toBe("original second.txt\n");
   });
 
@@ -196,7 +184,6 @@ describe("AP-7: directory round trip in place", () => {
     expect(backingFile("ap7/owned.txt").exists).toBe(false);
     expect(backingDirectory("ap7/made").exists).toBe(false);
     expect(await expectedNames(backingDirectory("ap7"))).toEqual(["nested", "seed.txt"]);
-    // The seeded content is untouched.
     expect(await backingFile("ap7/seed.txt").text()).toBe("seed\n");
     expect(await backingFile("ap7/nested/inner.txt").text()).toBe("inner\n");
     expect(await names(published)).toEqual(importsBefore);

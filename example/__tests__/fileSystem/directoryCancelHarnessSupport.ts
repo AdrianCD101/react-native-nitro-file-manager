@@ -7,7 +7,6 @@ export type DirectoryCall = "getSize" | "list" | "listInfo";
 
 export const DIRECTORY_CALLS: ReadonlyArray<DirectoryCall> = ["getSize", "list", "listInfo"];
 
-/** What a caller sees from each call, without depending on order: a byte total or sorted child URIs. */
 export async function runDirectoryCall(
   directory: Directory,
   call: DirectoryCall,
@@ -25,7 +24,7 @@ export async function runDirectoryCall(
   return uris.sort();
 }
 
-/** Abort at the request hold: after the first entry, or before commit when there is none. */
+// The hold parks after the first entry, or before the commit when there is none.
 export async function stopDirectoryCall(
   directory: Directory,
   call: DirectoryCall,

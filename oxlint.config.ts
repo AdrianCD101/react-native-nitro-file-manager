@@ -79,10 +79,8 @@ export default defineConfig({
     "typescript/prefer-nullish-coalescing": ["error", { ignorePrimitives: { string: true } }],
     "typescript/require-await": "error",
     "unicorn/no-array-for-each": "error",
-    // Stricter than the preset, which lets unused arguments, named function callbacks and await on
-    // an array of promises mixed with values through. A _ prefix doesn't exempt a name, but
-    // properties dropped with a rest sibling ({ a, ...rest }) may go unused. The fix option is the
-    // preset's, so --fix still removes unused imports.
+    // Stricter than the preset: a _ prefix exempts nothing, but rest-sibling drops may go unused.
+    // The fix option is the preset's, so --fix still removes unused imports.
     "no-unused-vars": [
       "error",
       { ignoreRestSiblings: true, fix: { imports: "safe-fix", variables: "off" } },
@@ -92,8 +90,7 @@ export default defineConfig({
     "@typescript-eslint/await-thenable": "error",
     // Metro can't bundle top-level await, so React Native modules can't follow this rule.
     "unicorn/prefer-top-level-await": "off",
-    // oxlint's correctness and suspicious categories. The preset turns categories off, so the
-    // rules are named here to keep those checks.
+    // The preset turns categories off, so the correctness and suspicious rules are named here.
     "block-scoped-var": "error",
     "import/default": "error",
     "import/namespace": "error",
@@ -166,8 +163,7 @@ export default defineConfig({
     "unicorn/require-module-specifiers": "error",
     "unicorn/require-post-message-target-origin": "error",
     "oxc/no-accumulating-spread": "error",
-    // anti-slop/no-unknown-parameters allows `unknown` only on a parameter named `cause`, so
-    // rejection callbacks are `(cause: unknown) => …`; catch clauses may use the same name.
+    // anti-slop/no-unknown-parameters allows `unknown` only on `cause`; catch clauses match it.
     "unicorn/catch-error-name": ["error", { ignore: ["^cause$"] }],
     "anti-slop/no-module-mocking": "error",
     "anti-slop/no-runtime-typeof": "error",
@@ -175,12 +171,10 @@ export default defineConfig({
     "anti-slop/no-unknown-parameters": "error",
     "anti-slop/require-readable-spacing": "error",
     "anti-slop/require-safety-comment-for-type-assertion": "error",
-    // File and Directory are classes, and the README tells consumers to narrow with `instanceof`.
-    // src/ also tells its own ListedEntry apart and checks ArrayBuffer chunks this way.
+    // Consumers narrow File and Directory with `instanceof`, as src/ does for its own types.
     "@nkzw/no-instanceof": "off",
-    // A narrowing assertion is allowed when a SAFETY comment proves it; see
-    // anti-slop/require-safety-comment-for-type-assertion. The ones left read hidden native slots
-    // and downcast Nitro base specs, which TypeScript can't check.
+    // anti-slop/require-safety-comment-for-type-assertion requires a SAFETY proof instead. The
+    // assertions left read hidden native slots and downcast Nitro base specs.
     "typescript/no-unsafe-type-assertion": "off",
   },
   overrides: [
@@ -220,8 +214,7 @@ export default defineConfig({
       },
     },
     {
-      // This code runs on Hermes, and React Native doesn't provide these Node globals. The
-      // preset's node env defines them and turns no-undef off for TypeScript, so they're named here.
+      // Hermes has no Node globals, but the preset's node env defines them, so they're named here.
       files: ["src/**", "example/src/**", "example/index.js"],
       rules: {
         "no-restricted-globals": [
@@ -259,16 +252,14 @@ export default defineConfig({
       },
     },
     {
-      // CommonJS on purpose: Babel, Metro, Jest and the React Native CLI load these with require,
-      // and the published mock and Jest setup are CommonJS for consumers' Jest.
+      // CommonJS on purpose: the tooling and consumers' Jest load these with require.
       files: ["**/*.cjs", "**/*.config.js"],
       rules: {
         "typescript/no-require-imports": "off",
       },
     },
     {
-      // Printing is the output: Argent scripts report what they checked, and Harness suites log
-      // timings that the run's output keeps.
+      // Printing is the output: Argent scripts report checks, and Harness suites log timings.
       files: [".argent/scripts/**", "example/__tests__/**"],
       rules: {
         "no-console": "off",
@@ -282,26 +273,22 @@ export default defineConfig({
       },
     },
     {
-      // A Nitro spec declares each HybridObject's or HybridView's methods as an interface that
-      // extends a Nitro base type, and nitrogen reads that interface by name. It stays empty until
-      // its first method is added.
+      // nitrogen reads a spec interface by name, and it stays empty until its first method.
       files: ["**/*.nitro.ts"],
       rules: {
         "typescript/no-empty-object-type": ["error", { allowInterfaces: "with-single-extends" }],
       },
     },
     {
-      // React Native drops the promise an async onPress returns, so each handler catches its own
-      // rejections; usePickerRunner's run() does. The preset README suggests this for JSX.
+      // React Native drops an async onPress's promise, so each handler catches its own rejections.
       files: ["**/*.tsx"],
       rules: {
         "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
       },
     },
     {
-      // These driver screens prepare their fixture on mount through the same runner their buttons
-      // use, and the runner shows its running state at once. Splitting the mount path out would
-      // change QA driver timing for no visible gain.
+      // These screens prepare fixtures on mount through their buttons' runner; splitting that out
+      // would change QA driver timing for no visible gain.
       files: [
         "example/src/gallery/sections/GalleryBackendSection.tsx",
         "example/src/gallery/sections/GalleryPermissionSection.tsx",
@@ -314,8 +301,7 @@ export default defineConfig({
       },
     },
     {
-      // These screens render read-only snapshots that are replaced whole and never reordered, and
-      // their rows hold no state, so a row's position is its identity.
+      // Read-only snapshots replaced whole, with stateless rows: a row's position is its identity.
       files: [
         "example/src/picker/GrantKillScreen.tsx",
         "example/src/picker/ProcessDeathScreen.tsx",
@@ -327,25 +313,22 @@ export default defineConfig({
       },
     },
     {
-      // The published Jest mock's async methods stay async, so a failed precondition (an aborted
-      // signal, an unconfigured method) rejects as the native method does instead of throwing.
+      // Mock methods stay async so a failed precondition rejects, as the native method does.
       files: ["src/mock/**"],
       rules: {
         "typescript/require-await": "off",
       },
     },
     {
-      // Unit-test stubs stand in for async native methods and are written as async functions,
-      // like the methods they replace.
+      // Stubs for async native methods are async, like the methods they replace.
       files: ["example/__tests__/unit/**"],
       rules: {
         "typescript/require-await": "off",
       },
     },
     {
-      // Type tests construct objects only to check that the constructor signatures compile, and
-      // name members that must not exist, each under @ts-expect-error. From tsrs
-      // 7.1.0-beta.tsrs5, the type-aware backend reports the void on those names as meaningless.
+      // Type tests construct objects only to check signatures, and void members that must not
+      // exist under @ts-expect-error, which tsrs 7.1.0-beta.tsrs5 reports as meaningless.
       files: ["tests/types/**"],
       rules: {
         "no-new": "off",
@@ -360,8 +343,7 @@ export default defineConfig({
       },
     },
     {
-      // The example app doesn't run React Compiler. These rules report code the compiler can't
-      // compile yet, such as try/finally in the driver screens.
+      // The example app doesn't run React Compiler, whose rules flag try/finally in driver screens.
       files: ["example/**"],
       rules: {
         "react/todo": "off",
@@ -369,7 +351,7 @@ export default defineConfig({
       },
     },
     {
-      // Driver screens log cleanup failures that happen after unmount, when no row is left to show them.
+      // Driver screens log cleanup failures after unmount, when no row is left to show them.
       files: ["example/src/**"],
       rules: {
         "no-console": ["error", { allow: ["warn", "error"] }],

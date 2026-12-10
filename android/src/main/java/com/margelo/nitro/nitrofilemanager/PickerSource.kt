@@ -31,7 +31,6 @@ internal class PickerSource(val uri: Uri, val file: UnifiedFile, val filename: S
       return PickerSource(uri, file, PickerFilename.safe(displayName), type)
     }
 
-    /** Null when the column is absent or null in this row. */
     private fun string(cursor: Cursor, column: String): String? {
       val index = cursor.getColumnIndex(column)
       if (index < 0 || cursor.isNull(index)) return null

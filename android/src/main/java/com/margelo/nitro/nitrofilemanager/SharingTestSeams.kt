@@ -5,9 +5,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Process-wide hold read by share preparation at its test stages. Inert until
- * armed by [HybridSharingTestHooks]. There is one hold at a time. The lock guards
- * only the armed values; a parked share suspends on the status flow, never on IO. */
+/**
+ * One share hold at a time, inert until [HybridSharingTestHooks] arms it. The lock guards only the
+ * armed values; a parked share suspends on the status flow, never on IO.
+ */
 internal object SharingTestSeams {
   private val lock = Any()
   private var armedStage: ShareHoldStage? = null
@@ -24,8 +25,7 @@ internal object SharingTestSeams {
 
   val releaseOnBackgroundArmed: Boolean get() = synchronized(lock) { releasesOnBackground }
 
-  /** Whether `SharingTestHooks.simulateBackground()` is in effect. Read by
-   * [SharingHostLifecycle], set and cleared only through it, [reset] and [attach]. */
+  /** Set and cleared only through [SharingHostLifecycle], [reset] and [attach]. */
   val backgroundSimulated: Boolean get() = synchronized(lock) { simulatesBackground }
 
   /** The held share continues once the app goes to the background. */
@@ -38,8 +38,7 @@ internal object SharingTestSeams {
     }
   }
 
-  /** Main-only, from [SharingHostLifecycle] when the app went to the background, really or
-   * simulated. Fires a pending [releaseOnBackground]. */
+  /** Main-only; the background may be real or simulated. */
   fun appEnteredBackground() {
     synchronized(lock) {
       if (!releasesOnBackground) return
@@ -75,8 +74,7 @@ internal object SharingTestSeams {
     }
   }
 
-  /** Worker-only, once [batch]'s chooser was started. Fires a pending
-   * [releaseOnNextPresentation] for a share parked on another batch. */
+  /** Worker-only, once [batch]'s chooser was started. */
   fun presentationStarted(batch: String) {
     synchronized(lock) {
       val value = status.value
@@ -87,10 +85,10 @@ internal object SharingTestSeams {
     }
   }
 
-  /** Called by every sharing root's constructor with its React context. A hold armed under
-   * another (or an already collected) context belongs to a torn-down runtime, whose roots
-   * Nitro never disposes on Android, so this is where that runtime's hold is released. The
-   * parked worker then sees its runtime inactive and unwinds without presenting. */
+  /**
+   * Called by every sharing root's constructor. Nitro never disposes a torn-down runtime's roots on
+   * Android, so a hold armed under another context is released here.
+   */
   fun attach(context: Any?) {
     synchronized(lock) {
       if (runtime.get() === context) return
@@ -116,8 +114,7 @@ internal object SharingTestSeams {
     }
   }
 
-  /** Worker-only. Suspends the calling share when the hold is armed for [stage],
-   * until released. Throws `ioError` when the armed timeout passes first. */
+  /** Worker-only. Throws `ioError` when the armed timeout passes first. */
   suspend fun pass(stage: ShareHoldStage, batch: String) {
     val timeoutMs = synchronized(lock) {
       if (armedStage != stage) return
@@ -137,7 +134,6 @@ internal object SharingTestSeams {
     if (timedOut) throw FileSystemException(FileSystemErrorCode.IO_ERROR, "SharingTestHooks hold timed out; release it in a finally block")
   }
 
-  /** Suspends until a share is parked at the armed hold. */
   suspend fun awaitHeld(timeoutMs: Long): ShareHoldStatus {
     val reached = withTimeoutOrNull(timeoutMs) { status.first { it.state != ShareHoldState.ARMED } }
       ?: throw FileSystemException(FileSystemErrorCode.IO_ERROR, "No share reached the armed hold in time")

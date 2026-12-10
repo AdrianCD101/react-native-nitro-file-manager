@@ -1,8 +1,7 @@
 import Foundation
 import UIKit
 
-/// All state belongs to main. Each delegate belongs to exactly one controller;
-/// late/duplicate callbacks can never be routed through a newer global session.
+/// Main only; each delegate belongs to one controller, so late callbacks never reach a newer one.
 @MainActor
 final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
   private static var current: DocumentPickerSession?
@@ -63,9 +62,7 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
     }
   }
 
-  /// Test seam: with a `dismissal` hold armed, a scripted selection stands in for a chooser
-  /// that is still on screen. It keeps the shared presentation gate until the hold is
-  /// released, then frees the gate and delivers the selection.
+  /// Test seam: a scripted pick holds the presentation gate until the dismissal hold is released.
   private static func holdScriptedDismissal(_ scripted: [URL], configuration: PickerConfiguration,
     operation: HybridPickerOperation, completion: @escaping @Sendable (Result<[URL], FileSystemError>) -> Void) -> Bool {
     guard PickerHoldSeams.shared.isArmed(for: .dismissal) else { return false }
@@ -114,8 +111,7 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
     let picker = makePicker()
     self.picker = picker
     presenting = true
-    // Acceptance is asynchronous: a synchronous `presentingViewController` check races
-    // the presentation on iOS 26 and settles the request while the chooser still appears.
+    // Acceptance is async: a synchronous check races the presentation on iOS 26.
     presenter.fileSystemPresent(picker, accepted: { [weak self] accepted in
       guard let self, !accepted else { return }
       self.presenting = false
@@ -129,9 +125,8 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
   }
 
   private func makePicker() -> PickerViewController {
-    // Obtain current-workflow access to originals in both modes. Copy mode's
-    // complete import is owned by the background transaction, so UIKit creates no
-    // additional temporary whole-file copies before native cancellation can act.
+    // Opens originals even in copy mode: the import transaction copies them, so UIKit makes no
+    // whole-file temp copy before cancellation can act.
     let picker: PickerViewController
     if let exporting = configuration.exporting {
       // UIKit copies the offered file into the chosen location itself and reports that destination.
@@ -147,7 +142,7 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
     return picker
   }
 
-  /// Test seam: use the actual disappearance and delegate paths, with this session's controller.
+  /// Test seam: drives the real disappearance and delegate paths.
   private func simulateDisappearance(selection: [URL], callbackDelay: TimeInterval) {
     let picker = makePicker()
     self.picker = picker
@@ -187,9 +182,7 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
     wantsDismissal = true
     guard !presenting else { return }
     guard !dismissalHeld else { return }
-    // Test seam: cancellation may settle while the real chooser remains on screen.
-    // Keep its UI slot until actual dismissal, without blocking UIKit or changing
-    // the ordinary (unarmed) cancellation path.
+    // Test seam: cancel may settle while the chooser stays; keep its UI slot until real dismissal.
     if PickerHoldSeams.shared.claim(.dismissal) {
       dismissalHeld = true
       DispatchQueue.global(qos: .userInitiated).async {
@@ -213,20 +206,16 @@ final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate, UIAdaptiv
     picker.dismiss(animated: true) { [weak self] in self?.dismissed() }
   }
 
-  /// The picker is a remote view controller on iOS 26: its view can disappear
-  /// before the selection callback crosses from its process, so disappearance
-  /// must not decide the outcome. It releases the UI slot at once and gives the
-  /// delegate a bounded grace period before an undelivered pick becomes a dismissal.
+  /// iOS 26's remote picker can vanish before its selection callback arrives, so disappearance
+  /// frees the UI slot at once and waits this long before an unsent pick becomes a dismissal.
   private static let lateResultGrace: TimeInterval = 5
 
   private func dismissed() {
-    // UIKit can notify through both view disappearance and presentation dismissal.
-    // Start one fallback for this controller, without extending its lifetime twice.
+    // UIKit can report both disappearance and dismissal; start one fallback per controller.
     guard !slotReleased else { return }
     releaseSlot()
     guard !delivered else { return }
-    // Capture self strongly: `current` no longer retains the session, and the
-    // picker holds its delegate weakly, so a late callback needs this to survive.
+    // Strong self: neither `current` nor the picker (weak delegate) keeps the session alive.
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.lateResultGrace) { self.deliver(.success([])) }
   }
 

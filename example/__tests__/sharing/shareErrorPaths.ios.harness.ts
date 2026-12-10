@@ -15,21 +15,8 @@ import { setupCacheRoot } from "../harnessSupport";
 import { awaitShareHeld, batchIds, newBatches, settle } from "./sharingHarnessSupport";
 import { expectBalancedLifetime, setupBalancedLifetimeCheck } from "./sharingLifetimeSupport";
 
-/**
- * iOS error paths no real target produces on the simulator, driven by one-shot seams that
- * show no system UI:
- *
- * - AS-20: `failNextOpenInPresentation()` makes the next open-in menu behave as if
- *   `presentOpenInMenu` returned false. The open rejects `noHandler` and holds nothing.
- * - AS-3: `failNextActivityCompletion()` takes the accepted share path with no sheet, then
- *   delivers the activity completion `completed: false` with an error (Print), followed by
- *   the disappearance. The share rejects once with the mapped error.
- *
- * A follow-up request with the seam unarmed would present a real menu or sheet, which a
- * Harness case cannot dismiss, so each follow-up stops at a seam-controlled presentation.
- * The real-UI follow-ups are covered by the AS-3 and AS-18/AS-19 iOS flows.
- * Source stays ASCII only.
- */
+// One-shot seams drive error paths no simulator target produces. A Harness case cannot dismiss
+// a real menu or sheet, so each follow-up also stops at a seam-controlled presentation.
 const DAY = 24 * 60 * 60 * 1000;
 
 const SOURCE_TEXT = "error path source\n";
@@ -93,7 +80,6 @@ describe("iOS error-path seams", () => {
     expect(SharingTestHooks.openInSessionsLive).toBe(0);
     expect(SharingTestHooks.openInAccessLeases).toBe(0);
     expect(await PickerTestHooks.hasPresentation()).toBe(false);
-    // No menu was shown, so no delegate callback arrived.
     expect(SharingTestHooks.openInCallbacks()).toEqual([]);
     expect(await file.text()).toBe(SOURCE_TEXT);
   });
@@ -104,8 +90,7 @@ describe("iOS error-path seams", () => {
     expect(SharingTestHooks.openInPresentationFailureArmed).toBe(false);
     await expectBalancedLifetime();
 
-    // The follow-up is refused only because it is armed again: the first refusal left no
-    // reservation, session or lease that could block it, and it reaches presentation.
+    // Refused only because it is armed again: the first refusal left nothing that could block it.
     SharingTestHooks.failNextOpenInPresentation();
     const next = await settle(Sharing.openWith(file));
     expect(next.outcome).toBe("noHandler");
@@ -128,7 +113,6 @@ describe("iOS error-path seams", () => {
     SharingTestHooks.failNextOpenInPresentation();
 
     expect((await settle(Sharing.openWith(file))).outcome).toBe("noHandler");
-    // The menu was asked to open the original, by its own name.
     expect(SharingTestHooks.openInPresentationAttempts).toBe(1);
     expect(SharingTestHooks.lastSharePresentation?.kind).toBe("open");
     expect(SharingTestHooks.lastSharePresentation?.items.map((item) => item.name)).toEqual([
@@ -164,8 +148,7 @@ describe("iOS error-path seams", () => {
     const result = await settlement;
     const settled = Date.now();
 
-    // No sharing-only codes: the activity's NSError goes through FileSystemError.convert,
-    // which maps a domain that is neither POSIX nor Cocoa to `unknown`.
+    // FileSystemError.convert maps an NSError domain neither POSIX nor Cocoa to `unknown`.
     expect(result.outcome).toBe("unknown");
     expect(result.message).toContain("Injected activity completion failure");
     expect(result.settlements).toBe(1);
@@ -192,7 +175,6 @@ describe("iOS error-path seams", () => {
     expect(expiresAt).toBeGreaterThanOrEqual(started + DAY - 1000);
     expect(expiresAt).toBeLessThanOrEqual(settled + DAY + 1000);
 
-    // Before its expiry the sweep keeps it; at its expiry the sweep removes it.
     await SharingTestHooks.sweep(expiresAt - 1000);
     expect(await batchIds()).toContain(id);
     await SharingTestHooks.sweep(expiresAt + 1);
@@ -207,8 +189,7 @@ describe("iOS error-path seams", () => {
     expect(SharingTestHooks.activityCompletionFailureArmed).toBe(false);
     await expectBalancedLifetime();
 
-    // The follow-up is unaffected by the consumed arm. It is declined at presentation so no
-    // sheet appears: it prepares, is counted, then discards its batch and frees the gate.
+    // Declined at presentation so no sheet appears.
     SharingTestHooks.declineNextSharePresentation();
     const next = await settle(Sharing.share(file));
     expect(next.outcome).toBe("ioError");
@@ -218,7 +199,6 @@ describe("iOS error-path seams", () => {
     expect(SharingTestHooks.shareCleanupAttempts).toBe(1);
     await expectBalancedLifetime();
 
-    // Only the errored share's presented batch remains; remove it.
     const left = await newBatches(before);
     expect(left.length).toBe(1);
     await waitUntil(

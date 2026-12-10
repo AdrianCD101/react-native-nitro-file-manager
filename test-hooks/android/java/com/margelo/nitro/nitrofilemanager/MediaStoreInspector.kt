@@ -7,14 +7,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 
-/** Test-only MediaStore readback for rows `Gallery.save` created. Runs on the I/O dispatcher. */
+/** Runs on the I/O dispatcher. */
 internal object MediaStoreInspector {
   private val absent = GalleryAssetInspection(
     found = false, mediaKind = GalleryMediaKind.OTHER, pixelWidth = 0.0, pixelHeight = 0.0,
     durationSeconds = 0.0, decodable = false, relativePath = null,
   )
 
-  /** Where RELATIVE_PATH sits in [projection], when the projection has it. */
   private const val RELATIVE_PATH_COLUMN = 4
 
   /** RELATIVE_PATH exists from API 29, the first level `Gallery.save` supports. */

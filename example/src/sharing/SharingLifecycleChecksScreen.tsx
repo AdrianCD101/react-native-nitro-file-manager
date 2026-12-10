@@ -21,7 +21,7 @@ const buttons: Array<[ButtonId, string]> = [
   ["lifecycle-check-presentation-run", "Recheck presentation"],
 ];
 
-/** Clauses of AS-22 this driver cannot reach, rendered so they are never silently dropped. */
+// Clauses of AS-22 this driver cannot reach, rendered so they are never silently dropped.
 const unreachable = [
   "Android Activity recreation: MainActivity declares orientation|screenSize (and more) in android:configChanges, so rotation is handled in place, not by recreating the host. A real recreation needs a change outside that list (font scale, density, locale) or Don’t keep activities, which a flow cannot trigger without a local script.",
   "Controlled JS runtime teardown before selection and during sending (SH14 / AS-10): needs a native runtime-teardown seam.",
@@ -44,12 +44,6 @@ function rows(record: LifecycleRecord): Array<[string, string]> {
   ];
 }
 
-/**
- * AS-22 host lifecycle driver (Android reachable subset). The owned `cache/lifecycle/` fixture is
- * prepared on mount and removed on unmount. Each button fires one request without awaiting it,
- * so the chooser stays up while the flow rotates the device or presses Home; the request's rows
- * update in place once it settles.
- */
 export function SharingLifecycleChecksScreen(): React.JSX.Element {
   const [records, setRecords] = useState<Array<LifecycleRecord>>(lifecycleChecks.getRecords());
 

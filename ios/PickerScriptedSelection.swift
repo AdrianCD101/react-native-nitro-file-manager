@@ -5,12 +5,11 @@ enum PickerScriptedSelection: Sendable {
   case immediate([URL])
   case afterDisappearance([URL], callbackDelay: TimeInterval)
 
-  /// Make a selection that answers without constructing a picker session.
   static func makeImmediate(uris: [String]) throws -> PickerScriptedSelection {
     .immediate(try fileURLs(from: uris))
   }
 
-  /// Make a disappearance followed by a delayed selection; no URLs means no delegate callback.
+  /// No URLs means no delegate callback.
   static func makeAfterDisappearance(uris: [String], callbackDelayMs: Double) throws -> PickerScriptedSelection {
     guard callbackDelayMs.isFinite, callbackDelayMs > 0 else {
       throw FileSystemError(.invalidArgument, "callbackDelayMs must be a positive number")

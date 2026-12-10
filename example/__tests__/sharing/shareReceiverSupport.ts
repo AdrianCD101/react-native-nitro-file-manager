@@ -14,17 +14,11 @@ import {
 } from "valibot";
 import type { InferOutput } from "valibot";
 
-/**
- * N1 support (Android). `HarnessShareReceiver` is started directly by
- * `SharingTestHooks.scriptNextShareTarget` and records what arrived under
- * `cache/harness-received/`. The test steers it through `control.json` before the share and
- * reads `result.json` back. Source ASCII only, no raw NUL.
- */
+// `HarnessShareReceiver` is steered by `control.json` and writes `result.json`.
 export const RECEIVER = "com.nitrofilemanagerexample/.HarnessShareReceiver";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The presenter check's refusal when the host is not in front. */
 const NO_FOREGROUND_MESSAGE = "The app must be in the foreground; wait for AppState 'active'";
 
 /** How long `shareToReceiver` retries that refusal. Focus came back within 60 ms in the logs. */
@@ -72,7 +66,7 @@ export type ReceivedShare = InferOutput<typeof receivedShareSchema>;
 
 const directory = () => FileSystem.directory(`${FileSystem.cacheDirectory}harness-received/`);
 
-/** Empty the receiver's directory. Call before each share, and after releasing any hold. */
+/** Call before each share, and after releasing any hold. */
 export async function resetReceiver(): Promise<void> {
   const received = directory();
 
@@ -93,7 +87,7 @@ export async function writeControl(control: ReceiverControl): Promise<void> {
 const resultFile = () =>
   FileSystem.file(`${FileSystem.cacheDirectory}harness-received/result.json`);
 
-/** Read the receiver's result. [file] lets a polling caller reuse one File across reads. */
+/** [file] lets a polling caller reuse one File across reads. */
 export async function readReceived(file: File = resultFile()): Promise<ReceivedShare | undefined> {
   if (!file.exists) {
     return undefined;
@@ -113,13 +107,10 @@ export async function awaitReceived(
 ): Promise<ReceivedShare> {
   let latest: ReceivedShare | undefined;
   const deadline = Date.now() + timeoutMs;
-  // One File for the whole wait. A new File and Directory per pass made thousands of entry
-  // objects a second, each holding JNI global references until Hermes collected it.
+  // One File for the wait: a new one per pass held JNI global references until Hermes GC.
   const file = resultFile();
 
-  // No timers here. While the receiver Activity is on top, MainActivity is paused and React
-  // Native pauses its timers (setTimeout and waitUntil's interval) until the receiver finishes, so
-  // the 'arrived' phase can only be observed by chaining native reads.
+  // No timers: React Native pauses them while the receiver Activity is on top.
   while (Date.now() < deadline) {
     latest = await readReceived(file);
 
@@ -135,7 +126,6 @@ export async function awaitReceived(
   return latest;
 }
 
-/** The receiver's saved copy of stream `index`. */
 export function savedCopy(received: ReceivedShare, index: number): File {
   const path = received.streams[index]?.savedPath;
 
@@ -146,14 +136,7 @@ export function savedCopy(received: ReceivedShare, index: number): File {
   return FileSystem.file(`${directory().uri}${path}`);
 }
 
-/**
- * Script the next share to the receiver and share. Resolves with the share's result.
- *
- * When the receiver finishes, MainActivity can resume, and the previous share free the gate,
- * before Android delivers the window-focus loss the receiver caused. Focus comes back tens of
- * milliseconds later. A share started in between is refused by the presenter check, which fails
- * rather than waits (ADR 0002), so this retries that refusal alone, briefly.
- */
+/** Retries the presenter check's refusal while focus returns from the receiver (ADR 0002). */
 export async function shareToReceiver(
   files: File | Array<File>,
   options: { text?: string; subject?: string; signal?: AbortSignal } = {},
@@ -182,10 +165,7 @@ export async function shareToReceiver(
   }
 }
 
-/**
- * Waits until no picker or share holds the presentation gate. It chains native reads because
- * React Native pauses timers while the receiver Activity is on top.
- */
+/** Chains native reads: React Native pauses timers while the receiver is on top. */
 export async function awaitGateFree(timeoutMs = 5000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
 

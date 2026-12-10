@@ -1,9 +1,7 @@
 package com.margelo.nitro.nitrofilemanager
 
 /**
- * Standard-alphabet base64 with the iOS rules: whitespace is ignored and padding
- * is optional; the URL-safe alphabet, stray characters, content after padding,
- * and impossible lengths reject with `invalidArgument`. Hand-rolled because
+ * iOS base64 rules: whitespace ignored, padding optional, anything else is `invalidArgument`.
  * `android.util.Base64` is lenient and `java.util.Base64` needs API 26.
  */
 object FileSystemBase64 {
