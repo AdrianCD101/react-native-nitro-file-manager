@@ -15,7 +15,7 @@ export const pickerTestRoutes = [
   "PickerMediaImport",
 ] as const;
 
-export const galleryTestRoutes = ["GalleryPermission", "GallerySource"] as const;
+export const galleryTestRoutes = ["GalleryPermission", "GallerySource", "GalleryAlbum"] as const;
 
 export const networkTestRoutes = [
   "NetworkBackgroundDownload",
@@ -106,6 +106,7 @@ export const routePaths: Record<RouteName, string> = {
   Gallery: "gallery",
   GalleryPermission: "gallery/permission",
   GallerySource: "gallery/source",
+  GalleryAlbum: "gallery/album",
   Network: "network",
   NetworkBackgroundDownload: "network/background-download",
   NetworkBackgroundUpload: "network/background-upload",
@@ -147,6 +148,7 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   SharingHiddenActivityChecks: "Hidden share activities · AS-23",
   GalleryPermission: "Photos permission paths · AG-3",
   GallerySource: "Source backends and lifetime · AG-7",
+  GalleryAlbum: "Photos albums: upgrade and Limited access · AG-9",
   Network: "Network",
   NetworkBackgroundDownload: "Background download across a kill · AN-1",
   NetworkBackgroundUpload: "Background upload across a kill · AN-2",
@@ -218,6 +220,8 @@ export const routeDescriptions: Record<RouteName, string> = {
     "Save under the grant, deny and recovery paths of the Photos add-only permission.",
   GallerySource:
     "Save from local, content:// and asset:// sources (Android) or a picked provider file (iOS).",
+  GalleryAlbum:
+    "Save into a Photos album after add-only access is upgraded, or under Limited access, and read the album back.",
   Network: "Downloads and uploads over plain HTTP, and the network QA drivers.",
   NetworkBackgroundDownload:
     "Start a background download from the fixture server, end the process, relaunch and attach; the system finished it meanwhile.",

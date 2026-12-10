@@ -39,6 +39,14 @@ abstract class HybridGalleryTestHooksSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun deleteAssets(identifiers: Array<String>): Promise<Double>
+  
+  @DoNotStrip
+  @Keep
+  abstract fun inspectAlbum(identifier: String, title: String): Promise<GalleryAlbumInspection>
+  
+  @DoNotStrip
+  @Keep
+  abstract fun deleteAlbums(title: String): Promise<Double>
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

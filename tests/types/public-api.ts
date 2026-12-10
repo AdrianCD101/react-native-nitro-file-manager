@@ -25,6 +25,7 @@ import type {
   BackgroundTransferNotificationOptions,
   BackgroundUploadOptions,
   GallerySaveAndroidOptions,
+  GallerySaveIosOptions,
   GallerySaveOptions,
   ShareIosOptions,
   ShareOptions,
@@ -164,13 +165,18 @@ const shareIosOptions: ShareIosOptions = {
 
 export const iosShareOptions: ShareOptions = { ios: shareIosOptions };
 
-// The Gallery album is Android-only, under `android` (ADR-0029, ADR-0030).
+// A Gallery album is a platform option: a folder on Android, a Photos album on iOS (ADR-0044).
 const galleryAndroidOptions: GallerySaveAndroidOptions = { album: "MyApp" };
 
-export const gallerySaveOptions: GallerySaveOptions = { android: galleryAndroidOptions };
+const galleryIosOptions: GallerySaveIosOptions = { album: "MyApp" };
 
-// @ts-expect-error iOS albums need full Photos access, so there is no `ios.album` (ADR-0030).
-export const iosAlbum: GallerySaveOptions = { ios: { album: "MyApp" } };
+export const gallerySaveOptions: GallerySaveOptions = {
+  android: galleryAndroidOptions,
+  ios: galleryIosOptions,
+};
+
+// @ts-expect-error The album is per platform, never one top-level option (ADR-0029, ADR-0044).
+export const flatAlbum: GallerySaveOptions = { album: "MyApp" };
 
 // Android-only notification words for background transfers, under `android` (ADR-0029).
 export const transferAndroidOptions: BackgroundTransferAndroidOptions = {

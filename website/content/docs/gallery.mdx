@@ -36,22 +36,34 @@ try {
   it, images go to `Pictures/` and videos to `Movies/`. The name must be one folder name of at most
   255 UTF-8 bytes (not `.` or `..`, no `/`, `\` or control characters), or the save rejects
   `invalidPath` on both platforms before any permission prompt. iOS checks it, then ignores it.
+- **Album (iOS):** `ios.album` saves into the Photos album with that exact title, created when
+  missing. It asks for full library access instead of add-only (after a plain save, iOS shows it as
+  an upgrade). If the user picks **Select Photos**, the save still works, even with nothing
+  selected: the app can always use albums it created, but an album the user made with the same
+  title is invisible, so a second one is created. Under Limited access iOS may also show its own
+  "select more photos" alert once per launch; set `PHPhotoLibraryPreventAutomaticLimitedAccessAlert`
+  to `YES` in `Info.plist` to stop it. An empty title or control characters reject
+  `invalidArgument` on both platforms before any prompt. Android checks it, then ignores it.
 
   ```ts
-  await Gallery.save(photo, { android: { album: "MyApp" } }); // Android: Pictures/MyApp/
+  await Gallery.save(photo, { ios: { album: "MyApp" }, android: { album: "MyApp" } });
+  // iOS: the MyApp album in Photos. Android: Pictures/MyApp/
   ```
 
-- **Omitted:** iOS albums (they would need full Photos read/write access instead of add-only),
-  batching, progress, or cancellation.
+- **Omitted:** batching, progress, or cancellation.
 
 ## Platform setup
 
 - **iOS:** add a non-empty add-only usage description to `Info.plist` (missing/empty key, denied,
-  or restricted access rejects `permissionDenied`):
+  or restricted access rejects `permissionDenied`). For `ios.album`, also add the full-access
+  description, which the album prompt shows:
 
 ```xml
 <key>NSPhotoLibraryAddUsageDescription</key>
 <string>Save images and videos to your photo library.</string>
+<!-- Only with ios.album -->
+<key>NSPhotoLibraryUsageDescription</key>
+<string>Save your reports into their own album.</string>
 ```
 
 - **Android (API 29+):** uses MediaStore pending inserts with no storage or media-read permission;

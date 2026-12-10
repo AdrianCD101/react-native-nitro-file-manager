@@ -20,7 +20,10 @@ import java.util.Objects
 data class GallerySaveRequest(
   @DoNotStrip
   @Keep
-  val androidAlbum: String?
+  val androidAlbum: String?,
+  @DoNotStrip
+  @Keep
+  val iosAlbum: String?
 ) {
   /* primary constructor */
 
@@ -28,11 +31,13 @@ data class GallerySaveRequest(
     if (this === other) return true
     if (other !is GallerySaveRequest) return false
     return Objects.deepEquals(this.androidAlbum, other.androidAlbum)
+      && Objects.deepEquals(this.iosAlbum, other.iosAlbum)
   }
 
   override fun hashCode(): Int {
     return arrayOf<Any?>(
-      androidAlbum
+      androidAlbum,
+      iosAlbum
     ).contentDeepHashCode()
   }
 
@@ -44,8 +49,8 @@ data class GallerySaveRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(androidAlbum: String?): GallerySaveRequest {
-      return GallerySaveRequest(androidAlbum)
+    private fun fromCpp(androidAlbum: String?, iosAlbum: String?): GallerySaveRequest {
+      return GallerySaveRequest(androidAlbum, iosAlbum)
     }
   }
 }

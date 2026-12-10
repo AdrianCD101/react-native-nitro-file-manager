@@ -80,7 +80,7 @@ describe("Gallery MediaStore copies", () => {
   }
 
   if (Number(Platform.Version) >= 29) {
-    it("android.album saves images and videos into one Pictures/<album>/ folder; no album keeps the defaults", async () => {
+    it("android.album saves images and videos into one Pictures/<album>/ folder; no album or ios.album keeps the defaults", async () => {
       const album = "nfm-harness-album";
 
       const cases = [
@@ -105,6 +105,11 @@ describe("Gallery MediaStore copies", () => {
         const plain = await Gallery.save(source);
         saved.add(plain);
         expect((await GalleryTestHooks.inspectAsset(plain)).relativePath).toBe(defaultPath);
+
+        // A Photos title need not be a folder name; Android checks it, then ignores it.
+        const iosOnly = await Gallery.save(source, { ios: { album: "Trips / 2026" } });
+        saved.add(iosOnly);
+        expect((await GalleryTestHooks.inspectAsset(iosOnly)).relativePath).toBe(defaultPath);
         await source.remove();
       }
     });

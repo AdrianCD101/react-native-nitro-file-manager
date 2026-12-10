@@ -34,8 +34,11 @@ namespace margelo::nitro::nitrofilemanager {
       static const auto clazz = javaClassStatic();
       static const auto fieldAndroidAlbum = clazz->getField<jni::JString>("androidAlbum");
       jni::local_ref<jni::JString> androidAlbum = this->getFieldValue(fieldAndroidAlbum);
+      static const auto fieldIosAlbum = clazz->getField<jni::JString>("iosAlbum");
+      jni::local_ref<jni::JString> iosAlbum = this->getFieldValue(fieldIosAlbum);
       return GallerySaveRequest(
-        androidAlbum != nullptr ? std::make_optional(androidAlbum->toStdString()) : std::nullopt
+        androidAlbum != nullptr ? std::make_optional(androidAlbum->toStdString()) : std::nullopt,
+        iosAlbum != nullptr ? std::make_optional(iosAlbum->toStdString()) : std::nullopt
       );
     }
 
@@ -45,12 +48,13 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JGallerySaveRequest::javaobject> fromCpp(const GallerySaveRequest& value) {
-      using JSignature = JGallerySaveRequest(jni::alias_ref<jni::JString>);
+      using JSignature = JGallerySaveRequest(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
         clazz,
-        value.androidAlbum.has_value() ? jni::make_jstring(value.androidAlbum.value()) : nullptr
+        value.androidAlbum.has_value() ? jni::make_jstring(value.androidAlbum.value()) : nullptr,
+        value.iosAlbum.has_value() ? jni::make_jstring(value.iosAlbum.value()) : nullptr
       );
     }
   };

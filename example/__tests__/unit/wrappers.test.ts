@@ -319,6 +319,60 @@ describe("Gallery wrapper", () => {
     expect(native.save).not.toHaveBeenCalled();
   });
 
+  it("forwards ios.album as the native iOS album, beside android.album", async () => {
+    const native = nativeGallery();
+    native.save.mockResolvedValue("6D1F1E9C-7B1A-4C5E-9F11-3A2B4C5D6E7F/L0/001");
+    const gallery = GalleryClient.fromNative(native);
+    const source = fakeFile("file:///photo.png");
+    const file = File.fromNative(source);
+
+    // A Photos title is not a path: a slash is allowed.
+    await gallery.save(file, { ios: { album: "Trips / 2026 \u{e9}t\u{e9}" } });
+    expect(native.save).toHaveBeenLastCalledWith(
+      { entry: source },
+      { iosAlbum: "Trips / 2026 \u{e9}t\u{e9}" },
+    );
+    await gallery.save(file, { ios: { album: "Trips" }, android: { album: "Trips" } });
+    expect(native.save).toHaveBeenLastCalledWith(
+      { entry: source },
+      { androidAlbum: "Trips", iosAlbum: "Trips" },
+    );
+    await gallery.save(file, { ios: {} });
+    expect(native.save).toHaveBeenLastCalledWith({ entry: source }, undefined);
+  });
+
+  it.each<[string, string]>([
+    ["an empty title", ""],
+    ["a control character", "a\u{1}b"],
+    ["a NUL character", "a\0b"],
+    ["a DEL character", "a\u{7f}b"],
+  ])(
+    "rejects an ios.album with %s as invalidArgument before any native call",
+    async (_case, album) => {
+      const native = nativeGallery();
+      const file = File.fromNative(fakeFile("file:///photo.png"));
+
+      const result = GalleryClient.fromNative(native).save(file, { ios: { album } });
+
+      await expect(result).rejects.toMatchObject({ code: "invalidArgument" });
+      expect(native.save).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects an ios.album that is not a string as invalidArgument", async () => {
+    const native = nativeGallery();
+    // SAFETY: deliberately mistyped; the wrapper must reject it at runtime.
+    const album = JSON.parse("42") as string;
+
+    const result = GalleryClient.fromNative(native).save(
+      File.fromNative(fakeFile("file:///photo.png")),
+      { ios: { album } },
+    );
+
+    await expect(result).rejects.toMatchObject({ code: "invalidArgument" });
+    expect(native.save).not.toHaveBeenCalled();
+  });
+
   it("rejects a save called without its Gallery before any native call", async () => {
     const native = nativeGallery();
     const gallery = GalleryClient.fromNative(native);

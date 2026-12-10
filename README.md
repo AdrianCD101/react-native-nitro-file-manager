@@ -42,7 +42,7 @@ Both platforms autolink with no manual registration.
   unwanted).
 - **Optional host setup:**
   - `FileSystem.publish` on iOS: add `Info.plist` keys ([Publish](https://adriancd101.github.io/react-native-nitro-file-manager/docs/publish/)).
-  - `Gallery.save` on iOS: add `NSPhotoLibraryAddUsageDescription` ([Gallery](https://adriancd101.github.io/react-native-nitro-file-manager/docs/gallery/)).
+  - `Gallery.save` on iOS: add `NSPhotoLibraryAddUsageDescription`, plus `NSPhotoLibraryUsageDescription` for `ios.album` ([Gallery](https://adriancd101.github.io/react-native-nitro-file-manager/docs/gallery/)).
   - iOS App Groups: list IDs in `Info.plist` ([iOS shared containers](https://adriancd101.github.io/react-native-nitro-file-manager/docs/platform-notes/#ios-shared-containers)).
   - Background transfers: forward iOS background session events and request Android
     `POST_NOTIFICATIONS` ([Network](https://adriancd101.github.io/react-native-nitro-file-manager/docs/network/#background-setup)).

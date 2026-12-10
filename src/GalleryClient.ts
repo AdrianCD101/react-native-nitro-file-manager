@@ -1,5 +1,6 @@
 import { FileSystemError } from "./errors/FileSystemError";
 import type { File } from "./File";
+import { hasControlCharacter } from "./internal/controlCharacters";
 import { isEntryName } from "./internal/entryName";
 import { guardAsync } from "./internal/guard";
 import { entryReference } from "./internal/listedEntries";
@@ -33,16 +34,19 @@ export class GalleryClient {
    * Keep the source and its provider access available and unchanged until this settles; the
    * original stays, and removing it later does not remove the asset. MIME eligibility is checked
    * before permission is requested, but the OS may still reject unsupported or corrupt media.
-   * iOS requires `NSPhotoLibraryAddUsageDescription` and requests add-only access. Android
-   * requires API 29 or later and requests no storage permission.
+   * iOS requires `NSPhotoLibraryAddUsageDescription` and requests add-only access; with
+   * `ios.album` it requires `NSPhotoLibraryUsageDescription` and requests full library access,
+   * which Limited access also satisfies. Android requires API 29 or later and requests no storage
+   * permission.
    * @param file One File created by this library.
-   * @param options Android-only settings, such as the album to save into; see
+   * @param options Platform settings, such as the album to save into; see
    * {@linkcode GallerySaveOptions}.
    * @returns An opaque identifier: a Photos local identifier on iOS, a content URI on Android.
    * Not a portable file path.
-   * @throws `FileSystemError` with `invalidArgument` for foreign/directory/non-media inputs or an
-   * `android.album` that is not a string; `invalidPath` for an `android.album` that is not one
-   * folder name (on both platforms, before permission is requested); `notFound` for missing
+   * @throws `FileSystemError` with `invalidArgument` for foreign/directory/non-media inputs, an
+   * `android.album` that is not a string, or an `ios.album` that is not a non-empty title without
+   * control characters; `invalidPath` for an `android.album` that is not one folder name (album
+   * checks run on both platforms, before permission is requested); `notFound` for missing
    * files; `permissionDenied` for denied access or a missing iOS usage description; `unsupported`
    * below Android API 29 (see {@linkcode GalleryClient.supportsSave}). Other native failures
    * retain their filesystem error codes.
@@ -62,8 +66,17 @@ const ALBUM_BYTE_LIMIT = 255;
 
 /** Validated on both platforms (ADR-0029); without an album, native gets no request. */
 function saveRequestOf(options: GallerySaveOptions | undefined): GallerySaveRequest | undefined {
-  const album = options?.android?.album;
+  const androidAlbum = androidAlbumOf(options?.android?.album);
+  const iosAlbum = iosAlbumOf(options?.ios?.album);
 
+  if (androidAlbum === undefined && iosAlbum === undefined) {
+    return undefined;
+  }
+
+  return { androidAlbum, iosAlbum };
+}
+
+function androidAlbumOf(album: string | undefined): string | undefined {
   if (album === undefined) {
     return undefined;
   }
@@ -80,7 +93,27 @@ function saveRequestOf(options: GallerySaveOptions | undefined): GallerySaveRequ
     );
   }
 
-  return { androidAlbum: album };
+  return album;
+}
+
+function iosAlbumOf(album: string | undefined): string | undefined {
+  if (album === undefined) {
+    return undefined;
+  }
+
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Gallery.save parses untyped caller input here, its one boundary
+  if (typeof album !== "string") {
+    throw new FileSystemError("invalidArgument", "ios.album must be a string");
+  }
+
+  if (album === "" || hasControlCharacter(album)) {
+    throw new FileSystemError(
+      "invalidArgument",
+      "ios.album must be a non-empty title without control characters",
+    );
+  }
+
+  return album;
 }
 
 /** One folder name on both platforms, as Android's folder check accepts it. */

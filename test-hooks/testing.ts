@@ -28,6 +28,8 @@ export type { GalleryTestHooks as GalleryTestHooksSpec } from "./specs/GalleryTe
 
 export type { PickerTestHooks as PickerTestHooksSpec } from "./specs/PickerTestHooks.nitro";
 
+export type { GalleryAlbumInspection } from "./types/GalleryAlbumInspection";
+
 export type { GalleryAssetInspection } from "./types/GalleryAssetInspection";
 
 export type { GalleryMediaKind } from "./types/GalleryMediaKind";

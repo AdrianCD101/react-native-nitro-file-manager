@@ -18,9 +18,15 @@ public extension GallerySaveRequest {
   /**
    * Create a new instance of `GallerySaveRequest`.
    */
-  init(androidAlbum: String?) {
+  init(androidAlbum: String?, iosAlbum: String?) {
     self.init({ () -> bridge.std__optional_std__string_ in
       if let __unwrappedValue = androidAlbum {
+        return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_std__string_ in
+      if let __unwrappedValue = iosAlbum {
         return bridge.create_std__optional_std__string_(std.string(__unwrappedValue))
       } else {
         return .init()
@@ -33,6 +39,18 @@ public extension GallerySaveRequest {
     return { () -> String? in
       if bridge.has_value_std__optional_std__string_(self.__androidAlbum) {
         let __unwrapped = bridge.get_std__optional_std__string_(self.__androidAlbum)
+        return String(__unwrapped)
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var iosAlbum: String? {
+    return { () -> String? in
+      if bridge.has_value_std__optional_std__string_(self.__iosAlbum) {
+        let __unwrapped = bridge.get_std__optional_std__string_(self.__iosAlbum)
         return String(__unwrapped)
       } else {
         return nil

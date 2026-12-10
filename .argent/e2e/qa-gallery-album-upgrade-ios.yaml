@@ -1,0 +1,127 @@
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: "AG-9 upgrade (iOS). One OS fact (ADR-0025, ADR-0044): after the app holds
+      add-only Photos access, an album save shows the full-access upgrade
+      prompt, and Allow Full Access lets Gallery.save put the image into the
+      album it creates. The test resets the Photos permission itself and removes
+      what it saved."
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Gallery }, timeout: 30000 }
+  - await: { idle: true }
+  - echo: Reset the Photos permission to not-yet-asked, then relaunch, since the
+      reset can end the app
+  - tool: settings-permissions
+    args:
+      action: reset
+      permission: photos
+      bundleId: com.nitrofilemanagerexample
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: nav-Gallery }, timeout: 30000 }
+  - await: { idle: true }
+  - echo: On Home. Open Gallery; expect the AG-9 driver link
+  # In-app taps were captured as points or a role; each was taken from the describe
+  # centre of the element whose id the tap now names.
+  - tap: { id: nav-Gallery }
+  - await: { visible: { id: nav-GalleryAlbum }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Gallery. Open the AG-9 driver; expect its album save button and the
+      ready row
+  - tap: { id: nav-GalleryAlbum }
+  - await: { visible: { id: ag9-save-album }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: "ag9 baseline: ready" }, timeout: 20000 }
+  - echo: Plain save first; expect the add-only Photos prompt with Allow
+  - tap: { id: ag9-save-plain }
+  # System screens (the Photos prompts, the Limited Access picker, the delete
+  # confirmations) are invisible to the runner: a raw accessibility wait, then a tap
+  # at the point ios-alert-button.mjs reads from describe by the button's id or
+  # label (ADR-0025). The prompts move with their library preview, so a fixed point
+  # misses, and a tap during their entry animation is lost, hence the 800 ms delay.
+  # The verdict after each tap is the hard check.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Allow
+        role: Button
+      timeoutMs: 10000
+  - echo: Tap Allow on the add-only prompt; expect the plain save verdict
+  - script:
+      path: ../scripts/ios-alert-button.mjs
+      timeout: 60000
+      env:
+        ALERT_BUTTON_ID: kTCCServicePhotosAdd-allow-button
+  - tool: gesture-tap
+    args:
+      x: "{{output:alertButton.x}}"
+      y: "{{output:alertButton.y}}"
+    delayMs: 800
+  - await: { visible: { text: "ag9 plain #1: saved" }, timeout: 15000 }
+  - echo: Album save with add-only access held; expect the full-access upgrade
+      prompt with Keep Add Only
+  - tap: { id: ag9-save-album }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Keep Add Only
+        role: Button
+      timeoutMs: 10000
+  - echo: Tap Allow Full Access on the upgrade prompt; expect the album save verdict
+  - script:
+      path: ../scripts/ios-alert-button.mjs
+      timeout: 60000
+      env:
+        ALERT_BUTTON_ID: kTCCServicePhotos-allow-button
+  - tool: gesture-tap
+    args:
+      x: "{{output:alertButton.x}}"
+      y: "{{output:alertButton.y}}"
+    delayMs: 800
+  - await: { visible: { text: "ag9 album #2: saved" }, timeout: 15000 }
+  - echo: Read the album back from Photos; expect one album with this title, holding
+      the saved image
+  - tap: { id: ag9-read }
+  - await: { visible: { text: "ag9 read #3 albums with this title: 1" }, timeout: 15000 }
+  - await: { visible: { text: "ag9 read #3 asset in first album: true" }, timeout: 15000 }
+  - echo: "Clean up: remove the saved images and the album so a repeat run starts
+      clean"
+  - tap: { id: ag9-cleanup }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: delete 2 photos
+      timeoutMs: 15000
+  - echo: Photos asks to delete the two images; tap its Delete button (ADR-0025)
+  - script:
+      path: ../scripts/ios-alert-button.mjs
+      timeout: 60000
+      env:
+        ALERT_BUTTON_LABEL: Delete
+  - tool: gesture-tap
+    args:
+      x: "{{output:alertButton.x}}"
+      y: "{{output:alertButton.y}}"
+    delayMs: 800
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: delete the album
+      timeoutMs: 15000
+  - echo: Photos asks to delete the album; tap its Delete button (ADR-0025). Expect the cleanup verdict
+  - script:
+      path: ../scripts/ios-alert-button.mjs
+      timeout: 60000
+      env:
+        ALERT_BUTTON_LABEL: Delete
+  - tool: gesture-tap
+    args:
+      x: "{{output:alertButton.x}}"
+      y: "{{output:alertButton.y}}"
+    delayMs: 800
+  - await: { visible: { text: "ag9 cleanup albums removed: 1" }, timeout: 15000 }
+  - await: { visible: { text: "ag9 cleanup assets removed: 2" }, timeout: 5000 }

@@ -23,4 +23,12 @@ final class HybridGalleryTestHooks: HybridGalleryTestHooksSpec {
   func deleteAssets(identifiers: [String]) throws -> Promise<Double> {
     Promise.parallel(Self.queue) { Double(try GalleryAssetInspector.delete(identifiers)) }
   }
+
+  func inspectAlbum(identifier: String, title: String) throws -> Promise<GalleryAlbumInspection> {
+    Promise.parallel(Self.queue) { try GalleryAlbumInspector.inspect(identifier, title: title) }
+  }
+
+  func deleteAlbums(title: String) throws -> Promise<Double> {
+    Promise.parallel(Self.queue) { Double(try GalleryAlbumInspector.delete(titled: title)) }
+  }
 }

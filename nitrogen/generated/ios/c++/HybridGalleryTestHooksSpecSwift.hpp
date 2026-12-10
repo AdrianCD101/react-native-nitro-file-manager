@@ -18,6 +18,8 @@ namespace margelo::nitro::nitrofilemanager { enum class GalleryReadAuthorization
 namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
 // Forward declaration of `GalleryMediaKind` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
+// Forward declaration of `GalleryAlbumInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GalleryAlbumInspection; }
 
 #include "GalleryReadAuthorization.hpp"
 #include "GalleryAssetInspection.hpp"
@@ -26,6 +28,7 @@ namespace margelo::nitro::nitrofilemanager { enum class GalleryMediaKind; }
 #include <string>
 #include <optional>
 #include <vector>
+#include "GalleryAlbumInspection.hpp"
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"
 
@@ -90,6 +93,22 @@ namespace margelo::nitro::nitrofilemanager {
     }
     inline std::shared_ptr<Promise<double>> deleteAssets(const std::vector<std::string>& identifiers) override {
       auto __result = _swiftPart.deleteAssets(identifiers);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<GalleryAlbumInspection>> inspectAlbum(const std::string& identifier, const std::string& title) override {
+      auto __result = _swiftPart.inspectAlbum(identifier, title);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<double>> deleteAlbums(const std::string& title) override {
+      auto __result = _swiftPart.deleteAlbums(title);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

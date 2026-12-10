@@ -38,6 +38,8 @@ namespace margelo::nitro::nitrofilemanager { struct EntryReference; }
 namespace margelo::nitro::nitrofilemanager { struct ExportFileRequest; }
 // Forward declaration of `FileOpenMode` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { enum class FileOpenMode; }
+// Forward declaration of `GalleryAlbumInspection` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct GalleryAlbumInspection; }
 // Forward declaration of `GalleryAssetInspection` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct GalleryAssetInspection; }
 // Forward declaration of `GalleryMediaKind` to properly resolve imports.
@@ -193,6 +195,7 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "EntryReference.hpp"
 #include "ExportFileRequest.hpp"
 #include "FileOpenMode.hpp"
+#include "GalleryAlbumInspection.hpp"
 #include "GalleryAssetInspection.hpp"
 #include "GalleryMediaKind.hpp"
 #include "GalleryReadAuthorization.hpp"

@@ -51,7 +51,7 @@ The device's shared store of photos and videos, browsed in the system photos app
 _Avoid_: photo library, camera roll, gallery (for the store itself; `Gallery` is the API root)
 
 **Album**:
-An Android folder of the **Media library** that gallery apps show as one collection. `Gallery.save` saves into one with `android.album`; iOS albums are out of scope.
+A named collection in the **Media library** that the system photos app shows: a folder on Android, a Photos album on iOS. `Gallery.save` saves into one with `android.album` or `ios.album`.
 _Avoid_: collection, folder (for the user-facing grouping)
 
 ### Picker
