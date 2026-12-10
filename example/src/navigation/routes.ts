@@ -24,7 +24,11 @@ export const pickerTestRoutes = [
 export const galleryTestRoutes = ["GalleryPermission", "GallerySource"] as const;
 
 /** Network QA driver screens, linked from the Network screen. */
-export const networkTestRoutes = ["NetworkBackgroundDownload", "NetworkBackgroundUpload"] as const;
+export const networkTestRoutes = [
+  "NetworkBackgroundDownload",
+  "NetworkBackgroundUpload",
+  "NetworkNotificationDenied",
+] as const;
 
 /**
  * Sharing QA driver screens, linked from the Sharing screen. SharingRecoveryChecks is first so
@@ -116,6 +120,7 @@ export const routePaths: Record<RouteName, string> = {
   Network: "network",
   NetworkBackgroundDownload: "network/background-download",
   NetworkBackgroundUpload: "network/background-upload",
+  NetworkNotificationDenied: "network/notification-denied",
 };
 
 /** Human labels for navigation links: what the screen is about first, the QA case code last. */
@@ -156,6 +161,7 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   Network: "Network",
   NetworkBackgroundDownload: "Background download across a kill · AN-1",
   NetworkBackgroundUpload: "Background upload across a kill · AN-2",
+  NetworkNotificationDenied: "Background download with notifications denied · AN-3",
 };
 
 /** One sentence per screen, shown under its link and under its title. */
@@ -229,6 +235,8 @@ export const routeDescriptions: Record<RouteName, string> = {
     "Start a background download from the fixture server, end the process, relaunch and attach; the system finished it meanwhile.",
   NetworkBackgroundUpload:
     "Start a background upload to the fixture server, end the process, relaunch and attach; the system finished it meanwhile and the attach resolves with the reply's status.",
+  NetworkNotificationDenied:
+    "With the notification permission denied before launch, a background download still runs to its end and the permission stays denied.",
 };
 
 export const screenTestID = (route: RouteName) => `screen-${route}`;

@@ -5,6 +5,7 @@ const config = {
   entryPoint: "./index.js",
   appRegistryComponentName: "NitroFileManagerExample",
   forwardClientLogs: true,
+  permissions: true,
   resetEnvironmentBetweenTestFiles: "runtime",
   runners: [
     androidPlatform({

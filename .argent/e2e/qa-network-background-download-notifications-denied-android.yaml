@@ -1,0 +1,39 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - echo: "AN-3 (Android). One OS fact (ADR-0025): a user-initiated data transfer job runs a
+      background download to its end while the app may not post notifications, which Google's
+      documentation does not settle. The permission is denied before launch and the app never
+      asks for it. The driver's verdict checks that it is denied before and after the run, that
+      the file is complete, and that no record is left. Record and cancel rules live in Harness.
+      The shutdown steps grant the permission again, as Harness runs expect, and stop the
+      fixture server."
+  - script: { path: ../scripts/network-fixture-start-android.mjs, timeout: 30000 }
+  - tool: settings-permissions
+    args: { action: deny, permission: notifications, bundleId: com.nitrofilemanagerexample }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 90000 }
+  - await: { idle: true }
+  - echo: On Home. Open the Network module screen
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Network. Open the AN-3 driver
+  - tap: { id: nav-NetworkNotificationDenied }
+  - await: { visible: { id: screen-NetworkNotificationDenied }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned }, timeout: 20000 }
+  - echo: "Baseline: the driver reports the permission denied before anything runs"
+  - await: { text: { in: { id: an3-ready }, equals: "an3 ready: notifications denied" }, timeout: 20000 }
+  - echo: Run the download without asking for the permission. The OS fact is the download verdict
+  - tap: { text: Run download }
+  - await: { text: { in: { id: an3-download-verdict }, equals: "an3 download: ok" }, timeout: 60000 }
+  - echo: Clean up the run so an immediate repeat starts clean
+  - tap: { text: Clean up AN-3 }
+  - await: { text: { in: { id: an3-cleanup-verdict }, equals: "an3 cleanup: ok" }, timeout: 20000 }
+shutdown:
+  - echo: Grant the notification permission again for Harness runs and stop the fixture server
+  - tool: settings-permissions
+    args: { action: grant, permission: notifications, bundleId: com.nitrofilemanagerexample }
+  - script: { path: ../scripts/network-fixture-stop-android.mjs }

@@ -12,6 +12,7 @@ Each saved Argent e2e test proves one fact only the real OS can supply—opening
 
 - **Test boundaries:** stay inside the app and system screen (never assert recipient apps' UI—handoff is the library's contract, ADR-0011), pin folders with `initialDirectory` unless browsing is required (another app's iOS container or an unpicked Android folder), and use selectors inside the app—allowing a `describe`-derived coordinate tap (named in an `echo`, checked by the verdict line, tied to that device size) only inside opaque system screens where no selector exists.
 - **Minimal scope:** each saved test exercises one leg (e.g. one dismissal, not three), omits pixel baselines and rotation (iPad popover anchor rotation is untested; Android Activity recreation is tested with the picker, not the share sheet), and keeps QA driver screens for one-off checks.
+- **Permission states:** Harness runs with the app's runtime permissions granted (`permissions: true` in `example/rn-harness.config.mjs`); a check that needs one denied is an OS fact, so it is an Argent test that sets the permission with `settings-permissions` before launch.
 - **OS-owned ordering stays in Argent:** behaviour that looks like library logic but originates in the OS—such as the iOS open-with menu's delegate callback order—remains in Argent and is reported on the driver screen.
 
 ## Proof
