@@ -93,14 +93,17 @@ Load it for each area the diff touches, and cite the skill and its rule with eac
 
 ## Comments
 
-Comments explain what the code cannot: public contracts, _why_ a choice exists, OS quirks,
-invariants, and `SAFETY:` proofs (Google Style Guide / Ousterhout).
+Comments explain what the code cannot: public contracts, _why_ a choice exists, OS quirks, and
+invariants (Google Style Guide / Ousterhout).
 
 - **Public API** (`src/`, `src/specs/`, `src/types/`, `test-hooks/specs/`): doc-comment the
   contract, error codes, and platform caveats.
 - **Internal code** (`src/internal/`, `ios/`, `android/`, `example/`, tests): leave helpers,
   local types, and UI components bare by default; add a one-line comment only for a non-obvious
-  _why_, OS quirk, invariant, or `SAFETY:` justification.
+  _why_, OS quirk, or invariant.
+- **Unsafe casts:** `typescript/no-unsafe-type-assertion` flags an unsafe narrowing cast. When the
+  cast is justified, the line above it says why:
+  `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- <the invariant that makes it hold>`.
 - **Landmarks:** use section comments only when a long file holds distinct, unrelated groups.
 
 Flag:

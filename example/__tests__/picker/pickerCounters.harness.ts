@@ -101,7 +101,7 @@ describe("Picker native request and presentation counters", () => {
   });
 
   it("AP-17: export validation rejections start no native request and present nothing", async () => {
-    // SAFETY: deliberately forged; exportFile must reject a File this library didn't create.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately forged; exportFile must reject it
     const foreign = JSON.parse('{"uri":"file:///foreign.txt","isDirectory":false}') as File;
     expect((await rejection(Picker.exportFile(foreign))).code).toBe("invalidArgument");
 
@@ -157,7 +157,7 @@ describe("Picker native request and presentation counters", () => {
     expect((await rejection(Picker.pickDirectory({ initialDirectory: foreign }))).code).toBe(
       "invalidArgument",
     );
-    // SAFETY: deliberately mistyped; pickFile must reject the File put in initialDirectory.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a File in initialDirectory pickFile must reject
     const options = JSON.parse("{}") as { initialDirectory: Directory };
     Object.assign(options, { initialDirectory: source });
     expect((await rejection(Picker.pickFile(options))).code).toBe("invalidArgument");

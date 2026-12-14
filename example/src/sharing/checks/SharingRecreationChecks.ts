@@ -129,7 +129,7 @@ export class SharingRecreationChecks {
   private entries = new Map<RecreationScenario, number>();
   private records: Array<RecreationRecord> = [];
   private rechecks: Array<GateRecheck> = [];
-  private pending = new Set<string>();
+  private pending = new Map<string, { scenario: RecreationScenario; entry: number }>();
   private settled = new Set<string>();
   private listeners = new Set<() => void>();
   private preparedHash: string | undefined;
@@ -168,11 +168,9 @@ export class SharingRecreationChecks {
 
   // Requests pending now were pending when the host root went away.
   screenUnmounted(): void {
-    for (const key of this.pending) {
-      // SAFETY: start() builds every pending key as `${scenario}:${entry}`.
-      const [scenario, entry] = key.split(":") as [RecreationScenario, string];
-      const record = this.find(scenario, Number(entry));
-      this.upsert(scenario, Number(entry), {
+    for (const { scenario, entry } of this.pending.values()) {
+      const record = this.find(scenario, entry);
+      this.upsert(scenario, entry, {
         unmountsWhilePending: (record?.unmountsWhilePending ?? 0) + 1,
       });
     }
@@ -270,7 +268,7 @@ export class SharingRecreationChecks {
     const entry = this.nextEntry(scenario);
     const key = `${scenario}:${entry}`;
     this.upsert(scenario, entry, {});
-    this.pending.add(key);
+    this.pending.set(key, { scenario, entry });
 
     const onProgress = () => {
       if (!this.settled.has(key)) {

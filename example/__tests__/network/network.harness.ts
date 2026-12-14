@@ -439,7 +439,7 @@ describe("Network downloads", () => {
   });
 
   it("rejects invalidArgument for a destination this library did not create", async () => {
-    // SAFETY: an object with File's prototype but no native file; the download must reject it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no native file, so the download must reject it
     const foreign = Object.create(File.prototype) as File;
     expect((await rejection(Network.download(`${BASE}/fixture/1`, foreign))).code).toBe(
       "invalidArgument",

@@ -246,7 +246,7 @@ describe("Gallery wrapper", () => {
   it("rejects foreign objects and directories asynchronously without native calls", async () => {
     const native = nativeGallery();
     const gallery = GalleryClient.fromNative(native);
-    // SAFETY: deliberately forged; save must reject an object this library didn't create.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately forged; save must reject each input
     const inputs = JSON.parse('[{"uri":"file:///foreign.png"}]') as Array<File>;
     Object.assign(inputs, { 1: Directory.fromNative(fakeDirectory("file:///folder/")) });
 
@@ -307,7 +307,7 @@ describe("Gallery wrapper", () => {
 
   it("rejects an android.album that is not a string as invalidArgument", async () => {
     const native = nativeGallery();
-    // SAFETY: deliberately mistyped; the wrapper must reject it at runtime.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately mistyped; the wrapper must reject it
     const album = JSON.parse("42") as string;
 
     const result = GalleryClient.fromNative(native).save(
@@ -361,7 +361,7 @@ describe("Gallery wrapper", () => {
 
   it("rejects an ios.album that is not a string as invalidArgument", async () => {
     const native = nativeGallery();
-    // SAFETY: deliberately mistyped; the wrapper must reject it at runtime.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately mistyped; the wrapper must reject it
     const album = JSON.parse("42") as string;
 
     const result = GalleryClient.fromNative(native).save(
@@ -426,7 +426,7 @@ describe("Sharing wrapper", () => {
   it("rejects foreign objects, directories and batches before native open", async () => {
     const native = fakeSharing();
     const sharing = SharingClient.fromNative(native);
-    // SAFETY: deliberately forged; open must reject each of these non-File values.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately forged; open must reject each value
     const inputs = JSON.parse("[{}, null, []]") as Array<File>;
     Object.assign(inputs, { 3: Directory.fromNative(fakeDirectory("file:///dir/")) });
 
@@ -547,7 +547,7 @@ describe("Sharing wrapper", () => {
     ["a string instead of an array", "com.apple.UIKit.activity.Print"],
   ])("rejects excluded activity types with %s before native work", async (_case, value) => {
     const native = fakeSharing();
-    // SAFETY: deliberately mistyped; the wrapper must reject each value at runtime.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- mistyped on purpose; each value must be rejected
     const excludedActivityTypes = value as Array<string>;
 
     const shared = SharingClient.fromNative(native).share(
@@ -576,7 +576,7 @@ describe("Sharing wrapper", () => {
   it("rejects empty, sparse, foreign and wrong-kind inputs before creating native work", async () => {
     const native = fakeSharing();
     const sharing = SharingClient.fromNative(native);
-    // SAFETY: deliberately mistyped; it becomes a Directory, which must be rejected as a File.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory posing as a File; it must be rejected
     const wrongKind = JSON.parse("{}") as File;
     Object.assign(wrongKind, Directory.fromNative(fakeDirectory("file:///dir/")));
     const directory = Directory.fromNative(fakeDirectory("file:///dir/"));
@@ -917,7 +917,7 @@ describe("File", () => {
       undefined,
       undefined,
     );
-    // SAFETY: a forged Directory with no native registration; copy must reject it before native.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- unregistered; copy must reject it before native
     const foreign = Object.create(Directory.prototype) as Directory;
     expect((await rejection(file.copy(foreign))).code).toBe("invalidArgument");
     expect(native.copy).toHaveBeenCalledTimes(1);
@@ -1078,9 +1078,9 @@ describe("FileHandle", () => {
     const native = fakeHandle();
     const handle = FileHandle.fromNative(native);
     expectHiddenNativeSlot(handle);
-    // SAFETY: deliberately forged; a copy lacks the hidden native slot, so isOpen throws.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a copy lacks the native slot, so isOpen throws
     const copy = Object.assign(Object.create(FileHandle.prototype), handle) as FileHandle;
-    // SAFETY: deliberately forged; the slot isn't inherited through the prototype, so isOpen throws.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the slot isn't inherited, so isOpen throws
     const inherited = Object.create(handle) as FileHandle;
     expect(() => copy.isOpen).toThrow(TypeError);
     expect(() => inherited.isOpen).toThrow(TypeError);
@@ -1666,7 +1666,7 @@ describe("PickerClient", () => {
     "%s rejects a kind other than image or video before any native call",
     async (method) => {
       const native = fakePicker();
-      // SAFETY: deliberately invalid; JavaScript callers can pass any string.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately invalid; JS can pass any string
       const kinds = JSON.parse('["image","audio"]') as Array<MediaKind>;
       const result = PickerClient.fromNative(native)[method]({ kinds });
       expect((await rejection(result)).code).toBe("invalidArgument");
@@ -1737,10 +1737,10 @@ describe("PickerClient", () => {
   it("rejects foreign entries and directories as export sources before any native call", async () => {
     const native = fakePicker();
     const picker = PickerClient.fromNative(native);
-    // SAFETY: deliberately forged; exportFile must reject a File this library didn't create.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately forged; exportFile must reject it
     const foreign = JSON.parse('{"uri":"file:///x.txt","isDirectory":false}') as File;
 
-    // SAFETY: deliberately mistyped; exportFile must reject a Directory passed as a File.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory as a File; exportFile must reject it
     const directory = Object.assign(
       JSON.parse("{}"),
       Directory.fromNative(fakeDirectory("file:///dir/")),
@@ -1962,7 +1962,7 @@ describe("PickerClient", () => {
     (method) => {
       it("rejects a foreign initialDirectory asynchronously before any native call", async () => {
         const native = fakePicker();
-        // SAFETY: deliberately forged; the picker must reject a Directory it didn't create.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- forged on purpose; the picker must reject it
         const foreign = JSON.parse('{"uri":"file:///x/","isDirectory":true}') as Directory;
         const result = call(PickerClient.fromNative(native), method, { initialDirectory: foreign });
         expect(result).toBeInstanceOf(Promise);
@@ -2051,7 +2051,7 @@ describe("PickerClient", () => {
 
   it("rejects a foreign entry in persist asynchronously before calling native", async () => {
     const native = fakePicker();
-    // SAFETY: deliberately forged; persist must reject a File this library didn't create.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately forged; persist must reject it
     const foreign = JSON.parse('{"uri":"file:///x.txt","isDirectory":false}') as File;
     const result = PickerClient.fromNative(native).persist(foreign);
     expect(result).toBeInstanceOf(Promise);

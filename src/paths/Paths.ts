@@ -8,10 +8,8 @@ import { decodePath, encodePath, splitUri } from "./uri";
 type PathLike = string | FileSystemEntry;
 
 function pathOf(value: PathLike): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Paths parses untyped caller input here, its one boundary
   const path = typeof value === "object" && value !== null ? value.uri : value;
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the same boundary: only a string is a path
   if (typeof path !== "string") {
     throw new FileSystemError(
       "invalidArgument",

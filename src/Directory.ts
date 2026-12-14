@@ -126,6 +126,6 @@ export class Directory extends FileSystemEntry {
 }
 
 function nativeOf(directory: Directory): DirectorySpec {
-  // SAFETY: the constructor only accepts a DirectorySpec, so a Directory's registry entry is one.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory is only ever built from a DirectorySpec
   return nativeEntryOf(directory) as DirectorySpec;
 }

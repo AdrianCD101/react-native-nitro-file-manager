@@ -24,7 +24,6 @@
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
     ".argent/**",
     "website/node_modules/**",
     "website/.next/**",

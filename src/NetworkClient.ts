@@ -403,8 +403,9 @@ async function settleTransfer<T>(
 }
 
 function nativeOf(client: NetworkClient): NetworkSpec {
-  // SAFETY: only the constructor defines the symbol, always with a NetworkSpec; foreign objects and
-  // copies read undefined.
+  // Only the constructor defines the symbol, always with a NetworkSpec; foreign objects and copies
+  // read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(client as Attached, NATIVE_NETWORK);
 
   if (native === undefined) {

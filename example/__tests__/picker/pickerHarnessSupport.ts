@@ -7,8 +7,9 @@ import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
 export const AUTHORITY = "com.nitrofilemanagerexample.documents";
 
 export function foreignDirectory(): Directory {
-  // SAFETY: deliberately forged; callers check the library rejects a Directory it didn't create.
-  // oxlint-disable-next-line unicorn/prefer-structured-clone -- a forgery, not a clone: parsing yields an untyped object
+  // Deliberately forged; callers check the library rejects a Directory it didn't create. A forgery,
+  // not a clone: parsing yields an untyped object.
+  // oxlint-disable-next-line unicorn/prefer-structured-clone, typescript/no-unsafe-type-assertion -- forged, not cloned
   const forged = JSON.parse(
     JSON.stringify({ uri: FileSystem.cacheDirectory, isDirectory: true }),
   ) as Directory;

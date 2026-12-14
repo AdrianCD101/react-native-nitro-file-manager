@@ -207,10 +207,12 @@ export class PickerClient {
     return guardAsync(async () => {
       const entry = await nativeOf(this).restore(token);
 
-      // SAFETY: native returns a concrete directory or file object typed as the base entry.
+      // Native returns a concrete directory or file object typed as the base entry.
       return entry.isDirectory
-        ? Directory.fromNative(entry as DirectorySpec)
-        : File.fromNative(entry as FileSpec);
+        ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isDirectory says the entry is a directory
+          Directory.fromNative(entry as DirectorySpec)
+        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isDirectory says the entry is a file
+          File.fromNative(entry as FileSpec);
     });
   }
 
@@ -375,8 +377,9 @@ const NATIVE_PICKER = Symbol("nativePicker");
 type Attached = { readonly [NATIVE_PICKER]?: PickerSpec };
 
 function nativeOf(picker: PickerClient): PickerSpec {
-  // SAFETY: only the constructor defines the symbol, always with a PickerSpec; foreign objects and
-  // copies read undefined.
+  // Only the constructor defines the symbol, always with a PickerSpec; foreign objects and copies
+  // read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(picker as Attached, NATIVE_PICKER);
 
   if (native === undefined) {

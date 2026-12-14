@@ -14,8 +14,9 @@ export function attachNativeFile(file: File, native: FileSpec): void {
 }
 
 export function nativeFileOf(file: File): FileSpec {
-  // SAFETY: only attachNativeFile defines the symbol, always with a native file; any other value
-  // reads undefined, and null or undefined is not looked into.
+  // Only attachNativeFile defines the symbol, always with a native file; any other value reads
+  // undefined, and null or undefined is not looked into.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only attachNativeFile defines the symbol
   const native = readSlot(file as Attached, NATIVE_FILE);
 
   if (native === undefined) {

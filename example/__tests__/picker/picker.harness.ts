@@ -10,7 +10,7 @@ import { foreignDirectory } from "./pickerHarnessSupport";
 describe("Picker validation", () => {
   it("rejects a File as initialDirectory without presenting", async () => {
     const file = FileSystem.file(`${FileSystem.cacheDirectory}not-a-directory.txt`);
-    // SAFETY: deliberately mistyped; the picker must reject the File put in initialDirectory.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a File in initialDirectory the picker must reject
     const options = JSON.parse("{}") as { initialDirectory: Directory };
     Object.assign(options, { initialDirectory: file });
     expect((await rejection(Picker.pickFile(options))).code).toBe("invalidArgument");

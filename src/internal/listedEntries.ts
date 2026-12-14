@@ -145,8 +145,9 @@ export class ListedDirectory extends ListedEntry implements Directory {
     return this.listing.createFile(this.index, name, mimeType);
   }
   createDirectory(name: string): Directory {
-    // SAFETY: native createDirectory returns a concrete directory as the base spec to avoid
-    // generated inheritance cycles.
+    // Native createDirectory returns a concrete directory as the base spec to avoid generated
+    // inheritance cycles.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- native createDirectory makes a concrete directory
     return this.listing.createDirectory(this.index, name) as Directory;
   }
 }

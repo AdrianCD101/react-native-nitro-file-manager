@@ -94,7 +94,7 @@ describe("errors", () => {
   it("invalidArgument: a destination not created by this library", async () => {
     const source = file("a.txt");
     await source.writeText("a");
-    // SAFETY: a forged File used only as a destination that must reject; nothing is read from it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a forged File; copy must reject it, never read it
     const foreign = Object.create(File.prototype) as File;
     await expectCode("invalidArgument", () => source.copy(foreign));
   });

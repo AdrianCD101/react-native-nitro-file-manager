@@ -1,6 +1,17 @@
 import cloudflare from "@cloudflare/oxlint-config";
 import { defineConfig } from "oxlint";
 
+const MODULE_MOCK_MESSAGE = "Inject a fake through a real seam instead of mocking a module.";
+
+// Tests replace a dependency through a real seam, not by mocking its module.
+const moduleMockBans = [
+  { object: "jest", property: "mock", message: MODULE_MOCK_MESSAGE },
+  { object: "jest", property: "doMock", message: MODULE_MOCK_MESSAGE },
+  { object: "jest", property: "unstable_mockModule", message: MODULE_MOCK_MESSAGE },
+  { object: "vi", property: "mock", message: MODULE_MOCK_MESSAGE },
+  { object: "vi", property: "doMock", message: MODULE_MOCK_MESSAGE },
+];
+
 export default defineConfig({
   extends: [cloudflare],
   // Oxlint reads env and ignorePatterns from the root config only, not from extends.
@@ -32,15 +43,10 @@ export default defineConfig({
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
     // The docs site is a Next.js app with its own typecheck.
     "website/**",
   ],
-  jsPlugins: [
-    // Vendored from dmmulroy/anti-slop; see tools/oxlint/anti-slop/UPSTREAM.md.
-    { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
-    { name: "local", specifier: "./tools/oxlint/local/index.ts" },
-  ],
+  jsPlugins: [{ name: "local", specifier: "./tools/oxlint/local/index.ts" }],
   rules: {
     // Repository rules. The preset doesn't set them.
     "default-param-last": "error",
@@ -64,6 +70,7 @@ export default defineConfig({
         message:
           "Hermes has no toSpliced before React Native 0.89, and this library supports any react-native version. Splice a copy: [...x].splice().",
       },
+      ...moduleMockBans,
     ],
     "no-void": ["error", { allowAsStatement: true }],
     "prefer-template": "error",
@@ -163,19 +170,10 @@ export default defineConfig({
     "unicorn/require-module-specifiers": "error",
     "unicorn/require-post-message-target-origin": "error",
     "oxc/no-accumulating-spread": "error",
-    // anti-slop/no-unknown-parameters allows `unknown` only on `cause`; catch clauses match it.
+    // Catch clauses may name the error `cause`, this repo's convention.
     "unicorn/catch-error-name": ["error", { ignore: ["^cause$"] }],
-    "anti-slop/no-module-mocking": "error",
-    "anti-slop/no-runtime-typeof": "error",
-    "anti-slop/no-shape-in-symbol-names": "error",
-    "anti-slop/no-unknown-parameters": "error",
-    "anti-slop/require-readable-spacing": "error",
-    "anti-slop/require-safety-comment-for-type-assertion": "error",
     // Consumers narrow File and Directory with `instanceof`, as src/ does for its own types.
     "@nkzw/no-instanceof": "off",
-    // anti-slop/require-safety-comment-for-type-assertion requires a SAFETY proof instead. The
-    // assertions left read hidden native slots and downcast Nitro base specs.
-    "typescript/no-unsafe-type-assertion": "off",
   },
   overrides: [
     {
@@ -226,8 +224,16 @@ export default defineConfig({
       },
     },
     {
-      // Jest runs these in Node, which has toSorted, toReversed and toSpliced.
-      files: ["jest/**", "example/__tests__/unit/**"],
+      // Jest runs these in Node, which has toSorted, toReversed and toSpliced. Mocks stay banned.
+      files: ["example/__tests__/unit/**"],
+      rules: {
+        "no-restricted-properties": ["error", ...moduleMockBans],
+      },
+    },
+    {
+      // jest/setup.cjs registers the published mock for consumers, and mock.test.cjs checks that
+      // the mock never imports Nitro. Both mock a module, and Jest runs them in Node.
+      files: ["jest/**", "example/__tests__/unit/mock.test.cjs"],
       rules: {
         "no-restricted-properties": "off",
       },
@@ -243,12 +249,6 @@ export default defineConfig({
       files: ["example/__tests__/unit/**"],
       rules: {
         "local/harness-ascii-source": "off",
-      },
-    },
-    {
-      files: ["jest/**", "example/__tests__/unit/mock.test.cjs"],
-      rules: {
-        "anti-slop/no-module-mocking": "off",
       },
     },
     {

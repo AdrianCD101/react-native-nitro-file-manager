@@ -101,8 +101,9 @@ const NATIVE_FILE_HANDLE = Symbol("nativeFileHandle");
 type Attached = { readonly [NATIVE_FILE_HANDLE]?: FileHandleSpec };
 
 function nativeOf(handle: FileHandle): FileHandleSpec {
-  // SAFETY: only the constructor defines the symbol, always with a FileHandleSpec; foreign objects
-  // and copies read undefined.
+  // Only the constructor defines the symbol, always with a FileHandleSpec; foreign objects and
+  // copies read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(handle as Attached, NATIVE_FILE_HANDLE);
 
   if (native === undefined) {
