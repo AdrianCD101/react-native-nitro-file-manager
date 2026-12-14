@@ -1,3 +1,19 @@
+## [1.4.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+### ✨ Features
+
+* **file:** read a photo's capture date with File.captureDate ([e73b3df](https://github.com/[secure]/react-native-nitro-file-manager/commit/e73b3df65ade88b5c4e7a22178cb5c83b0282c82)), closes [#45](https://github.com/[secure]/react-native-nitro-file-manager/issues/45)
+* **gallery:** save into a Photos album on iOS with ios.album ([9e1ead1](https://github.com/[secure]/react-native-nitro-file-manager/commit/9e1ead1b455f6894228969cfa803233e7adaf15a))
+
+### 🔄 Code Refactors
+
+* **file:** address the captureDate review ([a8b3de8](https://github.com/[secure]/react-native-nitro-file-manager/commit/a8b3de8ff36291dadf943948678609a1486f8c42))
+
+### 🛠️ Other changes
+
+* **example:** refresh Podfile.lock for NitroFileManager 1.3.0 ([72f0452](https://github.com/[secure]/react-native-nitro-file-manager/commit/72f0452b10880d379b4be55a28bab02cd6467a3f))
+* **lint:** replace the vendored anti-slop plugin with @cloudflare/oxlint-config 0.3 ([385024e](https://github.com/[secure]/react-native-nitro-file-manager/commit/385024efde8dba1d96ed03c8869b23e8f381c26c))
+
 ## [1.3.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.2.2...v1.3.0) (2026-12-10)
 
 ### ✨ Features
