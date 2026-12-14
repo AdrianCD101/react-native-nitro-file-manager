@@ -12,23 +12,39 @@ import { captureDateFixture } from "./captureDateFixture";
 
 export type CaptureDateVariant = "single" | "several";
 
+// match/differs: the one picked photo against the fixture date; read: every copy's date settled.
+export type CaptureDateVerdict = "match" | "differs" | "read" | "failed" | "none";
+
 export type CaptureDateRecord = {
   variant: CaptureDateVariant;
   entry: number;
   result: string;
   dates: string;
-  // "match" only when the one picked photo carries the fixture's exact date.
-  fixture: string;
+  verdict: CaptureDateVerdict;
 };
 
-function describeDate(date: CaptureDate | undefined): string {
-  if (date === undefined) {
+const VARIANTS: Record<CaptureDateVariant, (pick: PickStarter) => Promise<Array<File>>> = {
+  single: async (pick) => {
+    const file = await pick((signal) => Picker.pickMediaFile({ kinds: ["image"], signal }));
+
+    return file === undefined ? [] : [file];
+  },
+  several: (pick) =>
+    pick((signal) => Picker.pickMediaFiles({ kinds: ["image"], limit: 5, signal })),
+};
+
+function describeDate(date: PromiseSettledResult<CaptureDate | undefined>): string {
+  if (date.status === "rejected") {
+    return `rejected: ${date.reason instanceof FileSystemError ? date.reason.code : String(date.reason)}`;
+  }
+
+  if (date.value === undefined) {
     return "no capture date";
   }
 
-  return date.offset === undefined
-    ? `${date.local} (no offset)`
-    : `${date.local}${date.offset} = ${new Date(date.epochMs).toISOString()}`;
+  return date.value.offset === undefined
+    ? `${date.value.local} (no offset)`
+    : `${date.value.local}${date.value.offset} = ${new Date(date.value.epochMs).toISOString()}`;
 }
 
 function sameDate(left: CaptureDate | undefined, right: CaptureDate): boolean {
@@ -38,6 +54,29 @@ function sameDate(left: CaptureDate | undefined, right: CaptureDate): boolean {
     left.offset === right.offset &&
     left.epochMs === right.epochMs
   );
+}
+
+function verdictOf(
+  variant: CaptureDateVariant,
+  dates: Array<PromiseSettledResult<CaptureDate | undefined>>,
+): CaptureDateVerdict {
+  if (dates.length === 0) {
+    return "none";
+  }
+
+  if (dates.some((date) => date.status === "rejected")) {
+    return "failed";
+  }
+
+  if (variant === "several") {
+    return "read";
+  }
+
+  const [only] = dates;
+
+  return only?.status === "fulfilled" && sameDate(only.value, captureDateFixture.date)
+    ? "match"
+    : "differs";
 }
 
 let fixtureSequence = 0;
@@ -65,22 +104,14 @@ export class PickerCaptureDateChecks {
     let result: string;
 
     try {
-      files =
-        variant === "single"
-          ? await pick(async (signal) => {
-              const file = await Picker.pickMediaFile({ kinds: ["image"], signal });
-
-              return file === undefined ? [] : [file];
-            })
-          : await pick((signal) => Picker.pickMediaFiles({ kinds: ["image"], limit: 5, signal }));
+      files = await VARIANTS[variant](pick);
       result = files.length === 0 ? "dismissed" : `imported ${files.length}`;
     } catch (error) {
       result = `rejected: ${error instanceof FileSystemError ? error.code : String(error)}`;
     }
 
     this.copies.push(...files);
-    const dates = await Promise.all(files.map((file) => file.captureDate()));
-    const [only] = dates;
+    const dates = await Promise.allSettled(files.map((file) => file.captureDate()));
 
     const record: CaptureDateRecord = {
       variant,
@@ -90,15 +121,28 @@ export class PickerCaptureDateChecks {
         files.length === 0
           ? "none"
           : files
-              .map((file, index) => `${file.basename}: ${describeDate(dates[index])}`)
+              .map(
+                (file, index) =>
+                  `${file.basename}: ${describeDate(dates[index] ?? { status: "fulfilled", value: undefined })}`,
+              )
               .join(" | "),
-      fixture:
-        files.length !== 1 ? "n/a" : sameDate(only, captureDateFixture.date) ? "match" : "differs",
+      verdict: verdictOf(variant, dates),
     };
 
     this.records = [record, ...this.records];
 
     return record;
+  }
+
+  /** pass once the test photo matched and no pick failed or differed; fail on any differ or failure. */
+  getSummary(): "pass" | "fail" | "pending" {
+    if (
+      this.records.some((record) => record.verdict === "differs" || record.verdict === "failed")
+    ) {
+      return "fail";
+    }
+
+    return this.records.some((record) => record.verdict === "match") ? "pass" : "pending";
   }
 
   getRecords(): Array<CaptureDateRecord> {

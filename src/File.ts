@@ -145,8 +145,8 @@ export class File extends FileSystemEntry {
 
   /**
    * Read when the photo was taken from the file's EXIF `DateTimeOriginal`, with its
-   * `OffsetTimeOriginal` UTC offset when the file records one. Reads JPEG, HEIC, PNG and WebP
-   * images; on Android, HEIC needs API 28 or later. It reads only the file's own bytes, so it needs
+   * `OffsetTimeOriginal` UTC offset when the file records one. Reads JPEG, HEIC and PNG images;
+   * on Android, HEIC needs API 28 or later. It reads only the file's own bytes, so it needs
    * no permission and works the same on a picked import as on any other file.
    * @returns `undefined` when the file records no valid capture date: an image without EXIF, a
    * video, or any other file.

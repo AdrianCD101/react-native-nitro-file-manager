@@ -1,8 +1,16 @@
+import { Platform } from "react-native";
 import { describe, it, expect } from "react-native-harness";
 import { File, FileSystem } from "react-native-nitro-file-manager";
 
 import { rejection, setupCacheRoot } from "../harnessSupport";
-import { PLAIN_PNG, UNZONED_JPEG, ZONED_HEIC, ZONED_JPEG } from "./captureDateFixtures";
+import {
+  BARE_PNG,
+  DATED_PNG,
+  UNDATED_PNG,
+  UNZONED_JPEG,
+  ZONED_HEIC,
+  ZONED_JPEG,
+} from "./captureDateFixtures";
 
 describe("File.captureDate", () => {
   const root = setupCacheRoot("harness-capture-date");
@@ -37,6 +45,13 @@ describe("File.captureDate", () => {
   it("reads a HEIC photo's capture time with its offset", async () => {
     const photo = await fixture("zoned.heic", ZONED_HEIC);
 
+    // AndroidX ExifInterface reads HEIC only from API 28 (ADR-0045).
+    if (Platform.OS === "android" && Platform.Version < 28) {
+      expect(await photo.captureDate()).toBeUndefined();
+
+      return;
+    }
+
     expect(await photo.captureDate()).toEqual({
       local: "2025-03-09T23:59:58",
       offset: "-05:00",
@@ -44,8 +59,24 @@ describe("File.captureDate", () => {
     });
   });
 
+  it("reads a PNG's capture time from its eXIf chunk", async () => {
+    const image = await fixture("dated.png", DATED_PNG);
+
+    expect(await image.captureDate()).toEqual({
+      local: "2024-02-29T08:15:30",
+      offset: "+05:45",
+      epochMs: 1_709_173_830_000,
+    });
+  });
+
+  it("resolves undefined for an image whose EXIF records no capture date", async () => {
+    const image = await fixture("undated.png", UNDATED_PNG);
+
+    expect(await image.captureDate()).toBeUndefined();
+  });
+
   it("resolves undefined for an image without EXIF", async () => {
-    const image = await fixture("plain.png", PLAIN_PNG);
+    const image = await fixture("bare.png", BARE_PNG);
 
     expect(await image.captureDate()).toBeUndefined();
   });
