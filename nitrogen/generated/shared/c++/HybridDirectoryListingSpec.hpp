@@ -35,6 +35,8 @@ namespace margelo::nitro::nitrofilemanager { enum class HashAlgorithm; }
 namespace margelo::nitro::nitrofilemanager { class HybridRequestOperationSpec; }
 // Forward declaration of `ByteProgress` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
+// Forward declaration of `CaptureDateTags` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
 // Forward declaration of `HybridDirectoryListingSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 // Forward declaration of `HybridFileSpec` to properly resolve imports.
@@ -62,6 +64,7 @@ namespace margelo::nitro::nitrofilemanager { struct RelocationRequest; }
 #include "HybridRequestOperationSpec.hpp"
 #include "ByteProgress.hpp"
 #include <functional>
+#include "CaptureDateTags.hpp"
 #include "HybridDirectoryListingSpec.hpp"
 #include "HybridFileSpec.hpp"
 #include "HybridFileSystemEntrySpec.hpp"
@@ -122,6 +125,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<void>> writeBase64(double index, const std::string& base64, const std::optional<WriteOptions>& options) = 0;
       virtual std::shared_ptr<Promise<void>> writeBytes(double index, const std::shared_ptr<ArrayBuffer>& bytes, const std::optional<WriteOptions>& options) = 0;
       virtual std::shared_ptr<Promise<std::string>> hash(double index, HashAlgorithm algorithm, const std::shared_ptr<HybridRequestOperationSpec>& operation, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) = 0;
+      virtual std::shared_ptr<Promise<CaptureDateTags>> readCaptureDateTags(double index) = 0;
       virtual std::string contentUri(double index) = 0;
       virtual std::shared_ptr<Promise<double>> getSize(double index, const std::shared_ptr<HybridRequestOperationSpec>& operation) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridDirectoryListingSpec>>> list(double index, const std::shared_ptr<HybridRequestOperationSpec>& operation) = 0;

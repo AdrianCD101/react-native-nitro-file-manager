@@ -134,6 +134,7 @@ function memoryFile(initial: Array<number> = []): MemoryFile {
     watch: stub<FileSpec["watch"]>(unavailable("watch")),
     touch: stub<FileSpec["touch"]>(unavailable("touch")),
     contentUri: stub<FileSpec["contentUri"]>(unavailable("contentUri")),
+    readCaptureDateTags: stub<FileSpec["readCaptureDateTags"]>(unavailable("readCaptureDateTags")),
     open: stub<FileSpec["open"]>((mode) => {
       const handle = memoryHandle(store, mode ?? "read");
       handles.push(handle);

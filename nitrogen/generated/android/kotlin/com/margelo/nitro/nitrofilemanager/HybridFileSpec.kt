@@ -80,6 +80,10 @@ abstract class HybridFileSpec: HybridFileSystemEntrySpec() {
   
   @DoNotStrip
   @Keep
+  abstract fun readCaptureDateTags(): Promise<CaptureDateTags>
+  
+  @DoNotStrip
+  @Keep
   abstract fun contentUri(): String
 
   // Default implementation of `HybridObject.toString()`

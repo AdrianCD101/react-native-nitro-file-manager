@@ -540,6 +540,25 @@ open class HybridDirectoryListingSpec_cxx {
   }
   
   @inline(__always)
+  public final func readCaptureDateTags(index: Double) -> bridge.Result_std__shared_ptr_Promise_CaptureDateTags___ {
+    do {
+      let __result = try self.__implementation.readCaptureDateTags(index: index)
+      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_CaptureDateTags__ in
+        let __promise = bridge.create_std__shared_ptr_Promise_CaptureDateTags__()
+        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_CaptureDateTags__(__promise)
+        __result
+          .then({ __result in __promiseHolder.resolve(__result) })
+          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
+        return __promise
+      }()
+      return bridge.create_Result_std__shared_ptr_Promise_CaptureDateTags___(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__shared_ptr_Promise_CaptureDateTags___(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func contentUri(index: Double) -> bridge.Result_std__string_ {
     do {
       let __result = try self.__implementation.contentUri(index: index)

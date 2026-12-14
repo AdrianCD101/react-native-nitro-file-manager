@@ -78,6 +78,7 @@ namespace margelo::nitro::nitrofilemanager {
     std::shared_ptr<Promise<void>> writeBase64(double index, const std::string& base64, const std::optional<WriteOptions>& options) override;
     std::shared_ptr<Promise<void>> writeBytes(double index, const std::shared_ptr<ArrayBuffer>& bytes, const std::optional<WriteOptions>& options) override;
     std::shared_ptr<Promise<std::string>> hash(double index, HashAlgorithm algorithm, const std::shared_ptr<HybridRequestOperationSpec>& operation, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) override;
+    std::shared_ptr<Promise<CaptureDateTags>> readCaptureDateTags(double index) override;
     std::string contentUri(double index) override;
     std::shared_ptr<Promise<double>> getSize(double index, const std::shared_ptr<HybridRequestOperationSpec>& operation) override;
     std::shared_ptr<Promise<std::shared_ptr<HybridDirectoryListingSpec>>> list(double index, const std::shared_ptr<HybridRequestOperationSpec>& operation) override;

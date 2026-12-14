@@ -59,6 +59,30 @@ const digest = await file.hash("sha256", {
   success (`bytesDone === totalBytes` when known). `totalBytes` is `undefined` when unknown (some
   provider files and compressed Android assets). No callbacks fire after settlement.
 
+## Capture dates
+
+`await file.captureDate()` reads when a photo was taken from the file's own EXIF
+`DateTimeOriginal`, with its `OffsetTimeOriginal` UTC offset when the file records one. It reads
+JPEG, HEIC, PNG and WebP, needs no permission, and works on a picked photo as on any other file.
+
+```ts
+const photos = await Picker.pickMediaFiles({ kinds: ["image"] });
+
+for (const photo of photos) {
+  const date = await photo.captureDate();
+  // { local: "2026-10-18T12:05:00", offset: "+08:00", epochMs: 1792296300000 }
+}
+```
+
+- **`local`:** the camera's wall-clock time, `YYYY-MM-DDTHH:mm:ss`.
+- **`offset` and `epochMs`:** both set or both `undefined`. A time recorded without an offset names
+  no instant, so it is never read as UTC; compare `local` strings instead.
+- **`undefined`:** the file records no valid capture date, as for most PNGs and screenshots, videos,
+  and any file that is not an image.
+- **Android:** HEIC needs API 28 or later; below, a HEIC file resolves `undefined`.
+
+A missing file rejects `notFound`.
+
 ## File handles
 
 `file.open(mode?)` synchronously opens a `FileHandle` for bounded, chunked byte I/O. Opening never

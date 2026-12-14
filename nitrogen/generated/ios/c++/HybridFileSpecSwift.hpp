@@ -26,6 +26,8 @@ namespace margelo::nitro::nitrofilemanager { enum class HashAlgorithm; }
 namespace margelo::nitro::nitrofilemanager { class HybridRequestOperationSpec; }
 // Forward declaration of `ByteProgress` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
+// Forward declaration of `CaptureDateTags` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
 // Forward declaration of `HybridFileSystemEntrySpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpecSwift; }
 
@@ -42,6 +44,7 @@ namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpecSwif
 #include "HybridRequestOperationSpec.hpp"
 #include "ByteProgress.hpp"
 #include <functional>
+#include "CaptureDateTags.hpp"
 #include "HybridFileSystemEntrySpecSwift.hpp"
 
 #include "NitroFileManager-Swift-Cxx-Umbrella.hpp"
@@ -168,6 +171,14 @@ namespace margelo::nitro::nitrofilemanager {
     }
     inline std::shared_ptr<Promise<std::string>> hash(HashAlgorithm algorithm, const std::shared_ptr<HybridRequestOperationSpec>& operation, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) override {
       auto __result = _swiftPart.hash(static_cast<int>(algorithm), operation, onProgress);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<CaptureDateTags>> readCaptureDateTags() override {
+      auto __result = _swiftPart.readCaptureDateTags();
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

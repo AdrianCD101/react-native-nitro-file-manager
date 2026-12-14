@@ -1,6 +1,7 @@
 import type { HybridObject } from "react-native-nitro-modules";
 
 import type { ByteProgress } from "../types/ByteProgress";
+import type { CaptureDateTags } from "../types/CaptureDateTags";
 import type { CreateOptions } from "../types/CreateOptions";
 import type { DeleteOptions } from "../types/DeleteOptions";
 import type { EntryInfo } from "../types/EntryInfo";
@@ -51,6 +52,7 @@ export interface DirectoryListing extends HybridObject<{ ios: "swift"; android: 
     operation: RequestOperation,
     onProgress?: (progress: ByteProgress) => void,
   ): Promise<string>;
+  readCaptureDateTags(index: number): Promise<CaptureDateTags>;
   contentUri(index: number): string;
   getSize(index: number, operation: RequestOperation): Promise<number>;
   list(index: number, operation: RequestOperation): Promise<DirectoryListing>;

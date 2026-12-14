@@ -26,6 +26,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("writeBase64", &HybridFileSpec::writeBase64);
       prototype.registerHybridMethod("writeBytes", &HybridFileSpec::writeBytes);
       prototype.registerHybridMethod("hash", &HybridFileSpec::hash);
+      prototype.registerHybridMethod("readCaptureDateTags", &HybridFileSpec::readCaptureDateTags);
       prototype.registerHybridMethod("contentUri", &HybridFileSpec::contentUri);
     });
   }

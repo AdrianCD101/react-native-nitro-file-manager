@@ -1,5 +1,6 @@
 import { FileHandle } from "./FileHandle";
 import { FileSystemEntry } from "./FileSystemEntry";
+import { captureDateOf } from "./internal/captureDate";
 import { guard, guardAsync } from "./internal/guard";
 import { attachNativeEntry, nativeEntryOf } from "./internal/nativeEntries";
 import { attachNativeFile, nativeFileOf as nativeOf } from "./internal/nativeFiles";
@@ -13,6 +14,7 @@ import type { File as FileSpec } from "./specs/File.nitro";
 import { ensureReadableStream, ensureWritableStream } from "./streams/ensureStreams";
 import { createFileReadableStream } from "./streams/readableStream";
 import { createFileWritableStream } from "./streams/writableStream";
+import type { CaptureDate } from "./types/CaptureDate";
 import type { FileCreateOptions } from "./types/FileCreateOptions";
 import type { FileOpenMode } from "./types/FileOpenMode";
 import type { HashAlgorithm } from "./types/HashAlgorithm";
@@ -139,6 +141,19 @@ export class File extends FileSystemEntry {
         nativeOf(this).hash(algorithm, operation, notify),
       ),
     );
+  }
+
+  /**
+   * Read when the photo was taken from the file's EXIF `DateTimeOriginal`, with its
+   * `OffsetTimeOriginal` UTC offset when the file records one. Reads JPEG, HEIC, PNG and WebP
+   * images; on Android, HEIC needs API 28 or later. It reads only the file's own bytes, so it needs
+   * no permission and works the same on a picked import as on any other file.
+   * @returns `undefined` when the file records no valid capture date: an image without EXIF, a
+   * video, or any other file.
+   * @throws {FileSystemError} `notFound` when the file is missing; storage errors otherwise.
+   */
+  captureDate(): Promise<CaptureDate | undefined> {
+    return guardAsync(async () => captureDateOf(await nativeOf(this).readCaptureDateTags()));
   }
 
   /**

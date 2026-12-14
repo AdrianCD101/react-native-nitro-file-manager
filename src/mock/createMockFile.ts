@@ -21,6 +21,7 @@ export function createMockFile(
     writeBase64: mockAsync<File["writeBase64"]>("File.writeBase64"),
     writeBytes: mockAsync<File["writeBytes"]>("File.writeBytes"),
     hash: mockCancellableAsync<File["hash"]>("File.hash", (_algorithm, options) => options?.signal),
+    captureDate: mockAsync<File["captureDate"]>("File.captureDate"),
     contentUri: mockSync<File["contentUri"]>("File.contentUri"),
     readableStream: mockSync<File["readableStream"]>("File.readableStream"),
     writableStream: mockSync<File["writableStream"]>("File.writableStream"),

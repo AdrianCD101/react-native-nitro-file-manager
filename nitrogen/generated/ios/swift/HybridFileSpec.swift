@@ -23,6 +23,7 @@ public protocol HybridFileSpec_protocol: HybridObject, HybridFileSystemEntrySpec
   func writeBase64(base64: String, options: WriteOptions?) throws -> Promise<Void>
   func writeBytes(bytes: ArrayBuffer, options: WriteOptions?) throws -> Promise<Void>
   func hash(algorithm: HashAlgorithm, operation: (any HybridRequestOperationSpec), onProgress: ((_ progress: ByteProgress) -> Void)?) throws -> Promise<String>
+  func readCaptureDateTags() throws -> Promise<CaptureDateTags>
   func contentUri() throws -> String
 }
 

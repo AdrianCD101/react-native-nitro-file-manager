@@ -39,6 +39,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridMethod("writeBase64", &HybridDirectoryListingSpec::writeBase64);
       prototype.registerHybridMethod("writeBytes", &HybridDirectoryListingSpec::writeBytes);
       prototype.registerHybridMethod("hash", &HybridDirectoryListingSpec::hash);
+      prototype.registerHybridMethod("readCaptureDateTags", &HybridDirectoryListingSpec::readCaptureDateTags);
       prototype.registerHybridMethod("contentUri", &HybridDirectoryListingSpec::contentUri);
       prototype.registerHybridMethod("getSize", &HybridDirectoryListingSpec::getSize);
       prototype.registerHybridMethod("list", &HybridDirectoryListingSpec::list);
