@@ -8,6 +8,7 @@ import type { FileSystemEntry } from "../specs/FileSystemEntry.nitro";
 import type { FileSystemWatcher } from "../specs/FileSystemWatcher.nitro";
 import type { RequestOperation } from "../specs/RequestOperation.nitro";
 import type { ByteProgress } from "../types/ByteProgress";
+import type { CaptureDateTags } from "../types/CaptureDateTags";
 import type { CreateOptions } from "../types/CreateOptions";
 import type { DeleteOptions } from "../types/DeleteOptions";
 import type { EntryInfo } from "../types/EntryInfo";
@@ -125,6 +126,9 @@ export class ListedFile extends ListedEntry implements File {
     onProgress?: (progress: ByteProgress) => void,
   ): Promise<string> {
     return this.listing.hash(this.index, algorithm, operation, onProgress);
+  }
+  readCaptureDateTags(): Promise<CaptureDateTags> {
+    return this.listing.readCaptureDateTags(this.index);
   }
   contentUri(): string {
     return this.listing.contentUri(this.index);

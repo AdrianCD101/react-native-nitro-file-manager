@@ -50,6 +50,10 @@ _Avoid_: download, save, export
 The device's shared store of photos and videos, browsed in the system photos app. The app can save into it (via `Gallery`) and **Pick** from it.
 _Avoid_: photo library, camera roll, gallery (for the store itself; `Gallery` is the API root)
 
+**Capture date**:
+When a photo was taken, as the file's own EXIF `DateTimeOriginal` records it, with its UTC offset when recorded. `File.captureDate()` reads it.
+_Avoid_: creation date, date taken, timestamp
+
 **Album**:
 A named collection in the **Media library** that the system photos app shows: a folder on Android, a Photos album on iOS. `Gallery.save` saves into one with `android.album` or `ios.album`.
 _Avoid_: collection, folder (for the user-facing grouping)

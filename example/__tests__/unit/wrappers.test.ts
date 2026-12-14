@@ -24,6 +24,7 @@ import type { PublishOperation } from "../../../src/specs/PublishOperation.nitro
 import type { RequestOperation } from "../../../src/specs/RequestOperation.nitro";
 import type { Sharing as SharingSpec } from "../../../src/specs/Sharing.nitro";
 import type { SharingOperation } from "../../../src/specs/SharingOperation.nitro";
+import type { CaptureDateTags } from "../../../src/types/CaptureDateTags";
 import type { EntryInfo } from "../../../src/types/EntryInfo";
 import type { MediaKind } from "../../../src/types/MediaKind";
 import type { PickDirectoryOptions } from "../../../src/types/PickDirectoryOptions";
@@ -191,6 +192,7 @@ function fakeFile(uri: string): jest.Mocked<FileSpec> {
     writeBase64: stub<FileSpec["writeBase64"]>(async () => {}),
     writeBytes: stub<FileSpec["writeBytes"]>(async () => {}),
     hash: stub<FileSpec["hash"]>(async () => "abc"),
+    readCaptureDateTags: stub<FileSpec["readCaptureDateTags"]>(async () => ({})),
     contentUri: stub<FileSpec["contentUri"]>(() => "content://provider/a.txt"),
   };
 }
@@ -736,6 +738,7 @@ function fakeListing(entries: Array<FileSystemEntrySpec>): DirectoryListing {
     writeBase64: unavailable,
     writeBytes: unavailable,
     hash: unavailable,
+    readCaptureDateTags: unavailable,
     contentUri: unavailable,
     getSize: unavailable,
     list: unavailable,
@@ -943,6 +946,105 @@ describe("File", () => {
       throw nativeFailure("notFound");
     });
     expect(() => file.open()).toThrow(FileSystemError);
+  });
+});
+
+async function captureDateOf(tags: CaptureDateTags) {
+  const native = fakeFile("file:///root/photo.jpg");
+  native.readCaptureDateTags.mockResolvedValue(tags);
+
+  return File.fromNative(native).captureDate();
+}
+
+describe("File.captureDate", () => {
+  it("reads the wall-clock time with its offset and the instant they name", async () => {
+    const date = await captureDateOf({
+      dateTimeOriginal: "2026:10:18 12:05:00",
+      offsetTimeOriginal: "+08:00",
+    });
+
+    expect(date).toEqual({
+      local: "2026-10-18T12:05:00",
+      offset: "+08:00",
+      epochMs: 1_792_296_300_000,
+    });
+  });
+
+  it("reads a negative offset", async () => {
+    const date = await captureDateOf({
+      dateTimeOriginal: "2025:03:09 23:59:58",
+      offsetTimeOriginal: "-05:00",
+    });
+
+    expect(date).toEqual({
+      local: "2025-03-09T23:59:58",
+      offset: "-05:00",
+      epochMs: 1_741_582_798_000,
+    });
+  });
+
+  it("names no instant when the file records no offset", async () => {
+    const date = await captureDateOf({ dateTimeOriginal: "2026:10:18 12:05:00" });
+
+    expect(date).toEqual({ local: "2026-10-18T12:05:00", offset: undefined, epochMs: undefined });
+  });
+
+  it.each([
+    ["zeroed", "0000:00:00 00:00:00"],
+    ["blank", "    :  :     :  :  "],
+    ["impossible", "2026:02:30 10:00:00"],
+    ["past-midnight", "2026:10:18 24:00:00"],
+    ["ISO-formatted", "2026-10-18T12:05:00"],
+  ])("resolves undefined for a %s date", async (_kind, dateTimeOriginal) => {
+    expect(await captureDateOf({ dateTimeOriginal, offsetTimeOriginal: "+08:00" })).toBeUndefined();
+  });
+
+  it("resolves undefined when the file records no date, even with an offset", async () => {
+    expect(await captureDateOf({ offsetTimeOriginal: "+08:00" })).toBeUndefined();
+    expect(await captureDateOf({})).toBeUndefined();
+  });
+
+  it.each(["+8:00", "08:00", "+08:60", "+15:00", "   :  "])(
+    "drops the malformed offset %j and keeps the wall-clock time",
+    async (offsetTimeOriginal) => {
+      const date = await captureDateOf({
+        dateTimeOriginal: "2026:10:18 12:05:00",
+        offsetTimeOriginal,
+      });
+
+      expect(date).toEqual({ local: "2026-10-18T12:05:00", offset: undefined, epochMs: undefined });
+    },
+  );
+
+  it("rejects with the native error code", async () => {
+    const native = fakeFile("file:///root/missing.jpg");
+    native.readCaptureDateTags.mockRejectedValue(nativeFailure("notFound"));
+
+    expect((await rejection(File.fromNative(native).captureDate())).code).toBe("notFound");
+  });
+
+  it("reads a listed child through its listing, by index", async () => {
+    const readCaptureDateTags = stub<DirectoryListing["readCaptureDateTags"]>(async () => ({
+      dateTimeOriginal: "2026:10:18 12:05:00",
+    }));
+    const listing = {
+      ...fakeListing([fakeFile("file:///root/a.jpg"), fakeFile("file:///root/b.jpg")]),
+      readCaptureDateTags,
+    };
+    const root = fakeDirectory("file:///root/");
+    root.list.mockResolvedValue(listing);
+    const [, second] = await Directory.fromNative(root).list();
+
+    if (!(second instanceof File)) {
+      throw new Error("Expected a File");
+    }
+
+    expect(await second.captureDate()).toEqual({
+      local: "2026-10-18T12:05:00",
+      offset: undefined,
+      epochMs: undefined,
+    });
+    expect(readCaptureDateTags).toHaveBeenCalledWith(1);
   });
 });
 

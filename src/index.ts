@@ -84,6 +84,8 @@ export type { FileSystemErrorCode } from "./types/FileSystemErrorCode";
 
 export type { HashAlgorithm } from "./types/HashAlgorithm";
 
+export type { CaptureDate } from "./types/CaptureDate";
+
 export type { FileOpenMode } from "./types/FileOpenMode";
 
 export type { EntryCreateOptions } from "./types/EntryCreateOptions";

@@ -22,6 +22,8 @@ namespace margelo::nitro::nitrofilemanager { struct BackgroundUploadResult; }
 namespace margelo::nitro::nitrofilemanager { enum class BackgroundUploadState; }
 // Forward declaration of `ByteProgress` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
+// Forward declaration of `CaptureDateTags` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
 // Forward declaration of `CreateOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CreateOptions; }
 // Forward declaration of `DeleteOptions` to properly resolve imports.
@@ -210,6 +212,7 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "BackgroundUploadResult.hpp"
 #include "BackgroundUploadState.hpp"
 #include "ByteProgress.hpp"
+#include "CaptureDateTags.hpp"
 #include "CreateOptions.hpp"
 #include "DeleteOptions.hpp"
 #include "EntryInfo.hpp"
@@ -878,6 +881,40 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return optional.value();
   }
   
+  // pragma MARK: std::shared_ptr<Promise<CaptureDateTags>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<CaptureDateTags>>`.
+   */
+  using std__shared_ptr_Promise_CaptureDateTags__ = std::shared_ptr<Promise<CaptureDateTags>>;
+  inline std::shared_ptr<Promise<CaptureDateTags>> create_std__shared_ptr_Promise_CaptureDateTags__() noexcept {
+    return Promise<CaptureDateTags>::create();
+  }
+  inline PromiseHolder<CaptureDateTags> wrap_std__shared_ptr_Promise_CaptureDateTags__(std::shared_ptr<Promise<CaptureDateTags>> promise) noexcept {
+    return PromiseHolder<CaptureDateTags>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const CaptureDateTags& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const CaptureDateTags&)>`.
+   */
+  using Func_void_CaptureDateTags = std::function<void(const CaptureDateTags& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const CaptureDateTags& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_CaptureDateTags_Wrapper final {
+  public:
+    explicit Func_void_CaptureDateTags_Wrapper(std::function<void(const CaptureDateTags& /* result */)>&& func): _function(std::make_unique<std::function<void(const CaptureDateTags& /* result */)>>(std::move(func))) {}
+    inline void call(CaptureDateTags result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const CaptureDateTags& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_CaptureDateTags create_Func_void_CaptureDateTags(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_CaptureDateTags_Wrapper wrap_Func_void_CaptureDateTags(Func_void_CaptureDateTags value) noexcept {
+    return Func_void_CaptureDateTags_Wrapper(std::move(value));
+  }
+  
   // pragma MARK: Result<void>
   using Result_void_ = Result<void>;
   inline Result_void_ create_Result_void_() noexcept {
@@ -975,6 +1012,15 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   }
   inline Result_std__shared_ptr_Promise_std__shared_ptr_ArrayBuffer____ create_Result_std__shared_ptr_Promise_std__shared_ptr_ArrayBuffer____(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<CaptureDateTags>>>
+  using Result_std__shared_ptr_Promise_CaptureDateTags___ = Result<std::shared_ptr<Promise<CaptureDateTags>>>;
+  inline Result_std__shared_ptr_Promise_CaptureDateTags___ create_Result_std__shared_ptr_Promise_CaptureDateTags___(const std::shared_ptr<Promise<CaptureDateTags>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<CaptureDateTags>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_CaptureDateTags___ create_Result_std__shared_ptr_Promise_CaptureDateTags___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<CaptureDateTags>>>::withError(error);
   }
   
   // pragma MARK: Result<std::shared_ptr<HybridFileSystemEntrySpec>>

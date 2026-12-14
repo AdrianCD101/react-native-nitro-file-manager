@@ -162,6 +162,10 @@ dependencies {
   // release that finds the Google Play backport; it needs compileSdk 33, and React Native's
   // appcompat already brings it. Gradle resolves to the highest requested version.
   implementation "androidx.activity:activity:1.7.0"
+
+  // File.captureDate reads EXIF dates with it (ADR-0045). Android's reference recommends it over the
+  // framework class, as a superset of that class's features.
+  implementation "androidx.exifinterface:exifinterface:1.4.2"
 }
 
 if (isNewArchitectureEnabled()) {

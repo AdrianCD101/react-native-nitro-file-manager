@@ -85,6 +85,9 @@ try {
 - **`onImportStart(count)`:** fires once after selection closes and before copying/iCloud download
   starts (never on dismissal). No built-in timeout — enforce deadlines with `signal` started here.
 
+To group picked photos by when they were taken, read each one's
+[`captureDate()`](/docs/files#capture-dates).
+
 ## Cancellation and presentation gate
 
 All five pick methods (`pickFile`, `pickFiles`, `pickMediaFile`, `pickMediaFiles`, `pickDirectory`)

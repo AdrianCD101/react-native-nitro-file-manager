@@ -12,6 +12,7 @@ import {
 } from "../../lib/typescript/module/src/index";
 import type {
   ByteProgress,
+  CaptureDate,
   DirectoryCreateOptions,
   EntryCreateOptions,
   FileCreateOptions,
@@ -304,6 +305,28 @@ export function truncateTo(size: number): void {
   handle.truncate(size);
   createMockFileHandle().truncate.mockImplementation(() => {});
 }
+
+// A capture date names an instant only together with its offset.
+export async function capturedAt(photo: File): Promise<number | undefined> {
+  const date: CaptureDate | undefined = await photo.captureDate();
+
+  if (date?.offset !== undefined) {
+    const instant: number = date.epochMs;
+
+    return instant;
+  }
+
+  // @ts-expect-error Without an offset there is no instant.
+  const missing: number = date?.epochMs;
+
+  return missing;
+}
+
+createMockFile("file:///photo.jpg").captureDate.mockResolvedValue({
+  local: "2026-10-18T12:05:00",
+  offset: undefined,
+  epochMs: undefined,
+});
 
 export function read(entry: File | Directory): Promise<string> | undefined {
   if (entry instanceof File) {

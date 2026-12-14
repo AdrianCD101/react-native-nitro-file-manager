@@ -13,6 +13,8 @@ namespace margelo::nitro::nitrofilemanager { struct EntryInfo; }
 namespace margelo::nitro::nitrofilemanager { class HybridFileSystemWatcherSpec; }
 // Forward declaration of `HybridFileHandleSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridFileHandleSpec; }
+// Forward declaration of `CaptureDateTags` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
 // Forward declaration of `HybridDirectoryListingSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 // Forward declaration of `HybridFileSpec` to properly resolve imports.
@@ -55,6 +57,8 @@ namespace margelo::nitro::nitrofilemanager { struct RelocationRequest; }
 #include "JHybridFileHandleSpec.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
 #include <NitroModules/JArrayBuffer.hpp>
+#include "CaptureDateTags.hpp"
+#include "JCaptureDateTags.hpp"
 #include "HybridDirectoryListingSpec.hpp"
 #include "JHybridDirectoryListingSpec.hpp"
 #include "HybridFileSpec.hpp"
@@ -330,6 +334,22 @@ namespace margelo::nitro::nitrofilemanager {
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
         auto __result = jni::static_ref_cast<jni::JString>(__boxedResult);
         __promise->resolve(__result->toStdString());
+      });
+      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
+        jni::JniException __jniError(__throwable);
+        __promise->reject(std::make_exception_ptr(__jniError));
+      });
+      return __promise;
+    }();
+  }
+  std::shared_ptr<Promise<CaptureDateTags>> JHybridDirectoryListingSpec::readCaptureDateTags(double index) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(double /* index */)>("readCaptureDateTags");
+    auto __result = method(_javaPart, index);
+    return [&]() {
+      auto __promise = Promise<CaptureDateTags>::create();
+      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
+        auto __result = jni::static_ref_cast<JCaptureDateTags>(__boxedResult);
+        __promise->resolve(__result->toCpp());
       });
       __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
         jni::JniException __jniError(__throwable);

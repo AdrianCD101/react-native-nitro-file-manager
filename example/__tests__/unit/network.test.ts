@@ -81,6 +81,7 @@ function fakeFile(uri: string): jest.Mocked<FileSpec> {
     writeBase64: stub<FileSpec["writeBase64"]>(async () => {}),
     writeBytes: stub<FileSpec["writeBytes"]>(async () => {}),
     hash: stub<FileSpec["hash"]>(async () => "abc"),
+    readCaptureDateTags: stub<FileSpec["readCaptureDateTags"]>(async () => ({})),
     contentUri: stub<FileSpec["contentUri"]>(() => "content://provider/a.txt"),
   };
 }

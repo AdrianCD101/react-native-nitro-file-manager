@@ -13,6 +13,7 @@ export const pickerTestRoutes = [
   "PickerProcessDeath",
   "PickerInPlaceCopy",
   "PickerMediaImport",
+  "PickerCaptureDate",
 ] as const;
 
 export const galleryTestRoutes = ["GalleryPermission", "GallerySource", "GalleryAlbum"] as const;
@@ -86,6 +87,7 @@ export const routePaths: Record<RouteName, string> = {
   PickerProcessDeath: "pickers/process-death",
   PickerInPlaceCopy: "pickers/in-place-copy",
   PickerMediaImport: "pickers/media-import",
+  PickerCaptureDate: "pickers/capture-date",
   Sharing: "sharing",
   SharingOpenChecks: "sharing/open-checks",
   SharingOpenViewerChecks: "sharing/open-viewer-checks",
@@ -130,6 +132,7 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   PickerProcessDeath: "Recover an import after process death · C6",
   PickerInPlaceCopy: "Copy a folder picked in place · AP-23",
   PickerMediaImport: "Photos and videos through the photo picker · AP-24",
+  PickerCaptureDate: "Capture dates of picked photos · AP-25",
   SharingOpenChecks: "Open with, no handler · AS-20",
   SharingOpenViewerChecks: "Open viewer, dismiss and reopen · AS-18/AS-19",
   SharingExclusionChecks: "Competing UI exclusion · AS-4/AS-13/AS-21",
@@ -184,6 +187,8 @@ export const routeDescriptions: Record<RouteName, string> = {
     "Pick an empty folder outside the app, copy it into the app, and refuse copying it into itself; run on a physical iPhone.",
   PickerMediaImport:
     "Pick photos and videos through the system photo picker; copies keep their format, onImportStart fires before loading, and cancel works mid-download.",
+  PickerCaptureDate:
+    "Pick photos through the system photo picker and read each copy's EXIF capture date; the 2030 test photo keeps its date and offset.",
   SharingOpenChecks:
     "Open a file with no installed handler (noHandler, nothing shown), then open one that has a viewer.",
   SharingOpenViewerChecks:

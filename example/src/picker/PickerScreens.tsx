@@ -1,6 +1,7 @@
 import React from "react";
 
 import { Stack } from "../navigation/stack";
+import { CaptureDateScreen } from "./CaptureDateScreen";
 import { ChooserAbortScreen } from "./ChooserAbortScreen";
 import { ExportScreen } from "./ExportScreen";
 import { ExternalProviderScreen } from "./ExternalProviderScreen";
@@ -59,6 +60,11 @@ export function pickerScreens(): React.JSX.Element {
         name="PickerMediaImport"
         component={MediaImportScreen}
         options={{ title: "AP-24" }}
+      />
+      <Stack.Screen
+        name="PickerCaptureDate"
+        component={CaptureDateScreen}
+        options={{ title: "AP-25" }}
       />
     </Stack.Group>
   );

@@ -1,4 +1,5 @@
 import type { ByteProgress } from "../types/ByteProgress";
+import type { CaptureDateTags } from "../types/CaptureDateTags";
 import type { FileOpenMode } from "../types/FileOpenMode";
 import type { HashAlgorithm } from "../types/HashAlgorithm";
 import type { WriteOptions } from "../types/WriteOptions";
@@ -70,6 +71,12 @@ export interface File extends FileSystemEntry {
     operation: RequestOperation,
     onProgress?: (progress: ByteProgress) => void,
   ): Promise<string>;
+
+  /**
+   * Read the raw EXIF `DateTimeOriginal` and `OffsetTimeOriginal` strings. A field is undefined
+   * when the file records none, as for any file that is not an image the platform reads.
+   */
+  readCaptureDateTags(): Promise<CaptureDateTags>;
 
   /**
    * A URI another app can open. On Android a `file://` file in the app's files, cache,
