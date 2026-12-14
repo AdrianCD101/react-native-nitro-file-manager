@@ -19,7 +19,7 @@ function captureDateRows(record: CaptureDateRecord): Array<[string, string]> {
   return [
     ["result", record.result],
     ["dates", record.dates],
-    ["fixture", record.fixture],
+    ["verdict", record.verdict],
   ];
 }
 
@@ -29,6 +29,7 @@ export function CaptureDateScreen(): React.JSX.Element {
   const [checks] = useState(() => new PickerCaptureDateChecks());
   const [fixture, setFixture] = useState<Array<string>>([]);
   const [records, setRecords] = useState<Array<CaptureDateRecord>>([]);
+  const [summary, setSummary] = useState(() => checks.getSummary());
 
   useFixtureLifecycle({
     prepare: () => checks.prepare(),
@@ -43,12 +44,13 @@ export function CaptureDateScreen(): React.JSX.Element {
 
     if (mounted.current) {
       setRecords(checks.getRecords());
+      setSummary(checks.getSummary());
     }
 
     return [
       `entry ${record.entry}: result=${record.result}`,
       record.dates,
-      `fixture: ${record.fixture}`,
+      `verdict: ${record.verdict}`,
     ];
   };
 
@@ -60,10 +62,10 @@ export function CaptureDateScreen(): React.JSX.Element {
     >
       <Text style={theme.note}>
         Opening this screen saves an orange test photo dated 2030-06-15 09:30 +09:30, so the photo
-        picker lists it first. Pick the test photo: its fixture row should read match. Pick your own
-        photos to see the date of each; a screenshot or a photo without EXIF shows no capture date.
-        Leaving this screen removes the copies and the test photo. On iOS, grant full Photos access
-        before opening AP-25 and confirm deletion when asked.
+        picker lists it first. Pick the test photo: its verdict should read match, and the summary
+        pass. Pick your own photos to see the date of each; a photo without an EXIF date shows no
+        capture date. Leaving this screen removes the copies and the test photo. On iOS, grant full
+        Photos access before opening AP-25 and confirm deletion when asked.
       </Text>
       <View style={theme.buttonGrid}>
         <ActionButton
@@ -85,6 +87,11 @@ export function CaptureDateScreen(): React.JSX.Element {
           />
         ))}
       </View>
+      <LineCard
+        testID="capture-date-summary"
+        lines={[`summary: ${summary}`]}
+        lineTestID={() => "capture-date-summary-verdict"}
+      />
       <LineCard
         testID="capture-date-fixture"
         lines={fixture}

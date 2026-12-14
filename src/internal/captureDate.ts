@@ -36,14 +36,8 @@ function localTimeOf(value: string | undefined): { text: string; asUtcMs: number
 
   const [, year = "", month = "", day = "", hour = "", minute = "", second = ""] = match;
   const parts = [year, month, day, hour, minute, second].map(Number);
-  const asUtcMs = Date.UTC(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-    Number(second),
-  );
+  const [y = 0, mo = 0, d = 0, h = 0, mi = 0, s = 0] = parts;
+  const asUtcMs = Date.UTC(y, mo - 1, d, h, mi, s);
   const roundTrip = new Date(asUtcMs);
   const actual = [
     roundTrip.getUTCFullYear(),

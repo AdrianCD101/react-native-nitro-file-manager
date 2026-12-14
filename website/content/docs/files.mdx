@@ -63,7 +63,7 @@ const digest = await file.hash("sha256", {
 
 `await file.captureDate()` reads when a photo was taken from the file's own EXIF
 `DateTimeOriginal`, with its `OffsetTimeOriginal` UTC offset when the file records one. It reads
-JPEG, HEIC, PNG and WebP, needs no permission, and works on a picked photo as on any other file.
+JPEG, HEIC and PNG, needs no permission, and works on a picked photo as on any other file.
 
 ```ts
 const photos = await Picker.pickMediaFiles({ kinds: ["image"] });
@@ -77,8 +77,8 @@ for (const photo of photos) {
 - **`local`:** the camera's wall-clock time, `YYYY-MM-DDTHH:mm:ss`.
 - **`offset` and `epochMs`:** both set or both `undefined`. A time recorded without an offset names
   no instant, so it is never read as UTC; compare `local` strings instead.
-- **`undefined`:** the file records no valid capture date, as for most PNGs and screenshots, videos,
-  and any file that is not an image.
+- **`undefined`:** the file records no valid capture date, as for an image without an EXIF date,
+  a video, or any file that is not an image.
 - **Android:** HEIC needs API 28 or later; below, a HEIC file resolves `undefined`.
 
 A missing file rejects `notFound`.
