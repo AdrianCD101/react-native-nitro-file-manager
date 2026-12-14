@@ -81,7 +81,6 @@ function androidAlbumOf(album: string | undefined): string | undefined {
     return undefined;
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Gallery.save parses untyped caller input here, its one boundary
   if (typeof album !== "string") {
     throw new FileSystemError("invalidArgument", "android.album must be a string");
   }
@@ -101,7 +100,6 @@ function iosAlbumOf(album: string | undefined): string | undefined {
     return undefined;
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Gallery.save parses untyped caller input here, its one boundary
   if (typeof album !== "string") {
     throw new FileSystemError("invalidArgument", "ios.album must be a string");
   }
@@ -130,8 +128,9 @@ const NATIVE_GALLERY = Symbol("nativeGallery");
 type Attached = { readonly [NATIVE_GALLERY]?: GallerySpec };
 
 function nativeOf(gallery: GalleryClient): GallerySpec {
-  // SAFETY: only the constructor defines the symbol, always with a GallerySpec; foreign objects and
-  // copies read undefined.
+  // Only the constructor defines the symbol, always with a GallerySpec; foreign objects and copies
+  // read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(gallery as Attached, NATIVE_GALLERY);
 
   if (native === undefined) {

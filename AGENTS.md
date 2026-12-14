@@ -44,6 +44,8 @@ To add a QA driver:
 - Tests first: harness for behaviour, Jest for pure JS. Then native code.
 - Writing or editing code: keep comments minimal per `CODING_STANDARDS.md` ("Comments") —
   doc-comment public APIs; internal code stays bare unless a single line states a non-obvious why.
+- Parse external data once at the boundary, then pass typed values. Don't narrow with ad-hoc
+  `typeof` checks or give functions `unknown` parameters (a `cause` in error handling is fine).
 - Auditing, triaging, or filing a finding: apply `CODING_STANDARDS.md` ("Worth fixing") —
   only findings with a real-app repro become issues; report the rest as gaps.
 - Staging, committing, branching and pushing stay with the user unless asked.

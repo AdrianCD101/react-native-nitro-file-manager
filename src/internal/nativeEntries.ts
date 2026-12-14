@@ -15,8 +15,9 @@ export function attachNativeEntry(entry: FileSystemEntry, native: FileSystemEntr
 }
 
 export function nativeEntryOf(entry: FileSystemEntry): FileSystemEntrySpec {
-  // SAFETY: only attachNativeEntry defines the symbol, always with a native entry; any other value
-  // reads undefined, and null or undefined is not looked into.
+  // Only attachNativeEntry defines the symbol, always with a native entry; any other value reads
+  // undefined, and null or undefined is not looked into.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only attachNativeEntry defines the symbol
   const native = readSlot(entry as Attached, NATIVE_ENTRY);
 
   if (native === undefined) {

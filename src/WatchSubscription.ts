@@ -74,8 +74,9 @@ type Attached = {
 };
 
 function nativeOf(subscription: WatchSubscription): FileSystemWatcherSpec {
-  // SAFETY: only the constructor defines the symbol, always with a FileSystemWatcherSpec; foreign
-  // objects and copies read undefined.
+  // Only the constructor defines the symbol, always with a FileSystemWatcherSpec; foreign objects
+  // and copies read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(subscription as Attached, NATIVE_WATCHER);
 
   if (native === undefined) {
@@ -86,7 +87,8 @@ function nativeOf(subscription: WatchSubscription): FileSystemWatcherSpec {
 }
 
 function listenerOf(subscription: WatchSubscription): WatcherListenerSubscription | undefined {
-  // SAFETY: only the constructor defines the symbol, always with a WatcherListenerSubscription or
-  // the cleared undefined marker.
+  // Only the constructor defines the symbol, always with a WatcherListenerSubscription or the
+  // cleared undefined marker.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   return readSlot(subscription as Attached, LISTENER);
 }

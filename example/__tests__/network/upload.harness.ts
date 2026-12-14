@@ -377,12 +377,12 @@ describe("Network uploads", () => {
     }
 
     const entry: FileSystemEntry = root;
-    // SAFETY: a Directory where a File belongs, to check the runtime rejection.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory as a File, to test runtime rejection
     const directory = entry as File;
     expect((await rejection(Network.upload(directory, `${BASE}/upload`))).code).toBe(
       "invalidArgument",
     );
-    // SAFETY: an object with File's prototype but no native file; the upload must reject it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no native file, so the upload must reject it
     const foreign = Object.create(File.prototype) as File;
     expect((await rejection(Network.upload(foreign, `${BASE}/upload`))).code).toBe(
       "invalidArgument",

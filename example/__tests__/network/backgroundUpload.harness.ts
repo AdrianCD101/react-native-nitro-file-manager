@@ -326,9 +326,9 @@ describe("Network background uploads", () => {
   it("rejects invalidArgument for a Directory or a foreign object, and leaves no record", async () => {
     const id = backgroundId("not-a-file");
     const entry: FileSystemEntry = root;
-    // SAFETY: a Directory where a File belongs, to check the runtime rejection.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory as a File, to test runtime rejection
     const directory = entry as File;
-    // SAFETY: an object with File's prototype but no native file; the start must reject it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no native file, so the start must reject it
     const foreign = Object.create(File.prototype) as File;
 
     for (const file of [directory, foreign]) {

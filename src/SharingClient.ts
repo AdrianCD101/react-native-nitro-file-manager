@@ -138,13 +138,13 @@ function excludedActivityTypesOf(options: ShareOptions | undefined): Array<strin
 
 /** A nonblank string without NUL, which `UIActivity.ActivityType` can match. */
 function isActivityType(type: unknown): type is string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Sharing.share parses untyped caller input here, its one boundary
   return typeof type === "string" && type.trim().length > 0 && !type.includes("\0");
 }
 
 function nativeOf(client: SharingClient): SharingSpec {
-  // SAFETY: only the constructor defines the symbol, always with a SharingSpec; foreign objects and
-  // copies read undefined.
+  // Only the constructor defines the symbol, always with a SharingSpec; foreign objects and copies
+  // read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(client as Attached, NATIVE_SHARING);
 
   if (native === undefined) {

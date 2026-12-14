@@ -26,7 +26,6 @@ function checkedNotificationText(text: string | undefined, field: string): strin
     return undefined;
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Network parses untyped caller input here, its one boundary
   if (typeof text !== "string" || text.trim().length === 0 || text.includes("\0")) {
     throw new FileSystemError(
       "invalidArgument",

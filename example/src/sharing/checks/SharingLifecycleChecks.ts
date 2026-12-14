@@ -90,7 +90,7 @@ export class SharingLifecycleChecks {
   private entries = new Map<LifecycleScenario, number>();
   private records: Array<LifecycleRecord> = [];
   private rechecks: Array<PresentationRecheck> = [];
-  private pending = new Set<string>();
+  private pending = new Map<string, { scenario: LifecycleScenario; entry: number }>();
   private settled = new Set<string>();
   private listeners = new Set<() => void>();
   private preparedHash: string | undefined;
@@ -158,11 +158,8 @@ export class SharingLifecycleChecks {
   }
 
   private markPending(patch: Partial<LifecycleRecord>) {
-    for (const key of this.pending) {
-      // SAFETY: start() builds every pending key as `${scenario}:${entry}`, and no scenario name
-      // contains a colon, so the split is a scenario and an entry number.
-      const [scenario, entry] = key.split(":") as [LifecycleScenario, string];
-      this.upsert(scenario, Number(entry), patch);
+    for (const { scenario, entry } of this.pending.values()) {
+      this.upsert(scenario, entry, patch);
     }
   }
 
@@ -205,7 +202,7 @@ export class SharingLifecycleChecks {
     const entry = this.nextEntry(scenario);
     const key = `${scenario}:${entry}`;
     this.upsert(scenario, entry, { landscapeSeen: isLandscape() });
-    this.pending.add(key);
+    this.pending.set(key, { scenario, entry });
 
     const onProgress = () => {
       if (!this.settled.has(key)) {

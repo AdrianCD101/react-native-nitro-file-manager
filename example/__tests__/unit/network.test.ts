@@ -298,7 +298,7 @@ describe("Network.download", () => {
 
   it("rejects invalidArgument for a destination this library did not create", async () => {
     const { native, network } = fakeNetwork();
-    // SAFETY: an object with File's prototype but no native file; the wrapper must reject it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no native file, so the wrapper must reject it
     const foreign = Object.create(File.prototype) as File;
     const error = await rejection(network.download("https://example.com/a", foreign));
     expect(error.code).toBe("invalidArgument");
@@ -397,7 +397,7 @@ describe("Network background downloads", () => {
     ["a blank title", { title: "   " }],
     ["an empty description", { description: "" }],
     ["a title with a NUL character", { title: "a\0b" }],
-    // SAFETY: deliberately mistyped; the wrapper must reject it at runtime.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately mistyped; the wrapper must reject it
     ["a title that is not a string", { title: JSON.parse("42") as string }],
   ])(
     "rejects a download with %s as invalidArgument before any native work",
@@ -592,7 +592,7 @@ describe("Network.upload", () => {
   it("rejects invalidArgument for a Directory without a native call", async () => {
     const { native, network } = fakeNetwork();
     const entry: FileSystemEntry = Directory.fromNative(fakeDirectory("file:///root/"));
-    // SAFETY: a Directory passed where a File belongs, to check the runtime rejection.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory as a File, to test runtime rejection
     const error = await rejection(network.upload(entry as File, "https://x.test/"));
     expect(error.code).toBe("invalidArgument");
     expect(native.upload).not.toHaveBeenCalled();
@@ -719,9 +719,9 @@ describe("Network background uploads", () => {
   it("rejects invalidArgument for a Directory or a foreign object without a native call", async () => {
     const { native, network } = fakeNetwork();
     const entry: FileSystemEntry = Directory.fromNative(fakeDirectory("file:///root/"));
-    // SAFETY: a Directory passed where a File belongs, to check the runtime rejection.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a Directory as a File, to test runtime rejection
     const directory = entry as File;
-    // SAFETY: an object with File's prototype but no native file; the wrapper must reject it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no native file, so the wrapper must reject it
     const foreign = Object.create(File.prototype) as File;
 
     for (const file of [directory, foreign]) {

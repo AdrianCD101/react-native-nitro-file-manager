@@ -248,10 +248,12 @@ export class FileSystemClient {
 }
 
 function wrapEntry(entry: FileSystemEntrySpec): File | Directory {
-  // SAFETY: the native factory returns a concrete file or directory; `isDirectory` says which.
+  // The native factory returns a concrete file or directory; `isDirectory` says which.
   return entry.isDirectory
-    ? Directory.fromNative(entry as DirectorySpec)
-    : File.fromNative(entry as FileSpec);
+    ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isDirectory says the entry is a directory
+      Directory.fromNative(entry as DirectorySpec)
+    : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isDirectory says the entry is a file
+      File.fromNative(entry as FileSpec);
 }
 
 // Not a private field, so a plain-object Jest mock still matches the public type.
@@ -260,8 +262,9 @@ const NATIVE_FILE_SYSTEM = Symbol("nativeFileSystem");
 type Attached = { readonly [NATIVE_FILE_SYSTEM]?: FileSystemFactorySpec };
 
 function nativeOf(fileSystem: FileSystemClient): FileSystemFactorySpec {
-  // SAFETY: only the constructor defines the symbol, always with a FileSystemFactorySpec; foreign
-  // objects and copies read undefined.
+  // Only the constructor defines the symbol, always with a FileSystemFactorySpec; foreign objects
+  // and copies read undefined.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the constructor defines the symbol
   const native = readSlot(fileSystem as Attached, NATIVE_FILE_SYSTEM);
 
   if (native === undefined) {

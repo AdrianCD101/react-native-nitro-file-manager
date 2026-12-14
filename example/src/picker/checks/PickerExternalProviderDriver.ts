@@ -625,13 +625,13 @@ export class PickerExternalProviderDriver {
 
       const releasedBefore = PickerTestHooks.grantsReleased;
       // The restored objects themselves are the holders (AP-15 "restored objects").
-      // SAFETY: the restore step stores a picked Directory in restoredFolder.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoredFolder holds the restored Directory
       const folder = restoredFolder as Directory;
-      // SAFETY: same restoredFolder invariant as above.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoredFolder holds the restored Directory
       const sub = provider.childDirectory(restoredFolder as Directory, SUBFOLDER);
       const listedDescendants = await sub.list();
       const listedOriginal = listedDescendants.find((entry) => entry.basename === ORIGINAL);
-      // SAFETY: the restore step stores the picked file in restoredFile, so it is a File here.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoredFile holds the restored File
       const holderFile = restoredFile as File;
       const handle = holderFile.open("read");
 
@@ -683,10 +683,10 @@ export class PickerExternalProviderDriver {
         throw new Error("Forget with holders first.");
       }
 
-      // SAFETY: restoredFolder holds the Directory stored by the restore step.
       return this.push(
         name,
         await this.deletionChecks(
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoredFolder holds the restored Directory
           provider.childDirectory(restoredFolder as Directory, SUBFOLDER),
           ledger,
         ),

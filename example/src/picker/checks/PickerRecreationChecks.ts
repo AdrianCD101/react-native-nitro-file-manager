@@ -136,7 +136,7 @@ export function summaryOf(record: PickRecord): string {
 export class PickerRecreationChecks {
   private entries = new Map<RecreationScenario, number>();
   private records: Array<PickRecord> = [];
-  private pending = new Set<string>();
+  private pending = new Map<string, { scenario: RecreationScenario; entry: number }>();
   private listeners = new Set<() => void>();
   private mounts = 0;
 
@@ -167,11 +167,9 @@ export class PickerRecreationChecks {
 
   // Requests pending now were pending when the host root was torn down.
   screenUnmounted(): void {
-    for (const key of this.pending) {
-      // SAFETY: start() builds every pending key as `${scenario}:${entry}`.
-      const [scenario, entry] = key.split(":") as [RecreationScenario, string];
-      const record = this.find(scenario, Number(entry));
-      this.upsert(scenario, Number(entry), {
+    for (const { scenario, entry } of this.pending.values()) {
+      const record = this.find(scenario, entry);
+      this.upsert(scenario, entry, {
         unmountsWhilePending: (record?.unmountsWhilePending ?? 0) + 1,
       });
     }
@@ -259,7 +257,7 @@ export class PickerRecreationChecks {
     const key = `${scenario}:${entry}`;
     const presentationsBefore = PickerTestHooks.presentationsStarted;
     this.upsert(scenario, entry, {});
-    this.pending.add(key);
+    this.pending.set(key, { scenario, entry });
     const controller = new AbortController();
 
     const settle = async (patch: Partial<PickRecord>) => {
