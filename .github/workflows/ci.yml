@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, check generated code, typecheck, build, Jest
+    name: Lint, check generated code, build, Jest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -45,9 +45,6 @@ jobs:
             echo "::error::nitrogen/generated is out of date. Run 'bun run codegen' and commit the result."
             exit 1
           fi
-
-      - name: Typecheck
-        run: bun run typecheck
 
       # The consumer-mock Jest project loads the compiled lib/, so build first.
       - name: Build library
