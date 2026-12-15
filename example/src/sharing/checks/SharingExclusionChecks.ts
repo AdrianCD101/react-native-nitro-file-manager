@@ -130,7 +130,6 @@ export class SharingExclusionChecks {
   private rechecks: Array<PresentationRecheck> = [];
   private pending = new Set<string>();
   private listeners = new Set<() => void>();
-  private preparedHash: string | undefined;
 
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -177,7 +176,6 @@ export class SharingExclusionChecks {
     const file = fixtureFile();
     await file.writeText(EXCLUSION_FIXTURE.text);
     const ok = file.exists && file.size === EXCLUSION_FIXTURE.size;
-    this.preparedHash = await file.hash("sha256");
 
     return [
       `exclusion fixture ready: ${String(ok)}`,
@@ -389,7 +387,6 @@ export class SharingExclusionChecks {
   async cleanup(): Promise<Array<string>> {
     const directory = fixtureDirectory();
     await directory.remove({ idempotent: true });
-    this.preparedHash = undefined;
 
     return [`exclusion cleanup done: ${String(!directory.exists)}`];
   }
