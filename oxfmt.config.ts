@@ -1,12 +1,13 @@
-{
-  "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "singleQuote": false,
-  "semi": true,
-  "printWidth": 100,
-  "sortImports": true,
-  "tabWidth": 2,
-  "useTabs": false,
-  "ignorePatterns": [
+import { defineConfig } from "oxfmt";
+
+export default defineConfig({
+  singleQuote: false,
+  semi: true,
+  printWidth: 100,
+  sortImports: true,
+  tabWidth: 2,
+  useTabs: false,
+  ignorePatterns: [
     "CHANGELOG.md",
     "node_modules/**",
     "lib/**",
@@ -29,6 +30,6 @@
     "website/.next/**",
     "website/.source/**",
     "website/out/**",
-    "website/next-env.d.ts"
-  ]
-}
+    "website/next-env.d.ts",
+  ],
+});
