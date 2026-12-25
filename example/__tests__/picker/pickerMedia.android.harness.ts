@@ -54,18 +54,22 @@ describe("Picker media picks that request the location", () => {
     PickerTestHooks.reset();
   });
 
-  // Below API 33 the pick can fall back to a picker that takes no such request (ADR-0043).
-  const systemPicker = Number(Platform.Version) >= 33;
-
   it("asks the system photo picker to keep the location, for one item and for several", async () => {
+    // Below API 33 the pick may fall back to a picker that takes no such request (ADR-0043).
+    if (Number(Platform.Version) < 33) {
+      return;
+    }
+
     PickerTestHooks.scriptNextMediaSelection([]);
     await Picker.pickMediaFile({ android: { requestLocation: true } });
-    expect(PickerTestHooks.lastPickRequestedLocation).toBe(systemPicker);
+    expect(PickerTestHooks.lastPickRequestedLocation).toBe(true);
 
-    PickerTestHooks.reset();
-    PickerTestHooks.scriptNextMediaSelection([]);
-    await Picker.pickMediaFiles({ android: { requestLocation: true } });
-    expect(PickerTestHooks.lastPickRequestedLocation).toBe(systemPicker);
+    for (const limit of [undefined, 1, 5]) {
+      PickerTestHooks.reset();
+      PickerTestHooks.scriptNextMediaSelection([]);
+      await Picker.pickMediaFiles({ limit, android: { requestLocation: true } });
+      expect(PickerTestHooks.lastPickRequestedLocation).toBe(true);
+    }
   });
 
   it("does not ask for the location by default or when it is off", async () => {

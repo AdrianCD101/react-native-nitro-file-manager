@@ -167,7 +167,7 @@ export class File extends FileSystemEntry {
    *
    * A photo picked on Android has no location unless the pick sets
    * {@linkcode PickMediaAndroidOptions.requestLocation}, the device supports it and the person
-   * agrees. On iOS the picked copy keeps it, unless the person turns it off in the picker's options.
+   * agrees. On iOS the import keeps it, unless the person turns it off in the picker's options.
    * @returns `undefined` when the file records no usable location: an image without both
    * coordinates, coordinates out of range or exactly `0, 0`, which cameras write without a GPS fix,
    * a video, or any other file.

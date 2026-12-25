@@ -28,19 +28,17 @@ export type CaptureDateRecord = {
   locationVerdict: CaptureLocationVerdict;
 };
 
+async function pickOne(pick: PickStarter, requestLocation: boolean): Promise<Array<File>> {
+  const file = await pick((signal) =>
+    Picker.pickMediaFile({ kinds: ["image"], android: { requestLocation }, signal }),
+  );
+
+  return file === undefined ? [] : [file];
+}
+
 const VARIANTS: Record<CaptureDateVariant, (pick: PickStarter) => Promise<Array<File>>> = {
-  single: async (pick) => {
-    const file = await pick((signal) => Picker.pickMediaFile({ kinds: ["image"], signal }));
-
-    return file === undefined ? [] : [file];
-  },
-  requested: async (pick) => {
-    const file = await pick((signal) =>
-      Picker.pickMediaFile({ kinds: ["image"], android: { requestLocation: true }, signal }),
-    );
-
-    return file === undefined ? [] : [file];
-  },
+  single: (pick) => pickOne(pick, false),
+  requested: (pick) => pickOne(pick, true),
   several: (pick) =>
     pick((signal) => Picker.pickMediaFiles({ kinds: ["image"], limit: 5, signal })),
 };

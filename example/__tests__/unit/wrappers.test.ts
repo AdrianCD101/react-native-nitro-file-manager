@@ -29,6 +29,7 @@ import type { CaptureLocation } from "../../../src/types/CaptureLocation";
 import type { EntryInfo } from "../../../src/types/EntryInfo";
 import type { MediaKind } from "../../../src/types/MediaKind";
 import type { PickDirectoryOptions } from "../../../src/types/PickDirectoryOptions";
+import type { PickMediaOptions } from "../../../src/types/PickMediaOptions";
 import type { ShareResult } from "../../../src/types/ShareResult";
 import type { WatchChange } from "../../../src/types/WatchChange";
 import type { WatchEvent } from "../../../src/types/WatchEvent";
@@ -1837,6 +1838,19 @@ describe("PickerClient", () => {
       { limit: 2, androidRequestLocation: true },
     ]);
   });
+
+  it.each(["pickMediaFile", "pickMediaFiles"] as const)(
+    "%s rejects a location request that is not a boolean before any native call",
+    async (method) => {
+      const native = fakePicker();
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- deliberately malformed; the pick must reject it
+      const options = JSON.parse('{"android":{"requestLocation":"yes"}}') as PickMediaOptions;
+      const error = await rejection(PickerClient.fromNative(native)[method](options));
+      expect(error.code).toBe("invalidArgument");
+      expect(error.message).toContain("android.requestLocation");
+      expect(native.createOperation).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects limit %p before any native call",

@@ -87,10 +87,10 @@ export class PickerClient {
    * Let the user choose one photo or video through the system photo picker, and import a copy the
    * caller owns. No permission is needed. The file keeps its original format, such as HEIC or
    * HEVC; a Live Photo arrives as its still image. iOS keeps a photo's location unless the person
-   * turns it off; Android removes it unless {@linkcode PickMediaOptions.android} requests it.
+   * turns it off; Android removes it, but {@linkcode PickMediaOptions.android} can request it.
    * @param options See {@linkcode PickMediaOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a kind other than `'image'` or
-   * `'video'`; `busy` and `notForeground` as {@linkcode PickerClient.pickFile}; `ioError` when
+   * `'video'`, or an `android.requestLocation` that is not a boolean; `busy` and `notForeground` as {@linkcode PickerClient.pickFile}; `ioError` when
    * the item cannot be loaded, such as an iCloud photo while offline; `cancelled` on abort.
    */
   pickMediaFile(options?: PickMediaOptions): Promise<File | undefined> {
@@ -290,9 +290,15 @@ function toMediaRequest(
     throw new FileSystemError("invalidArgument", "kinds may only contain 'image' and 'video'");
   }
 
+  const androidRequestLocation = options.android?.requestLocation;
+
+  if (androidRequestLocation !== undefined && typeof androidRequestLocation !== "boolean") {
+    throw new FileSystemError("invalidArgument", "android.requestLocation must be a boolean");
+  }
+
   return {
     kinds: kinds === undefined || kinds.length === 0 ? undefined : kinds,
-    androidRequestLocation: options.android?.requestLocation,
+    androidRequestLocation,
   };
 }
 

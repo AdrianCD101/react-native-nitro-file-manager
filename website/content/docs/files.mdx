@@ -102,11 +102,11 @@ const location = await photo?.captureLocation();
 
 Whether a photo still has its location depends on where the file came from:
 
-| Source               | Location                                                     |
-| -------------------- | ------------------------------------------------------------ |
-| iOS photo picker     | Kept, unless the person turns it off in the picker's options |
-| Android photo picker | Removed, unless the app requests it and the person agrees    |
-| Any other file       | Read as the file records it                                  |
+| Source               | Location                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| iOS photo picker     | Kept, unless the person turns it off in the picker's options                        |
+| Android photo picker | Removed, unless the app requests it, the device supports that and the person agrees |
+| Any other file       | Read as the file records it                                                         |
 
 iOS offers that option only to an app without full Photos access, which saving with
 [`ios.album`](/docs/gallery) needs. To request the location on Android, see

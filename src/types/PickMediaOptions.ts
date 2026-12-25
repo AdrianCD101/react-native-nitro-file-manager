@@ -13,7 +13,8 @@ export interface PickMediaOptions {
   kinds?: Array<MediaKind>;
 
   /**
-   * Android-only settings, such as asking for a photo's location. iOS ignores them.
+   * Android-only settings, such as asking for a photo's location. iOS checks the values the same
+   * way, then ignores them.
    * @see {@linkcode PickMediaAndroidOptions}
    */
   android?: PickMediaAndroidOptions;
