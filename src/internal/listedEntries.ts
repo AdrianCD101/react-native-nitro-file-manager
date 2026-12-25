@@ -9,6 +9,7 @@ import type { FileSystemWatcher } from "../specs/FileSystemWatcher.nitro";
 import type { RequestOperation } from "../specs/RequestOperation.nitro";
 import type { ByteProgress } from "../types/ByteProgress";
 import type { CaptureDateTags } from "../types/CaptureDateTags";
+import type { CaptureLocation } from "../types/CaptureLocation";
 import type { CreateOptions } from "../types/CreateOptions";
 import type { DeleteOptions } from "../types/DeleteOptions";
 import type { EntryInfo } from "../types/EntryInfo";
@@ -129,6 +130,9 @@ export class ListedFile extends ListedEntry implements File {
   }
   readCaptureDateTags(): Promise<CaptureDateTags> {
     return this.listing.readCaptureDateTags(this.index);
+  }
+  readCaptureLocation(): Promise<CaptureLocation | undefined> {
+    return this.listing.readCaptureLocation(this.index);
   }
   contentUri(): string {
     return this.listing.contentUri(this.index);

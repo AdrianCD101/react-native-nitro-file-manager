@@ -83,6 +83,36 @@ for (const photo of photos) {
 
 A missing file rejects `notFound`.
 
+## Capture locations
+
+`await file.captureLocation()` reads where a photo was taken from the file's own EXIF GPS
+coordinates. It reads the same formats as `captureDate()`, needs no permission, and never asks where
+the device is now.
+
+```ts
+const photo = await Picker.pickMediaFile({ kinds: ["image"] });
+const location = await photo?.captureLocation();
+// { latitude: 1.557, longitude: 110.344 }, or undefined
+```
+
+- **`latitude` and `longitude`:** signed decimal degrees. South and west are negative.
+- **`undefined`:** the file records no usable location, as for an image without both coordinates, a
+  video, or any file that is not an image. Coordinates out of range, or exactly `0, 0`, which some
+  cameras write without a GPS fix, count as none.
+
+Whether a photo still has its location depends on where the file came from:
+
+| Source               | Location                                                     |
+| -------------------- | ------------------------------------------------------------ |
+| iOS photo picker     | Kept, unless the person turns it off in the picker's options |
+| Android photo picker | Always `undefined`, because the system removes it            |
+| Any other file       | Read as the file records it                                  |
+
+iOS offers that option only to an app without full Photos access, which saving with
+[`ios.album`](/docs/gallery) needs.
+
+A missing file rejects `notFound`.
+
 ## File handles
 
 `file.open(mode?)` synchronously opens a `FileHandle` for bounded, chunked byte I/O. Opening never

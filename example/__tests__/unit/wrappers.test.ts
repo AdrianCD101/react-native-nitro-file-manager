@@ -25,6 +25,7 @@ import type { RequestOperation } from "../../../src/specs/RequestOperation.nitro
 import type { Sharing as SharingSpec } from "../../../src/specs/Sharing.nitro";
 import type { SharingOperation } from "../../../src/specs/SharingOperation.nitro";
 import type { CaptureDateTags } from "../../../src/types/CaptureDateTags";
+import type { CaptureLocation } from "../../../src/types/CaptureLocation";
 import type { EntryInfo } from "../../../src/types/EntryInfo";
 import type { MediaKind } from "../../../src/types/MediaKind";
 import type { PickDirectoryOptions } from "../../../src/types/PickDirectoryOptions";
@@ -193,6 +194,7 @@ function fakeFile(uri: string): jest.Mocked<FileSpec> {
     writeBytes: stub<FileSpec["writeBytes"]>(async () => {}),
     hash: stub<FileSpec["hash"]>(async () => "abc"),
     readCaptureDateTags: stub<FileSpec["readCaptureDateTags"]>(async () => ({})),
+    readCaptureLocation: stub<FileSpec["readCaptureLocation"]>(async () => undefined),
     contentUri: stub<FileSpec["contentUri"]>(() => "content://provider/a.txt"),
   };
 }
@@ -739,6 +741,7 @@ function fakeListing(entries: Array<FileSystemEntrySpec>): DirectoryListing {
     writeBytes: unavailable,
     hash: unavailable,
     readCaptureDateTags: unavailable,
+    readCaptureLocation: unavailable,
     contentUri: unavailable,
     getSize: unavailable,
     list: unavailable,
@@ -1045,6 +1048,71 @@ describe("File.captureDate", () => {
       epochMs: undefined,
     });
     expect(readCaptureDateTags).toHaveBeenCalledWith(1);
+  });
+});
+
+async function captureLocationOf(location: CaptureLocation | undefined) {
+  const native = fakeFile("file:///root/photo.jpg");
+  native.readCaptureLocation.mockResolvedValue(location);
+
+  return File.fromNative(native).captureLocation();
+}
+
+describe("File.captureLocation", () => {
+  it("reads the coordinates the file records", async () => {
+    expect(await captureLocationOf({ latitude: 1.557, longitude: 110.344 })).toEqual({
+      latitude: 1.557,
+      longitude: 110.344,
+    });
+  });
+
+  it.each([
+    ["the south-western extreme", { latitude: -90, longitude: -180 }],
+    ["the north-eastern extreme", { latitude: 90, longitude: 180 }],
+    ["a place on the equator", { latitude: 0, longitude: 110.344 }],
+    ["a place on the prime meridian", { latitude: 51.4779, longitude: 0 }],
+  ])("keeps %s", async (_place, location) => {
+    expect(await captureLocationOf(location)).toEqual(location);
+  });
+
+  it.each([
+    ["no coordinates", undefined],
+    ["the zeros a camera writes without a fix", { latitude: 0, longitude: 0 }],
+    ["negative zeros", { latitude: -0, longitude: -0 }],
+    ["a latitude past the pole", { latitude: 90.001, longitude: 110.344 }],
+    ["a longitude past the antimeridian", { latitude: 1.557, longitude: -180.001 }],
+    ["a latitude that is not a number", { latitude: Number.NaN, longitude: 110.344 }],
+    ["an infinite longitude", { latitude: 1.557, longitude: Number.POSITIVE_INFINITY }],
+  ])("resolves undefined for %s", async (_kind, location) => {
+    expect(await captureLocationOf(location)).toBeUndefined();
+  });
+
+  it("rejects with the native error code", async () => {
+    const native = fakeFile("file:///root/missing.jpg");
+    native.readCaptureLocation.mockRejectedValue(nativeFailure("notFound"));
+
+    expect((await rejection(File.fromNative(native).captureLocation())).code).toBe("notFound");
+  });
+
+  it("reads a listed child through its listing, by index", async () => {
+    const readCaptureLocation = stub<DirectoryListing["readCaptureLocation"]>(async () => ({
+      latitude: -33.4489,
+      longitude: -70.6693,
+    }));
+    const listing = {
+      ...fakeListing([fakeFile("file:///root/a.jpg"), fakeFile("file:///root/b.jpg")]),
+      readCaptureLocation,
+    };
+    const root = fakeDirectory("file:///root/");
+    root.list.mockResolvedValue(listing);
+    const [, second] = await Directory.fromNative(root).list();
+
+    if (!(second instanceof File)) {
+      throw new Error("Expected a File");
+    }
+
+    expect(await second.captureLocation()).toEqual({ latitude: -33.4489, longitude: -70.6693 });
+    expect(readCaptureLocation).toHaveBeenCalledWith(1);
   });
 });
 

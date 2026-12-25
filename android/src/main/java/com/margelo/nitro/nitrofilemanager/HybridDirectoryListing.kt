@@ -68,6 +68,7 @@ class HybridDirectoryListing(children: List<HybridFileSystemEntrySpec>) : Hybrid
   override fun hash(index: Double, algorithm: HashAlgorithm, operation: HybridRequestOperationSpec, onProgress: ((ByteProgress) -> Unit)?): Promise<String> =
     file(index).hash(algorithm, operation, onProgress)
   override fun readCaptureDateTags(index: Double): Promise<CaptureDateTags> = file(index).readCaptureDateTags()
+  override fun readCaptureLocation(index: Double): Promise<CaptureLocation?> = file(index).readCaptureLocation()
   override fun contentUri(index: Double): String = file(index).contentUri()
   override fun getSize(index: Double, operation: HybridRequestOperationSpec): Promise<Double> = directory(index).getSize(operation)
   override fun list(index: Double, operation: HybridRequestOperationSpec): Promise<HybridDirectoryListingSpec> = directory(index).list(operation)

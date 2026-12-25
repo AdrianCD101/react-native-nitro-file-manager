@@ -86,7 +86,9 @@ try {
   starts (never on dismissal). No built-in timeout — enforce deadlines with `signal` started here.
 
 To group picked photos by when they were taken, read each one's
-[`captureDate()`](/docs/files#capture-dates).
+[`captureDate()`](/docs/files#capture-dates). For where they were taken, read
+[`captureLocation()`](/docs/files#capture-locations), which on Android is always `undefined` for a
+picked photo.
 
 ## Cancellation and presentation gate
 

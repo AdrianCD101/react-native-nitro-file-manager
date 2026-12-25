@@ -83,6 +83,7 @@ final class HybridDirectoryListing: HybridDirectoryListingSpec {
     try file(index).hash(algorithm: algorithm, operation: operation, onProgress: onProgress)
   }
   func readCaptureDateTags(index: Double) throws -> Promise<CaptureDateTags> { try file(index).readCaptureDateTags() }
+  func readCaptureLocation(index: Double) throws -> Promise<CaptureLocation?> { try file(index).readCaptureLocation() }
   func contentUri(index: Double) throws -> String { try file(index).contentUri() }
   func getSize(index: Double, operation: any HybridRequestOperationSpec) throws -> Promise<Double> { try directory(index).getSize(operation: operation) }
   func list(index: Double, operation: any HybridRequestOperationSpec) throws -> Promise<(any HybridDirectoryListingSpec)> { try directory(index).list(operation: operation) }

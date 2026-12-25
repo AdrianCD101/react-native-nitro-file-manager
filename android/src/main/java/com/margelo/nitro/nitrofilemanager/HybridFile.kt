@@ -158,6 +158,11 @@ class HybridFile private constructor(private val location: FileSystemLocation) :
     return FileSystemDispatcher.async(retaining = file) { CaptureDateTags.read(file) }
   }
 
+  override fun readCaptureLocation(): Promise<CaptureLocation?> {
+    val file = file
+    return FileSystemDispatcher.async(retaining = file) { CaptureLocation.read(file) }
+  }
+
   override fun writeBase64(base64: String, options: WriteOptions?): Promise<Unit> {
     val file = file
     val append = options?.append ?: false

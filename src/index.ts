@@ -86,6 +86,8 @@ export type { HashAlgorithm } from "./types/HashAlgorithm";
 
 export type { CaptureDate } from "./types/CaptureDate";
 
+export type { CaptureLocation } from "./types/CaptureLocation";
+
 export type { FileOpenMode } from "./types/FileOpenMode";
 
 export type { EntryCreateOptions } from "./types/EntryCreateOptions";

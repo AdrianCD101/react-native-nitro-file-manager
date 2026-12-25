@@ -38,6 +38,7 @@ public protocol HybridDirectoryListingSpec_protocol: HybridObject {
   func writeBytes(index: Double, bytes: ArrayBuffer, options: WriteOptions?) throws -> Promise<Void>
   func hash(index: Double, algorithm: HashAlgorithm, operation: (any HybridRequestOperationSpec), onProgress: ((_ progress: ByteProgress) -> Void)?) throws -> Promise<String>
   func readCaptureDateTags(index: Double) throws -> Promise<CaptureDateTags>
+  func readCaptureLocation(index: Double) throws -> Promise<CaptureLocation?>
   func contentUri(index: Double) throws -> String
   func getSize(index: Double, operation: (any HybridRequestOperationSpec)) throws -> Promise<Double>
   func list(index: Double, operation: (any HybridRequestOperationSpec)) throws -> Promise<(any HybridDirectoryListingSpec)>

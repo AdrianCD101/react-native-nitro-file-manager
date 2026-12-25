@@ -165,6 +165,11 @@ final class HybridFile: HybridFileSpec {
     return FileSystemIOQueue.parallel { try source.withReadAccess { try CaptureDateTags(contentsOf: $0) } }
   }
 
+  func readCaptureLocation() throws -> Promise<CaptureLocation?> {
+    let source = snapshot
+    return FileSystemIOQueue.parallel { try source.withReadAccess { try CaptureLocation(contentsOf: $0) } }
+  }
+
   func writeText(text: String, options: WriteOptions?) throws -> Promise<Void> {
     let source = snapshot
     let append = options?.append ?? false

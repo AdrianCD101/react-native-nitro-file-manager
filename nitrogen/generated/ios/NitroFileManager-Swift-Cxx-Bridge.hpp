@@ -24,6 +24,8 @@ namespace margelo::nitro::nitrofilemanager { enum class BackgroundUploadState; }
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
 // Forward declaration of `CaptureDateTags` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
+// Forward declaration of `CaptureLocation` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureLocation; }
 // Forward declaration of `CreateOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CreateOptions; }
 // Forward declaration of `DeleteOptions` to properly resolve imports.
@@ -213,6 +215,7 @@ namespace NitroFileManager { class HybridTransferOperationSpec_cxx; }
 #include "BackgroundUploadState.hpp"
 #include "ByteProgress.hpp"
 #include "CaptureDateTags.hpp"
+#include "CaptureLocation.hpp"
 #include "CreateOptions.hpp"
 #include "DeleteOptions.hpp"
 #include "EntryInfo.hpp"
@@ -915,6 +918,55 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return Func_void_CaptureDateTags_Wrapper(std::move(value));
   }
   
+  // pragma MARK: std::optional<CaptureLocation>
+  /**
+   * Specialized version of `std::optional<CaptureLocation>`.
+   */
+  using std__optional_CaptureLocation_ = std::optional<CaptureLocation>;
+  inline std::optional<CaptureLocation> create_std__optional_CaptureLocation_(const CaptureLocation& value) noexcept {
+    return std::optional<CaptureLocation>(value);
+  }
+  inline bool has_value_std__optional_CaptureLocation_(const std::optional<CaptureLocation>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline CaptureLocation get_std__optional_CaptureLocation_(const std::optional<CaptureLocation>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<std::optional<CaptureLocation>>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<std::optional<CaptureLocation>>>`.
+   */
+  using std__shared_ptr_Promise_std__optional_CaptureLocation___ = std::shared_ptr<Promise<std::optional<CaptureLocation>>>;
+  inline std::shared_ptr<Promise<std::optional<CaptureLocation>>> create_std__shared_ptr_Promise_std__optional_CaptureLocation___() noexcept {
+    return Promise<std::optional<CaptureLocation>>::create();
+  }
+  inline PromiseHolder<std::optional<CaptureLocation>> wrap_std__shared_ptr_Promise_std__optional_CaptureLocation___(std::shared_ptr<Promise<std::optional<CaptureLocation>>> promise) noexcept {
+    return PromiseHolder<std::optional<CaptureLocation>>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const std::optional<CaptureLocation>& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const std::optional<CaptureLocation>&)>`.
+   */
+  using Func_void_std__optional_CaptureLocation_ = std::function<void(const std::optional<CaptureLocation>& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::optional<CaptureLocation>& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__optional_CaptureLocation__Wrapper final {
+  public:
+    explicit Func_void_std__optional_CaptureLocation__Wrapper(std::function<void(const std::optional<CaptureLocation>& /* result */)>&& func): _function(std::make_unique<std::function<void(const std::optional<CaptureLocation>& /* result */)>>(std::move(func))) {}
+    inline void call(std::optional<CaptureLocation> result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::optional<CaptureLocation>& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__optional_CaptureLocation_ create_Func_void_std__optional_CaptureLocation_(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__optional_CaptureLocation__Wrapper wrap_Func_void_std__optional_CaptureLocation_(Func_void_std__optional_CaptureLocation_ value) noexcept {
+    return Func_void_std__optional_CaptureLocation__Wrapper(std::move(value));
+  }
+  
   // pragma MARK: Result<void>
   using Result_void_ = Result<void>;
   inline Result_void_ create_Result_void_() noexcept {
@@ -1021,6 +1073,15 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
   }
   inline Result_std__shared_ptr_Promise_CaptureDateTags___ create_Result_std__shared_ptr_Promise_CaptureDateTags___(const std::exception_ptr& error) noexcept {
     return Result<std::shared_ptr<Promise<CaptureDateTags>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<std::optional<CaptureLocation>>>>
+  using Result_std__shared_ptr_Promise_std__optional_CaptureLocation____ = Result<std::shared_ptr<Promise<std::optional<CaptureLocation>>>>;
+  inline Result_std__shared_ptr_Promise_std__optional_CaptureLocation____ create_Result_std__shared_ptr_Promise_std__optional_CaptureLocation____(const std::shared_ptr<Promise<std::optional<CaptureLocation>>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<std::optional<CaptureLocation>>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_std__optional_CaptureLocation____ create_Result_std__shared_ptr_Promise_std__optional_CaptureLocation____(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<std::optional<CaptureLocation>>>>::withError(error);
   }
   
   // pragma MARK: Result<std::shared_ptr<HybridFileSystemEntrySpec>>

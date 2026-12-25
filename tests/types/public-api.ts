@@ -13,6 +13,7 @@ import {
 import type {
   ByteProgress,
   CaptureDate,
+  CaptureLocation,
   DirectoryCreateOptions,
   EntryCreateOptions,
   FileCreateOptions,
@@ -327,6 +328,24 @@ createMockFile("file:///photo.jpg").captureDate.mockResolvedValue({
   offset: undefined,
   epochMs: undefined,
 });
+
+// A capture location has both coordinates or does not exist.
+export async function takenAt(photo: File): Promise<[number, number] | undefined> {
+  const location: CaptureLocation | undefined = await photo.captureLocation();
+
+  // @ts-expect-error A photo may record no location.
+  void location.latitude;
+
+  return location === undefined ? undefined : [location.latitude, location.longitude];
+}
+
+createMockFile("file:///photo.jpg").captureLocation.mockResolvedValue({
+  latitude: 1.557,
+  longitude: 110.344,
+});
+
+// @ts-expect-error A location needs both coordinates.
+createMockFile("file:///photo.jpg").captureLocation.mockResolvedValue({ latitude: 1.557 });
 
 export function read(entry: File | Directory): Promise<string> | undefined {
   if (entry instanceof File) {
