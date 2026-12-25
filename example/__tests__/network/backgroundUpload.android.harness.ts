@@ -24,6 +24,10 @@ const SIZE = 2 * 1024 * 1024;
 // Where the fixture server closes every connection, before the end of the body.
 const DROP_AFTER = 65_536;
 
+// The system drops notification updates past about five a second, so the first can be lost after a
+// busy test. SIZE can fit in the sockets' buffers and send no other; this body keeps them coming.
+const LONG_SIZE = 16 * 1024 * 1024;
+
 // A body that fits in the sockets' buffers whole.
 const SMALL_SIZE = 4096;
 
@@ -275,7 +279,7 @@ describe("Network background uploads (Android)", () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
     const id = backgroundId("upload-notification-words");
 
-    const upload = Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=100`, {
+    const upload = Network.backgroundUpload(await source(LONG_SIZE), `${BASE}/upload?slow=30`, {
       id,
       android: { notification: { title: "Uploading photo", description: "Holiday album" } },
     });
@@ -297,9 +301,9 @@ describe("Network background uploads (Android)", () => {
   it("titles an upload's notification with the source's name and shows no line under it by default", async () => {
     expect(await PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS")).toBe(true);
     const id = backgroundId("upload-notification-default");
-    const file = await source(SIZE);
+    const file = await source(LONG_SIZE);
 
-    const upload = Network.backgroundUpload(file, `${BASE}/upload?slow=100`, { id });
+    const upload = Network.backgroundUpload(file, `${BASE}/upload?slow=30`, { id });
 
     const shown = await eventually(
       () => NetworkTestHooks.backgroundUploadNotification(id).catch(() => undefined),
@@ -316,7 +320,7 @@ describe("Network background uploads (Android)", () => {
     const id = backgroundId("upload-notification-rescheduled");
 
     const { upload } = await parkedUpload("after-first-chunk", async () =>
-      Network.backgroundUpload(await source(SIZE), `${BASE}/upload?slow=100`, {
+      Network.backgroundUpload(await source(LONG_SIZE), `${BASE}/upload?slow=30`, {
         id,
         android: { notification: { title: "Uploading photo", description: "Holiday album" } },
       }),
