@@ -26,6 +26,8 @@ namespace margelo::nitro::nitrofilemanager { enum class BackgroundUploadState; }
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
 // Forward declaration of `CaptureDateTags` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
+// Forward declaration of `CaptureLocation` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureLocation; }
 // Forward declaration of `CreateOptions` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CreateOptions; }
 // Forward declaration of `DeleteOptions` to properly resolve imports.
@@ -191,6 +193,7 @@ namespace margelo::nitro::nitrofilemanager { struct WriteOptions; }
 #include "BackgroundUploadState.hpp"
 #include "ByteProgress.hpp"
 #include "CaptureDateTags.hpp"
+#include "CaptureLocation.hpp"
 #include "CreateOptions.hpp"
 #include "DeleteOptions.hpp"
 #include "DownloadRequest.hpp"

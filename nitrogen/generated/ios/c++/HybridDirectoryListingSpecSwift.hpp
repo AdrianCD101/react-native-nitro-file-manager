@@ -40,6 +40,8 @@ namespace margelo::nitro::nitrofilemanager { class HybridRequestOperationSpec; }
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
 // Forward declaration of `CaptureDateTags` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
+// Forward declaration of `CaptureLocation` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureLocation; }
 // Forward declaration of `HybridDirectoryListingSpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridDirectoryListingSpec; }
 // Forward declaration of `HybridFileSpec` to properly resolve imports.
@@ -70,6 +72,7 @@ namespace margelo::nitro::nitrofilemanager { struct RelocationRequest; }
 #include "ByteProgress.hpp"
 #include <functional>
 #include "CaptureDateTags.hpp"
+#include "CaptureLocation.hpp"
 #include "HybridDirectoryListingSpec.hpp"
 #include "HybridFileSpec.hpp"
 #include "HybridFileSystemEntrySpec.hpp"
@@ -316,6 +319,14 @@ namespace margelo::nitro::nitrofilemanager {
     }
     inline std::shared_ptr<Promise<CaptureDateTags>> readCaptureDateTags(double index) override {
       auto __result = _swiftPart.readCaptureDateTags(std::forward<decltype(index)>(index));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::optional<CaptureLocation>>> readCaptureLocation(double index) override {
+      auto __result = _swiftPart.readCaptureLocation(std::forward<decltype(index)>(index));
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

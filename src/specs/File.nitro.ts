@@ -1,5 +1,6 @@
 import type { ByteProgress } from "../types/ByteProgress";
 import type { CaptureDateTags } from "../types/CaptureDateTags";
+import type { CaptureLocation } from "../types/CaptureLocation";
 import type { FileOpenMode } from "../types/FileOpenMode";
 import type { HashAlgorithm } from "../types/HashAlgorithm";
 import type { WriteOptions } from "../types/WriteOptions";
@@ -77,6 +78,12 @@ export interface File extends FileSystemEntry {
    * when the file records none, as for any file that is not an image the platform reads.
    */
   readCaptureDateTags(): Promise<CaptureDateTags>;
+
+  /**
+   * Read the EXIF GPS coordinates, signed by their hemispheres but not range-checked. Undefined
+   * unless the file records both coordinates and both hemispheres.
+   */
+  readCaptureLocation(): Promise<CaptureLocation | undefined>;
 
   /**
    * A URI another app can open. On Android a `file://` file in the app's files, cache,

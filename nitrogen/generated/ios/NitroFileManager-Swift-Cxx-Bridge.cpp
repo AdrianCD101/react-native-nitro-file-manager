@@ -218,6 +218,14 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     };
   }
   
+  // pragma MARK: std::function<void(const std::optional<CaptureLocation>& /* result */)>
+  Func_void_std__optional_CaptureLocation_ create_Func_void_std__optional_CaptureLocation_(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = NitroFileManager::Func_void_std__optional_CaptureLocation_::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::optional<CaptureLocation>& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
   // pragma MARK: std::shared_ptr<HybridPublishOperationSpec>
   std::shared_ptr<HybridPublishOperationSpec> create_std__shared_ptr_HybridPublishOperationSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
     NitroFileManager::HybridPublishOperationSpec_cxx swiftPart = NitroFileManager::HybridPublishOperationSpec_cxx::fromUnsafe(swiftUnsafePointer);

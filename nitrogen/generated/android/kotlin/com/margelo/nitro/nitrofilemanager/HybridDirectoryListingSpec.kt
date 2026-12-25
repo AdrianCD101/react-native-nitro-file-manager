@@ -140,6 +140,10 @@ abstract class HybridDirectoryListingSpec: HybridObject() {
   
   @DoNotStrip
   @Keep
+  abstract fun readCaptureLocation(index: Double): Promise<CaptureLocation?>
+  
+  @DoNotStrip
+  @Keep
   abstract fun contentUri(index: Double): String
   
   @DoNotStrip

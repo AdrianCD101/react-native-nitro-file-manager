@@ -54,6 +54,10 @@ _Avoid_: photo library, camera roll, gallery (for the store itself; `Gallery` is
 When a photo was taken, as the file's own EXIF `DateTimeOriginal` records it, with its UTC offset when recorded. `File.captureDate()` reads it.
 _Avoid_: creation date, date taken, timestamp
 
+**Capture location**:
+Where a photo was taken, as the file's own EXIF GPS coordinates record it. `File.captureLocation()` reads it.
+_Avoid_: geotag, place, device location (that is where the phone is now)
+
 **Album**:
 A named collection in the **Media library** that the system photos app shows: a folder on Android, a Photos album on iOS. `Gallery.save` saves into one with `android.album` or `ios.album`.
 _Avoid_: collection, folder (for the user-facing grouping)

@@ -1,6 +1,7 @@
 import { FileHandle } from "./FileHandle";
 import { FileSystemEntry } from "./FileSystemEntry";
 import { captureDateOf } from "./internal/captureDate";
+import { captureLocationOf } from "./internal/captureLocation";
 import { guard, guardAsync } from "./internal/guard";
 import { attachNativeEntry, nativeEntryOf } from "./internal/nativeEntries";
 import { attachNativeFile, nativeFileOf as nativeOf } from "./internal/nativeFiles";
@@ -15,6 +16,7 @@ import { ensureReadableStream, ensureWritableStream } from "./streams/ensureStre
 import { createFileReadableStream } from "./streams/readableStream";
 import { createFileWritableStream } from "./streams/writableStream";
 import type { CaptureDate } from "./types/CaptureDate";
+import type { CaptureLocation } from "./types/CaptureLocation";
 import type { FileCreateOptions } from "./types/FileCreateOptions";
 import type { FileOpenMode } from "./types/FileOpenMode";
 import type { HashAlgorithm } from "./types/HashAlgorithm";
@@ -154,6 +156,22 @@ export class File extends FileSystemEntry {
    */
   captureDate(): Promise<CaptureDate | undefined> {
     return guardAsync(async () => captureDateOf(await nativeOf(this).readCaptureDateTags()));
+  }
+
+  /**
+   * Read where the photo was taken from the file's EXIF GPS coordinates. Reads JPEG, HEIC and PNG
+   * images; on Android, HEIC needs API 28 or later. It reads only the file's own bytes, so it needs
+   * no permission and never asks where the device is now.
+   *
+   * A photo picked on Android has no location, because the system photo picker removes it. On iOS
+   * the picked copy keeps it, unless the person turns it off in the picker's options.
+   * @returns `undefined` when the file records no usable location: an image without both
+   * coordinates, coordinates out of range or exactly `0, 0`, which cameras write without a GPS fix,
+   * a video, or any other file.
+   * @throws {FileSystemError} `notFound` when the file is missing; storage errors otherwise.
+   */
+  captureLocation(): Promise<CaptureLocation | undefined> {
+    return guardAsync(async () => captureLocationOf(await nativeOf(this).readCaptureLocation()));
   }
 
   /**

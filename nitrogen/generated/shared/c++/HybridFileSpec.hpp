@@ -27,6 +27,8 @@ namespace margelo::nitro::nitrofilemanager { class HybridRequestOperationSpec; }
 namespace margelo::nitro::nitrofilemanager { struct ByteProgress; }
 // Forward declaration of `CaptureDateTags` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { struct CaptureDateTags; }
+// Forward declaration of `CaptureLocation` to properly resolve imports.
+namespace margelo::nitro::nitrofilemanager { struct CaptureLocation; }
 // Forward declaration of `HybridFileSystemEntrySpec` to properly resolve imports.
 namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 
@@ -43,6 +45,7 @@ namespace margelo::nitro::nitrofilemanager { class HybridFileSystemEntrySpec; }
 #include "ByteProgress.hpp"
 #include <functional>
 #include "CaptureDateTags.hpp"
+#include "CaptureLocation.hpp"
 #include "HybridFileSystemEntrySpec.hpp"
 
 namespace margelo::nitro::nitrofilemanager {
@@ -87,6 +90,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual std::shared_ptr<Promise<void>> writeBytes(const std::shared_ptr<ArrayBuffer>& bytes, const std::optional<WriteOptions>& options) = 0;
       virtual std::shared_ptr<Promise<std::string>> hash(HashAlgorithm algorithm, const std::shared_ptr<HybridRequestOperationSpec>& operation, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) = 0;
       virtual std::shared_ptr<Promise<CaptureDateTags>> readCaptureDateTags() = 0;
+      virtual std::shared_ptr<Promise<std::optional<CaptureLocation>>> readCaptureLocation() = 0;
       virtual std::string contentUri() = 0;
 
     protected:

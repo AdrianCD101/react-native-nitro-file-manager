@@ -84,6 +84,10 @@ abstract class HybridFileSpec: HybridFileSystemEntrySpec() {
   
   @DoNotStrip
   @Keep
+  abstract fun readCaptureLocation(): Promise<CaptureLocation?>
+  
+  @DoNotStrip
+  @Keep
   abstract fun contentUri(): String
 
   // Default implementation of `HybridObject.toString()`
