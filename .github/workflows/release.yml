@@ -64,7 +64,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
-          GIT_AUTHOR_NAME: ${{ github.actor }}
+          # semantic-release masks the value of any variable whose name contains "auth", AUTHOR
+          # included, so the owner's login here would break every link in the release notes.
+          GIT_AUTHOR_NAME: Adrian White
           GIT_AUTHOR_EMAIL: "${{ github.actor }}@users.noreply.github.com"
           GIT_COMMITTER_NAME: ${{ github.actor }}
           GIT_COMMITTER_EMAIL: "${{ github.actor }}@users.noreply.github.com"
