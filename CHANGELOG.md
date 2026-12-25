@@ -1,3 +1,21 @@
+## [1.5.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.4.0...v1.5.0) (2026-12-25)
+
+### ✨ Features
+
+* **file:** read where a photo was taken with File.captureLocation ([4e83de7](https://github.com/[secure]/react-native-nitro-file-manager/commit/4e83de7cb95f87fa2e074b6fca4b6417d1faa813)), references [#55](https://github.com/[secure]/react-native-nitro-file-manager/issues/55)
+
+### 🔄 Code Refactors
+
+* **file:** address the captureLocation review ([cca8b6c](https://github.com/[secure]/react-native-nitro-file-manager/commit/cca8b6cae5b94a798d55d31fdc530d4df6bc2bf1)), references [#55](https://github.com/[secure]/react-native-nitro-file-manager/issues/55)
+
+### 🛠️ Other changes
+
+* **example:** refresh Podfile.lock for NitroFileManager 1.4.0 ([560c233](https://github.com/[secure]/react-native-nitro-file-manager/commit/560c23300d8bc407190fa51f9178db51e43315a9))
+* **format:** move the oxfmt config to oxfmt.config.ts ([aa61a4b](https://github.com/[secure]/react-native-nitro-file-manager/commit/aa61a4b5f7ab535048c0092618e0d792c3135639))
+* **lint:** update @cloudflare/oxlint-config to 0.4 ([3483d20](https://github.com/[secure]/react-native-nitro-file-manager/commit/3483d2071550cc37d6b53ac2a3b1033819fa9cef))
+* **lint:** update oxlint to 1.98 and oxfmt to 0.83 ([ac23859](https://github.com/[secure]/react-native-nitro-file-manager/commit/ac238599e8b7ac960480c86aa11e06018e71af09))
+* **lint:** update oxlint to 1.99, oxfmt to 0.84 and tsrs to 7.1.0 ([59bce56](https://github.com/[secure]/react-native-nitro-file-manager/commit/59bce56e03241a20aad79e9a216ecf0caff19532))
+
 ## [1.4.0](https://github.com/[secure]/react-native-nitro-file-manager/compare/v1.3.0...v1.4.0) (2026-12-14)
 
 ### ✨ Features
