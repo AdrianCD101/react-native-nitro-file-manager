@@ -86,6 +86,7 @@ namespace margelo::nitro::nitrofilemanager {
       virtual double getNativeRequestsStarted() = 0;
       virtual double getPresentationsStarted() = 0;
       virtual std::optional<std::string> getLastInitialDirectoryUri() = 0;
+      virtual bool getLastPickRequestedLocation() = 0;
       virtual std::string getImportStagingDirectory() = 0;
       virtual std::string getImportPublishedDirectory() = 0;
       virtual bool getGalleryRevealFailureArmed() = 0;

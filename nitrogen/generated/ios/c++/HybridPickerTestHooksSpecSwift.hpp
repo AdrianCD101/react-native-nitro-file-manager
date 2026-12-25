@@ -147,6 +147,9 @@ namespace margelo::nitro::nitrofilemanager {
       auto __result = _swiftPart.getLastInitialDirectoryUri();
       return __result;
     }
+    inline bool getLastPickRequestedLocation() noexcept override {
+      return _swiftPart.getLastPickRequestedLocation();
+    }
     inline std::string getImportStagingDirectory() noexcept override {
       auto __result = _swiftPart.getImportStagingDirectory();
       return __result;

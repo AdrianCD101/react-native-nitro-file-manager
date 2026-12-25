@@ -29,6 +29,7 @@ public protocol HybridPickerTestHooksSpec_protocol: HybridObject {
   var nativeRequestsStarted: Double { get }
   var presentationsStarted: Double { get }
   var lastInitialDirectoryUri: String? { get }
+  var lastPickRequestedLocation: Bool { get }
   var importStagingDirectory: String { get }
   var importPublishedDirectory: String { get }
   var galleryRevealFailureArmed: Bool { get }

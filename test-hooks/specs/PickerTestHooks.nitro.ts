@@ -302,6 +302,12 @@ export interface PickerTestHooks extends HybridObject<{ ios: "swift"; android: "
    */
   readonly lastInitialDirectoryUri: string | undefined;
 
+  /**
+   * Android only: whether the last chooser's intent asked the photo picker to keep locations,
+   * scripted picks included. `false` after `reset()` and on iOS.
+   */
+  readonly lastPickRequestedLocation: boolean;
+
   /** Where in-flight imports are staged, as a directory URI. */
   readonly importStagingDirectory: string;
 

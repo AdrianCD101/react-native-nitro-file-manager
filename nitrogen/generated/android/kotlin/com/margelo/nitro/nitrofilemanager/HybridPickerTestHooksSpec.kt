@@ -105,6 +105,10 @@ abstract class HybridPickerTestHooksSpec: HybridObject() {
   
   @get:DoNotStrip
   @get:Keep
+  abstract val lastPickRequestedLocation: Boolean
+  
+  @get:DoNotStrip
+  @get:Keep
   abstract val importStagingDirectory: String
   
   @get:DoNotStrip

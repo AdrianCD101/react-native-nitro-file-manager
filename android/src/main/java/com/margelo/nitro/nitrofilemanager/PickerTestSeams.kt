@@ -34,11 +34,14 @@ internal object PickerTestSeams {
   val presentationsStarted = AtomicInteger(0)
   @Volatile var lastInitialDirectoryUri: String? = null
     private set
+  @Volatile var lastPickRequestedLocation = false
+    private set
 
   /** Also runs for scripted presentations. */
   @Suppress("DEPRECATION")
   fun presentationStarted(intent: Intent) {
     lastInitialDirectoryUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)?.toString()
+    lastPickRequestedLocation = intent.getBooleanExtra(PickerMediaSelection.EXTRA_REQUEST_LOCATION, false)
     presentationsStarted.incrementAndGet()
   }
 
@@ -188,5 +191,6 @@ internal object PickerTestSeams {
     requestsStarted.set(0)
     presentationsStarted.set(0)
     lastInitialDirectoryUri = null
+    lastPickRequestedLocation = false
   }
 }

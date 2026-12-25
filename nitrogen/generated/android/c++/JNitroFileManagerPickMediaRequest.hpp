@@ -38,6 +38,8 @@ namespace margelo::nitro::nitrofilemanager {
       jni::local_ref<jni::JArrayClass<JNitroFileManagerMediaKind>> kinds = this->getFieldValue(fieldKinds);
       static const auto fieldLimit = clazz->getField<jni::JDouble>("limit");
       jni::local_ref<jni::JDouble> limit = this->getFieldValue(fieldLimit);
+      static const auto fieldAndroidRequestLocation = clazz->getField<jni::JBoolean>("androidRequestLocation");
+      jni::local_ref<jni::JBoolean> androidRequestLocation = this->getFieldValue(fieldAndroidRequestLocation);
       return NitroFileManagerPickMediaRequest(
         kinds != nullptr ? std::make_optional([&](auto&& __input) {
           size_t __size = __input->size();
@@ -49,7 +51,8 @@ namespace margelo::nitro::nitrofilemanager {
           }
           return __vector;
         }(kinds)) : std::nullopt,
-        limit != nullptr ? std::make_optional(limit->value()) : std::nullopt
+        limit != nullptr ? std::make_optional(limit->value()) : std::nullopt,
+        androidRequestLocation != nullptr ? std::make_optional(static_cast<bool>(androidRequestLocation->value())) : std::nullopt
       );
     }
 
@@ -59,7 +62,7 @@ namespace margelo::nitro::nitrofilemanager {
      */
     [[maybe_unused]]
     static jni::local_ref<JNitroFileManagerPickMediaRequest::javaobject> fromCpp(const NitroFileManagerPickMediaRequest& value) {
-      using JSignature = JNitroFileManagerPickMediaRequest(jni::alias_ref<jni::JArrayClass<JNitroFileManagerMediaKind>>, jni::alias_ref<jni::JDouble>);
+      using JSignature = JNitroFileManagerPickMediaRequest(jni::alias_ref<jni::JArrayClass<JNitroFileManagerMediaKind>>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JBoolean>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -74,7 +77,8 @@ namespace margelo::nitro::nitrofilemanager {
           }
           return __array;
         }(value.kinds.value()) : nullptr,
-        value.limit.has_value() ? jni::JDouble::valueOf(value.limit.value()) : nullptr
+        value.limit.has_value() ? jni::JDouble::valueOf(value.limit.value()) : nullptr,
+        value.androidRequestLocation.has_value() ? jni::JBoolean::valueOf(value.androidRequestLocation.value()) : nullptr
       );
     }
   };

@@ -105,11 +105,12 @@ Whether a photo still has its location depends on where the file came from:
 | Source               | Location                                                     |
 | -------------------- | ------------------------------------------------------------ |
 | iOS photo picker     | Kept, unless the person turns it off in the picker's options |
-| Android photo picker | Always `undefined`, because the system removes it            |
+| Android photo picker | Removed, unless the app requests it and the person agrees    |
 | Any other file       | Read as the file records it                                  |
 
 iOS offers that option only to an app without full Photos access, which saving with
-[`ios.album`](/docs/gallery) needs.
+[`ios.album`](/docs/gallery) needs. To request the location on Android, see
+[Photo locations on Android](/docs/pickers#photo-locations-on-android).
 
 A missing file rejects `notFound`.
 

@@ -1820,6 +1820,24 @@ describe("PickerClient", () => {
     ]);
   });
 
+  it("asks for a picked photo's location only when Android is told to", async () => {
+    const native = fakePicker();
+    const picker = PickerClient.fromNative(native);
+    await picker.pickMediaFile({ android: { requestLocation: true } });
+    await picker.pickMediaFile({ android: { requestLocation: false } });
+    await picker.pickMediaFile({ android: {} });
+    await picker.pickMediaFiles({ limit: 2, android: { requestLocation: true } });
+
+    expect(native.pickMediaFile.mock.calls.map((args) => args[1]?.androidRequestLocation)).toEqual([
+      true,
+      false,
+      undefined,
+    ]);
+    expect(native.pickMediaFiles.mock.calls.map((args) => args[1])).toEqual([
+      { limit: 2, androidRequestLocation: true },
+    ]);
+  });
+
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects limit %p before any native call",
     async (limit) => {

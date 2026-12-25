@@ -33,6 +33,7 @@ namespace margelo::nitro::nitrofilemanager {
       prototype.registerHybridGetter("nativeRequestsStarted", &HybridPickerTestHooksSpec::getNativeRequestsStarted);
       prototype.registerHybridGetter("presentationsStarted", &HybridPickerTestHooksSpec::getPresentationsStarted);
       prototype.registerHybridGetter("lastInitialDirectoryUri", &HybridPickerTestHooksSpec::getLastInitialDirectoryUri);
+      prototype.registerHybridGetter("lastPickRequestedLocation", &HybridPickerTestHooksSpec::getLastPickRequestedLocation);
       prototype.registerHybridGetter("importStagingDirectory", &HybridPickerTestHooksSpec::getImportStagingDirectory);
       prototype.registerHybridGetter("importPublishedDirectory", &HybridPickerTestHooksSpec::getImportPublishedDirectory);
       prototype.registerHybridGetter("galleryRevealFailureArmed", &HybridPickerTestHooksSpec::getGalleryRevealFailureArmed);

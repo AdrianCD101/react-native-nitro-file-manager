@@ -21,6 +21,8 @@ import type { FileCreateOptions } from "./types/FileCreateOptions";
 import type { FileOpenMode } from "./types/FileOpenMode";
 import type { HashAlgorithm } from "./types/HashAlgorithm";
 import type { HashOptions } from "./types/HashOptions";
+// oxlint-disable-next-line no-unused-vars -- Resolves the public JSDoc link.
+import type { PickMediaAndroidOptions } from "./types/PickMediaAndroidOptions";
 import type { WriteOptions } from "./types/WriteOptions";
 
 /**
@@ -163,8 +165,9 @@ export class File extends FileSystemEntry {
    * images; on Android, HEIC needs API 28 or later. It reads only the file's own bytes, so it needs
    * no permission and never asks where the device is now.
    *
-   * A photo picked on Android has no location, because the system photo picker removes it. On iOS
-   * the picked copy keeps it, unless the person turns it off in the picker's options.
+   * A photo picked on Android has no location unless the pick sets
+   * {@linkcode PickMediaAndroidOptions.requestLocation}, the device supports it and the person
+   * agrees. On iOS the picked copy keeps it, unless the person turns it off in the picker's options.
    * @returns `undefined` when the file records no usable location: an image without both
    * coordinates, coordinates out of range or exactly `0, 0`, which cameras write without a GPS fix,
    * a video, or any other file.

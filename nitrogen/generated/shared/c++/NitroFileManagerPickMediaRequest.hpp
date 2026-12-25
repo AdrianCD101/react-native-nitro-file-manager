@@ -44,10 +44,11 @@ namespace margelo::nitro::nitrofilemanager {
   public:
     std::optional<std::vector<NitroFileManagerMediaKind>> kinds     SWIFT_PRIVATE;
     std::optional<double> limit     SWIFT_PRIVATE;
+    std::optional<bool> androidRequestLocation     SWIFT_PRIVATE;
 
   public:
     NitroFileManagerPickMediaRequest() = default;
-    explicit NitroFileManagerPickMediaRequest(std::optional<std::vector<NitroFileManagerMediaKind>> kinds, std::optional<double> limit): kinds(kinds), limit(limit) {}
+    explicit NitroFileManagerPickMediaRequest(std::optional<std::vector<NitroFileManagerMediaKind>> kinds, std::optional<double> limit, std::optional<bool> androidRequestLocation): kinds(kinds), limit(limit), androidRequestLocation(androidRequestLocation) {}
 
   public:
     friend bool operator==(const NitroFileManagerPickMediaRequest& lhs, const NitroFileManagerPickMediaRequest& rhs) = default;
@@ -64,13 +65,15 @@ namespace margelo::nitro {
       jsi::Object obj = arg.asObject(runtime);
       return margelo::nitro::nitrofilemanager::NitroFileManagerPickMediaRequest(
         JSIConverter<std::optional<std::vector<margelo::nitro::nitrofilemanager::NitroFileManagerMediaKind>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "kinds"))),
-        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "limit")))
+        JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "limit"))),
+        JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidRequestLocation")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::nitrofilemanager::NitroFileManagerPickMediaRequest& arg) {
       jsi::Object obj(runtime);
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "kinds"), JSIConverter<std::optional<std::vector<margelo::nitro::nitrofilemanager::NitroFileManagerMediaKind>>>::toJSI(runtime, arg.kinds));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "limit"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.limit));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "androidRequestLocation"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.androidRequestLocation));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -83,6 +86,7 @@ namespace margelo::nitro {
       }
       if (!JSIConverter<std::optional<std::vector<margelo::nitro::nitrofilemanager::NitroFileManagerMediaKind>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "kinds")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "limit")))) return false;
+      if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "androidRequestLocation")))) return false;
       return true;
     }
   };

@@ -29,6 +29,8 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
   /** The file chooser fallback cannot cap the selection itself. */
   private val maxCount: Int
 
+  private val requestsLocation = request?.androidRequestLocation == true
+
   init {
     // An empty list means both kinds, as an empty MIME filter means none for document picks.
     val kinds = request?.kinds.orEmpty().toSet()
@@ -47,8 +49,16 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
 
   fun createIntent(context: Context): Intent {
     val request = PickVisualMediaRequest.Builder().setMediaType(mediaType).build()
-    if (single) return PickVisualMedia().createIntent(context, request)
-    return multipleContract().createIntent(context, request)
+    val intent = if (single) {
+      PickVisualMedia().createIntent(context, request)
+    } else {
+      multipleContract().createIntent(context, request)
+    }
+    // Only the system photo picker takes it, not Google Play's backport or the file chooser.
+    if (requestsLocation && intent.action == MediaStore.ACTION_PICK_IMAGES) {
+      intent.putExtra(EXTRA_REQUEST_LOCATION, true)
+    }
+    return intent
   }
 
   /** In no promised order; empty for a dismissal. */
@@ -66,8 +76,11 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
   private fun multipleContract(): PickMultipleVisualMedia =
     PickMultipleVisualMedia(minOf(maxCount, systemPickerMaxItems() ?: Int.MAX_VALUE))
 
-  private companion object {
-    fun wholeLimit(limit: Double): Int {
+  companion object {
+    /** `MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS`, which needs compileSdk 37.1. */
+    const val EXTRA_REQUEST_LOCATION = "android.provider.extra.REQUEST_LOCATION_METADATA_ACCESS"
+
+    private fun wholeLimit(limit: Double): Int {
       if (!limit.isFinite() || limit < 1 || limit != floor(limit)) {
         throw FileSystemException(FileSystemErrorCode.INVALID_ARGUMENT, "limit must be a whole number of 1 or more")
       }
@@ -76,7 +89,7 @@ internal class PickerMediaSelection(request: NitroFileManagerPickMediaRequest?, 
 
     /** Null without the system photo picker (Google Play's backport or the file chooser). */
     @SuppressLint("NewApi") // ACTION_PICK_IMAGES: API 33+, or API 30-32 with R extension 2.
-    fun systemPickerMaxItems(): Int? {
+    private fun systemPickerMaxItems(): Int? {
       val available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
         (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2)
       return if (available) MediaStore.getPickImagesMaxLimit() else null

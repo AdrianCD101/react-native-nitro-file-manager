@@ -23,7 +23,10 @@ data class NitroFileManagerPickMediaRequest(
   val kinds: Array<NitroFileManagerMediaKind>?,
   @DoNotStrip
   @Keep
-  val limit: Double?
+  val limit: Double?,
+  @DoNotStrip
+  @Keep
+  val androidRequestLocation: Boolean?
 ) {
   /* primary constructor */
 
@@ -32,12 +35,14 @@ data class NitroFileManagerPickMediaRequest(
     if (other !is NitroFileManagerPickMediaRequest) return false
     return Objects.deepEquals(this.kinds, other.kinds)
       && Objects.deepEquals(this.limit, other.limit)
+      && Objects.deepEquals(this.androidRequestLocation, other.androidRequestLocation)
   }
 
   override fun hashCode(): Int {
     return arrayOf<Any?>(
       kinds,
-      limit
+      limit,
+      androidRequestLocation
     ).contentDeepHashCode()
   }
 
@@ -49,8 +54,8 @@ data class NitroFileManagerPickMediaRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(kinds: Array<NitroFileManagerMediaKind>?, limit: Double?): NitroFileManagerPickMediaRequest {
-      return NitroFileManagerPickMediaRequest(kinds, limit)
+    private fun fromCpp(kinds: Array<NitroFileManagerMediaKind>?, limit: Double?, androidRequestLocation: Boolean?): NitroFileManagerPickMediaRequest {
+      return NitroFileManagerPickMediaRequest(kinds, limit, androidRequestLocation)
     }
   }
 }
