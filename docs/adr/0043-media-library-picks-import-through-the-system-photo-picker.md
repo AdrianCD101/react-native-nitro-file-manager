@@ -12,7 +12,7 @@
 
 ## Consequences
 
-- **OS-imposed limits:** pick order is unspecified, location metadata follows each OS default (Android strips, iOS keeps; ADR-0046), `limit` caps at the device maximum (or an arbitrary `limit` items on Android's document-chooser fallback), and any item load failure rejects the whole pick with `ioError` after cleanup (ADR-0021; callers enforce timeouts via `signal` started in `onImportStart`).
+- **OS-imposed limits:** pick order is unspecified, location metadata follows each OS default (Android strips unless `android.requestLocation` asks, iOS keeps; ADR-0046), `limit` caps at the device maximum (or an arbitrary `limit` items on Android's document-chooser fallback), and any item load failure rejects the whole pick with `ioError` after cleanup (ADR-0021; callers enforce timeouts via `signal` started in `onImportStart`).
 - **Android dependency and manifest:** uses `androidx.activity` 1.7.0+ (already brought in by React Native's appcompat; compileSdk 33+) and merges `com.google.android.gms.metadata.ModuleDependencies` for Google Play's Android 4.4–10 photo-picker backport (removable with `tools:node="remove"`).
 - **Prefixed Nitro spec types:** `NitroFileManagerMediaKind` and `NitroFileManagerPickMediaRequest` avoid bare C++ header collisions (ADR-0028).
 

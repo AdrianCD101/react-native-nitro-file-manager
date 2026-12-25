@@ -69,6 +69,7 @@ namespace margelo::nitro::nitrofilemanager {
     double getNativeRequestsStarted() override;
     double getPresentationsStarted() override;
     std::optional<std::string> getLastInitialDirectoryUri() override;
+    bool getLastPickRequestedLocation() override;
     std::string getImportStagingDirectory() override;
     std::string getImportPublishedDirectory() override;
     bool getGalleryRevealFailureArmed() override;

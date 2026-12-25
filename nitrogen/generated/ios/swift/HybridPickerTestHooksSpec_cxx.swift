@@ -260,6 +260,13 @@ open class HybridPickerTestHooksSpec_cxx {
     }
   }
   
+  public final var lastPickRequestedLocation: Bool {
+    @inline(__always)
+    get {
+      return self.__implementation.lastPickRequestedLocation
+    }
+  }
+  
   public final var importStagingDirectory: std.string {
     @inline(__always)
     get {

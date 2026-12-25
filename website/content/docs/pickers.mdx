@@ -81,14 +81,33 @@ try {
   devices falling back to the file chooser, an unspecified `limit` subset of selected files is
   imported.
 - **Format & metadata:** keeps original format (HEIC/HEVC, no transcoding). iOS Live Photos arrive
-  as still images. Location metadata follows OS defaults (Android strips it; iOS keeps it).
+  as still images. iOS keeps a photo's location by default; Android removes it unless
+  you request it.
 - **`onImportStart(count)`:** fires once after selection closes and before copying/iCloud download
   starts (never on dismissal). No built-in timeout — enforce deadlines with `signal` started here.
 
 To group picked photos by when they were taken, read each one's
 [`captureDate()`](/docs/files#capture-dates). For where they were taken, read
-[`captureLocation()`](/docs/files#capture-locations), which on Android is always `undefined` for a
-picked photo.
+[`captureLocation()`](/docs/files#capture-locations).
+
+### Photo locations on Android
+
+Android's photo picker removes the location from picked photos unless the app requests it:
+
+```ts
+const photo = await Picker.pickMediaFile({
+  kinds: ["image"],
+  android: { requestLocation: true },
+});
+const location = await photo?.captureLocation();
+```
+
+- **The person decides.** The picker may ask them whether to include location info. If they decline,
+  the pick still succeeds and `captureLocation()` resolves `undefined`.
+- **Support depends on the device's photo picker**, which Google updates apart from Android, so there
+  is no API level to check. Where it is missing, nothing is asked and there is no location.
+- **No permission is needed**, and iOS ignores the option. Request the location only where you use
+  it, because the person sees the question.
 
 ## Cancellation and presentation gate
 

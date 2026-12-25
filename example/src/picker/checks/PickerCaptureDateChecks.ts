@@ -10,7 +10,7 @@ import { captureDateFixture } from "./captureDateFixture";
 // AP-25 (ADR-0045, ADR-0046). The fixture is saved to the media library and picked back through the
 // system photo picker, so the verdicts show whether the picker's copy keeps the EXIF date and location.
 
-export type CaptureDateVariant = "single" | "several";
+export type CaptureDateVariant = "single" | "requested" | "several";
 
 // match/differs: the one picked photo against the fixture date; read: every copy's date settled.
 export type CaptureDateVerdict = "match" | "differs" | "read" | "failed" | "none";
@@ -31,6 +31,13 @@ export type CaptureDateRecord = {
 const VARIANTS: Record<CaptureDateVariant, (pick: PickStarter) => Promise<Array<File>>> = {
   single: async (pick) => {
     const file = await pick((signal) => Picker.pickMediaFile({ kinds: ["image"], signal }));
+
+    return file === undefined ? [] : [file];
+  },
+  requested: async (pick) => {
+    const file = await pick((signal) =>
+      Picker.pickMediaFile({ kinds: ["image"], android: { requestLocation: true }, signal }),
+    );
 
     return file === undefined ? [] : [file];
   },
@@ -122,8 +129,12 @@ function compareLocation(location: CaptureLocation | undefined): "kept" | "remov
   return sameLocation(location, captureDateFixture.location) ? "kept" : "differs";
 }
 
-// The other outcome for the test photo is a wrong one: only the Android picker removes locations.
-const UNEXPECTED_LOCATION_VERDICT = Platform.OS === "ios" ? "removed" : "kept";
+// iOS keeps the location. Android removes it unless requested, and then the person decides.
+function isWrongLocation({ variant, locationVerdict }: CaptureDateRecord): boolean {
+  return Platform.OS === "ios"
+    ? locationVerdict === "removed"
+    : locationVerdict === "kept" && variant !== "requested";
+}
 
 let fixtureSequence = 0;
 
@@ -184,7 +195,7 @@ export class PickerCaptureDateChecks {
     if (
       verdicts.has("differs") ||
       verdicts.has("failed") ||
-      verdicts.has(UNEXPECTED_LOCATION_VERDICT)
+      this.records.some((record) => isWrongLocation(record))
     ) {
       return "fail";
     }

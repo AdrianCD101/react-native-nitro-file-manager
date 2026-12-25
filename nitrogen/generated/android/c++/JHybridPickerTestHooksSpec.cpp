@@ -168,6 +168,11 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart);
     return __result != nullptr ? std::make_optional(__result->toStdString()) : std::nullopt;
   }
+  bool JHybridPickerTestHooksSpec::getLastPickRequestedLocation() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getLastPickRequestedLocation");
+    auto __result = method(_javaPart);
+    return static_cast<bool>(__result);
+  }
   std::string JHybridPickerTestHooksSpec::getImportStagingDirectory() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>()>("getImportStagingDirectory");
     auto __result = method(_javaPart);

@@ -18,7 +18,7 @@ public extension NitroFileManagerPickMediaRequest {
   /**
    * Create a new instance of `NitroFileManagerPickMediaRequest`.
    */
-  init(kinds: [NitroFileManagerMediaKind]?, limit: Double?) {
+  init(kinds: [NitroFileManagerMediaKind]?, limit: Double?, androidRequestLocation: Bool?) {
     self.init({ () -> bridge.std__optional_std__vector_NitroFileManagerMediaKind__ in
       if let __unwrappedValue = kinds {
         return bridge.create_std__optional_std__vector_NitroFileManagerMediaKind__({ () -> bridge.std__vector_NitroFileManagerMediaKind_ in
@@ -34,6 +34,12 @@ public extension NitroFileManagerPickMediaRequest {
     }(), { () -> bridge.std__optional_double_ in
       if let __unwrappedValue = limit {
         return bridge.create_std__optional_double_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_bool_ in
+      if let __unwrappedValue = androidRequestLocation {
+        return bridge.create_std__optional_bool_(__unwrappedValue)
       } else {
         return .init()
       }
@@ -57,6 +63,18 @@ public extension NitroFileManagerPickMediaRequest {
     return { () -> Double? in
       if bridge.has_value_std__optional_double_(self.__limit) {
         let __unwrapped = bridge.get_std__optional_double_(self.__limit)
+        return __unwrapped
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var androidRequestLocation: Bool? {
+    return { () -> Bool? in
+      if bridge.has_value_std__optional_bool_(self.__androidRequestLocation) {
+        let __unwrapped = bridge.get_std__optional_bool_(self.__androidRequestLocation)
         return __unwrapped
       } else {
         return nil

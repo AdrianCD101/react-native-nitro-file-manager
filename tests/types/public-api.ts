@@ -20,6 +20,7 @@ import type {
   FileSystemEntry,
   MediaKind,
   PickerRegistration,
+  PickMediaAndroidOptions,
   PickMediaFilesOptions,
   PickMediaOptions,
   BackgroundDownloadOptions,
@@ -237,6 +238,13 @@ export const mediaFilesOptions: PickMediaFilesOptions = { ...mediaOptions, limit
 export const pickedMedia: Promise<File | undefined> = picker.pickMediaFile(mediaOptions);
 
 export const pickedMediaFiles: Promise<Array<File>> = picker.pickMediaFiles(mediaFilesOptions);
+
+export const mediaAndroidOptions: PickMediaAndroidOptions = { requestLocation: true };
+
+void picker.pickMediaFiles({ limit: 2, android: mediaAndroidOptions });
+
+// @ts-expect-error The location request is Android-only, so it sits under android.
+void picker.pickMediaFile({ requestLocation: true });
 
 // @ts-expect-error A single media pick has no limit.
 void picker.pickMediaFile({ limit: 2 });

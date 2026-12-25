@@ -1,4 +1,5 @@
 import type { MediaKind } from "./MediaKind";
+import type { PickMediaAndroidOptions } from "./PickMediaAndroidOptions";
 
 /**
  * Options for `Picker.pickMediaFile`, and the base of {@linkcode PickMediaFilesOptions}.
@@ -10,6 +11,12 @@ export interface PickMediaOptions {
    * other than `'image'` or `'video'` rejects `invalidArgument` before the picker opens.
    */
   kinds?: Array<MediaKind>;
+
+  /**
+   * Android-only settings, such as asking for a photo's location. iOS ignores them.
+   * @see {@linkcode PickMediaAndroidOptions}
+   */
+  android?: PickMediaAndroidOptions;
 
   /**
    * Called once, with the number of files, when the picker closes with a selection and before the

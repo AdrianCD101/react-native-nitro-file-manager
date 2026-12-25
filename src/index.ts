@@ -128,6 +128,8 @@ export type { GallerySaveAndroidOptions } from "./types/GallerySaveAndroidOption
 
 export type { GallerySaveIosOptions } from "./types/GallerySaveIosOptions";
 
+export type { PickMediaAndroidOptions } from "./types/PickMediaAndroidOptions";
+
 export type { PickMediaOptions } from "./types/PickMediaOptions";
 
 export type { PickMediaFilesOptions } from "./types/PickMediaFilesOptions";

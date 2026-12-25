@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { describe, it, expect, beforeEach, afterAll } from "react-native-harness";
 import { FileSystem, Picker } from "react-native-nitro-file-manager";
 import { PickerTestHooks } from "react-native-nitro-file-manager/src/testing";
@@ -41,5 +42,39 @@ describe("Picker media picks of plain content URIs", () => {
     } finally {
       await discard(photo);
     }
+  });
+});
+
+describe("Picker media picks that request the location", () => {
+  beforeEach(() => {
+    PickerTestHooks.reset();
+  });
+
+  afterAll(() => {
+    PickerTestHooks.reset();
+  });
+
+  // Below API 33 the pick can fall back to a picker that takes no such request (ADR-0043).
+  const systemPicker = Number(Platform.Version) >= 33;
+
+  it("asks the system photo picker to keep the location, for one item and for several", async () => {
+    PickerTestHooks.scriptNextMediaSelection([]);
+    await Picker.pickMediaFile({ android: { requestLocation: true } });
+    expect(PickerTestHooks.lastPickRequestedLocation).toBe(systemPicker);
+
+    PickerTestHooks.reset();
+    PickerTestHooks.scriptNextMediaSelection([]);
+    await Picker.pickMediaFiles({ android: { requestLocation: true } });
+    expect(PickerTestHooks.lastPickRequestedLocation).toBe(systemPicker);
+  });
+
+  it("does not ask for the location by default or when it is off", async () => {
+    PickerTestHooks.scriptNextMediaSelection([]);
+    await Picker.pickMediaFile();
+    expect(PickerTestHooks.lastPickRequestedLocation).toBe(false);
+
+    PickerTestHooks.scriptNextMediaSelection([]);
+    await Picker.pickMediaFiles({ android: { requestLocation: false } });
+    expect(PickerTestHooks.lastPickRequestedLocation).toBe(false);
   });
 });

@@ -43,6 +43,7 @@ final class HybridPickerTestHooks: HybridPickerTestHooksSpec {
   var latePickerCallbacks: Double { Double(PickerTestSeams.shared.latePickerCallbackCount) }
   // Android chooser intent hints have no iOS equivalent.
   var lastInitialDirectoryUri: String? { nil }
+  var lastPickRequestedLocation: Bool { false }
   var importStagingDirectory: String { PickerImportStore.shared.staging.absoluteString }
   var importPublishedDirectory: String { PickerImportStore.shared.published.absoluteString }
 

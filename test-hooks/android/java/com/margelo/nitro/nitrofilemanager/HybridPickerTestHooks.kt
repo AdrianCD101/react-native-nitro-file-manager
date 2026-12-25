@@ -30,6 +30,7 @@ class HybridPickerTestHooks : HybridPickerTestHooksSpec() {
   override val presentationsStarted: Double get() = PickerTestSeams.presentationsStarted.get().toDouble()
   override val latePickerCallbacks: Double get() = 0.0
   override val lastInitialDirectoryUri: String? get() = PickerTestSeams.lastInitialDirectoryUri
+  override val lastPickRequestedLocation: Boolean get() = PickerTestSeams.lastPickRequestedLocation
   override val importStagingDirectory: String get() = cachedImportStagingDirectoryUri
   override val importPublishedDirectory: String get() = cachedImportPublishedDirectoryUri
 

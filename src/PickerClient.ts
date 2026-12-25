@@ -86,8 +86,8 @@ export class PickerClient {
   /**
    * Let the user choose one photo or video through the system photo picker, and import a copy the
    * caller owns. No permission is needed. The file keeps its original format, such as HEIC or
-   * HEVC; a Live Photo arrives as its still image, and location metadata stays as the OS hands it
-   * over (Android removes it by default).
+   * HEVC; a Live Photo arrives as its still image. iOS keeps a photo's location unless the person
+   * turns it off; Android removes it unless {@linkcode PickMediaOptions.android} requests it.
    * @param options See {@linkcode PickMediaOptions}.
    * @throws {FileSystemError} Rejects `invalidArgument` for a kind other than `'image'` or
    * `'video'`; `busy` and `notForeground` as {@linkcode PickerClient.pickFile}; `ioError` when
@@ -290,7 +290,10 @@ function toMediaRequest(
     throw new FileSystemError("invalidArgument", "kinds may only contain 'image' and 'video'");
   }
 
-  return { kinds: kinds === undefined || kinds.length === 0 ? undefined : kinds };
+  return {
+    kinds: kinds === undefined || kinds.length === 0 ? undefined : kinds,
+    androidRequestLocation: options.android?.requestLocation,
+  };
 }
 
 function toMediaFilesRequest(

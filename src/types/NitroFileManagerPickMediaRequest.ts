@@ -8,4 +8,5 @@ import type { NitroFileManagerMediaKind } from "./NitroFileManagerMediaKind";
 export interface NitroFileManagerPickMediaRequest {
   kinds?: Array<NitroFileManagerMediaKind>;
   limit?: number;
+  androidRequestLocation?: boolean;
 }
