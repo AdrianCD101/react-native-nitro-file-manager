@@ -1,3 +1,13 @@
+## [1.6.0](https://github.com/AdrianCD101/react-native-nitro-file-manager/compare/v1.5.0...v1.6.0) (2026-12-25)
+
+### ✨ Features
+
+* **picker:** request a picked photo's location on Android ([07f2db7](https://github.com/AdrianCD101/react-native-nitro-file-manager/commit/07f2db7deb3e2e838ac88f615e701a970b3dfc28)), closes [#61](https://github.com/AdrianCD101/react-native-nitro-file-manager/issues/61)
+
+### 🔄 Code Refactors
+
+* **picker:** address the requestLocation review ([e40e721](https://github.com/AdrianCD101/react-native-nitro-file-manager/commit/e40e72133459e2fa11afd6a0786738483796ce42)), references [#61](https://github.com/AdrianCD101/react-native-nitro-file-manager/issues/61)
+
 ## [1.5.0](https://github.com/AdrianCD101/react-native-nitro-file-manager/compare/v1.4.0...v1.5.0) (2026-12-25)
 
 ### ✨ Features
