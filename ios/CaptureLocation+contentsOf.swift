@@ -11,7 +11,7 @@ extension CaptureLocation {
       let longitude = gps?[kCGImagePropertyGPSLongitude] as? Double,
       let longitudeRef = gps?[kCGImagePropertyGPSLongitudeRef] as? String
     else { return nil }
-    // ImageIO gives both coordinates unsigned, with the hemisphere beside them.
+    // ImageIO gives both coordinates unsigned, and assumes N or E for a hemisphere the file omits.
     self.init(
       latitude: latitudeRef == "S" ? -latitude : latitude,
       longitude: longitudeRef == "W" ? -longitude : longitude)

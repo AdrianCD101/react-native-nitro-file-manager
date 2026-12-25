@@ -81,7 +81,8 @@ export interface File extends FileSystemEntry {
 
   /**
    * Read the EXIF GPS coordinates, signed by their hemispheres but not range-checked. Undefined
-   * unless the file records both coordinates and both hemispheres.
+   * unless the file records both coordinates. Without a hemisphere, Android finds no location and
+   * iOS assumes north or east (ADR-0046).
    */
   readCaptureLocation(): Promise<CaptureLocation | undefined>;
 

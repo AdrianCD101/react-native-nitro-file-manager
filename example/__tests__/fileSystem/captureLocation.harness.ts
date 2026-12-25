@@ -18,7 +18,7 @@ import {
 } from "./captureLocationFixtures";
 
 // EXIF stores degrees, minutes and seconds as fractions, so the decimals come back rounded.
-function expectPlace(
+function expectLocation(
   location: CaptureLocation | undefined,
   latitude: number,
   longitude: number,
@@ -40,13 +40,13 @@ describe("File.captureLocation", () => {
   it("reads a JPEG taken in the north and east as positive degrees", async () => {
     const photo = await fixture("north-east.jpg", NORTH_EAST_JPEG);
 
-    expectPlace(await photo.captureLocation(), 1.557, 110.344);
+    expectLocation(await photo.captureLocation(), 1.557, 110.344);
   });
 
   it("reads a JPEG taken in the south and west as negative degrees", async () => {
     const photo = await fixture("south-west.jpg", SOUTH_WEST_JPEG);
 
-    expectPlace(await photo.captureLocation(), -33.4489, -70.6693);
+    expectLocation(await photo.captureLocation(), -33.4489, -70.6693);
   });
 
   it("signs a HEIC photo's latitude and longitude separately", async () => {
@@ -61,14 +61,14 @@ describe("File.captureLocation", () => {
       return;
     }
 
-    expectPlace(await northWest.captureLocation(), 37.7749, -122.4194);
-    expectPlace(await southEast.captureLocation(), -36.8485, 174.7633);
+    expectLocation(await northWest.captureLocation(), 37.7749, -122.4194);
+    expectLocation(await southEast.captureLocation(), -36.8485, 174.7633);
   });
 
   it("reads a PNG's location from its eXIf chunk", async () => {
     const image = await fixture("north-east.png", NORTH_EAST_PNG);
 
-    expectPlace(await image.captureLocation(), 1.557, 110.344);
+    expectLocation(await image.captureLocation(), 1.557, 110.344);
   });
 
   it("resolves undefined for a photo whose EXIF records no location", async () => {
@@ -128,6 +128,6 @@ describe("File.captureLocation", () => {
       throw new Error("Expected the listed photo");
     }
 
-    expectPlace(await child.captureLocation(), -33.4489, -70.6693);
+    expectLocation(await child.captureLocation(), -33.4489, -70.6693);
   });
 });

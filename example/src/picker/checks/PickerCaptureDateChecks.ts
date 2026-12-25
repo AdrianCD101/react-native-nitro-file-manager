@@ -23,7 +23,7 @@ export type CaptureDateRecord = {
   entry: number;
   result: string;
   dates: string;
-  verdict: CaptureDateVerdict;
+  dateVerdict: CaptureDateVerdict;
   locations: string;
   locationVerdict: CaptureLocationVerdict;
 };
@@ -84,61 +84,46 @@ function sameDate(left: CaptureDate | undefined, right: CaptureDate): boolean {
   );
 }
 
-function verdictOf(
-  variant: CaptureDateVariant,
-  dates: Array<PromiseSettledResult<CaptureDate | undefined>>,
-): CaptureDateVerdict {
-  if (dates.length === 0) {
-    return "none";
-  }
-
-  if (dates.some((date) => date.status === "rejected")) {
-    return "failed";
-  }
-
-  if (variant === "several") {
-    return "read";
-  }
-
-  const [only] = dates;
-
-  return only?.status === "fulfilled" && sameDate(only.value, captureDateFixture.date)
-    ? "match"
-    : "differs";
-}
-
 // EXIF stores degrees as fractions, so the decimals come back rounded.
-function samePlace(left: CaptureLocation, right: CaptureLocation): boolean {
+function sameLocation(left: CaptureLocation, right: CaptureLocation): boolean {
   return (
     Math.abs(left.latitude - right.latitude) < 0.0001 &&
     Math.abs(left.longitude - right.longitude) < 0.0001
   );
 }
 
-function locationVerdictOf(
+function verdictOf<Value, Verdict>(
   variant: CaptureDateVariant,
-  locations: Array<PromiseSettledResult<CaptureLocation | undefined>>,
-): CaptureLocationVerdict {
-  const [only] = locations;
+  results: Array<PromiseSettledResult<Value>>,
+  compareWithFixture: (value: Value) => Verdict,
+): Verdict | "read" | "failed" | "none" {
+  const [only] = results;
 
   if (only === undefined) {
     return "none";
   }
 
-  if (only.status === "rejected" || locations.some((location) => location.status === "rejected")) {
+  if (only.status === "rejected" || results.some((result) => result.status === "rejected")) {
     return "failed";
   }
 
-  if (variant === "several") {
-    return "read";
-  }
+  return variant === "several" ? "read" : compareWithFixture(only.value);
+}
 
-  if (only.value === undefined) {
+function compareDate(date: CaptureDate | undefined): "match" | "differs" {
+  return sameDate(date, captureDateFixture.date) ? "match" : "differs";
+}
+
+function compareLocation(location: CaptureLocation | undefined): "kept" | "removed" | "differs" {
+  if (location === undefined) {
     return "removed";
   }
 
-  return samePlace(only.value, captureDateFixture.location) ? "kept" : "differs";
+  return sameLocation(location, captureDateFixture.location) ? "kept" : "differs";
 }
+
+// The other outcome for the test photo is a wrong one: only the Android picker removes locations.
+const UNEXPECTED_LOCATION_VERDICT = Platform.OS === "ios" ? "removed" : "kept";
 
 let fixtureSequence = 0;
 
@@ -180,9 +165,9 @@ export class PickerCaptureDateChecks {
       entry: this.entries,
       result,
       dates: describeEach(files, dates, describeDate),
-      verdict: verdictOf(variant, dates),
+      dateVerdict: verdictOf(variant, dates, compareDate),
       locations: describeEach(files, locations, describeLocation),
-      locationVerdict: locationVerdictOf(variant, locations),
+      locationVerdict: verdictOf(variant, locations, compareLocation),
     };
 
     this.records = [record, ...this.records];
@@ -190,17 +175,21 @@ export class PickerCaptureDateChecks {
     return record;
   }
 
-  /** pass once the test photo matched and no pick failed or differed; fail on any differ or failure. */
+  /** pass once the test photo matched; fail once any pick failed, differed or had the wrong location. */
   getSummary(): "pass" | "fail" | "pending" {
     const verdicts = new Set(
-      this.records.flatMap((record) => [record.verdict, record.locationVerdict]),
+      this.records.flatMap((record) => [record.dateVerdict, record.locationVerdict]),
     );
 
-    if (verdicts.has("differs") || verdicts.has("failed")) {
+    if (
+      verdicts.has("differs") ||
+      verdicts.has("failed") ||
+      verdicts.has(UNEXPECTED_LOCATION_VERDICT)
+    ) {
       return "fail";
     }
 
-    return this.records.some((record) => record.verdict === "match") ? "pass" : "pending";
+    return verdicts.has("match") ? "pass" : "pending";
   }
 
   getRecords(): Array<CaptureDateRecord> {

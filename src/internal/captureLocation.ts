@@ -12,7 +12,7 @@ export function captureLocationOf(
   }
 
   const { latitude, longitude } = location;
-  // NaN fails both comparisons, so a coordinate with a zero denominator is dropped here too.
+  // NaN fails both comparisons, so it counts as out of range.
   const isOnEarth = Math.abs(latitude) <= MAX_LATITUDE && Math.abs(longitude) <= MAX_LONGITUDE;
   // Some cameras write zeros when they have no fix.
   const hasFix = latitude !== 0 || longitude !== 0;
