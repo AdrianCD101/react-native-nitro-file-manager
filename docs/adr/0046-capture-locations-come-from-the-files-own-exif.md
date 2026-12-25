@@ -1,12 +1,12 @@
 # Capture locations come from the file's own EXIF
 
-`File.captureLocation()` reads where a photo was taken from the file's own EXIF GPS coordinates, on the same terms as `File.captureDate()` (ADR-0045): any `File`, no permission, and absence rather than failure for a file without them. The library never asks for a permission to recover a location the system removed. Android's photo picker removes it from every pick unless the app requests it, which `android.requestLocation` does; the picker then leaves the choice to the person.
+`File.captureLocation()` reads where a photo was taken from the file's own EXIF GPS coordinates, on the same terms as `File.captureDate()` (ADR-0045): any `File`, no permission, and absence rather than failure for a file without them. The library never asks for a permission to recover a location the system removed. Android's photo picker removes it from every pick unless the app requests it, which `android.requestLocation` does on Android 13 and later with SDK Extensions 23; the picker then leaves the choice to the person.
 
 ## Considered options
 
 - **`ACCESS_MEDIA_LOCATION` with `MediaStore.setRequireOriginal`, or `PHAsset.location`:** both need a permission and media-library access, which the pickers avoid (ADR-0043).
 - **Requesting the location on every Android pick:** the picker can put a question to the person, so an app that never reads the location would show it for nothing.
-- **A `supports*` flag for the request (ADR-0029):** support comes from the photo picker module and Google's flags for it, which an app cannot read, so an unsupported request is a pick without a location, as a declined one is.
+- **A `supports*` flag, or rejecting `unsupported` (ADR-0029):** the person can decline on a device that supports the request, so an app has to handle a photo without a location either way. An unsupported request is therefore a pick without a location, as a declined one is.
 - **One `exif()` method for the date, the location and more:** it hands callers raw tags to parse, and the platforms read different sets of them.
 - **Altitude, accuracy and direction:** left out until an app needs them, as adding a field is not breaking.
 - **Rejecting unusable coordinates:** the caller can do nothing about them, so they are absence, as an impossible capture date is.

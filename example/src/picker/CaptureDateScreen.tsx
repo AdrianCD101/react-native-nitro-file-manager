@@ -69,13 +69,14 @@ export function CaptureDateScreen(): React.JSX.Element {
         Opening this screen saves an orange test photo dated 2030-06-15 09:30 +09:30 and taken at
         1.557, 110.344, so the photo picker lists it first. Pick the test photo: its date verdict
         should read match, its location verdict kept on iOS or removed on Android, and the summary
-        pass. On Android, then request its location: where the picker asks about location info, the
-        verdict should follow your choice, and elsewhere read removed. Pick up to 5 of your own
-        photos to see the date and location of each. Leaving this screen removes the copies and the
-        test photo. On iOS, grant full Photos access before opening AP-25 and confirm deletion when
-        asked. The iOS picker offers its Location option only without that access: to check it,
-        reset the access, reopen AP-25, and pick up to 5 of your own photos with Location off; each
-        should read no location.
+        pass. On Android 13 or later with SDK Extensions 23, then request its location: the picker
+        asks once whether to include location info, remembers the answer and shows it on a button
+        that changes it, and the verdict should follow. On other Android devices it should read
+        removed. Pick up to 5 of your own photos to see the date and location of each. Leaving this
+        screen removes the copies and the test photo. On iOS, grant full Photos access before
+        opening AP-25 and confirm deletion when asked. The iOS picker offers its Location option
+        only without that access: to check it, reset the access, reopen AP-25, and pick up to 5 of
+        your own photos with Location off; each should read no location.
       </Text>
       <View style={theme.buttonGrid}>
         <ActionButton
