@@ -112,6 +112,10 @@ iOS offers that option only to an app without full Photos access, which saving w
 [`ios.album`](/docs/gallery) needs. To request the location on Android, see
 [Photo locations on Android](/docs/pickers#photo-locations-on-android).
 
+**Uploading or sharing the original also shares its location.** `captureLocation()` only reads the
+file, so anyone who receives it can see where the photo was taken. To avoid that, re-encode the image
+without its metadata first, or strip the location on your server.
+
 A missing file rejects `notFound`.
 
 ## File handles

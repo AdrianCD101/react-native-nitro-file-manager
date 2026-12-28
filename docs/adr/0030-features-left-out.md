@@ -9,4 +9,5 @@ This library intentionally keeps its public API focused on the modern `File` / `
 - **`sha224`, `sha384`, and `Blob` interop:** bytes stay `ArrayBuffer`, keeping the hash and binary surface minimal.
 - **`temporaryDirectory`:** on Android it aliases `cacheDirectory`, and on iOS it would introduce a third short-lived location.
 - **Copying media-library assets by ID:** reading an asset returned by `Gallery.save()` requires media-library read permission, which this library avoids; `Picker.pickMediaFile()` reaches the same items with no permission (ADR-0043).
+- **Editing image metadata, such as removing a photo's location:** the library reads what a file records (ADR-0045, ADR-0046) but does not rewrite media. The platform writers cover different formats (AndroidX `ExifInterface` cannot write HEIC, ImageIO cannot write WebP), so a removal would fail on some photos; an app re-encodes the image or strips the location on its server.
 - **Android `res/raw` access and POSIX `mode`:** low value and not modelled uniformly across the library's backends.
