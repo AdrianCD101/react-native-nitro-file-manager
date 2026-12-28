@@ -21,10 +21,13 @@ export const source = loader({
 });
 
 export const docsLlms = llms(source, {
-  renderPage: async (page) => `# ${page.data.title} (${page.url})
-
-${await page.data.getText("processed")}`,
-  // Link to the files under `/llms.mdx`. Next adds no base path to text files.
+  // Next adds no base path to text files, so both renderers add it.
+  renderPage: async (page) => {
+    const text = await page.data.getText("processed");
+    const linked = text.replaceAll(`](${docsRoute}`, `](${basePath}${docsRoute}`);
+    return `# ${page.data.title} (${basePath}${page.url})\n\n${linked}`;
+  },
+  // Link to the files under `/llms.mdx`.
   renderUrl: (item) =>
     /^\/.*\.(md|txt)$/.test(item.url) ? `${basePath}/llms.mdx${item.url}` : item.url,
 });
