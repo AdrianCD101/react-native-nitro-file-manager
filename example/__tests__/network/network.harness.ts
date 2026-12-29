@@ -189,6 +189,12 @@ describe("Network downloads", () => {
     expectCallerHeaders(requests[0]);
   });
 
+  it("follows a redirect to another origin whose Location is not ASCII", async () => {
+    const destination = nextFile();
+    await Network.download(redirectTo(`${OTHER_ORIGIN}/fixture/512/caf\u00e9.bin`), destination);
+    await expectFixture(destination, 512);
+  });
+
   it("rejects networkError for redirects between two origins that never end", async () => {
     const directory = nextDirectory();
     const loop = `${BASE}/redirect-loop?between=${encodeURIComponent(`${BASE},${OTHER_ORIGIN}`)}`;

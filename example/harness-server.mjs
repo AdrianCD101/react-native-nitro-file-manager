@@ -50,6 +50,9 @@ const sleep = (ms) =>
     setTimeout(resolve, ms);
   });
 
+/** Node writes header values as Latin-1, so this sends the text's UTF-8 bytes. */
+const utf8Header = (text) => Buffer.from(text, "utf8").toString("latin1");
+
 function json(response, status, value, extraHeaders = {}) {
   const body = JSON.stringify(value);
   response.writeHead(status, {
@@ -336,7 +339,7 @@ async function handle(request, response) {
     const status = Number(url.searchParams.get("status") ?? "302");
     record(url, request, status);
     response.writeHead(status, {
-      Location: url.searchParams.get("url") ?? "/",
+      Location: utf8Header(url.searchParams.get("url") ?? "/"),
       "Content-Length": "0",
     });
 
@@ -403,7 +406,7 @@ async function handle(request, response) {
     // ?location=<value> adds a Location header, as a server that created a resource sends.
     const location = url.searchParams.get("location");
     const replyStatus = Number(url.searchParams.get("status") ?? "200");
-    const extra = location === null ? {} : { Location: location };
+    const extra = location === null ? {} : { Location: utf8Header(location) };
 
     // ?cutReply=1 sends the reply's head and part of its body, then closes the connection.
     if (url.searchParams.get("cutReply") === "1") {

@@ -88,6 +88,17 @@ describe("Network uploads", () => {
     expect(await uploadRequests(record)).toHaveLength(1);
   });
 
+  it("resolves with a redirect's reply when its Location at another origin is not ASCII", async () => {
+    const target = `${OTHER_ORIGIN}/caf\u00e9`;
+
+    const result = await Network.upload(
+      await source(16),
+      `${BASE}/upload?status=307&location=${encodeURIComponent(target)}`,
+    );
+
+    expect(result.status).toBe(307);
+  });
+
   it("resolves with a reply body of 16 MiB and rejects networkError for a larger one", async () => {
     const file = await source(16);
     const kept = await Network.upload(file, `${BASE}/upload?replySize=${REPLY_LIMIT}`);

@@ -18,18 +18,20 @@ internal object CrossOriginRedirects {
     .addNetworkInterceptor(Interceptor { hold(it.proceed(it.request())) })
     .addInterceptor(Interceptor { restore(it.proceed(it.request())) })
 
+  // OkHttp reads a header value that is not ASCII, but `header()` throws when given one.
   private fun hold(response: Response): Response {
-    val held = response.newBuilder().removeHeader(HELD)
+    val headers = response.headers.newBuilder().removeAll(HELD)
     val location = response.header("Location")
     if (response.isRedirect && location != null && leavesOrigin(response.request.url, location)) {
-      held.removeHeader("Location").header(HELD, location)
+      headers.removeAll("Location").addUnsafeNonAscii(HELD, location)
     }
-    return held.build()
+    return response.newBuilder().headers(headers.build()).build()
   }
 
   private fun restore(response: Response): Response {
     val location = response.header(HELD) ?: return response
-    return response.newBuilder().removeHeader(HELD).header("Location", location).build()
+    val headers = response.headers.newBuilder().removeAll(HELD).addUnsafeNonAscii("Location", location)
+    return response.newBuilder().headers(headers.build()).build()
   }
 
   /** A `Location` that does not resolve is not followed by OkHttp either, so it leaves nothing. */
