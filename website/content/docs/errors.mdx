@@ -36,7 +36,7 @@ try {
 | `ioError`           | Platform I/O failure, invalid UTF-8, undecodable media, or Android provider failure / loading cloud folder.    |
 | `cancelled`         | Aborted via `AbortSignal` or Android transfer notification Cancel. Normal chooser dismissal resolves instead.  |
 | `noHandler`         | No installed app can open the file passed to `Sharing.openWith()`.                                             |
-| `httpError`         | Download received a non-2xx reply (or an `https` → `http` redirect). `error.status` holds the status code.     |
+| `httpError`         | Download received a non-2xx reply, or a redirect from `https` to `http`. `error.status` holds the status code. |
 | `networkError`      | Unreachable server, dropped/truncated transfer, or foreground upload reply above 16 MiB.                       |
 | `unsupported`       | Device OS limit: `publish` / `Gallery.save` below Android API 29, or background transfers below Android 14.    |
 | `busy`              | Another chooser, share, or open-with session holds the presentation gate. Retry once it settles.               |
