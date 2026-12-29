@@ -5,22 +5,18 @@ import { messageOf } from "../driverSupport";
 import { ActionButton } from "../navigation/ActionButton";
 import { Screen } from "../navigation/Screen";
 import { theme } from "../theme";
+import { ActionVerdict, idleAction } from "./ActionVerdict";
+import type { ActionState } from "./ActionVerdict";
 import {
   NotificationDeniedChecks,
   notificationDeniedFixture,
 } from "./checks/NotificationDeniedChecks";
 
-type ActionState =
-  | { status: "idle" | "running" | "passed" }
-  | { status: "failed"; message: string };
-
-const idle: ActionState = { status: "idle" };
-
 export function NotificationDeniedScreen(): React.JSX.Element {
   const [checks] = useState(() => new NotificationDeniedChecks());
   const [ready, setReady] = useState("an3 preparing");
-  const [download, setDownload] = useState(idle);
-  const [cleanup, setCleanup] = useState(idle);
+  const [download, setDownload] = useState(idleAction);
+  const [cleanup, setCleanup] = useState(idleAction);
   const [details, setDetails] = useState<Array<string>>([]);
 
   useEffect(() => {
@@ -88,8 +84,8 @@ export function NotificationDeniedScreen(): React.JSX.Element {
       <Text testID="an3-ready" style={theme.note}>
         {ready}
       </Text>
-      <Verdict testID="an3-download-verdict" label="an3 download" state={download} />
-      <Verdict testID="an3-cleanup-verdict" label="an3 cleanup" state={cleanup} />
+      <ActionVerdict testID="an3-download-verdict" label="an3 download" state={download} />
+      <ActionVerdict testID="an3-cleanup-verdict" label="an3 cleanup" state={cleanup} />
       <Text testID="an3-summary" style={theme.note}>
         an3 summary: {summary(states, download)}
       </Text>
@@ -124,34 +120,4 @@ function summary(states: Array<ActionState>, download: ActionState): string {
   }
 
   return download.status === "passed" ? "PASS" : "pending";
-}
-
-const words: Record<ActionState["status"], string> = {
-  idle: "pending",
-  running: "pending",
-  passed: "ok",
-  failed: "FAIL",
-};
-
-function Verdict({
-  testID,
-  label,
-  state,
-}: {
-  testID: string;
-  label: string;
-  state: ActionState;
-}): React.JSX.Element {
-  return (
-    <>
-      <Text testID={testID} style={theme.note}>
-        {label}: {words[state.status]}
-      </Text>
-      {state.status === "failed" && (
-        <Text selectable style={theme.error}>
-          {state.message}
-        </Text>
-      )}
-    </>
-  );
 }

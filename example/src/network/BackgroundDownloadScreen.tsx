@@ -5,25 +5,21 @@ import { messageOf } from "../driverSupport";
 import { ActionButton } from "../navigation/ActionButton";
 import { Screen } from "../navigation/Screen";
 import { theme } from "../theme";
+import { ActionVerdict, idleAction } from "./ActionVerdict";
+import type { ActionState } from "./ActionVerdict";
 import {
   BackgroundDownloadChecks,
   backgroundDownloadFixture,
 } from "./checks/BackgroundDownloadChecks";
 
-type ActionState =
-  | { status: "idle" | "running" | "passed" }
-  | { status: "failed"; message: string };
-
-const idle: ActionState = { status: "idle" };
-
 export function BackgroundDownloadScreen(): React.JSX.Element {
   const [checks] = useState(() => new BackgroundDownloadChecks());
   const [ready, setReady] = useState("an1 preparing");
-  const [baseline, setBaseline] = useState(idle);
-  const [start, setStart] = useState(idle);
-  const [afterKill, setAfterKill] = useState(idle);
-  const [afterWait, setAfterWait] = useState(idle);
-  const [cleanup, setCleanup] = useState(idle);
+  const [baseline, setBaseline] = useState(idleAction);
+  const [start, setStart] = useState(idleAction);
+  const [afterKill, setAfterKill] = useState(idleAction);
+  const [afterWait, setAfterWait] = useState(idleAction);
+  const [cleanup, setCleanup] = useState(idleAction);
   const [bytes, setBytes] = useState(0);
   const [details, setDetails] = useState<Array<string>>([]);
 
@@ -117,11 +113,11 @@ export function BackgroundDownloadScreen(): React.JSX.Element {
       <Text testID="an1-ready" style={theme.note}>
         {ready}
       </Text>
-      <Verdict testID="an1-baseline" label="an1 baseline" state={baseline} />
-      <Verdict testID="an1-start-verdict" label="an1 start" state={start} />
-      <Verdict testID="an1-after-kill" label="an1 after kill" state={afterKill} />
-      <Verdict testID="an1-after-wait" label="an1 after wait" state={afterWait} />
-      <Verdict testID="an1-cleanup-verdict" label="an1 cleanup" state={cleanup} />
+      <ActionVerdict testID="an1-baseline" label="an1 baseline" state={baseline} />
+      <ActionVerdict testID="an1-start-verdict" label="an1 start" state={start} />
+      <ActionVerdict testID="an1-after-kill" label="an1 after kill" state={afterKill} />
+      <ActionVerdict testID="an1-after-wait" label="an1 after wait" state={afterWait} />
+      <ActionVerdict testID="an1-cleanup-verdict" label="an1 cleanup" state={cleanup} />
       <Text testID="an1-summary" style={theme.note}>
         an1 summary: {summary(states, [afterKill, afterWait])}
       </Text>
@@ -159,34 +155,4 @@ function summary(states: Array<ActionState>, attaches: Array<ActionState>): stri
   }
 
   return attaches.some((state) => state.status === "passed") ? "PASS" : "pending";
-}
-
-const words: Record<ActionState["status"], string> = {
-  idle: "pending",
-  running: "pending",
-  passed: "ok",
-  failed: "FAIL",
-};
-
-function Verdict({
-  testID,
-  label,
-  state,
-}: {
-  testID: string;
-  label: string;
-  state: ActionState;
-}): React.JSX.Element {
-  return (
-    <>
-      <Text testID={testID} style={theme.note}>
-        {label}: {words[state.status]}
-      </Text>
-      {state.status === "failed" && (
-        <Text selectable style={theme.error}>
-          {state.message}
-        </Text>
-      )}
-    </>
-  );
 }

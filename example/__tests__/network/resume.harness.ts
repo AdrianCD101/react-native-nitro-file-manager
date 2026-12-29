@@ -369,10 +369,14 @@ describe("Network resumable downloads", () => {
       );
 
       const id = recordId("ignored-if-range");
+      const given: Array<string> = [];
 
       await Network.resumeDownload(resumeData, {
         url: `${BASE}/fixture/${SIZE}?version=1&validator=${validator}&ignoreIfRange=1&record=${id}`,
+        onResumeData: (data) => given.push(data),
       });
+
+      expect(given).toHaveLength(1);
 
       expect((await recorded(id)).map((request) => request.status)).toEqual([206, 200]);
       await expectFixture(destination, SIZE, 1);

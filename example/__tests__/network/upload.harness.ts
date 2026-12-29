@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { describe, expect, it, waitFor } from "react-native-harness";
 import { File, FileSystem, Network } from "react-native-nitro-file-manager";
 import type { ByteProgress, FileSystemEntry, UploadResult } from "react-native-nitro-file-manager";
@@ -97,6 +98,11 @@ describe("Network uploads", () => {
     );
 
     expect(result.status).toBe(307);
+
+    // URLSession decodes a header value as Latin-1, so iOS gives other characters.
+    if (Platform.OS === "android") {
+      expect(result.headers.location).toBe(target);
+    }
   });
 
   it("resolves with a reply body of 16 MiB and rejects networkError for a larger one", async () => {

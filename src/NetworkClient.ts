@@ -96,7 +96,8 @@ export class NetworkClient {
    * `Last-Modified`, or the partial file is gone; also when the server sends the whole file. A
    * failure keeps the partial file and sets `resumeData` again.
    * @param resumeData The `FileSystemError.resumeData` of the stopped download, or the string
-   * {@linkcode DownloadOptions.onResumeData} gave while it ran.
+   * {@linkcode DownloadOptions.onResumeData} gave while it ran. Resume only once that download has
+   * stopped: two downloads that write one partial file can corrupt it.
    * @param options See {@linkcode ResumeDownloadOptions}.
    * @throws {FileSystemError} As {@linkcode NetworkClient.download}; `invalidArgument` for resume
    * data that is malformed or came from the other platform.

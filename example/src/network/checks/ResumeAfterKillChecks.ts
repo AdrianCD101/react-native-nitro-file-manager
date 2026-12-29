@@ -35,7 +35,7 @@ type Ledger = InferOutput<typeof ledgerSchema>;
 
 type StartSignals = {
   received: number;
-  resumeData: string | undefined;
+  stored: Promise<void> | undefined;
   failure: string | undefined;
 };
 
@@ -80,7 +80,7 @@ async function servedRequests() {
 // AN-4. A ledger in the fixture folder keeps the resume data across the kill, as an app would.
 export class ResumeAfterKillChecks {
   details: Array<string> = [];
-  private running: AbortController | undefined;
+  private running: { controller: AbortController; settled: Promise<void> } | undefined;
 
   async prepare(): Promise<string> {
     const root = folder();
@@ -105,23 +105,35 @@ export class ResumeAfterKillChecks {
     requireCheck((await readLedger()) === undefined, "Start a new run first.");
 
     // Written from the download's callbacks, read by the loop below.
-    const seen: StartSignals = { received: 0, resumeData: undefined, failure: undefined };
+    const seen: StartSignals = { received: 0, stored: undefined, failure: undefined };
     const controller = new AbortController();
-    this.running = controller;
 
-    Network.download(URL, destination(), {
+    const download = Network.download(URL, destination(), {
       resumable: true,
       signal: controller.signal,
       onResumeData: (resumeData) => {
-        seen.resumeData = resumeData;
+        seen.stored = ledgerFile().writeText(
+          JSON.stringify({
+            version: 1,
+            process: PickerTestHooks.nativeProcess.id,
+            resumeData,
+          } satisfies Ledger),
+        );
       },
       onProgress: (progress) => {
         seen.received = progress.bytesDone;
         onProgress(progress.bytesDone);
       },
-    }).catch((cause: unknown) => {
-      seen.failure = messageOf(cause);
     });
+
+    const settled = download.then(
+      () => undefined,
+      (cause: unknown) => {
+        seen.failure = messageOf(cause);
+      },
+    );
+
+    this.running = { controller, settled };
 
     const deadline = Date.now() + START_TIMEOUT_MS;
 
@@ -131,14 +143,8 @@ export class ResumeAfterKillChecks {
 
     requireCheck(seen.failure === undefined, `The download failed: ${seen.failure}`);
     requireCheck(seen.received > 0, "No bytes arrived in time.");
-    requireCheck(seen.resumeData !== undefined, "No resume data arrived before the bytes.");
-    await ledgerFile().writeText(
-      JSON.stringify({
-        version: 1,
-        process: PickerTestHooks.nativeProcess.id,
-        resumeData: seen.resumeData,
-      } satisfies Ledger),
-    );
+    requireCheck(seen.stored !== undefined, "No resume data arrived before the bytes.");
+    await seen.stored;
     this.details = [`started in process ${PickerTestHooks.nativeProcess.pid}`];
 
     return "an4 start: ok";
@@ -175,7 +181,6 @@ export class ResumeAfterKillChecks {
     requireCheck(requests.length === 2, "The download was not resumed with one request.");
     requireCheck(kept > 0, "The resume did not ask for the rest of the file.");
     requireCheck(requests.at(-1)?.status === 206, "The server did not send the rest of the file.");
-    requireCheck((counts[0] ?? 0) >= kept, "Progress did not start from the kept bytes.");
     requireCheck(file.size === resumeAfterKillFixture.size, "The file is not complete.");
 
     return "an4 after kill: ok";
@@ -196,7 +201,8 @@ export class ResumeAfterKillChecks {
   }
 
   private async removeRun(): Promise<void> {
-    this.running?.abort();
+    this.running?.controller.abort();
+    await this.running?.settled;
     this.running = undefined;
     const ledger = await readLedger();
 

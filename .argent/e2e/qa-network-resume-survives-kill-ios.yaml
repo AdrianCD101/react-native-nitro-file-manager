@@ -6,9 +6,9 @@ steps:
       resume data stored while it ran, outlive the app's process, so the next launch resumes
       from those bytes. The process is ended by SIGKILL, as the system ends it under
       memory pressure.
-      The verdict needs a request for the rest of the file, answered 206, and progress that starts
-      from the kept bytes. When resume data is given, and what it holds, lives in Harness. Cleanup
-      at the end lets an immediate repeat start clean."
+      The verdict needs one request for the rest of the file, answered 206. When resume data is
+      given, what it holds, and progress live in Harness. Cleanup at the end lets an immediate
+      repeat start clean."
   - script: { path: ../scripts/network-fixture-start-ios.mjs, timeout: 30000 }
   - launch: com.nitrofilemanagerexample
   - await: { visible: { id: screen-Home }, timeout: 60000 }

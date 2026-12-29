@@ -54,11 +54,12 @@ const sleep = (ms) =>
 const utf8Header = (text) => Buffer.from(text, "utf8").toString("latin1");
 
 function json(response, status, value, extraHeaders = {}) {
-  const body = JSON.stringify(value);
+  // As bytes: Node sends the headers in a string body's encoding, which would garble utf8Header.
+  const body = Buffer.from(JSON.stringify(value));
   response.writeHead(status, {
     ...extraHeaders,
     "Content-Type": "application/json",
-    "Content-Length": Buffer.byteLength(body),
+    "Content-Length": body.length,
   });
   response.end(body);
 }
