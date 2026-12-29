@@ -41,13 +41,20 @@ internal class DownloadTransfer(
 
   private fun transfer(): HybridFileSpec {
     checkBeforeRequest()
-    val offset = resumeOffset()
-    val own = ownHeaders(offset)
-    val placed = DownloadRedirects.execute(request(own), own, operation).use { response -> receive(response, offset) }
+    val placed = download(resumeOffset())
     placed.install(plan.overwrite, operation)
     holds.beforeSettle()
     progress?.finish()
     return HybridFile(placed.destination)
+  }
+
+  /** Starts over from byte 0 when the reply is about another version of the file. */
+  private fun download(offset: Long): DownloadPlacement {
+    val own = ownHeaders(offset)
+    val placed = DownloadRedirects.execute(request(own), own, operation).use { response ->
+      if (DownloadReply.isOtherVersion(response, offset, validator)) null else receive(response, offset)
+    }
+    return placed ?: download(0)
   }
 
   /** Destination problems that need no reply reject before any request. */

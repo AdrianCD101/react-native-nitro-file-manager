@@ -85,9 +85,9 @@ await Network.discardResumeData(resumeData);
 - **`resumeDownload(resumeData, options?)`:** continues into the same destination and `overwrite`
   mode, with optional new `url`, `headers` (default: original), `signal`, and `onProgress`
   (`bytesDone` includes prior bytes). Sends `Range` + `If-Range` with strong `ETag` or
-  `Last-Modified`; restarts from byte 0 if validator is missing/weak/changed, server sends full
-  file, or partial is gone. Always resumable (even on `httpError` like an expired signed URL).
-  Platform-specific (`invalidArgument` elsewhere).
+  `Last-Modified`; restarts from byte 0 if validator is missing/weak/changed (also when the server
+  ignores `If-Range`), server sends full file, or partial is gone. Always resumable (even on
+  `httpError` like an expired signed URL). Platform-specific (`invalidArgument` elsewhere).
 - **Security:** `resumeData` is unencrypted base64 JSON containing the URL, request headers
   (`Authorization`), and destination path — store it in Keychain / Android Keystore.
 

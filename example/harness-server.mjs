@@ -114,7 +114,8 @@ function ifRangeMatches(value, current) {
 /**
  * GET /fixture/<size>[/<name>], and the same body under /resigned/<size>[/<name>] for a
  * re-signed URL. Query: digest=1 (JSON sha256), version=<n> (a changed file with new validators),
- * validator=both|etag|last-modified|none, noRange=1 (ignore Range), chunked=1 (no Content-Length),
+ * validator=both|etag|last-modified|none, noRange=1 (ignore Range), ignoreIfRange=1 (send the range
+ * even when If-Range does not match, as Hugging Face's CDN does), chunked=1 (no Content-Length),
  * name=<attachment name> (sent as filename*), rawName=<name> (sent as a plain quoted filename),
  * slow=<ms per 64 KiB>, dropAfter=<bytes> (close the connection after
  * that many body bytes), record=<id>, holdAfter=<n> (with record: answer the first n requests
@@ -169,12 +170,22 @@ async function serveFixture(url, parts, request, response) {
     headers["Accept-Ranges"] = "bytes";
   }
 
-  if (ranged && range !== null && ifRangeMatches(request.headers["if-range"], current)) {
+  const ignoresIfRange = url.searchParams.get("ignoreIfRange") === "1";
+
+  if (
+    ranged &&
+    range !== null &&
+    (ignoresIfRange || ifRangeMatches(request.headers["if-range"], current))
+  ) {
     start = Number(range[1]);
 
     if (start >= size) {
       record(url, request, 416);
-      response.writeHead(416, { "Content-Range": `bytes */${size}`, "Content-Length": "0" });
+      response.writeHead(416, {
+        ...headers,
+        "Content-Range": `bytes */${size}`,
+        "Content-Length": "0",
+      });
 
       response.end();
 

@@ -38,6 +38,14 @@ internal class DownloadReply private constructor(
       return total?.toLongOrNull() == offset
     }
 
+    /** Some servers ignore `If-Range` and offer the rest of a file that has changed (ADR-0024). */
+    fun isOtherVersion(response: Response, offset: Long, validator: String?): Boolean {
+      if (offset == 0L || validator == null) return false
+      if (response.code != 206 && response.code != 416) return false
+      val current = response.header(if (validator.startsWith("\"")) "ETag" else "Last-Modified") ?: return false
+      return current != validator
+    }
+
     /** `If-Range` needs a strong validator, so a weak `ETag` falls back to `Last-Modified`. */
     private fun validatorOf(response: Response): String? {
       val tag = response.header("ETag")?.takeIf { it.startsWith("\"") }

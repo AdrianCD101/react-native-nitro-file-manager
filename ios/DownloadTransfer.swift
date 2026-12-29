@@ -24,6 +24,8 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   private var announcedEnd: Int64?
   private var failure: Error?
   private var alreadyComplete = false
+  /// The reply was about another version of the file, so a new request asks for all of it.
+  private var startsOver = false
   /// Once true, the caller's headers stay off, even back at the first origin (ADR-0042).
   private var leftOrigin = false
 
@@ -50,13 +52,17 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
       try operation.begin()
       try checkBeforeRequest()
       offset = try resumeOffset()
-      let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: queue)
-      let task = session.dataTask(with: request())
-      operation.onCancel { task.cancel() }
-      task.resume()
+      send()
     } catch {
       fail(error)
     }
+  }
+
+  private func send() {
+    let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: queue)
+    let task = session.dataTask(with: request())
+    operation.onCancel { task.cancel() }
+    task.resume()
   }
 
   /// Destination problems that need no reply reject before any request.
@@ -150,7 +156,12 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
     session.finishTasksAndInvalidate()
-    if let failure {
+    if startsOver {
+      startsOver = false
+      offset = 0
+      leftOrigin = false
+      send()
+    } else if let failure {
       fail(failure)
     } else if let error, !alreadyComplete {
       fail(FileSystemError.urlSessionFailure(error))
@@ -164,6 +175,10 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   private func receive(_ response: URLResponse) throws -> URLSession.ResponseDisposition {
     guard let response = response as? HTTPURLResponse else {
       throw FileSystemError(.networkError, "The reply was not an HTTP reply")
+    }
+    if DownloadReply.isOtherVersion(response, offset: offset, validator: validator) {
+      startsOver = true
+      return .cancel
     }
     if partial != nil, DownloadReply.isAlreadyComplete(response, offset: offset) {
       alreadyComplete = true

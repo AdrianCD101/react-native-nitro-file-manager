@@ -30,6 +30,14 @@ struct DownloadReply {
     return Int64(value.dropFirst("bytes */".count)) == offset
   }
 
+  /// Some servers ignore `If-Range` and offer the rest of a file that has changed (ADR-0024).
+  static func isOtherVersion(_ response: HTTPURLResponse, offset: Int64, validator: String?) -> Bool {
+    guard offset > 0, let validator, response.statusCode == 206 || response.statusCode == 416,
+      let current = response.value(forHTTPHeaderField: validator.hasPrefix("\"") ? "ETag" : "Last-Modified")
+    else { return false }
+    return current != validator
+  }
+
   /// `bytes <start>-<end>/<total or *>`.
   static func contentRange(_ response: HTTPURLResponse) -> (start: Int64, total: Int64?)? {
     guard let value = response.value(forHTTPHeaderField: "Content-Range"), value.hasPrefix("bytes ") else { return nil }

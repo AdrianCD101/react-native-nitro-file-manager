@@ -245,6 +245,50 @@ describe("Network resumable downloads", () => {
     expect(await namesIn(folder)).toEqual(["a.bin"]);
   });
 
+  for (const validator of ["etag", "last-modified"]) {
+    it(`starts over when the file changed and the server ignores If-Range (${validator})`, async () => {
+      const folder = nextDirectory();
+      const destination = FileSystem.file(`${folder.uri}a.bin`);
+
+      const { resumeData } = await stopResumable(
+        `${BASE}/fixture/${SIZE}?validator=${validator}`,
+        destination,
+        folder,
+      );
+
+      const id = recordId("ignored-if-range");
+
+      await Network.resumeDownload(resumeData, {
+        url: `${BASE}/fixture/${SIZE}?version=1&validator=${validator}&ignoreIfRange=1&record=${id}`,
+      });
+
+      expect((await recorded(id)).map((request) => request.status)).toEqual([206, 200]);
+      await expectFixture(destination, SIZE, 1);
+      expect(await namesIn(folder)).toEqual(["a.bin"]);
+    });
+  }
+
+  it("starts over when a changed file is as long as the partial file and the server ignores If-Range", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}`,
+      destination,
+      folder,
+    );
+
+    const kept = partial.size ?? 0;
+    const id = recordId("same-length");
+
+    await Network.resumeDownload(resumeData, {
+      url: `${BASE}/fixture/${kept}?version=1&ignoreIfRange=1&record=${id}`,
+    });
+
+    expect((await recorded(id)).map((request) => request.status)).toEqual([416, 200]);
+    await expectFixture(destination, kept, 1);
+  });
+
   it("keeps the partial file unchanged and gives resume data again after a 403", async () => {
     const folder = nextDirectory();
     const destination = FileSystem.file(`${folder.uri}a.bin`);
