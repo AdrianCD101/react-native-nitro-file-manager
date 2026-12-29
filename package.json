@@ -122,7 +122,7 @@
     "oxfmt": "^0.85.0",
     "oxlint": "1.100.0",
     "react": "19.3.0",
-    "react-native": "0.88.1",
+    "react-native": "0.89.1",
     "react-native-builder-bob": "^0.44.2",
     "react-native-nitro-modules": "0.37.2",
     "semantic-release": "^26.0.3",
