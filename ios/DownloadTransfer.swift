@@ -19,6 +19,8 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   }()
   /// Known from the start when resumed, otherwise once the reply has named the file.
   private var partial: DownloadPartialFile?
+  /// Held by a resumable download from the moment its partial file exists until it settles.
+  private var claim: PartialFileClaim?
   private var validator: String?
   private var offset: Int64 = 0
   private var done: Int64 = 0
@@ -51,8 +53,19 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     let transfer = DownloadTransfer(
       operation: operation, plan: plan, holds: TransferHolds(), progress: onProgress.map(TransferProgressReporter.init),
       onResumeData: onResumeData)
-    transfer.queue.addOperation { transfer.begin() }
+    transfer.queue.addOperation { transfer.claimPartialFile() }
     return transfer.promise
+  }
+
+  /// A resume begins once a download that still writes its partial file has stopped.
+  private func claimPartialFile() {
+    guard case .resumed(let data, _) = plan.target else {
+      begin()
+      return
+    }
+    claim = PartialFileClaim.take(data.partialName, for: operation) { [self] in
+      queue.addOperation { self.begin() }
+    }
   }
 
   private func begin() {
@@ -214,7 +227,10 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     done = reply.continues ? offset : 0
     announcedEnd = response.fileSystemAnnouncedBodyLength.map { done + $0 }
     try placed.open(continuing: reply.continues)
-    if plan.resumable, let data = resumeData(for: placed) { onResumeData?(data) }
+    if plan.resumable, let data = resumeData(for: placed) {
+      if claim == nil { claim = PartialFileClaim.take(placed.partialName, for: operation) }
+      onResumeData?(data)
+    }
     progress?.start(done: done, total: reply.total)
     return .allow
   }
@@ -252,6 +268,7 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
       holds.beforeSettle()
       progress?.finish()
       holds.release()
+      claim?.release()
       promise.resolve(withResult: file)
     } catch {
       fail(error)
@@ -280,6 +297,7 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
       }
     }
     holds.release()
+    claim?.release()
     promise.reject(withError: failure)
   }
 

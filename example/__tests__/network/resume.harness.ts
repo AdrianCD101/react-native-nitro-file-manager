@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { describe, expect, it } from "react-native-harness";
+import { describe, expect, it, waitFor } from "react-native-harness";
 import { FileSystem, Network } from "react-native-nitro-file-manager";
 import type {
   ByteProgress,
@@ -168,6 +168,55 @@ describe("Network resumable downloads", () => {
     const requests = await recorded(id);
     expect(requests.map((request) => request.status)).toEqual([206, 200, 206]);
     expect(requests[2]?.headers["if-range"]).toBe(`"fixture-${SIZE}-v1"`);
+  });
+
+  it("takes over a download that still runs, which rejects cancelled", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+    const id = recordId("take-over");
+    let given = "";
+
+    const first = rejection(
+      Network.download(`${BASE}/fixture/${SIZE}?slow=50&record=${id}`, destination, {
+        resumable: true,
+        onResumeData: (data) => {
+          given = data;
+        },
+      }),
+    );
+
+    await waitFor(() => expect(given).not.toBe(""));
+    const file = await Network.resumeDownload(given);
+
+    expect((await first).code).toBe("cancelled");
+    expect(file.uri).toBe(destination.uri);
+    await expectFixture(destination, SIZE);
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
+    expect(await recorded(id)).toHaveLength(2);
+  });
+
+  it("lets the last of several resumes finish the download", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+    let given = "";
+
+    const first = rejection(
+      Network.download(`${BASE}/fixture/${SIZE}?slow=50`, destination, {
+        resumable: true,
+        onResumeData: (data) => {
+          given = data;
+        },
+      }),
+    );
+
+    await waitFor(() => expect(given).not.toBe(""));
+    const second = rejection(Network.resumeDownload(given));
+    await Network.resumeDownload(given);
+
+    expect((await first).code).toBe("cancelled");
+    expect((await second).code).toBe("cancelled");
+    await expectFixture(destination, SIZE);
+    expect(await namesIn(folder)).toEqual(["a.bin"]);
   });
 
   it("discards the partial file with the resume data a running download gave", async () => {

@@ -6,6 +6,7 @@ The library does not serialize concurrent mutations on the same path; callers mu
 
 - Cancelled requests settle only after cleanup (ADR-0017), so a caller retrying immediately after `cancelled` follows this rule without racing that cleanup.
 - Overwriting copies are the exception: they swap in at the end (ADR-0018).
+- Resuming a download is an exception: `resumeDownload()` takes the partial file over from a download that still writes it, by cancelling that download and waiting until it has stopped. Callers cannot always order the two, because resume data arrives while the download runs (ADR-0024) and a JS reload leaves the download running with nothing to await (ADR-0003); a partial file's unique name makes one small registry enough.
 - Adding atomic whole-file writes would reopen this ADR.
 
 ## Proof

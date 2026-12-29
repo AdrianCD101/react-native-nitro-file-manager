@@ -39,7 +39,17 @@ class HybridNetwork : HybridNetworkSpec() {
       target = if (target.isDirectory) DownloadTarget.NamedInFolder(target.file) else DownloadTarget.ExactFile(target.file),
     )
     NetworkTransfers.run(transfer, target.file) { holds ->
-      DownloadTransfer(transfer, plan, holds, onProgress?.let(::TransferProgressReporter), onResumeData).run()
+      val claim = PartialFileClaim(transfer)
+      val given = { data: DownloadResumeData ->
+        claim.take(data.partialName)
+        onResumeData?.invoke(data.encoded())
+        Unit
+      }
+      try {
+        DownloadTransfer(transfer, plan, holds, onProgress?.let(::TransferProgressReporter), given).run()
+      } finally {
+        claim.release()
+      }
     }
   }
 
@@ -61,7 +71,14 @@ class HybridNetwork : HybridNetworkSpec() {
       target = DownloadTarget.Resumed(data, folder),
     )
     NetworkTransfers.run(transfer, folder) { holds ->
-      DownloadTransfer(transfer, plan, holds, onProgress?.let(::TransferProgressReporter), onResumeData).run()
+      val claim = PartialFileClaim(transfer)
+      val given = onResumeData?.let { notify -> { data: DownloadResumeData -> notify(data.encoded()) } }
+      try {
+        claim.take(data.partialName)
+        DownloadTransfer(transfer, plan, holds, onProgress?.let(::TransferProgressReporter), given).run()
+      } finally {
+        claim.release()
+      }
     }
   }
 

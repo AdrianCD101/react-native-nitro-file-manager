@@ -95,9 +95,12 @@ export class NetworkClient {
    * sending neither, when the first reply had neither a strong `ETag` (RFC 9110) nor
    * `Last-Modified`, or the partial file is gone; also when the server sends the whole file. A
    * failure keeps the partial file and sets `resumeData` again.
+   *
+   * A download that still writes the partial file, such as one a JS reload left running, is taken
+   * over: it stops, its promise rejects `cancelled`, and this one continues from its bytes. When it
+   * finishes first, this one starts over, so it rejects `alreadyExists` without `overwrite`.
    * @param resumeData The `FileSystemError.resumeData` of the stopped download, or the string
-   * {@linkcode DownloadOptions.onResumeData} gave while it ran. Resume only once that download has
-   * stopped: two downloads that write one partial file can corrupt it.
+   * {@linkcode DownloadOptions.onResumeData} gave while it ran.
    * @param options See {@linkcode ResumeDownloadOptions}.
    * @throws {FileSystemError} As {@linkcode NetworkClient.download}; `invalidArgument` for resume
    * data that is malformed or came from the other platform.
@@ -124,7 +127,7 @@ export class NetworkClient {
 
   /**
    * Delete the partial file `resumeData` names; nothing else removes it. A repeat call, or one
-   * after the resumed download completed, does nothing.
+   * after the resumed download completed, does nothing. Call it only once the download has stopped.
    * @throws {FileSystemError} `invalidArgument` for resume data that is malformed or came from
    * the other platform.
    */

@@ -92,9 +92,9 @@ async function giveUpOnReport() {
   `error.resumeData` (nothing is kept before 2xx). Bare Android picked docs reject
   `resumable: true` with `invalidArgument`. Callers own partial files — nothing sweeps them;
   `discardResumeData()` deletes the partial file (idempotent).
-- **One at a time:** resume or discard only after the download that gave the string has stopped. Two
-  downloads that write one partial file can resolve with a corrupt file. A JS reload does not stop a
-  running download.
+- **Still running:** a JS reload does not stop a download. Resuming takes it over: the running
+  download stops, its promise rejects `cancelled`, and the resume continues from its bytes. Discard
+  only after the download has stopped.
 - **After a relaunch:** a destination in a picked folder needs its saved access first: keep it with
   `Picker.persist()` and call `Picker.restore()` before resuming.
 - **`resumeDownload(resumeData, options?)`:** continues into the same destination and `overwrite`
