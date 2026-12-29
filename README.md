@@ -14,9 +14,12 @@ The full documentation is at **[adriancd101.github.io/react-native-nitro-file-ma
 ## Requirements
 
 - **React Native** 0.87+ (New Architecture) and `react-native-nitro-modules` 0.37.2+ (tested on
-  RN 0.88.1 / Nitro 0.37.2).
+  RN 0.89.1 / Nitro 0.37.2).
 - **iOS:** Xcode 26+, your RN release's minimum iOS version. Bundles `PrivacyInfo.xcprivacy`
   ([iOS privacy manifest](https://adriancd101.github.io/react-native-nitro-file-manager/docs/platform-notes/#ios-privacy-manifest)).
+  Needs CocoaPods: Swift Package Manager, the default in new React Native 0.89 apps, is not
+  supported yet. Create the app with `--skip-spm`, or run `bunx react-native spm deinit` before
+  `pod install`.
 - **Android:** `minSdkVersion` 23, `compileSdk` 33+ (for `androidx.activity` 1.7.0+ photo picker).
   Feature API floors:
   - `FileSystem.publish` and `Gallery.save`: API 29+ (`FileSystem.supportsPublish`,
