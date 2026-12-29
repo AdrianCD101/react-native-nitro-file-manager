@@ -158,7 +158,7 @@ The bytes a foreground **Download** has received so far, kept on disk when `resu
 _Avoid_: temp file, staging
 
 **Resume data**:
-The opaque text an interrupted resumable **Download** carries on its error so a later **Request** can continue from its **Partial file**.
+The opaque text a resumable **Download** gives while it runs, and again on its error, so a later **Request** can continue from its **Partial file**, also after the app was killed.
 _Avoid_: pause token, checkpoint
 
 **Background download**:

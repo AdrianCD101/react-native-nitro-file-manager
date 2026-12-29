@@ -27,6 +27,7 @@
 #include "JFunc_void_WatchChange.hpp"
 #include "JHybridGallerySpec.hpp"
 #include "JHybridNetworkSpec.hpp"
+#include "JFunc_void_std__string.hpp"
 #include "JHybridPickerSpec.hpp"
 #include "JFunc_void_double.hpp"
 #include "JHybridPickerOperationSpec.hpp"
@@ -109,6 +110,7 @@ void registerAllNatives() {
   margelo::nitro::nitrofilemanager::JFunc_void_WatchChange_cxx::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridGallerySpec::CxxPart::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridNetworkSpec::CxxPart::registerNatives();
+  margelo::nitro::nitrofilemanager::JFunc_void_std__string_cxx::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridPickerSpec::CxxPart::registerNatives();
   margelo::nitro::nitrofilemanager::JFunc_void_double_cxx::registerNatives();
   margelo::nitro::nitrofilemanager::JHybridPickerOperationSpec::CxxPart::registerNatives();

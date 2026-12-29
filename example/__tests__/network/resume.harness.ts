@@ -105,6 +105,118 @@ describe("Network resumable downloads", () => {
     expect(requests[1]?.status).toBe(206);
   });
 
+  it("gives resume data once, before the first progress, and it resumes the stopped download", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+    const id = recordId("given");
+    const events: Array<string> = [];
+    const given: Array<string> = [];
+
+    const error = await stopTransfer((signal) =>
+      Network.download(`${BASE}/fixture/${SIZE}?record=${id}`, destination, {
+        resumable: true,
+        signal,
+        onResumeData: (data) => {
+          events.push("resume data");
+          given.push(data);
+        },
+        onProgress: () => events.push("progress"),
+      }),
+    );
+
+    expect(error.code).toBe("cancelled");
+    expect(given).toHaveLength(1);
+    expect(events.slice(0, 2)).toEqual(["resume data", "progress"]);
+    const kept = (await partialsIn(folder))[0]?.size ?? 0;
+    expect(kept).toBeGreaterThan(0);
+
+    await Network.resumeDownload(given[0] ?? "");
+    await expectFixture(destination, SIZE);
+    expect((await recorded(id))[1]?.headers.range).toBe(`bytes=${kept}-`);
+  });
+
+  it("gives resume data again when it continues and when it starts over, for the URL it used", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+    const { resumeData } = await stopResumable(`${BASE}/fixture/${SIZE}`, destination, folder);
+    const id = recordId("given-again");
+    const continuing: Array<string> = [];
+    const startingOver: Array<string> = [];
+
+    await stopTransfer((signal) =>
+      Network.resumeDownload(resumeData, {
+        url: `${BASE}/resigned/${SIZE}?record=${id}`,
+        signal,
+        onResumeData: (data) => continuing.push(data),
+      }),
+    );
+
+    expect(continuing).toHaveLength(1);
+
+    await stopTransfer((signal) =>
+      Network.resumeDownload(continuing[0] ?? "", {
+        url: `${BASE}/fixture/${SIZE}?version=1&record=${id}`,
+        signal,
+        onResumeData: (data) => startingOver.push(data),
+      }),
+    );
+
+    expect(startingOver).toHaveLength(1);
+    await Network.resumeDownload(startingOver[0] ?? "");
+    await expectFixture(destination, SIZE, 1);
+
+    const requests = await recorded(id);
+    expect(requests.map((request) => request.status)).toEqual([206, 200, 206]);
+    expect(requests[2]?.headers["if-range"]).toBe(`"fixture-${SIZE}-v1"`);
+  });
+
+  it("discards the partial file with the resume data a running download gave", async () => {
+    const folder = nextDirectory();
+    const given: Array<string> = [];
+
+    await stopTransfer((signal) =>
+      Network.download(`${BASE}/fixture/${SIZE}`, folder, {
+        resumable: true,
+        signal,
+        onResumeData: (data) => given.push(data),
+      }),
+    );
+
+    expect((await partialsIn(folder)).length).toBe(1);
+    await Network.discardResumeData(given[0] ?? "");
+    expect(await namesIn(folder)).toEqual([]);
+  });
+
+  it("gives no resume data without resumable, for a 4xx reply, or for a complete partial file", async () => {
+    const folder = nextDirectory();
+    const given: Array<string> = [];
+    const onResumeData = (data: string) => given.push(data);
+
+    await Network.download(`${BASE}/fixture/512`, folder, { onResumeData });
+    await rejection(
+      Network.download(`${BASE}/status/404`, folder, { resumable: true, onResumeData }),
+    );
+
+    // Last-Modified is the same for every size, so the shorter file is the partial file, complete.
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+
+    const { resumeData, partial } = await stopResumable(
+      `${BASE}/fixture/${SIZE}?validator=last-modified`,
+      destination,
+      folder,
+    );
+
+    const kept = partial.size ?? 0;
+
+    await Network.resumeDownload(resumeData, {
+      url: `${BASE}/fixture/${kept}?validator=last-modified`,
+      onResumeData,
+    });
+
+    await expectFixture(destination, kept);
+    expect(given).toEqual([]);
+  });
+
   it("asks the original URL again and resumes at the other origin it redirects to", async () => {
     const folder = nextDirectory();
     const destination = FileSystem.file(`${folder.uri}a.bin`);

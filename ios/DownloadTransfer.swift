@@ -8,6 +8,8 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   private let plan: DownloadPlan
   private let holds: TransferHolds
   private let progress: TransferProgressReporter?
+  /// Called for a resumable download once the partial file is open, and emptied when starting over.
+  private let onResumeData: ((String) -> Void)?
   private let promise = Promise<any HybridFileSpec>()
   private let queue: OperationQueue = {
     let queue = OperationQueue()
@@ -29,20 +31,26 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   /// Once true, the caller's headers stay off, even back at the first origin (ADR-0042).
   private var leftOrigin = false
 
-  private init(operation: HybridTransferOperation, plan: DownloadPlan, holds: TransferHolds, progress: TransferProgressReporter?) {
+  private init(
+    operation: HybridTransferOperation, plan: DownloadPlan, holds: TransferHolds, progress: TransferProgressReporter?,
+    onResumeData: ((String) -> Void)?
+  ) {
     self.operation = operation
     self.plan = plan
     self.holds = holds
     self.progress = progress
+    self.onResumeData = onResumeData
     super.init()
   }
 
   /// The test holds are claimed now, on the calling thread.
   static func start(
-    operation: HybridTransferOperation, plan: DownloadPlan, onProgress: ((ByteProgress) -> Void)?
+    operation: HybridTransferOperation, plan: DownloadPlan, onProgress: ((ByteProgress) -> Void)?,
+    onResumeData: ((String) -> Void)?
   ) -> Promise<any HybridFileSpec> {
     let transfer = DownloadTransfer(
-      operation: operation, plan: plan, holds: TransferHolds(), progress: onProgress.map(TransferProgressReporter.init))
+      operation: operation, plan: plan, holds: TransferHolds(), progress: onProgress.map(TransferProgressReporter.init),
+      onResumeData: onResumeData)
     transfer.queue.addOperation { transfer.begin() }
     return transfer.promise
   }
@@ -206,6 +214,7 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     done = reply.continues ? offset : 0
     announcedEnd = response.fileSystemAnnouncedBodyLength.map { done + $0 }
     try placed.open(continuing: reply.continues)
+    if plan.resumable, let data = resumeData(for: placed) { onResumeData?(data) }
     progress?.start(done: done, total: reply.total)
     return .allow
   }
@@ -275,11 +284,15 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   }
 
   private func keep(_ partial: DownloadPartialFile) {
-    guard (try? partial.partialLength()) != nil, let url = plan.request.url?.absoluteString else { return }
+    guard (try? partial.partialLength()) != nil, let data = resumeData(for: partial) else { return }
+    operation.record(resumeData: data)
+  }
+
+  private func resumeData(for partial: DownloadPartialFile) -> String? {
+    guard let url = plan.request.url?.absoluteString else { return nil }
     let data = DownloadResumeData(
       url: url, headers: plan.headers, folderURI: partial.folder.url.absoluteString, name: partial.name,
       partialName: partial.partialName, overwrite: plan.overwrite, validator: validator)
-    if let encoded = try? data.encoded() { operation.record(resumeData: encoded) }
+    return try? data.encoded()
   }
-
 }

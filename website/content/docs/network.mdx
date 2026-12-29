@@ -61,27 +61,36 @@ try {
 
 ## Resumable downloads
 
-Pause a foreground download by aborting with `resumable: true`.
+Pause a foreground download by aborting with `resumable: true`. Store the resume data that
+`onResumeData` gives when the download starts, and it can continue after an abort, a dropped
+connection, or the app being killed:
 
 ```ts
-try {
-  await Network.download(url, file, { resumable: true, signal });
-} catch (error) {
-  if (error instanceof FileSystemError && error.resumeData !== undefined) {
-    await secureStorage.set("report-resume", error.resumeData);
-  }
+const key = "report-resume";
+const onResumeData = (data: string) => secureStorage.set(key, data);
+
+async function fetchReport(signal: AbortSignal) {
+  const url = await signUrl("report.pdf");
+  const saved = await secureStorage.get(key);
+  const report = saved
+    ? await Network.resumeDownload(saved, { url, signal, onResumeData })
+    : await Network.download(url, file, { resumable: true, signal, onResumeData });
+  await secureStorage.remove(key); // Complete: nothing left to resume
+  return report;
 }
 
-const resumeData = await secureStorage.get("report-resume");
-await Network.resumeDownload(resumeData, { url: await signUrl("report.pdf") });
 // Or give up and remove the partial file:
-await Network.discardResumeData(resumeData);
+await Network.discardResumeData(saved);
 ```
 
-- **Partial file & `resumeData`:** once a 2xx reply creates the partial file, `cancelled` or
-  `networkError` keeps it and sets `error.resumeData` (nothing is kept before 2xx). Bare Android
-  picked docs reject `resumable: true` with `invalidArgument`. Callers own partial files — nothing
-  sweeps them; `discardResumeData()` deletes the partial file (idempotent).
+- **Partial file & `resumeData`:** once a 2xx reply creates the partial file, `onResumeData` is
+  called once, before the first progress. The string stays valid until the download completes or you
+  discard it. `cancelled` or `networkError` keeps the partial file and also sets
+  `error.resumeData` (nothing is kept before 2xx). Bare Android picked docs reject
+  `resumable: true` with `invalidArgument`. Callers own partial files — nothing sweeps them;
+  `discardResumeData()` deletes the partial file (idempotent).
+- **After a relaunch:** a destination in a picked folder needs its saved access first: keep it with
+  `Picker.persist()` and call `Picker.restore()` before resuming.
 - **`resumeDownload(resumeData, options?)`:** continues into the same destination and `overwrite`
   mode, with optional new `url`, `headers` (default: original), `signal`, and `onProgress`
   (`bytesDone` includes prior bytes). Sends `Range` + `If-Range` with strong `ETag` or

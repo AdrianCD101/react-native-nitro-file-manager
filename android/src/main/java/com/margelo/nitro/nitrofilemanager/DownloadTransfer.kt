@@ -19,6 +19,8 @@ internal class DownloadTransfer(
   private val plan: DownloadPlan,
   private val holds: TransferHolds,
   private val progress: TransferProgressReporter?,
+  /** Called for a resumable download once the partial file is open, and emptied when starting over. */
+  private val onResumeData: ((String) -> Unit)? = null,
   /** Called before the body's first byte is written. */
   private val onPlaced: ((DownloadResumeData) -> Unit)? = null,
 ) {
@@ -119,6 +121,7 @@ internal class DownloadTransfer(
     progress?.start(start, reply.total)
     val sink = placed.open(reply.continues)
     try {
+      if (plan.resumable) resumeData(placed)?.let { onResumeData?.invoke(it.encoded()) }
       write(body, sink, start)
     } finally {
       sink.close()

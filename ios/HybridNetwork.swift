@@ -22,7 +22,7 @@ final class HybridNetwork: HybridNetworkSpec {
 
   func download(
     operation: any HybridTransferOperationSpec, url: String, destination: EntryReference,
-    request: DownloadRequest, onProgress: ((ByteProgress) -> Void)?
+    request: DownloadRequest, onProgress: ((ByteProgress) -> Void)?, onResumeData: ((String) -> Void)?
   ) throws -> Promise<any HybridFileSpec> {
     do {
       let transfer = try HybridTransferOperation.of(operation)
@@ -35,7 +35,8 @@ final class HybridNetwork: HybridNetworkSpec {
         overwrite: request.overwrite ?? false,
         resumable: request.resumable ?? false,
         target: target.isDirectory ? .namedInFolder(target.snapshot) : .exactFile(target.snapshot))
-      return DownloadTransfer.start(operation: transfer, plan: plan, onProgress: onProgress)
+      return DownloadTransfer.start(
+        operation: transfer, plan: plan, onProgress: onProgress, onResumeData: onResumeData)
     } catch {
       return Promise.rejected(withError: FileSystemError.convert(error))
     }
@@ -43,7 +44,7 @@ final class HybridNetwork: HybridNetworkSpec {
 
   func resumeDownload(
     operation: any HybridTransferOperationSpec, resumeData: String, request: ResumeDownloadRequest,
-    onProgress: ((ByteProgress) -> Void)?
+    onProgress: ((ByteProgress) -> Void)?, onResumeData: ((String) -> Void)?
   ) throws -> Promise<any HybridFileSpec> {
     do {
       let transfer = try HybridTransferOperation.of(operation)
@@ -55,7 +56,8 @@ final class HybridNetwork: HybridNetworkSpec {
         overwrite: data.overwrite,
         resumable: true,
         target: .resumed(data, folder: try data.folderSnapshot()))
-      return DownloadTransfer.start(operation: transfer, plan: plan, onProgress: onProgress)
+      return DownloadTransfer.start(
+        operation: transfer, plan: plan, onProgress: onProgress, onResumeData: onResumeData)
     } catch {
       return Promise.rejected(withError: FileSystemError.convert(error))
     }

@@ -29,7 +29,8 @@ export interface Network extends HybridObject<{ ios: "swift"; android: "kotlin" 
   /**
    * GET `url` into `destination`, a File (the exact target) or a Directory (named from
    * `Content-Disposition`, then the last URL path segment, then `download`). The body goes to a
-   * partial file beside the target, swapped in when complete.
+   * partial file beside the target, swapped in when complete. A resumable download calls
+   * `onResumeData` once the partial file is open, before any progress.
    */
   download(
     operation: TransferOperation,
@@ -37,14 +38,19 @@ export interface Network extends HybridObject<{ ios: "swift"; android: "kotlin" 
     destination: EntryReference,
     request: DownloadRequest,
     onProgress?: (progress: ByteProgress) => void,
+    onResumeData?: (resumeData: string) => void,
   ): Promise<File>;
 
-  /** Continue a resumable download from its partial file with `Range` and `If-Range`. */
+  /**
+   * Continue a resumable download from its partial file with `Range` and `If-Range`. It calls
+   * `onResumeData` as `download` does, whether it continues or starts over.
+   */
   resumeDownload(
     operation: TransferOperation,
     resumeData: string,
     request: ResumeDownloadRequest,
     onProgress?: (progress: ByteProgress) => void,
+    onResumeData?: (resumeData: string) => void,
   ): Promise<File>;
 
   /** Delete the partial file resume data names; nothing happens when it is already gone. */

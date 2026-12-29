@@ -69,18 +69,21 @@ export class NetworkClient {
       options?.signal,
       options?.onProgress,
       () => nativeOf(this).createOperation(),
-      async (operation, notify) =>
-        File.fromNative(
-          await nativeOf(this).download(
-            operation,
-            url,
-            entryReference(nativeEntryOf(to)),
-            {
-              headers: options?.headers,
-              overwrite: options?.overwrite,
-              resumable: options?.resumable,
-            },
-            notify,
+      (operation, notify) =>
+        withProgressGate(options?.onResumeData, async (notifyResumeData) =>
+          File.fromNative(
+            await nativeOf(this).download(
+              operation,
+              url,
+              entryReference(nativeEntryOf(to)),
+              {
+                headers: options?.headers,
+                overwrite: options?.overwrite,
+                resumable: options?.resumable,
+              },
+              notify,
+              notifyResumeData,
+            ),
           ),
         ),
     );
@@ -92,7 +95,8 @@ export class NetworkClient {
    * sending neither, when the first reply had neither a strong `ETag` (RFC 9110) nor
    * `Last-Modified`, or the partial file is gone; also when the server sends the whole file. A
    * failure keeps the partial file and sets `resumeData` again.
-   * @param resumeData The `FileSystemError.resumeData` of the stopped download.
+   * @param resumeData The `FileSystemError.resumeData` of the stopped download, or the string
+   * {@linkcode DownloadOptions.onResumeData} gave while it ran.
    * @param options See {@linkcode ResumeDownloadOptions}.
    * @throws {FileSystemError} As {@linkcode NetworkClient.download}; `invalidArgument` for resume
    * data that is malformed or came from the other platform.
@@ -102,13 +106,16 @@ export class NetworkClient {
       options?.signal,
       options?.onProgress,
       () => nativeOf(this).createOperation(),
-      async (operation, notify) =>
-        File.fromNative(
-          await nativeOf(this).resumeDownload(
-            operation,
-            resumeData,
-            { url: options?.url, headers: options?.headers },
-            notify,
+      (operation, notify) =>
+        withProgressGate(options?.onResumeData, async (notifyResumeData) =>
+          File.fromNative(
+            await nativeOf(this).resumeDownload(
+              operation,
+              resumeData,
+              { url: options?.url, headers: options?.headers },
+              notify,
+              notifyResumeData,
+            ),
           ),
         ),
     );

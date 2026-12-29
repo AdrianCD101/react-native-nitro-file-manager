@@ -68,6 +68,8 @@ export function createMockNetwork(): MockNetwork {
 
 /** What {@linkcode replayTransfer} plays before it settles. */
 export interface MockTransfer<T> {
+  /** Given to `onResumeData` before the progress, as a resumable download does. */
+  resumeData?: string;
   /** Updates delivered to `onProgress` in order, one per microtask, before the transfer settles. */
   progress?: Array<ByteProgress>;
   /** The value the transfer resolves with after the progress. */
@@ -91,10 +93,23 @@ export interface MockTransfer<T> {
  * );
  */
 export async function replayTransfer<T>(
-  options: { signal?: AbortSignal; onProgress?: (progress: ByteProgress) => void } | undefined,
+  options:
+    | {
+        signal?: AbortSignal;
+        onProgress?: (progress: ByteProgress) => void;
+        onResumeData?: (resumeData: string) => void;
+      }
+    | undefined,
   transfer: MockTransfer<T>,
 ): Promise<T> {
   const signal = options?.signal;
+
+  if (transfer.resumeData !== undefined) {
+    requireActive(signal);
+    await Promise.resolve();
+    requireActive(signal);
+    options?.onResumeData?.(transfer.resumeData);
+  }
 
   for (const progress of transfer.progress ?? []) {
     requireActive(signal);

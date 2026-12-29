@@ -1371,6 +1371,21 @@ namespace margelo::nitro::nitrofilemanager::bridge::swift {
     return optional.value();
   }
   
+  // pragma MARK: std::optional<std::function<void(const std::string& /* resumeData */)>>
+  /**
+   * Specialized version of `std::optional<std::function<void(const std::string& / * resumeData * /)>>`.
+   */
+  using std__optional_std__function_void_const_std__string_____resumeData______ = std::optional<std::function<void(const std::string& /* resumeData */)>>;
+  inline std::optional<std::function<void(const std::string& /* resumeData */)>> create_std__optional_std__function_void_const_std__string_____resumeData______(const std::function<void(const std::string& /* resumeData */)>& value) noexcept {
+    return std::optional<std::function<void(const std::string& /* resumeData */)>>(value);
+  }
+  inline bool has_value_std__optional_std__function_void_const_std__string_____resumeData______(const std::optional<std::function<void(const std::string& /* resumeData */)>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::function<void(const std::string& /* resumeData */)> get_std__optional_std__function_void_const_std__string_____resumeData______(const std::optional<std::function<void(const std::string& /* resumeData */)>>& optional) noexcept {
+    return optional.value();
+  }
+  
   // pragma MARK: std::shared_ptr<Promise<UploadResult>>
   /**
    * Specialized version of `std::shared_ptr<Promise<UploadResult>>`.

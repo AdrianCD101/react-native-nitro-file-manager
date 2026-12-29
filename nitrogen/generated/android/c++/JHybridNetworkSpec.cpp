@@ -83,6 +83,7 @@ namespace margelo::nitro::nitrofilemanager { struct BackgroundUploadRequest; }
 #include "JFunc_void_ByteProgress.hpp"
 #include <NitroModules/JNICallable.hpp>
 #include "JByteProgress.hpp"
+#include "JFunc_void_std__string.hpp"
 #include "ResumeDownloadRequest.hpp"
 #include "JResumeDownloadRequest.hpp"
 #include "UploadRequest.hpp"
@@ -143,9 +144,9 @@ namespace margelo::nitro::nitrofilemanager {
     auto __result = method(_javaPart);
     return __result->getJHybridTransferOperationSpec();
   }
-  std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> JHybridNetworkSpec::download(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& url, const EntryReference& destination, const DownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridTransferOperationSpec::JavaPart> /* operation */, jni::alias_ref<jni::JString> /* url */, jni::alias_ref<JEntryReference> /* destination */, jni::alias_ref<JDownloadRequest> /* request */, jni::alias_ref<JFunc_void_ByteProgress::javaobject> /* onProgress */)>("download_cxx");
-    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridTransferOperationSpec>(operation)->getJavaPart(), jni::make_jstring(url), JEntryReference::fromCpp(destination), JDownloadRequest::fromCpp(request), onProgress.has_value() ? JFunc_void_ByteProgress_cxx::fromCpp(onProgress.value()) : nullptr);
+  std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> JHybridNetworkSpec::download(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& url, const EntryReference& destination, const DownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress, const std::optional<std::function<void(const std::string& /* resumeData */)>>& onResumeData) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridTransferOperationSpec::JavaPart> /* operation */, jni::alias_ref<jni::JString> /* url */, jni::alias_ref<JEntryReference> /* destination */, jni::alias_ref<JDownloadRequest> /* request */, jni::alias_ref<JFunc_void_ByteProgress::javaobject> /* onProgress */, jni::alias_ref<JFunc_void_std__string::javaobject> /* onResumeData */)>("download_cxx");
+    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridTransferOperationSpec>(operation)->getJavaPart(), jni::make_jstring(url), JEntryReference::fromCpp(destination), JDownloadRequest::fromCpp(request), onProgress.has_value() ? JFunc_void_ByteProgress_cxx::fromCpp(onProgress.value()) : nullptr, onResumeData.has_value() ? JFunc_void_std__string_cxx::fromCpp(onResumeData.value()) : nullptr);
     return [&]() {
       auto __promise = Promise<std::shared_ptr<HybridFileSpec>>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
@@ -159,9 +160,9 @@ namespace margelo::nitro::nitrofilemanager {
       return __promise;
     }();
   }
-  std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> JHybridNetworkSpec::resumeDownload(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& resumeData, const ResumeDownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridTransferOperationSpec::JavaPart> /* operation */, jni::alias_ref<jni::JString> /* resumeData */, jni::alias_ref<JResumeDownloadRequest> /* request */, jni::alias_ref<JFunc_void_ByteProgress::javaobject> /* onProgress */)>("resumeDownload_cxx");
-    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridTransferOperationSpec>(operation)->getJavaPart(), jni::make_jstring(resumeData), JResumeDownloadRequest::fromCpp(request), onProgress.has_value() ? JFunc_void_ByteProgress_cxx::fromCpp(onProgress.value()) : nullptr);
+  std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> JHybridNetworkSpec::resumeDownload(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& resumeData, const ResumeDownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress, const std::optional<std::function<void(const std::string& /* resumeData */)>>& onResumeData) {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JHybridTransferOperationSpec::JavaPart> /* operation */, jni::alias_ref<jni::JString> /* resumeData */, jni::alias_ref<JResumeDownloadRequest> /* request */, jni::alias_ref<JFunc_void_ByteProgress::javaobject> /* onProgress */, jni::alias_ref<JFunc_void_std__string::javaobject> /* onResumeData */)>("resumeDownload_cxx");
+    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridTransferOperationSpec>(operation)->getJavaPart(), jni::make_jstring(resumeData), JResumeDownloadRequest::fromCpp(request), onProgress.has_value() ? JFunc_void_ByteProgress_cxx::fromCpp(onProgress.value()) : nullptr, onResumeData.has_value() ? JFunc_void_std__string_cxx::fromCpp(onResumeData.value()) : nullptr);
     return [&]() {
       auto __promise = Promise<std::shared_ptr<HybridFileSpec>>::create();
       __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {

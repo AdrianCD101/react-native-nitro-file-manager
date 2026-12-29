@@ -15,8 +15,8 @@ public protocol HybridNetworkSpec_protocol: HybridObject {
 
   // Methods
   func createOperation() throws -> (any HybridTransferOperationSpec)
-  func download(operation: (any HybridTransferOperationSpec), url: String, destination: EntryReference, request: DownloadRequest, onProgress: ((_ progress: ByteProgress) -> Void)?) throws -> Promise<(any HybridFileSpec)>
-  func resumeDownload(operation: (any HybridTransferOperationSpec), resumeData: String, request: ResumeDownloadRequest, onProgress: ((_ progress: ByteProgress) -> Void)?) throws -> Promise<(any HybridFileSpec)>
+  func download(operation: (any HybridTransferOperationSpec), url: String, destination: EntryReference, request: DownloadRequest, onProgress: ((_ progress: ByteProgress) -> Void)?, onResumeData: ((_ resumeData: String) -> Void)?) throws -> Promise<(any HybridFileSpec)>
+  func resumeDownload(operation: (any HybridTransferOperationSpec), resumeData: String, request: ResumeDownloadRequest, onProgress: ((_ progress: ByteProgress) -> Void)?, onResumeData: ((_ resumeData: String) -> Void)?) throws -> Promise<(any HybridFileSpec)>
   func discardResumeData(resumeData: String) throws -> Promise<Void>
   func upload(operation: (any HybridTransferOperationSpec), source: EntryReference, url: String, request: UploadRequest, onProgress: ((_ progress: ByteProgress) -> Void)?) throws -> Promise<UploadResult>
   func backgroundDownload(operation: (any HybridTransferOperationSpec), url: String, destination: EntryReference, request: BackgroundDownloadRequest, onProgress: ((_ progress: ByteProgress) -> Void)?) throws -> Promise<(any HybridFileSpec)>

@@ -64,7 +64,8 @@ sub.emit({ type: "created", target: createMockFile(`${inbox.uri}a.pdf`, { exists
 
 Emitting `deleted` or `renamed` for `watchedUri` ends the subscription (`isActive = false`).
 
-- **Network progress & abort:** configure transfer mocks with `replayTransfer(options, { progress, result?, error? })`:
+- **Network progress & abort:** configure transfer mocks with `replayTransfer(options, { resumeData?, progress?, result?, error? })`; `resumeData` goes to
+  `onResumeData` before the progress:
 
 ```ts
 Network.download.mockImplementation((_url, _to, options) =>

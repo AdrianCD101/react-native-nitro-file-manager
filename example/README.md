@@ -14,7 +14,7 @@ its QA driver screens and the driver logic under `checks/`.
 | Pickers | `src/picker/`     | Import, multi-import, export, grant survival, Activity recreation, external providers, abort, death. |
 | Sharing | `src/sharing/`    | Share sheet and "open in" scenarios: dismissal, background, recovery, foreign grants, viewers.       |
 | Gallery | `src/gallery/`    | Media-library saves, permission and source checks.                                                   |
-| Network | `src/network/`    | Background download and background upload across a process kill.                                     |
+| Network | `src/network/`    | Background download, background upload and a resumed download across a process kill.                 |
 
 Driver screens render one verdict per action so an Argent e2e test can read it. Route names double
 as `nav-<route>` and `screen-<route>` test IDs, and every screen has a deep link under the

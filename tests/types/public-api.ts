@@ -263,6 +263,17 @@ void network.backgroundDownload("https://x.test/a", file, {});
 // @ts-expect-error A background download has no resumable option.
 void network.backgroundDownload("https://x.test/a", file, { id: "a", resumable: true });
 
+// The resume data of a foreground download arrives while it runs.
+void network.download("https://x.test/a", file, {
+  resumable: true,
+  onResumeData: (resumeData) => {
+    void network.resumeDownload(resumeData, { onResumeData: (next: string) => next });
+  },
+});
+
+// @ts-expect-error A background download gives no resume data; it resumes by itself.
+void network.backgroundDownload("https://x.test/a", file, { id: "a", onResumeData: () => {} });
+
 export const attached: Promise<File> = network.attachBackgroundDownload("a");
 
 export const pendingStates: Promise<Array<"active" | "completed" | "failed">> = network

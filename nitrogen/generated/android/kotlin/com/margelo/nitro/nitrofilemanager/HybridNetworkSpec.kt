@@ -40,21 +40,21 @@ abstract class HybridNetworkSpec: HybridObject() {
   @Keep
   abstract fun createOperation(): HybridTransferOperationSpec
   
-  abstract fun download(operation: HybridTransferOperationSpec, url: String, destination: EntryReference, request: DownloadRequest, onProgress: ((progress: ByteProgress) -> Unit)?): Promise<HybridFileSpec>
+  abstract fun download(operation: HybridTransferOperationSpec, url: String, destination: EntryReference, request: DownloadRequest, onProgress: ((progress: ByteProgress) -> Unit)?, onResumeData: ((resumeData: String) -> Unit)?): Promise<HybridFileSpec>
   
   @DoNotStrip
   @Keep
-  private fun download_cxx(operation: HybridTransferOperationSpec, url: String, destination: EntryReference, request: DownloadRequest, onProgress: Func_void_ByteProgress?): Promise<HybridFileSpec> {
-    val __result = download(operation, url, destination, request, onProgress?.let { it })
+  private fun download_cxx(operation: HybridTransferOperationSpec, url: String, destination: EntryReference, request: DownloadRequest, onProgress: Func_void_ByteProgress?, onResumeData: Func_void_std__string?): Promise<HybridFileSpec> {
+    val __result = download(operation, url, destination, request, onProgress?.let { it }, onResumeData?.let { it })
     return __result
   }
   
-  abstract fun resumeDownload(operation: HybridTransferOperationSpec, resumeData: String, request: ResumeDownloadRequest, onProgress: ((progress: ByteProgress) -> Unit)?): Promise<HybridFileSpec>
+  abstract fun resumeDownload(operation: HybridTransferOperationSpec, resumeData: String, request: ResumeDownloadRequest, onProgress: ((progress: ByteProgress) -> Unit)?, onResumeData: ((resumeData: String) -> Unit)?): Promise<HybridFileSpec>
   
   @DoNotStrip
   @Keep
-  private fun resumeDownload_cxx(operation: HybridTransferOperationSpec, resumeData: String, request: ResumeDownloadRequest, onProgress: Func_void_ByteProgress?): Promise<HybridFileSpec> {
-    val __result = resumeDownload(operation, resumeData, request, onProgress?.let { it })
+  private fun resumeDownload_cxx(operation: HybridTransferOperationSpec, resumeData: String, request: ResumeDownloadRequest, onProgress: Func_void_ByteProgress?, onResumeData: Func_void_std__string?): Promise<HybridFileSpec> {
+    val __result = resumeDownload(operation, resumeData, request, onProgress?.let { it }, onResumeData?.let { it })
     return __result
   }
   

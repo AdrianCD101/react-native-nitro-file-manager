@@ -141,16 +141,16 @@ namespace margelo::nitro::nitrofilemanager {
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> download(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& url, const EntryReference& destination, const DownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) override {
-      auto __result = _swiftPart.download(operation, url, std::forward<decltype(destination)>(destination), std::forward<decltype(request)>(request), onProgress);
+    inline std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> download(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& url, const EntryReference& destination, const DownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress, const std::optional<std::function<void(const std::string& /* resumeData */)>>& onResumeData) override {
+      auto __result = _swiftPart.download(operation, url, std::forward<decltype(destination)>(destination), std::forward<decltype(request)>(request), onProgress, onResumeData);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
       auto __value = std::move(__result.value());
       return __value;
     }
-    inline std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> resumeDownload(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& resumeData, const ResumeDownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress) override {
-      auto __result = _swiftPart.resumeDownload(operation, resumeData, std::forward<decltype(request)>(request), onProgress);
+    inline std::shared_ptr<Promise<std::shared_ptr<HybridFileSpec>>> resumeDownload(const std::shared_ptr<HybridTransferOperationSpec>& operation, const std::string& resumeData, const ResumeDownloadRequest& request, const std::optional<std::function<void(const ByteProgress& /* progress */)>>& onProgress, const std::optional<std::function<void(const std::string& /* resumeData */)>>& onResumeData) override {
+      auto __result = _swiftPart.resumeDownload(operation, resumeData, std::forward<decltype(request)>(request), onProgress, onResumeData);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

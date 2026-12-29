@@ -217,6 +217,7 @@ describe("Network.download", () => {
       { entry: expect.objectContaining({ uri: "file:///root/" }) },
       { headers: { Authorization: "Bearer t" }, overwrite: true, resumable: true },
       undefined,
+      undefined,
     );
   });
 
@@ -298,6 +299,30 @@ describe("Network.download", () => {
     expect(updates).toEqual([{ bytesDone: 5, totalBytes: undefined }]);
   });
 
+  it("forwards resume data until the download settles and drops a later one", async () => {
+    const { native, network } = fakeNetwork();
+    let report: ((resumeData: string) => void) | undefined;
+
+    native.download.mockImplementation(
+      async (_operation, _url, _to, _request, _onProgress, onResumeData) => {
+        report = onResumeData;
+        onResumeData?.("resume-me");
+
+        return fakeFile("file:///root/a");
+      },
+    );
+
+    const given: Array<string> = [];
+
+    await network.download("https://example.com/a", File.fromNative(fakeFile("file:///root/a")), {
+      resumable: true,
+      onResumeData: (data) => given.push(data),
+    });
+
+    report?.("late");
+    expect(given).toEqual(["resume-me"]);
+  });
+
   it("rejects invalidArgument for a destination this library did not create", async () => {
     const { native, network } = fakeNetwork();
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no native file, so the wrapper must reject it
@@ -324,7 +349,27 @@ describe("Network.resumeDownload and discardResumeData", () => {
       "data",
       { url: "https://example.com/signed?sig=2", headers: { "X-Key": "1" } },
       undefined,
+      undefined,
     );
+  });
+
+  it("forwards resume data until the resumed download settles and drops a later one", async () => {
+    const { native, network } = fakeNetwork();
+    let report: ((resumeData: string) => void) | undefined;
+
+    native.resumeDownload.mockImplementation(
+      async (_operation, _data, _request, _onProgress, onResumeData) => {
+        report = onResumeData;
+        onResumeData?.("second");
+
+        return fakeFile("file:///root/a.bin");
+      },
+    );
+
+    const given: Array<string> = [];
+    await network.resumeDownload("first", { onResumeData: (data) => given.push(data) });
+    report?.("late");
+    expect(given).toEqual(["second"]);
   });
 
   it("converts a discard failure to a FileSystemError", async () => {

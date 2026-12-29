@@ -31,4 +31,10 @@ export interface ResumeDownloadOptions {
    * partial file, unless the download starts over.
    */
   onProgress?: (progress: ByteProgress) => void;
+  /**
+   * As {@linkcode DownloadOptions.onResumeData}, called once whether the download continues or
+   * starts over. The new string holds the `url` and `headers` of this request, so store it in
+   * place of the old one. It is not called when the partial file was already complete.
+   */
+  onResumeData?: (resumeData: string) => void;
 }

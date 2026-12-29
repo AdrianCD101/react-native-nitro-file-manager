@@ -1,0 +1,54 @@
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: "AN-4 (iOS). One OS fact (ADR-0025): what a foreground resumable download had written, and the
+      resume data stored while it ran, outlive the app's process, so the next launch resumes
+      from those bytes. The process is ended by SIGKILL, as the system ends it under
+      memory pressure.
+      The verdict needs a request for the rest of the file, answered 206, and progress that starts
+      from the kept bytes. When resume data is given, and what it holds, lives in Harness. Cleanup
+      at the end lets an immediate repeat start clean."
+  - script: { path: ../scripts/network-fixture-start-ios.mjs, timeout: 30000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-NetworkResumeAfterKill } }
+  - await: { visible: { id: nav-NetworkResumeAfterKill } }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkResumeAfterKill }
+  - await: { visible: { id: screen-NetworkResumeAfterKill }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: fixture owned } }
+  - tap: { id: an4-reset }
+  - await: { visible: { text: 'an4 baseline: ok' }, timeout: 20000 }
+  - tap: { id: an4-start }
+  - await: { visible: { text: 'an4 start: ok' }, timeout: 40000 }
+  - echo: The download is running and its resume data is stored. End the process with SIGKILL.
+  - script: { path: ../scripts/ios-kill-app-process.mjs, timeout: 30000 }
+  - launch: com.nitrofilemanagerexample
+  - await: { visible: { id: screen-Home }, timeout: 60000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-Network } }
+  - await: { visible: { id: nav-Network } }
+  - tap: { id: nav-Network }
+  - await: { visible: { id: screen-Network }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: nav-NetworkResumeAfterKill } }
+  - await: { visible: { id: nav-NetworkResumeAfterKill } }
+  - await: { idle: true }
+  - tap: { id: nav-NetworkResumeAfterKill }
+  - await: { visible: { id: screen-NetworkResumeAfterKill }, timeout: 20000 }
+  - await: { idle: true }
+  - await: { visible: { text: 'an4 ready: started' } }
+  - echo: Resume in the new process. The OS fact is the after-kill verdict
+  - tap: { id: an4-resume }
+  - await: { visible: { text: 'an4 after kill: ok' }, timeout: 90000 }
+  - tap: { id: an4-cleanup }
+  - await: { visible: { text: 'an4 cleanup: ok' }, timeout: 20000 }
+  - script: { path: ../scripts/network-fixture-stop-ios.mjs }

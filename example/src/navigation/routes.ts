@@ -22,6 +22,7 @@ export const networkTestRoutes = [
   "NetworkBackgroundDownload",
   "NetworkBackgroundUpload",
   "NetworkNotificationDenied",
+  "NetworkResumeAfterKill",
 ] as const;
 
 // SharingRecoveryChecks comes first so its link needs no scroll: AS-9 flows open it after every
@@ -113,6 +114,7 @@ export const routePaths: Record<RouteName, string> = {
   NetworkBackgroundDownload: "network/background-download",
   NetworkBackgroundUpload: "network/background-upload",
   NetworkNotificationDenied: "network/notification-denied",
+  NetworkResumeAfterKill: "network/resume-after-kill",
 };
 
 // What the screen is about first, the QA case code last.
@@ -156,6 +158,7 @@ export const routeLabels: Record<Exclude<RouteName, "Home">, string> = {
   NetworkBackgroundDownload: "Background download across a kill · AN-1",
   NetworkBackgroundUpload: "Background upload across a kill · AN-2",
   NetworkNotificationDenied: "Background download with notifications denied · AN-3",
+  NetworkResumeAfterKill: "Download resumed after a kill · AN-4",
 };
 
 export const routeDescriptions: Record<RouteName, string> = {
@@ -234,6 +237,8 @@ export const routeDescriptions: Record<RouteName, string> = {
     "Start a background upload to the fixture server, end the process, relaunch and attach; the system finished it meanwhile and the attach resolves with the reply's status.",
   NetworkNotificationDenied:
     "With the notification permission denied before launch, a background download still runs to its end and the permission stays denied.",
+  NetworkResumeAfterKill:
+    "Start a resumable download from the fixture server, end the process, relaunch and resume from the resume data stored while it ran.",
 };
 
 export const screenTestID = (route: RouteName) => `screen-${route}`;

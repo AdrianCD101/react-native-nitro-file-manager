@@ -152,7 +152,7 @@ open class HybridNetworkSpec_cxx {
   }
   
   @inline(__always)
-  public final func download(operation: bridge.std__shared_ptr_HybridTransferOperationSpec_, url: std.string, destination: EntryReference, request: DownloadRequest, onProgress: bridge.std__optional_std__function_void_const_ByteProgress_____progress______) -> bridge.Result_std__shared_ptr_Promise_std__shared_ptr_HybridFileSpec____ {
+  public final func download(operation: bridge.std__shared_ptr_HybridTransferOperationSpec_, url: std.string, destination: EntryReference, request: DownloadRequest, onProgress: bridge.std__optional_std__function_void_const_ByteProgress_____progress______, onResumeData: bridge.std__optional_std__function_void_const_std__string_____resumeData______) -> bridge.Result_std__shared_ptr_Promise_std__shared_ptr_HybridFileSpec____ {
     do {
       let __result = try self.__implementation.download(operation: { () -> any HybridTransferOperationSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridTransferOperationSpec_(operation)
@@ -165,6 +165,18 @@ open class HybridNetworkSpec_cxx {
             let __wrappedFunction = bridge.wrap_Func_void_ByteProgress(__unwrapped)
             return { (__progress: ByteProgress) -> Void in
               __wrappedFunction.call(__progress)
+            }
+          }()
+        } else {
+          return nil
+        }
+      }(), onResumeData: { () -> ((_ resumeData: String) -> Void)? in
+        if bridge.has_value_std__optional_std__function_void_const_std__string_____resumeData______(onResumeData) {
+          let __unwrapped = bridge.get_std__optional_std__function_void_const_std__string_____resumeData______(onResumeData)
+          return { () -> (String) -> Void in
+            let __wrappedFunction = bridge.wrap_Func_void_std__string(__unwrapped)
+            return { (__resumeData: String) -> Void in
+              __wrappedFunction.call(std.string(__resumeData))
             }
           }()
         } else {
@@ -190,7 +202,7 @@ open class HybridNetworkSpec_cxx {
   }
   
   @inline(__always)
-  public final func resumeDownload(operation: bridge.std__shared_ptr_HybridTransferOperationSpec_, resumeData: std.string, request: ResumeDownloadRequest, onProgress: bridge.std__optional_std__function_void_const_ByteProgress_____progress______) -> bridge.Result_std__shared_ptr_Promise_std__shared_ptr_HybridFileSpec____ {
+  public final func resumeDownload(operation: bridge.std__shared_ptr_HybridTransferOperationSpec_, resumeData: std.string, request: ResumeDownloadRequest, onProgress: bridge.std__optional_std__function_void_const_ByteProgress_____progress______, onResumeData: bridge.std__optional_std__function_void_const_std__string_____resumeData______) -> bridge.Result_std__shared_ptr_Promise_std__shared_ptr_HybridFileSpec____ {
     do {
       let __result = try self.__implementation.resumeDownload(operation: { () -> any HybridTransferOperationSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridTransferOperationSpec_(operation)
@@ -203,6 +215,18 @@ open class HybridNetworkSpec_cxx {
             let __wrappedFunction = bridge.wrap_Func_void_ByteProgress(__unwrapped)
             return { (__progress: ByteProgress) -> Void in
               __wrappedFunction.call(__progress)
+            }
+          }()
+        } else {
+          return nil
+        }
+      }(), onResumeData: { () -> ((_ resumeData: String) -> Void)? in
+        if bridge.has_value_std__optional_std__function_void_const_std__string_____resumeData______(onResumeData) {
+          let __unwrapped = bridge.get_std__optional_std__function_void_const_std__string_____resumeData______(onResumeData)
+          return { () -> (String) -> Void in
+            let __wrappedFunction = bridge.wrap_Func_void_std__string(__unwrapped)
+            return { (__resumeData: String) -> Void in
+              __wrappedFunction.call(std.string(__resumeData))
             }
           }()
         } else {

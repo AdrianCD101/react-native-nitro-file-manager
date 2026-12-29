@@ -1,4 +1,4 @@
-// Argent runs of AN-1 and AN-2 have no Harness globalSetup to start example/harness-server.mjs,
+// Argent runs of AN-1, AN-2 and AN-4 have no Harness globalSetup to start example/harness-server.mjs,
 // so these scripts start it, wait for what it served, and stop it.
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

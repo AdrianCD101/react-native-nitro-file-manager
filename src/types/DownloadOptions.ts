@@ -42,4 +42,15 @@ export interface DownloadOptions {
    * promise settles.
    */
   onProgress?: (progress: ByteProgress) => void;
+  /**
+   * Gives the resume data while the download runs, so the app still has it after being killed.
+   * With {@linkcode DownloadOptions.resumable} it is called once, when a 2xx reply has made the
+   * partial file and before the first `onProgress`; without it, never. The string stays valid as
+   * the partial file grows, until the download completes or `Network.discardResumeData` deletes
+   * the file. The download does not wait for the callback, and nothing arrives after the promise
+   * settles. Store the string as it is: it is not encrypted and holds the URL and headers, tokens
+   * included.
+   * @see {@linkcode NetworkClient.resumeDownload}
+   */
+  onResumeData?: (resumeData: string) => void;
 }

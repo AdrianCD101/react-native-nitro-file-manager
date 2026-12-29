@@ -68,6 +68,40 @@ test("replayTransfer plays progress in order before it resolves", async () => {
   expect(seen).toEqual(progress);
 });
 
+test("replayTransfer gives resume data before the progress", async () => {
+  const file = createMockFile("file:///mock/cache/model.bin");
+  const events = [];
+
+  const listeners = {
+    onResumeData: (data) => events.push(data),
+    onProgress: (update) => events.push(update.bytesDone),
+  };
+
+  Network.download.mockImplementation((_url, _to, options) =>
+    replayTransfer(options, { resumeData: "first", progress: [{ bytesDone: 5 }], result: file }),
+  );
+  await Network.download("https://x.test/a", file, { resumable: true, ...listeners });
+
+  Network.resumeDownload.mockImplementation((_data, options) =>
+    replayTransfer(options, { resumeData: "second", progress: [{ bytesDone: 9 }], result: file }),
+  );
+  await Network.resumeDownload("first", listeners);
+  expect(events).toEqual(["first", 5, "second", 9]);
+});
+
+test("replayTransfer gives no resume data for an aborted signal", async () => {
+  const given = [];
+
+  await expect(
+    replayTransfer(
+      { signal: AbortSignal.abort(), onResumeData: (data) => given.push(data) },
+      { resumeData: "never", result: createMockFile("file:///mock/cache/a.bin") },
+    ),
+  ).rejects.toMatchObject({ code: "cancelled" });
+
+  expect(given).toEqual([]);
+});
+
 test("replayTransfer stops progress and rejects cancelled when aborted mid-transfer", async () => {
   const controller = new AbortController();
   const seen = [];

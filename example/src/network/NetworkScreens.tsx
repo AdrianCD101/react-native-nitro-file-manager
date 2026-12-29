@@ -5,6 +5,7 @@ import { BackgroundDownloadScreen } from "./BackgroundDownloadScreen";
 import { BackgroundUploadScreen } from "./BackgroundUploadScreen";
 import { NetworkScreen } from "./NetworkScreen";
 import { NotificationDeniedScreen } from "./NotificationDeniedScreen";
+import { ResumeAfterKillScreen } from "./ResumeAfterKillScreen";
 
 export function networkScreens(): React.JSX.Element {
   return (
@@ -24,6 +25,11 @@ export function networkScreens(): React.JSX.Element {
         name="NetworkNotificationDenied"
         component={NotificationDeniedScreen}
         options={{ title: "AN-3" }}
+      />
+      <Stack.Screen
+        name="NetworkResumeAfterKill"
+        component={ResumeAfterKillScreen}
+        options={{ title: "AN-4" }}
       />
     </Stack.Group>
   );
