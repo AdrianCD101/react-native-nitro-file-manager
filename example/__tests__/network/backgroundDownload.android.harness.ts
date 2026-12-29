@@ -16,13 +16,16 @@ import {
 } from "./backgroundDownloadSupport";
 import {
   BASE,
+  CALLER_HEADERS,
   CLOSED,
   expectFixture,
+  expectNoCallerHeaders,
   namesIn,
   OTHER_ORIGIN,
   partialsIn,
   recordId,
   recorded,
+  redirectTo,
 } from "./networkHarnessSupport";
 
 const TREE = "content://com.nitrofilemanagerexample.documents/tree/root";
@@ -94,29 +97,22 @@ describe("Network background downloads (Android)", () => {
     expect(await recorded(record)).toEqual([]);
   });
 
-  it("stops at a redirect to another origin with httpError and its status, and sends that origin nothing", async () => {
-    const id = backgroundId("cross-origin");
-    const record = recordId("background-cross-origin");
-    const target = `${OTHER_ORIGIN}/fixture/512?record=${record}`;
+  it("follows a redirect to another origin with none of the caller's headers", async () => {
+    const first = recordId("background-redirect-first");
+    const second = recordId("background-redirect-second");
+    const destination = nextFile();
 
-    // The other origin records what reaches it: one request for a direct download.
-    await Network.download(target, nextFile());
-    expect(await recorded(record)).toHaveLength(1);
-
-    const folder = nextDirectory();
-
-    const error = await rejection(
-      Network.backgroundDownload(
-        `${BASE}/redirect-to?status=302&url=${encodeURIComponent(target)}`,
-        folder,
-        { id, headers: { "X-Api-Key": "secret" } },
-      ),
+    await Network.backgroundDownload(
+      redirectTo(`${OTHER_ORIGIN}/fixture/512?record=${second}`, { record: first }),
+      destination,
+      { id: backgroundId("cross-origin"), headers: CALLER_HEADERS },
     );
 
-    expect(error.code).toBe("httpError");
-    expect(error.status).toBe(302);
-    expect(await namesIn(folder)).toEqual([]);
-    expect(await recorded(record)).toHaveLength(1);
+    await expectFixture(destination, 512);
+    expect((await recorded(first))[0]?.headers["x-api-key"]).toBe("secret");
+    const requests = await recorded(second);
+    expect(requests).toHaveLength(1);
+    expectNoCallerHeaders(requests[0]);
   });
 
   it("rejects permissionDenied, not notForeground, when the system denies user-initiated jobs, and leaves no record", async () => {

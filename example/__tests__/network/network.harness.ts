@@ -10,13 +10,16 @@ import {
   abortedSignal,
   deadlineSignal,
   BASE,
+  CALLER_HEADERS,
   CLOSED,
   expectFixture,
+  expectNoCallerHeaders,
   namesIn,
   OTHER_ORIGIN,
   partialsIn,
   recordId,
   recorded,
+  redirectTo,
   stopTransfer,
 } from "./networkHarnessSupport";
 
@@ -134,28 +137,64 @@ describe("Network downloads", () => {
     await expectFixture(destination, 512);
   });
 
-  it("stops at a redirect to another origin with httpError and its status, and sends that origin nothing", async () => {
-    const record = recordId("cross-origin");
-    const target = `${OTHER_ORIGIN}/fixture/512?record=${record}`;
+  it("follows a redirect to another origin with none of the caller's headers", async () => {
+    const first = recordId("redirect-first");
+    const second = recordId("redirect-second");
+    const destination = nextFile();
 
-    // The other origin records what reaches it: one request for a direct download.
-    await Network.download(target, nextFile());
-    expect(await recorded(record)).toHaveLength(1);
-
-    const directory = nextDirectory();
-
-    const error = await rejection(
-      Network.download(
-        `${BASE}/redirect-to?status=302&url=${encodeURIComponent(target)}`,
-        directory,
-        { headers: { "X-Api-Key": "secret" } },
-      ),
+    await Network.download(
+      redirectTo(`${OTHER_ORIGIN}/fixture/512?record=${second}`, { record: first }),
+      destination,
+      { headers: CALLER_HEADERS },
     );
 
-    expect(error.code).toBe("httpError");
-    expect(error.status).toBe(302);
+    await expectFixture(destination, 512);
+    expect((await recorded(first))[0]?.headers["x-api-key"]).toBe("secret");
+    const requests = await recorded(second);
+    expect(requests).toHaveLength(1);
+    expectNoCallerHeaders(requests[0]);
+  });
+
+  it("keeps the caller's headers off once a redirect left the origin, even when it returns", async () => {
+    const record = recordId("redirect-returns");
+    const destination = nextFile();
+    const last = `${BASE}/fixture/512?record=${record}`;
+    const third = redirectTo(last, { origin: OTHER_ORIGIN, record });
+    const second = redirectTo(third, { origin: OTHER_ORIGIN, record });
+
+    await Network.download(redirectTo(second, { record }), destination, {
+      headers: CALLER_HEADERS,
+    });
+
+    await expectFixture(destination, 512);
+    const [first, ...rest] = await recorded(record);
+    expect(first?.headers["x-api-key"]).toBe("secret");
+    expect(rest).toHaveLength(3);
+
+    for (const request of rest) {
+      expectNoCallerHeaders(request);
+    }
+  });
+
+  it("carries the caller's headers through a redirect within the origin", async () => {
+    const record = recordId("redirect-same-origin");
+
+    await Network.download(redirectTo(`${BASE}/fixture/512?record=${record}`), nextFile(), {
+      headers: CALLER_HEADERS,
+    });
+
+    const requests = await recorded(record);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.headers["x-api-key"]).toBe("secret");
+    expect(requests[0]?.headers["accept-encoding"]).toBe("gzip");
+  });
+
+  it("rejects networkError for redirects between two origins that never end", async () => {
+    const directory = nextDirectory();
+    const loop = `${BASE}/redirect-loop?between=${encodeURIComponent(`${BASE},${OTHER_ORIGIN}`)}`;
+    const error = await rejection(Network.download(loop, directory));
+    expect(error.code).toBe("networkError");
     expect(await namesIn(directory)).toEqual([]);
-    expect(await recorded(record)).toHaveLength(1);
   });
 
   it("downloads several files in parallel", async () => {

@@ -12,12 +12,16 @@ import { rejection, setupCacheRoot } from "../harnessSupport";
 import {
   abortedSignal,
   BASE,
+  CALLER_HEADERS,
   digestOf,
   expectFixture,
+  expectNoCallerHeaders,
   namesIn,
+  OTHER_ORIGIN,
   partialsIn,
   recordId,
   recorded,
+  redirectTo,
   stopTransfer,
 } from "./networkHarnessSupport";
 
@@ -95,6 +99,35 @@ describe("Network resumable downloads", () => {
 
     const requests = await recorded(id);
     expect(requests.length).toBe(2);
+    expect(requests[1]?.headers.range).toBe(`bytes=${kept}-`);
+    expect(requests[1]?.headers["if-range"]).toBe(`"fixture-${SIZE}-v0"`);
+    expect(requests[1]?.status).toBe(206);
+  });
+
+  it("asks the original URL again and resumes at the other origin it redirects to", async () => {
+    const folder = nextDirectory();
+    const destination = FileSystem.file(`${folder.uri}a.bin`);
+    const first = recordId("resume-redirect-first");
+    const second = recordId("resume-redirect-second");
+    const url = redirectTo(`${OTHER_ORIGIN}/fixture/${SIZE}?record=${second}`, { record: first });
+
+    const error = await stopTransfer((signal) =>
+      Network.download(url, destination, { resumable: true, headers: CALLER_HEADERS, signal }),
+    );
+
+    expect(error.code).toBe("cancelled");
+    const kept = (await partialsIn(folder))[0]?.size ?? 0;
+    expect(kept).toBeGreaterThan(0);
+
+    await Network.resumeDownload(error.resumeData ?? "");
+    await expectFixture(destination, SIZE);
+
+    const asked = await recorded(first);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]?.headers["x-api-key"]).toBe("secret");
+    const requests = await recorded(second);
+    expect(requests).toHaveLength(2);
+    expectNoCallerHeaders(requests[1]);
     expect(requests[1]?.headers.range).toBe(`bytes=${kept}-`);
     expect(requests[1]?.headers["if-range"]).toBe(`"fixture-${SIZE}-v0"`);
     expect(requests[1]?.status).toBe(206);

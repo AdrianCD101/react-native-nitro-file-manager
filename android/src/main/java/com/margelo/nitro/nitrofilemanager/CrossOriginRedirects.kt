@@ -7,6 +7,7 @@ import okhttp3.Response
 
 /**
  * A cross-origin redirect is the reply, so headers and bodies never leave the origin (ADR-0042).
+ * An upload returns that reply; a download goes on in [DownloadRedirects].
  * The network interceptor hides `Location` so OkHttp stops; the app interceptor restores it.
  */
 internal object CrossOriginRedirects {

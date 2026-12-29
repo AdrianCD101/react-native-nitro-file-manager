@@ -18,7 +18,8 @@ export interface BackgroundDownloadOptions {
   id: string;
   /**
    * Request headers, for example an `Authorization` token. They are stored unencrypted in the
-   * app's private storage until the download's outcome reaches the app.
+   * app's private storage until the download's outcome reaches the app. On Android a redirect to
+   * another origin gets none of them; on iOS the system follows it and chooses the headers.
    */
   headers?: Record<string, string>;
   /**

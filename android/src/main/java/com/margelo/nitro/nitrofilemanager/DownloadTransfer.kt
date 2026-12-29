@@ -2,6 +2,7 @@ package com.margelo.nitro.nitrofilemanager
 
 import com.margelo.nitro.core.ArrayBuffer
 import com.margelo.nitro.nitrofilemanager.unifiedfile.FileHandleBackend
+import okhttp3.Headers
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody
@@ -41,7 +42,8 @@ internal class DownloadTransfer(
   private fun transfer(): HybridFileSpec {
     checkBeforeRequest()
     val offset = resumeOffset()
-    val placed = TransferCalls.execute(request(offset), operation).use { response -> receive(response, offset) }
+    val own = ownHeaders(offset)
+    val placed = DownloadRedirects.execute(request(own), own, operation).use { response -> receive(response, offset) }
     placed.install(plan.overwrite, operation)
     holds.beforeSettle()
     progress?.finish()
@@ -70,17 +72,23 @@ internal class DownloadTransfer(
     return placed.partialLength() ?: 0
   }
 
-  private fun request(offset: Long): Request {
-    val builder = TransferRequests.builder(plan.url, plan.headers)
+  /** The headers this library adds, which also go to another origin. */
+  private fun ownHeaders(offset: Long): Headers {
     // Byte offsets must count the file itself, not a compressed encoding of it.
-    if (plan.headers.keys.none { it.equals("Accept-Encoding", ignoreCase = true) }) {
-      builder.header("Accept-Encoding", "identity")
-    }
+    val headers = Headers.Builder().set("Accept-Encoding", "identity")
     val validator = validator
     if (offset > 0 && validator != null) {
-      builder.header("Range", "bytes=$offset-").header("If-Range", validator)
+      headers.set("Range", "bytes=$offset-").set("If-Range", validator)
     }
-    return builder.get().build()
+    return headers.build()
+  }
+
+  private fun request(own: Headers): Request {
+    val request = TransferRequests.builder(plan.url, plan.headers).build()
+    val builder = request.newBuilder()
+    own.forEach { (name, value) -> builder.header(name, value) }
+    request.header("Accept-Encoding")?.let { builder.header("Accept-Encoding", it) }
+    return builder.build()
   }
 
   private fun receive(response: Response, offset: Long): DownloadPlacement {

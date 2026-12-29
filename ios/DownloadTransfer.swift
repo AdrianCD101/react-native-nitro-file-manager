@@ -81,25 +81,32 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
 
   private func request() -> URLRequest {
     var request = plan.request
-    // Byte offsets must count the file itself, not a compressed encoding of it.
-    if request.value(forHTTPHeaderField: "Accept-Encoding") == nil {
-      request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+    let callerEncoding = request.value(forHTTPHeaderField: "Accept-Encoding")
+    for (name, value) in ownHeaders() {
+      request.setValue(value, forHTTPHeaderField: name)
     }
-    if offset > 0, let validator {
-      request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range")
-      request.setValue(validator, forHTTPHeaderField: "If-Range")
-    }
+    if let callerEncoding { request.setValue(callerEncoding, forHTTPHeaderField: "Accept-Encoding") }
     return request
+  }
+
+  /// The headers this library adds, which also go to another origin.
+  private func ownHeaders() -> [String: String] {
+    // Byte offsets must count the file itself, not a compressed encoding of it.
+    var headers = ["Accept-Encoding": "identity"]
+    if offset > 0, let validator {
+      headers["Range"] = "bytes=\(offset)-"
+      headers["If-Range"] = validator
+    }
+    return headers
   }
 
   // MARK: Session callbacks
 
-  /// Follows a redirect within the request's origin and stops at one to another origin.
   func urlSession(
     _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
   ) {
-    completionHandler(response.fileSystemFollowUp(request))
+    completionHandler(response.fileSystemFollowUp(request, headersForOtherOrigin: ownHeaders()))
   }
 
   func urlSession(

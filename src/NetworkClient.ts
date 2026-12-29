@@ -29,9 +29,10 @@ import type { UploadResult } from "./types/UploadResult";
 /**
  * HTTP transfers between one local file and one URL, exposed as the `Network` root. Retries,
  * auth refresh and upload protocols stay with the app, which passes `headers` per request.
- * Redirects are followed only within the URL's origin, so `headers` and a body never reach a
- * server the app did not name; iOS background transfers are the exception, as the system follows
- * their redirects. Certificates are validated and platform idle timeouts apply, with no option.
+ * A download follows a redirect to another origin without the caller's `headers`, and an upload
+ * stops there, so `headers` and a body never reach a server the app did not name; iOS background
+ * transfers are the exception, as the system follows their redirects. Certificates are validated
+ * and platform idle timeouts apply, with no option.
  * A started transfer runs until it settles even when its promise is dropped; a background one
  * also outlives the app's process.
  * Failures are `FileSystemError`s.
@@ -49,14 +50,15 @@ export class NetworkClient {
   /**
    * GET `url` into `to` and resolve with the downloaded file. A reply outside 2xx writes
    * nothing. The body is swapped in only when complete, so a stopped or failed download leaves
-   * an existing file untouched.
+   * an existing file untouched. A redirect to another origin is followed without
+   * `options.headers`; one from `https` to `http` is not followed.
    * @param url An absolute `http` or `https` URL.
    * @param to A `File` is the exact destination. A `Directory` gets a file named from the reply's
    * `Content-Disposition`, then the final URL's last path segment, then `download`. Any
    * destination `copy` can write to, Android picked folders included.
    * @param options See {@linkcode DownloadOptions}.
-   * @throws {FileSystemError} `httpError` with `status` for a reply outside 2xx, a redirect to
-   * another origin included; `networkError` when the server cannot be reached or the connection
+   * @throws {FileSystemError} `httpError` with `status` for a reply outside 2xx, a redirect from
+   * `https` to `http` included; `networkError` when the server cannot be reached or the connection
    * fails; `cancelled` after an abort; `alreadyExists` without `overwrite`; `isADirectory` for
    * a folder in the way; `notFound` for a missing parent folder; `invalidArgument` for a bad URL
    * or a destination this library did not create. A `resumable` download that kept its partial

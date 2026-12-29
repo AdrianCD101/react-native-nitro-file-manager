@@ -7,10 +7,15 @@ description: "Plain-HTTP downloads and uploads, resumable and in the background.
 per request; app-level retries, auth refresh, shared cookies/credentials, and server protocols
 (tus, S3 multipart) stay in your app.
 
-- **Redirects:** followed only within the **same origin** (scheme, host, port). Cross-origin
-  redirects stop without contacting the second origin: downloads reject `httpError` (3xx `status`),
-  uploads resolve with the 3xx reply (`headers.location`). **Exception:** iOS background transfers
-  follow cross-origin redirects automatically (OS limit).
+- **Redirects:** your `headers` never reach another **origin** (scheme, host, port).
+  - **Downloads** follow a redirect to another origin, such as a CDN, without your `headers`, also
+    when it is only `http` → `https` on the same host. `https` → `http` is not followed and rejects
+    `httpError` (3xx `status`). The file can come from a server you did not name, so compare its
+    `hash()` when you need one exact file.
+  - **Uploads** follow redirects only within the same origin. Otherwise they resolve with the 3xx
+    reply (`headers.location`), and the second origin gets nothing.
+  - **Exception:** iOS background transfers follow every redirect, with headers the system chooses
+    (OS limit).
 - **TLS, timeouts & lifecycle:** system certificate validation and idle timeouts apply (use
   `AbortSignal.timeout(ms)` for deadlines). Started transfers run to settlement even if their
   promise is dropped. `signal` stops promptly and rejects `cancelled` after cleanup (completed

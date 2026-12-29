@@ -334,6 +334,21 @@ async function handle(request, response) {
     return;
   }
 
+  // GET /redirect-loop?between=<origin>,<origin> -> 302 to the same route on the second origin,
+  //   which sends it back to the first, without end
+  if (parts[0] === "redirect-loop") {
+    const [here, there] = (url.searchParams.get("between") ?? "").split(",");
+    const between = encodeURIComponent(`${there},${here}`);
+    response.writeHead(302, {
+      Location: `${there}/redirect-loop?between=${between}`,
+      "Content-Length": "0",
+    });
+
+    response.end();
+
+    return;
+  }
+
   // GET /set-cookie[?clear=1] -> sets, or with clear expires, the cookie nfm-test for this host
   if (parts[0] === "set-cookie") {
     const cookie =

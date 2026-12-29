@@ -9,7 +9,10 @@ import type { ResumeDownloadOptions } from "./ResumeDownloadOptions";
  * @see {@linkcode ResumeDownloadOptions} for continuing a download that kept its partial file.
  */
 export interface DownloadOptions {
-  /** Request headers. A resume sends them again unless it gets new ones. */
+  /**
+   * Request headers. A resume sends them again unless it gets new ones. A redirect to another
+   * origin gets none of them.
+   */
   headers?: Record<string, string>;
   /**
    * Replace an existing file at the destination instead of rejecting `alreadyExists`. The old
