@@ -87,6 +87,7 @@ internal class DownloadTransfer(
     val request = TransferRequests.builder(plan.url, plan.headers).build()
     val builder = request.newBuilder()
     own.forEach { (name, value) -> builder.header(name, value) }
+    // At the origin they named, the caller may choose the encoding.
     request.header("Accept-Encoding")?.let { builder.header("Accept-Encoding", it) }
     return builder.build()
   }

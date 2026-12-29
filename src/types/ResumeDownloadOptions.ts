@@ -16,7 +16,10 @@ export interface ResumeDownloadOptions {
    * @default the original URL
    */
   url?: string;
-  /** Request headers. @default the original request's headers */
+  /**
+   * As {@linkcode DownloadOptions.headers}.
+   * @default the original request's headers
+   */
   headers?: Record<string, string>;
   /**
    * As {@linkcode DownloadOptions.signal}. An abort keeps the partial file and its resume data

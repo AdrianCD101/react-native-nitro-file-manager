@@ -10,16 +10,17 @@ import okhttp3.Response
  * library's own headers, so the caller's never leave the first (ADR-0042).
  */
 internal object DownloadRedirects {
-  private const val LIMIT = 20
+  /** OkHttp's own limit, which starts again with each new request. */
+  private const val MAX_ORIGIN_CHANGES = 20
 
   fun execute(request: Request, ownHeaders: Headers, operation: HybridTransferOperation): Response {
     var response = TransferCalls.execute(request, operation)
-    var followed = 0
+    var changes = 0
     while (true) {
       val target = otherOrigin(response) ?: return response
       response.close()
-      if (followed == LIMIT) throw FileSystemException(FileSystemErrorCode.NETWORK_ERROR, "Too many redirects")
-      followed += 1
+      if (changes == MAX_ORIGIN_CHANGES) throw FileSystemException(FileSystemErrorCode.NETWORK_ERROR, "Too many redirects")
+      changes += 1
       response = TransferCalls.execute(Request.Builder().url(target).headers(ownHeaders).build(), operation)
     }
   }

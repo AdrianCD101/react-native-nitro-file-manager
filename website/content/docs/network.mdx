@@ -14,8 +14,8 @@ per request; app-level retries, auth refresh, shared cookies/credentials, and se
     `hash()` when you need one exact file.
   - **Uploads** follow redirects only within the same origin. Otherwise they resolve with the 3xx
     reply (`headers.location`), and the second origin gets nothing.
-  - **Exception:** iOS background transfers follow every redirect, with headers the system chooses
-    (OS limit).
+  - **Exception:** iOS background transfers also follow redirects to another origin, with headers the
+    system chooses (OS limit).
 - **TLS, timeouts & lifecycle:** system certificate validation and idle timeouts apply (use
   `AbortSignal.timeout(ms)` for deadlines). Started transfers run to settlement even if their
   promise is dropped. `signal` stops promptly and rejects `cancelled` after cleanup (completed
