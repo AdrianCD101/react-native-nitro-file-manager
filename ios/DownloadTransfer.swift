@@ -59,7 +59,12 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   }
 
   private func send() {
-    let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: queue)
+    let configuration = URLSessionConfiguration.ephemeral
+    // An ephemeral session still sends a reply's cookies on to the next redirect (ADR-0042).
+    configuration.httpShouldSetCookies = false
+    configuration.httpCookieAcceptPolicy = .never
+    configuration.httpCookieStorage = nil
+    let session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
     let task = session.dataTask(with: request())
     operation.onCancel { task.cancel() }
     task.resume()

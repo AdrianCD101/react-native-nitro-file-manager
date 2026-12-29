@@ -31,11 +31,12 @@ export const CALLER_HEADERS = {
 
 export function redirectTo(
   target: string,
-  { origin = BASE, record }: { origin?: string; record?: string } = {},
+  { origin = BASE, record, cookie }: { origin?: string; record?: string; cookie?: boolean } = {},
 ): string {
   const recording = record === undefined ? "" : `&record=${record}`;
+  const setting = cookie === true ? "&cookie=1" : "";
 
-  return `${origin}/redirect-to?status=302&url=${encodeURIComponent(target)}${recording}`;
+  return `${origin}/redirect-to?status=302&url=${encodeURIComponent(target)}${recording}${setting}`;
 }
 
 export function expectCallerHeaders(request: RecordedRequest | undefined): void {
@@ -45,10 +46,13 @@ export function expectCallerHeaders(request: RecordedRequest | undefined): void 
 }
 
 export function expectNoCallerHeaders(request: RecordedRequest | undefined): void {
-  expect(request?.headers["accept-encoding"]).toBe("identity");
+  const { "Accept-Encoding": _encoding, "User-Agent": callerAgent, ...callerOnly } = CALLER_HEADERS;
 
-  for (const [name, value] of Object.entries(CALLER_HEADERS)) {
-    expect(request?.headers[name.toLowerCase()]).not.toBe(value);
+  expect(request?.headers["accept-encoding"]).toBe("identity");
+  expect(request?.headers["user-agent"]).not.toBe(callerAgent);
+
+  for (const name of Object.keys(callerOnly)) {
+    expect(request?.headers[name.toLowerCase()]).toBeUndefined();
   }
 }
 

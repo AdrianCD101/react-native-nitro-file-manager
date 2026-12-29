@@ -10,8 +10,8 @@ per request; app-level retries, auth refresh, shared cookies/credentials, and se
 - **Redirects:** your `headers` never reach another **origin** (scheme, host, port).
   - **Downloads** follow a redirect to another origin, such as a CDN, without your `headers`, also
     when it is only `http` → `https` on the same host. `https` → `http` is not followed and rejects
-    `httpError` (3xx `status`). The file can come from a server you did not name, so compare its
-    `hash()` when you need one exact file.
+    `httpError` (3xx `status`). Cookies that a redirect's reply sets are not sent on. The file can
+    come from a server you did not name, so compare its `hash()` when you need one exact file.
   - **Uploads** follow redirects only within the same origin. Otherwise they resolve with the 3xx
     reply (`headers.location`), and the second origin gets nothing.
   - **Exception:** iOS background transfers also follow redirects to another origin, with headers the

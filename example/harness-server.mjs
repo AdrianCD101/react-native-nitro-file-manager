@@ -333,12 +333,15 @@ async function handle(request, response) {
     return;
   }
 
-  // ANY /redirect-to?status=<code>&url=<absolute URL>&record=<id>
-  //   -> that status with the URL as Location
+  // ANY /redirect-to?status=<code>&url=<absolute URL>&record=<id>&cookie=1
+  //   -> that status with the URL as Location, and with cookie a Set-Cookie for this host
   if (parts[0] === "redirect-to") {
     const status = Number(url.searchParams.get("status") ?? "302");
     record(url, request, status);
     response.writeHead(status, {
+      ...(url.searchParams.get("cookie") === "1"
+        ? { "Set-Cookie": "nfm-redirect=1; Path=/" }
+        : null),
       Location: utf8Header(url.searchParams.get("url") ?? "/"),
       "Content-Length": "0",
     });

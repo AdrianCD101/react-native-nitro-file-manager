@@ -12,6 +12,7 @@ Callers pass cookies and API keys in `headers` (ADR-0024, ADR-0032), so nothing 
 
 - Within the origin a download keeps all of the caller's headers; on iOS the library puts back `Authorization`, which URLSession drops from every redirect.
 - Once a download's redirects leave the origin, the caller's headers stay off, even when a later redirect returns to it.
+- Downloads keep no cookies, so one that a redirect's reply sets is not sent on, within the origin either.
 - `http` → `https` on the same host is another origin, so a download follows it without `headers`. `https` → `http` is never followed: the download rejects `httpError` with the `3xx` status.
 - A download's bytes can come from an origin the app did not name; an app that needs one exact file compares its hash.
 - **Background transfer platform difference (OS limit, ADR-0029):** Android background transfers enforce these rules, whereas iOS background `URLSession` tasks never invoke `willPerformHTTPRedirection` and automatically follow cross-origin redirects with system-carried headers.
@@ -19,7 +20,7 @@ Callers pass cookies and API keys in `headers` (ADR-0024, ADR-0032), so nothing 
 
 ## Proof
 
-- Harness asserts that a download redirected to another origin (second fixture port) sends it the library's headers and none of the caller's, for foreground downloads (`example/__tests__/network/network.harness.ts`), resumes (`example/__tests__/network/resume.harness.ts`), and Android background downloads (`example/__tests__/network/backgroundDownload.android.harness.ts`); that the caller's headers stay off when the redirects return to the first origin, and go along within it; and that endless redirects between two origins reject `networkError` (`example/__tests__/network/network.harness.ts`).
+- Harness asserts that a download redirected to another origin (second fixture port) sends it the library's headers and none of the caller's, for foreground downloads (`example/__tests__/network/network.harness.ts`), resumes (`example/__tests__/network/resume.harness.ts`), and Android background downloads (`example/__tests__/network/backgroundDownload.android.harness.ts`); that the caller's headers stay off when the redirects return to the first origin, and go along within it; that a cookie set by a redirect's reply is not sent on; and that endless redirects between two origins reject `networkError` (`example/__tests__/network/network.harness.ts`).
 - Harness asserts that an upload redirected to another origin returns the `3xx` with no request hitting the second port, in the foreground (`example/__tests__/network/upload.harness.ts`) and in the background on Android (`example/__tests__/network/backgroundUpload.android.harness.ts`).
 - Harness asserts that a `Location` at another origin that is not ASCII is followed by a download (`example/__tests__/network/network.harness.ts`) and returned by an upload (`example/__tests__/network/upload.harness.ts`).
 - Harness asserts `upload()` accepts a 16 MiB reply body and rejects `networkError` at 16 MiB + 1 byte (`example/__tests__/network/upload.harness.ts`).

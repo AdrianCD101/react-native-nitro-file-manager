@@ -189,6 +189,17 @@ describe("Network downloads", () => {
     expectCallerHeaders(requests[0]);
   });
 
+  it("does not send on a cookie that a redirect's reply set", async () => {
+    for (const origin of [BASE, OTHER_ORIGIN]) {
+      const record = recordId("redirect-cookie");
+      const target = `${origin}/fixture/512?record=${record}`;
+      await Network.download(redirectTo(target, { cookie: true }), nextFile());
+      const requests = await recorded(record);
+      expect(requests).toHaveLength(1);
+      expect(requests[0]?.headers.cookie).toBeUndefined();
+    }
+  });
+
   it("follows a redirect to another origin whose Location is not ASCII", async () => {
     const destination = nextFile();
     await Network.download(redirectTo(`${OTHER_ORIGIN}/fixture/512/caf\u00e9.bin`), destination);
