@@ -14,6 +14,7 @@ import {
   BASE,
   CALLER_HEADERS,
   digestOf,
+  expectCallerHeaders,
   expectFixture,
   expectNoCallerHeaders,
   namesIn,
@@ -124,7 +125,7 @@ describe("Network resumable downloads", () => {
 
     const asked = await recorded(first);
     expect(asked).toHaveLength(2);
-    expect(asked[1]?.headers["x-api-key"]).toBe("secret");
+    expectCallerHeaders(asked[1]);
     const requests = await recorded(second);
     expect(requests).toHaveLength(2);
     expectNoCallerHeaders(requests[1]);

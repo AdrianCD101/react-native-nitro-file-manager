@@ -7,9 +7,8 @@ extension HTTPURLResponse {
     fileSystemStaysInOrigin(proposed) ? proposed : nil
   }
 
-  /// Another origin gets `headers` in place of the caller's; nil from `https` to `http` (ADR-0042).
-  func fileSystemFollowUp(_ proposed: URLRequest, headersForOtherOrigin headers: [String: String]) -> URLRequest? {
-    if fileSystemStaysInOrigin(proposed) { return proposed }
+  /// For another origin, with `headers` in place of the caller's; nil from `https` to `http` (ADR-0042).
+  func fileSystemFollowUpElsewhere(_ proposed: URLRequest, headers: [String: String]) -> URLRequest? {
     guard let target = proposed.url, let scheme = target.scheme?.lowercased(),
       scheme == "https" || (scheme == "http" && url?.scheme?.lowercased() == "http")
     else { return nil }
@@ -19,7 +18,7 @@ extension HTTPURLResponse {
     return request
   }
 
-  private func fileSystemStaysInOrigin(_ proposed: URLRequest) -> Bool {
+  func fileSystemStaysInOrigin(_ proposed: URLRequest) -> Bool {
     guard let from = url, let target = proposed.url,
       let fromScheme = from.scheme?.lowercased(), let targetScheme = target.scheme?.lowercased(),
       let fromHost = from.host?.lowercased(), let targetHost = target.host?.lowercased()

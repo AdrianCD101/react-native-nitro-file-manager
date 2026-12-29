@@ -12,6 +12,7 @@ import {
   BASE,
   CALLER_HEADERS,
   CLOSED,
+  expectCallerHeaders,
   expectFixture,
   expectNoCallerHeaders,
   namesIn,
@@ -149,7 +150,7 @@ describe("Network downloads", () => {
     );
 
     await expectFixture(destination, 512);
-    expect((await recorded(first))[0]?.headers["x-api-key"]).toBe("secret");
+    expectCallerHeaders((await recorded(first))[0]);
     const requests = await recorded(second);
     expect(requests).toHaveLength(1);
     expectNoCallerHeaders(requests[0]);
@@ -158,17 +159,17 @@ describe("Network downloads", () => {
   it("keeps the caller's headers off once a redirect left the origin, even when it returns", async () => {
     const record = recordId("redirect-returns");
     const destination = nextFile();
-    const last = `${BASE}/fixture/512?record=${record}`;
-    const third = redirectTo(last, { origin: OTHER_ORIGIN, record });
-    const second = redirectTo(third, { origin: OTHER_ORIGIN, record });
+    const fixtureUrl = `${BASE}/fixture/512?record=${record}`;
+    const returningUrl = redirectTo(fixtureUrl, { origin: OTHER_ORIGIN, record });
+    const onwardUrl = redirectTo(returningUrl, { origin: OTHER_ORIGIN, record });
 
-    await Network.download(redirectTo(second, { record }), destination, {
+    await Network.download(redirectTo(onwardUrl, { record }), destination, {
       headers: CALLER_HEADERS,
     });
 
     await expectFixture(destination, 512);
     const [first, ...rest] = await recorded(record);
-    expect(first?.headers["x-api-key"]).toBe("secret");
+    expectCallerHeaders(first);
     expect(rest).toHaveLength(3);
 
     for (const request of rest) {
@@ -185,8 +186,7 @@ describe("Network downloads", () => {
 
     const requests = await recorded(record);
     expect(requests).toHaveLength(1);
-    expect(requests[0]?.headers["x-api-key"]).toBe("secret");
-    expect(requests[0]?.headers["accept-encoding"]).toBe("gzip");
+    expectCallerHeaders(requests[0]);
   });
 
   it("rejects networkError for redirects between two origins that never end", async () => {

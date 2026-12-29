@@ -20,7 +20,7 @@ export const BASE = `http://${HOST}:${PORT}`;
 // The same server on a second port: another origin, with the same routes and records.
 export const OTHER_ORIGIN = `http://${HOST}:${Platform.OS === "android" ? 8768 : 8767}`;
 
-// Every kind a caller can send, "Accept-Encoding" included, which the library sets too.
+// "Accept-Encoding" is one the library sends too.
 export const CALLER_HEADERS = {
   Authorization: "Bearer secret",
   Cookie: "session=secret",
@@ -38,12 +38,18 @@ export function redirectTo(
   return `${origin}/redirect-to?status=302&url=${encodeURIComponent(target)}${recording}`;
 }
 
+export function expectCallerHeaders(request: RecordedRequest | undefined): void {
+  for (const [name, value] of Object.entries(CALLER_HEADERS)) {
+    expect(request?.headers[name.toLowerCase()]).toBe(value);
+  }
+}
+
 export function expectNoCallerHeaders(request: RecordedRequest | undefined): void {
   expect(request?.headers["accept-encoding"]).toBe("identity");
-  expect(request?.headers.authorization).toBeUndefined();
-  expect(request?.headers.cookie).toBeUndefined();
-  expect(request?.headers["user-agent"]).not.toBe("caller-agent");
-  expect(request?.headers["x-api-key"]).toBeUndefined();
+
+  for (const [name, value] of Object.entries(CALLER_HEADERS)) {
+    expect(request?.headers[name.toLowerCase()]).not.toBe(value);
+  }
 }
 
 // A port nothing listens on.

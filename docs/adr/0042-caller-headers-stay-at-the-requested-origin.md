@@ -10,6 +10,7 @@ Callers pass cookies and API keys in `headers` (ADR-0024, ADR-0032), so nothing 
 
 ## Consequences
 
+- Within the origin a download keeps all of the caller's headers; on iOS the library puts back `Authorization`, which URLSession drops from every redirect.
 - Once a download's redirects leave the origin, the caller's headers stay off, even when a later redirect returns to it.
 - `http` → `https` on the same host is another origin, so a download follows it without `headers`. `https` → `http` is never followed: the download rejects `httpError` with the `3xx` status.
 - A download's bytes can come from an origin the app did not name; an app that needs one exact file compares its hash.

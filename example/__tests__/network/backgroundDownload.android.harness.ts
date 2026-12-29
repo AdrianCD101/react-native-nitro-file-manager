@@ -18,6 +18,7 @@ import {
   BASE,
   CALLER_HEADERS,
   CLOSED,
+  expectCallerHeaders,
   expectFixture,
   expectNoCallerHeaders,
   namesIn,
@@ -109,7 +110,7 @@ describe("Network background downloads (Android)", () => {
     );
 
     await expectFixture(destination, 512);
-    expect((await recorded(first))[0]?.headers["x-api-key"]).toBe("secret");
+    expectCallerHeaders((await recorded(first))[0]);
     const requests = await recorded(second);
     expect(requests).toHaveLength(1);
     expectNoCallerHeaders(requests[0]);

@@ -24,6 +24,8 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
   private var announcedEnd: Int64?
   private var failure: Error?
   private var alreadyComplete = false
+  /// Once true, the caller's headers stay off, even back at the first origin (ADR-0042).
+  private var leftOrigin = false
 
   private init(operation: HybridTransferOperation, plan: DownloadPlan, holds: TransferHolds, progress: TransferProgressReporter?) {
     self.operation = operation
@@ -85,6 +87,7 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     for (name, value) in ownHeaders() {
       request.setValue(value, forHTTPHeaderField: name)
     }
+    // At the origin they named, the caller may choose the encoding.
     if let callerEncoding { request.setValue(callerEncoding, forHTTPHeaderField: "Accept-Encoding") }
     return request
   }
@@ -106,7 +109,17 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
   ) {
-    completionHandler(response.fileSystemFollowUp(request, headersForOtherOrigin: ownHeaders()))
+    guard response.fileSystemStaysInOrigin(request) else {
+      leftOrigin = true
+      completionHandler(response.fileSystemFollowUpElsewhere(request, headers: ownHeaders()))
+      return
+    }
+    var followUp = request
+    // URLSession drops `Authorization` from every redirect.
+    if !leftOrigin, let authorization = plan.request.value(forHTTPHeaderField: "Authorization") {
+      followUp.setValue(authorization, forHTTPHeaderField: "Authorization")
+    }
+    completionHandler(followUp)
   }
 
   func urlSession(
