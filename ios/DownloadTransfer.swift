@@ -114,6 +114,15 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
     return headers
   }
 
+  /// URLSession drops credentials such as `Authorization` from every redirect.
+  private func restoringCallerHeaders(_ proposed: URLRequest) -> URLRequest {
+    var request = proposed
+    for (name, value) in plan.headers where request.value(forHTTPHeaderField: name) == nil {
+      request.setValue(value, forHTTPHeaderField: name)
+    }
+    return request
+  }
+
   // MARK: Session callbacks
 
   func urlSession(
@@ -125,12 +134,7 @@ final class DownloadTransfer: NSObject, URLSessionDataDelegate, @unchecked Senda
       completionHandler(response.fileSystemFollowUpElsewhere(request, headers: ownHeaders()))
       return
     }
-    var followUp = request
-    // URLSession drops `Authorization` from every redirect.
-    if !leftOrigin, let authorization = plan.request.value(forHTTPHeaderField: "Authorization") {
-      followUp.setValue(authorization, forHTTPHeaderField: "Authorization")
-    }
-    completionHandler(followUp)
+    completionHandler(leftOrigin ? request : restoringCallerHeaders(request))
   }
 
   func urlSession(

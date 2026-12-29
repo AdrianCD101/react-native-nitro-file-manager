@@ -23,6 +23,7 @@ export const OTHER_ORIGIN = `http://${HOST}:${Platform.OS === "android" ? 8768 :
 // "Accept-Encoding" is one the library sends too.
 export const CALLER_HEADERS = {
   Authorization: "Bearer secret",
+  "Proxy-Authorization": "Basic secret",
   Cookie: "session=secret",
   "User-Agent": "caller-agent",
   "X-Api-Key": "secret",
